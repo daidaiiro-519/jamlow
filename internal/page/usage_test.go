@@ -67,6 +67,35 @@ func TestWhatTheWorkUsedIsMeasured(t *testing.T) {
 	}
 }
 
+func TestAMissingTotalIsLookedUpLater(t *testing.T) {
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("LocalAppData", t.TempDir())
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "cloud")
+	event := `{"hook_event_name":"PostToolUse","session_id":"cloud","tool_name":"Bash","tool_input":{"command":"ls"},"tool_response":{"stdout":"a"}}`
+	if err := waste.Record(strings.NewReader(event), time.UnixMilli(t0+1)); err != nil {
+		t.Fatal(err)
+	}
+	p := read(t, map[string]string{"items": one("P-90", "検索", ""), "plans": planned("P-90"), "answers": adopted("P-90", "working", "")})
+	give := func(more ...Change) Result {
+		t.Helper()
+		r, err := p.Store(append([]Change{
+			{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)},
+			{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}},
+		}, more...))
+		if err != nil || r.Refused != "" {
+			t.Fatalf("%v %+v", err, r)
+		}
+		return r
+	}
+	if r := give(); !strings.Contains(r.Text, "items/P-90 の usage.used") {
+		t.Errorf("%+v", r)
+	}
+	if r := give(Change{Op: "merge", Path: "items/P-90", Data: backup.Doc{"usage": map[string]any{"used": 1500000.0}}}); strings.Contains(r.Text, "usage.used") {
+		t.Errorf("%+v", r)
+	}
+}
+
 const done = `{"accept":0,"label":"操作","act":"開く","want":"s","got":"s","at":1798425600009,"by":"確認"}`
 
 func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {

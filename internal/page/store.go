@@ -84,8 +84,22 @@ func (p *Page) Store(all []Change) (Result, error) {
 		return Result{Refused: "保存を中止しました。\n" + strings.Join(added, "\n"), Writes: []Write{}}, nil
 	}
 	writes = p.counted(writes, then)
-	text := fmt.Sprintf("%d件のデータの形式を確認しました。", len(all)) + repeated(all, then["remarks"])
+	text := fmt.Sprintf("%d件のデータの形式を確認しました。", len(all)) + repeated(all, then["remarks"]) + unmeasured(writes, then)
 	return Result{Text: text, Writes: p.writes(writes...)}.spoken(writes), nil
+}
+
+// unmeasured asks to look up later what a work used, where its waste is known but
+// no log tells the total. In the cloud the total is there only after the first
+// answer has ended.
+func unmeasured(writes []Write, then backup.Data) (s string) {
+	for _, w := range writes {
+		c, id, _ := strings.Cut(w.Path, "/")
+		d, _ := w.Data.(backup.Doc)
+		if u := object(merged(then[c][id], d), "usage"); c == "items" && object(d, "usage")["waste"] != nil && u["used"] == nil {
+			s += fmt.Sprintf("\n%s：使用量の合計を計測できませんでした。受け入れの連絡を受けた後に get_session などで合計を調べ、items/%s の usage.used に書いてください。調べられなければ、書かないでください。", id, id)
+		}
+	}
+	return s
 }
 
 // counted adds what the work used to the items that are handed over, or that

@@ -248,7 +248,7 @@ var (
 	// onlyCat is a command that only writes out one file.
 	onlyCat = regexp.MustCompile(`^(?:cd\s+("[^"$]+"|'[^']+'|[^\s;|&<>$*?"']+)\s*&&\s*)?cat\s+("[^"$]+"|'[^']+'|[^\s;|&<>$*?"'-][^\s;|&<>$*?"']*)$`)
 	// quiet are the tools that change no files.
-	quiet = regexp.MustCompile(`^(Grep|Glob|LS|WebFetch|WebSearch|ToolSearch|Skill|TodoWrite|Task(Create|Get|List|Update))$|^mcp__.*__(get|list|read|search|find|query|db_(get|list|query)|update_progress)[a-z_]*$`)
+	quiet = regexp.MustCompile(`^(Grep|Glob|LS|WebFetch|WebSearch|ToolSearch|Skill|TodoWrite|Task(Create|Get|List|Update))$|^mcp__.*__(get|list|read|search|find|query|db_(get|list|query)|memory_(list|read|search)|update_progress)[a-z_]*$`)
 	parts = regexp.MustCompile(`&&|\|\||[;|\n]`)
 	// lookers are the commands that change nothing.
 	lookers = regexp.MustCompile(`^(cd|cat|head|tail|less|grep|rg|ls|wc|jq|echo|pwd|stat|du|which|sort|uniq|cut|git (status|diff|log|show|blame|rev-parse|ls-files))(\s|$)|^sed -n\s`)
