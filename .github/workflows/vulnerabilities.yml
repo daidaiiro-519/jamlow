@@ -1,0 +1,20 @@
+# 1日1回、使用中の技術に、影響のある脆弱性がないかを検査する（約1分）。影響があるか、情報を取得できなければ不合格になり、GitHubから通知が届く。対応の手順は AGENTS.md にある。
+name: 脆弱性の検査
+on:
+  schedule: [{cron: '0 22 * * *'}] # 日本時間の7時
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: 脆弱性の検査
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: web/page/package.json}
+      - uses: actions/setup-go@v7
+        with: {go-version-file: go.mod}
+      - run: node tests/vulnerabilities.mjs
