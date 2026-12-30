@@ -15,6 +15,7 @@
 | `README.md` | プロダクトの紹介 |
 | `CHANGELOG.md` | バージョンごとの変更内容 |
 | `AGENTS.md` | AIが最初に読む索引 |
+| `REVIEW.md` | 自動レビューのルール |
 | `CLAUDE.md` | Claudeの入口（`AGENTS.md` を開く） |
 | `LICENSE` | ライセンス |
 | `SECURITY.md` | 脆弱性の報告の方法 |

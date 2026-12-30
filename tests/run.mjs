@@ -1,8 +1,10 @@
 // PRで動くすべての検査。結果を1つのページ（out/checks/result.html）にまとめ、不合格があれば1で終わる。
 //   node tests/run.mjs --base origin/main     変更した場所に応じて実行し、画面を変更前と比較する
 //   node tests/run.mjs                        すべて実行する。変更前との比較は行わない
-//   node tests/run.mjs --only 画面,プラグイン   指定した検査だけを実行する
-// 画面の検査は約8分かかるため、画面に関係する変更（PAGE）があるときだけ実行する。ほかは毎回実行する。
+//   node tests/run.mjs --only 画面,プラグイン   指定した検査だけを実行する。--base も指定すると、そのうち変更に関係する検査だけを実行する
+//   node tests/run.mjs --skip 画面             指定した検査を除いて実行する
+// 画面の検査（約8分）は、画面に関係する変更（PAGE）があるときだけ、脆弱性の検査は、使用中の技術か、それを呼び出すソースの変更（PARTS）があるときだけ実行する。ほかは毎回実行する。
+// GitHubでは、画面以外をpushのたびに、画面を、PRの下書きを解除した後に実行する（.github/workflows/checks.yml）。脆弱性は1日1回も検査する（vulnerabilities.yml）。
 // 準備：Node 26、Go、Python 3 と playwright（tests/requirements.txt）。画面の変更前との差は、不合格にせずに表示する。意図した変更かどうかは、人が判断する。
 import {execFileSync,spawn} from 'node:child_process'
 import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
@@ -11,8 +13,8 @@ import {join} from 'node:path'
 import {parseArgs} from 'node:util'
 import {report} from './report.mjs'
 const root=join(import.meta.dirname,'..'),out=join(root,'out/checks'),win=process.platform==='win32'
-const {base,only}=parseArgs({options:{base:{type:'string'},only:{type:'string'}}}).values
-const PAGE=/^(web|internal|cmd)\/|^go\.(mod|sum)$|^tests\/(run|report)\.mjs$|^\.github\/workflows\/checks\.yml$/
+const {base,only,skip}=parseArgs({options:{base:{type:'string'},only:{type:'string'},skip:{type:'string'}}}).values
+const PAGE=/^(web|internal|cmd)\/|^go\.(mod|sum)$|^tests\/(run|report)\.mjs$|^\.github\/workflows\/checks\.yml$/,PARTS=/^(web|internal|cmd)\/|^go\.(mod|sum)$|^tests\/vulnerabilities\.mjs$/
 const git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8'}).trim(),must=(cmd,args,cwd)=>execFileSync(cmd,args,{cwd,stdio:['ignore','ignore','inherit'],shell:win})
 const from=base&&git('merge-base',base,'HEAD'),changed=from?git('diff','--name-only','-z',from).split('\0'):null
 const began=Date.now();rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true})
@@ -47,8 +49,8 @@ const GROUPS=[
 ['脆弱性',async()=>[await run('使用中の技術の脆弱性','配布する物に使用している技術に、影響のある脆弱性がない',['node','tests/vulnerabilities.mjs'])]],
 ['導入から受け入れまで',async()=>[await run('新しいプロジェクトでの一連の操作','導入、ゴールとアイテムの採用、実装、受け入れ、達成の判断、画面の更新を、順に実行する',['node','tests/whole.mjs'])]]]
 
-const wanted=only?.split(','),runs=n=>wanted?wanted.includes(n):n!=='画面'||!changed||changed.some(f=>PAGE.test(f))
-for(const n of wanted??[])if(!GROUPS.some(g=>g[0]===n))throw Error(`検査の名前が違う：${n}（${GROUPS.map(g=>g[0]).join('、')}）`)
+const wanted=only?.split(','),left=skip?.split(',')??[],when={画面:PAGE,脆弱性:PARTS},runs=n=>(!wanted||wanted.includes(n))&&!left.includes(n)&&(!changed||!when[n]||changed.some(f=>when[n].test(f)))
+for(const n of[...wanted??[],...left])if(!GROUPS.some(g=>g[0]===n))throw Error(`検査の名前が違う：${n}（${GROUPS.map(g=>g[0]).join('、')}）`)
 // The files of the plugin are made again from the source. The other checks use them, and what then differs from the commit was not made from it.
 must('node',['plugins/build.mjs'],root);const differ=(why,...files)=>git('status','--porcelain','--',...files).split('\n').filter(Boolean).map(l=>`理由：${l.replace(/^\S+\s+/,'')} が、${why}`)
 const stale=differ('ソースから作成したファイルと異なる','plugins/jamlow/skills/jamlow/scripts','plugins/jamlow/skills/jamlow/assets/page','plugins/jamlow/skills/jamlow/assets/parts.html','plugins/jamlow/.mcp.json','plugins/jamlow/.claude-plugin/plugin.json'),forms=differ('データ形式の定義から作成した内容と異なる','web/page/src/format.ts','web/page/src/format-goal.ts','web/page/src/format-run.ts','web/page/src/format-forms.ts','plugins/jamlow/skills/jamlow/details/format.md','plugins/jamlow/skills/jamlow/details/words.md','plugins/jamlow/skills/jamlow/details/common.md','plugins/jamlow/skills/jamlow/schemas','internal/format/words.json')

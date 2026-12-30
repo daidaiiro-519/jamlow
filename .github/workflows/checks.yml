@@ -1,19 +1,27 @@
-# 手動で実行する検査。普段の検査は、開発環境で `node tests/run.mjs --base origin/main` を実行する（非公開リポジトリでは、GitHubの使用時間が無料枠を消費するため）。検査の内容と、画面の検査を実行する条件は tests/run.mjs にある。結果は、実行の画面にある「result.html」で開ける。
+# PRで動く検査。画面以外（約2分）は、pushのたびに実行する。画面（約9分）は、修正が終わり、PRの下書きを解除した後だけ実行する。
+# 検査の内容と、変更に応じて省略する条件は tests/run.mjs にある。結果は、実行の画面にある「画面以外.html」「画面.html」で開ける。
 name: 検査
-on: workflow_dispatch
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   check:
-    name: 検査
+    name: 検査（${{ matrix.part }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(github.event.pull_request.draft && '["画面以外"]' || '["画面以外","画面"]') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-        with: {fetch-depth: 0, persist-credentials: false}
+        with: {fetch-depth: 0, ref: '${{ github.event.pull_request.head.sha || github.sha }}', persist-credentials: false}
       - uses: actions/setup-node@v7
         with: {node-version-file: web/page/package.json, cache: npm, cache-dependency-path: 'web/*/package-lock.json'}
       - uses: actions/setup-go@v7
@@ -26,8 +34,12 @@ jobs:
           pip install -q -r tests/requirements.txt
           cd web/page && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: 検査
-        run: node tests/run.mjs
+        run: node tests/run.mjs ${{ matrix.part == '画面' && '--only' || '--skip' }} 画面 ${BASE:+--base "$BASE"}
+        env: {BASE: '${{ github.event.pull_request.base.sha }}'}
+      - name: 結果の名前
+        if: ${{ !cancelled() && hashFiles('out/checks/result.html') != '' }}
+        run: mv out/checks/result.html 'out/checks/${{ matrix.part }}.html'
       - name: 結果の保存
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
-        with: {path: out/checks/result.html, archive: false, if-no-files-found: ignore, retention-days: 90}
+        with: {path: 'out/checks/${{ matrix.part }}.html', archive: false, if-no-files-found: ignore, retention-days: 90}
