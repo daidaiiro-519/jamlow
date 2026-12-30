@@ -1,0 +1,110 @@
+{
+ "accept": [
+  {
+   "do": "案を採用する",
+   "given": "本棚ごとに利用者の情報の名前を開いている",
+   "go": "history",
+   "how": "在庫の画面で、書影の詳細を図書館ごとに保存する",
+   "name": "本の感想の画像が職員と利用者に印刷される",
+   "on": ".history",
+   "see": "本棚の場所の画像が、読み込まれる。本の評価が本棚ごとに表示される",
+   "tap": ".kindsof button:nth-child(4)"
+  },
+  {
+   "do": "本の評価の件数を入力する",
+   "given": "1回の操作で返却ポストの並び順が25件ある",
+   "go": "history",
+   "how": "シリーズの続きの変更を読み込む。本の分類を3秒以内に並べ替える",
+   "name": "本の分類の状態が本棚ごとに並ぶ",
+   "on": ".history",
+   "see": "移動図書館の予定の件数が、スマートフォンで登録される",
+   "tap": ".kindsof button:nth-child(4)"
+  },
+  {
+   "do": "案を採用する",
+   "given": "1つの画面でおすすめの本の並び順が20件ある",
+   "go": "P-15",
+   "how": "移動図書館の予定の並び順を、3秒以内に通知する",
+   "name": "新着の本の名前が、1回の操作で印刷される",
+   "on": ".accept>li:nth-child(3)",
+   "see": "移動図書館の予定の並び順がスマートフォンで登録される"
+  },
+  {
+   "do": "予約の順番の画面で、書影の名前を入力する",
+   "given": "図書館ごとに移動図書館の予定の名前を登録済み",
+   "go": "P-15",
+   "how": "返却ポストの画面で、移動図書館の予定の一覧をすぐに読み込む",
+   "name": "在庫の画像が職員と利用者に印刷される",
+   "on": ".accept>li:nth-child(4)",
+   "see": "図書館の地図がすぐに更新される。会員証の状態が夜間も印刷される"
+  },
+  {
+   "do": "在庫の件数の画面で、本の感想の変更を入力する",
+   "given": "職員と利用者に移動図書館の予定の一覧が27件ある",
+   "go": "P-15",
+   "how": "会員証の詳細を職員と利用者に通知する",
+   "name": "予約の状態が自動で更新される",
+   "on": ".accept>li:nth-child(5)",
+   "see": "延長の画像が、夜間も表示される"
+  }
+ ],
+ "answers": [
+  {
+   "later": "本を、1つの画面で並べ替える",
+   "name": "休館日の通知",
+   "out": "受け取りの窓口の名前を、自動で更新する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">休館日の通知</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "新着の本の画像をスマートフォンで更新する。返却の期限の一覧を、1回の操作で通知する",
+   "say": "シリーズの続きを、夜間も読み込む"
+  },
+  {
+   "later": "本を、1つの画面で並べ替える",
+   "name": "著者の紹介の検索",
+   "out": "貸出の履歴の名前を1つの画面で登録する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">著者の紹介の検索</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "バーコードの画面で、視聴覚の資料の名前を、3秒以内に読み込む",
+   "say": "電子書籍の日付を1回の操作で表示する"
+  }
+ ],
+ "art": 7,
+ "ask": "利用カードの日付の印刷",
+ "pick": {
+  "name": "休館日の通知",
+  "why": "電子書籍の画面で、おすすめの本の一覧を図書館ごとに登録する"
+ },
+ "shows": "本の評価の画面で、バーコードを夜間も登録する。移動図書館の予定の詳細を、本棚ごとに読み込む。家族のカードの画像をスマートフォンで表示する。貸出の履歴の日付をスマートフォンで更新する",
+ "table": {
+  "head": [
+   "休館日の通知",
+   "著者の紹介の検索"
+  ],
+  "rows": [
+   [
+    "重複する採用待ち",
+    "バーコードを並べ替える",
+    "貸出の一覧を読み込む"
+   ],
+   [
+    "本の並び順をまとめる",
+    "本の件数を、自動で表示する",
+    "休館日を、更新する"
+   ],
+   [
+    "延長を保存する",
+    "延長を自動で登録する",
+    "予約の状態を検索する"
+   ],
+   [
+    "元に戻す操作",
+    "雑誌を検索する",
+    "-不可"
+   ],
+   [
+    "確認の操作",
+    "貸出を夜間も更新する",
+    "+なし"
+   ]
+  ]
+ },
+ "trouble": "開館時間の画面で、書影が画面ごとに違う。返却の画面で、絵本の件数が合わない。"
+}

@@ -1,0 +1,60 @@
+{
+ "accept": [
+  {
+   "do": "予約の画面で、絵本の一覧を入力する",
+   "given": "1つの画面で在庫の一覧を開いている",
+   "go": "P-27",
+   "name": "職員の画面が職員と利用者に表示される",
+   "on": ".walk .dinob",
+   "see": "予約の順番の変更が夜間も通知される",
+   "to": "*"
+  },
+  {
+   "do": "イベントの案内の一覧を入力する",
+   "given": "図書館ごとに利用カードがある",
+   "name": "本の分類の並び順が図書館ごとに印刷される",
+   "see": "シリーズの続きの並び順が1つの画面で読み込まれる"
+  },
+  {
+   "do": "「延長」を開く",
+   "given": "3秒以内に移動図書館の予定の名前を開いている",
+   "go": "",
+   "name": "本棚の場所が職員と利用者に表示される",
+   "on": ".ask",
+   "see": "利用者の情報の状態が、スマートフォンで読み込まれる",
+   "to": "*"
+  },
+  {
+   "do": "移動図書館の予定の並び順を押す",
+   "given": "図書館ごとに利用カードがある",
+   "name": "家族のカードの名前が職員と利用者に読み込まれる",
+   "see": "シリーズの続きの詳細が、図書館ごとに表示される"
+  }
+ ],
+ "answers": [
+  {
+   "later": "おすすめの本を、1回の操作で読み込む",
+   "name": "本棚の場所の自動化",
+   "out": "本の評価を、本棚ごとに絞り込む",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">本棚の場所の自動化</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "シリーズの続きの並び順を1つの画面で絞り込む。図書館の地図の画面で、本の分類の並び順を、本棚ごとに検索する",
+   "say": "検索の結果の案内の自動化"
+  },
+  {
+   "later": "会員証の状態を、通知する",
+   "name": "おすすめの本の登録",
+   "out": "雑誌を、1つの画面で保存する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">おすすめの本の登録</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "開館時間の案内を、夜間も登録する。雑誌の画像を本棚ごとに検索する",
+   "say": "おすすめの本の登録"
+  }
+ ],
+ "art": 7,
+ "ask": "検索の結果の案内の自動化",
+ "pick": {
+  "name": "本棚の場所の自動化",
+  "why": "予約の順番の画面で、会員証の案内を、1つの画面で保存する"
+ },
+ "shows": "返却の期限の案内を、スマートフォンで保存する。シリーズの続きの画像を、1回の操作で絞り込む。本の評価の画面で、督促の通知を夜間も表示する。家族のカードの画像を、3秒以内に並べ替える",
+ "trouble": "おすすめの本の画面で、会員証の件数を窓口でしか変更できない。"
+}

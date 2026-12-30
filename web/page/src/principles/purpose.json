@@ -1,0 +1,62 @@
+{
+ "name": "目的と役割",
+ "means": "何のために、誰が何をするか",
+ "list": [
+  {
+   "no": 1,
+   "title": "利用者に届ける価値を起点にする",
+   "text": [
+    "自ら利用者のもとへ足を運び、まだ言葉になっていない課題を探す。誰のどんな体験を変えたいのかを、チームで確かめる。"
+   ],
+   "words": [
+    "dig"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><g transform=\"translate(48 64) scale(1)\"><path d=\"M-27 48Q-29 21 0 20Q29 21 27 48Z\" fill=\"var(--mascot-yellow)\"/><path d=\"M-7 12H7V24Q0 30-7 24Z\" fill=\"var(--skin)\"/><path d=\"M-22 4Q-25-24 0-24Q25-24 22 4L20 12H-20Z\" fill=\"var(--hair)\"/><path d=\"M-17-1Q-16-11-5-12Q8-11 18-3Q19 19 0 19Q-18 19-17-1Z\" fill=\"var(--skin)\"/><circle cx=\"-7\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><circle cx=\"8\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><path d=\"M-6 9Q1 16 8 9Z\" fill=\"var(--mascot-ink)\"/></g><g transform=\"translate(114 68) scale(0.95)\"><path d=\"M-27 48Q-29 21 0 20Q29 21 27 48Z\" fill=\"var(--mascot-orange)\"/><path d=\"M-7 12H7V24Q0 30-7 24Z\" fill=\"var(--skin)\"/><path d=\"M-22 4Q-25-24 0-24Q25-24 22 4L20 12H-20Z\" fill=\"var(--ink)\"/><path d=\"M-17-1Q-16-11-5-12Q8-11 18-3Q19 19 0 19Q-18 19-17-1Z\" fill=\"var(--skin)\"/><circle cx=\"-7\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><circle cx=\"8\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><path d=\"M-6 9Q1 16 8 9Z\" fill=\"var(--mascot-ink)\"/></g><path d=\"M80 40C72 28 58 34 62 46Q66 54 80 64Q94 54 98 46C102 34 88 28 80 40Z\" fill=\"var(--mascot-orange)\" transform=\"translate(16 2) scale(.8)\"/><path d=\"M20 114H140\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+   "no": 2,
+   "title": "人の創造力を引き出す",
+   "text": [
+    "人は、問いを深め、可能性を広げ、プロダクトの価値を追求する。"
+   ],
+   "words": [
+    "jam"
+   ],
+   "picture": "<svg viewBox=\"0 0 120 124\" aria-hidden=\"true\"><ellipse cx=\"60\" cy=\"118\" rx=\"44\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><path d=\"M24 118Q22 78 60 76Q98 78 96 118Z\" fill=\"var(--mascot-orange)\"/><path d=\"M50 62h20v18q-10 9-20 0z\" fill=\"var(--skin)\"/><circle cx=\"85\" cy=\"19\" r=\"12\" fill=\"var(--hair)\"/><path d=\"M27 48Q24 10 60 9Q96 10 93 48L90 62H30Z\" fill=\"var(--hair)\"/><path d=\"M34 42Q36 28 52 27Q74 30 86 40Q88 72 60 73Q33 72 34 42Z\" fill=\"var(--skin)\"/><circle cx=\"48\" cy=\"48\" r=\"4\" fill=\"var(--mascot-ink)\"/><circle cx=\"73\" cy=\"48\" r=\"4\" fill=\"var(--mascot-ink)\"/><path d=\"M50 57Q60 70 71 57Z\" fill=\"var(--mascot-ink)\"/><ellipse cx=\"41\" cy=\"57\" rx=\"5\" ry=\"3.500\" fill=\"var(--cheek)\"/><ellipse cx=\"80\" cy=\"57\" rx=\"5\" ry=\"3.500\" fill=\"var(--cheek)\"/><path d=\"M92 104Q110 96 108 78\" fill=\"none\" stroke=\"var(--mascot-orange)\" stroke-width=\"13\" stroke-linecap=\"round\"/><circle cx=\"108\" cy=\"72\" r=\"7\" fill=\"var(--skin)\"/></svg>"
+  },
+  {
+   "no": 3,
+   "title": "AIはチームの一員として伴走する",
+   "text": [
+    "AIは、対話や情報から意図をくみ取って整理し、過去の判断をたどり、異なる見方や具体案を示す。できるかどうかは試してから伝え、根拠と、まだ確かめていないことも共有する。人が自分で考えられる余白を残す。"
+   ],
+   "words": [
+    "jam",
+    "mix"
+   ],
+   "picture": "<svg class=\"dn s0\" viewBox=\"-4 -20 148 148\"  aria-hidden=\"true\"><ellipse class=\"sh\" cx=\"60\" cy=\"121\" rx=\"42\" ry=\"4.500\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><g class=\"jump\"><g class=\"tail\"><path d=\"M76 110C50 123 20 117 11 97C6 85 9 73 15 64C19 76 23 85 33 90C43 94 49 90 50 80Z\" fill=\"var(--mascot)\"/></g><circle cx=\"38\" cy=\"65\" r=\"8.5\" fill=\"var(--mascot-yellow)\" class=\"cr\" style=\"animation-delay:-0.35s\"/><circle cx=\"43\" cy=\"79\" r=\"7\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-0.21999999999999997s\"/><g class=\"sway\"><path d=\"M48 62H84Q90 78 88 94Q86 112 68 112Q48 112 48 92Z\" fill=\"var(--mascot)\"/><path d=\"M64 72H86Q87 96 80 105Q66 107 64 92Z\" fill=\"var(--cream)\"/></g><g class=\"foot\"><ellipse cx=\"58\" cy=\"115\" rx=\"10\" ry=\"6\" fill=\"var(--mascot)\"/></g><ellipse cx=\"80\" cy=\"115\" rx=\"10\" ry=\"6\" fill=\"var(--mascot)\"/><g class=\"head\"><circle cx=\"70\" cy=\"5\" r=\"9\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-1s\"/><circle cx=\"52\" cy=\"8\" r=\"10\" fill=\"var(--mascot-yellow)\" class=\"cr\" style=\"animation-delay:-0.87s\"/><circle cx=\"37\" cy=\"18\" r=\"10.5\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-0.74s\"/><circle cx=\"29\" cy=\"33\" r=\"10\" fill=\"var(--mascot-yellow)\" class=\"cr\" style=\"animation-delay:-0.61s\"/><circle cx=\"30\" cy=\"50\" r=\"9\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-0.48s\"/><path d=\"M30 40C30 17 45 5 64 5C82 5 93 15 97 29C109 32 114 41 112 51C109 64 95 70 78 71C52 73 30 66 30 40Z\" fill=\"var(--mascot)\"/><path d=\"M76 47C84 40 101 34 110 40C115 52 106 64 90 67C76 68 70 56 76 47Z\" fill=\"var(--cream)\"/><g class=\"eye\"><circle cx=\"67\" cy=\"33\" r=\"5\" fill=\"var(--mascot-ink)\" /><circle cx=\"91\" cy=\"31\" r=\"4.6\" fill=\"var(--mascot-ink)\" /><circle cx=\"68.6\" cy=\"31\" r=\"1.6\" fill=\"var(--white)\" /><circle cx=\"92.5\" cy=\"29.2\" r=\"1.5\" fill=\"var(--white)\" /></g><circle cx=\"97\" cy=\"41\" r=\"1.3\" fill=\"var(--main)\" /><circle cx=\"103\" cy=\"40\" r=\"1.3\" fill=\"var(--main)\" /><path class=\"mo\" d=\"M80 51Q92 54 104 49Q102 63 91 63Q82 62 80 51z\" fill=\"var(--mascot-ink)\"/><ellipse cx=\"60\" cy=\"48\" rx=\"5.5\" ry=\"3.8\" fill=\"var(--cheek)\"/></g><g transform=\"translate(70 95) rotate(-22)\"><path d=\"M8 0H42\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M40 0H47\" fill=\"none\" stroke=\"var(--mascot-ink)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"-8\" cy=\"0\" rx=\"13\" ry=\"12\" fill=\"var(--mascot-orange)\"/><ellipse cx=\"7\" cy=\"0\" rx=\"10\" ry=\"9\" fill=\"var(--mascot-orange)\"/><circle cx=\"0\" cy=\"0\" r=\"4.5\" fill=\"var(--mascot-ink)\" /></g><path d=\"M84 80q10 2 14-1\" fill=\"none\" stroke=\"var(--mascot)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g class=\"strum\"><path d=\"M54 78q-7 9 6 15\" fill=\"none\" stroke=\"var(--mascot)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></g><g transform=\"translate(118 10)\"><g class=\"nt n0\"><ellipse cx=\"0\" cy=\"0\" rx=\"4.6\" ry=\"3.6\" fill=\"var(--mascot-orange)\"/><path d=\"M4-1V-15q1 4 6 5\" fill=\"none\" stroke=\"var(--mascot-orange)\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></g><g transform=\"translate(16 14)\"><g class=\"nt n1\"><ellipse cx=\"0\" cy=\"0\" rx=\"4.6\" ry=\"3.6\" fill=\"var(--mascot-yellow)\"/><path d=\"M4-1V-15q1 4 6 5\" fill=\"none\" stroke=\"var(--mascot-yellow)\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></g></svg>"
+  },
+  {
+   "no": 4,
+   "title": "AIが気持ちよく動ける環境を作る",
+   "text": [
+    "AIが最大限のパフォーマンスを発揮できるように、目的、必要な情報、判断してよい範囲、完成の基準を示す。結果は、AIが自分で検証して直せるようにする。過剰なハーネスはAIを制限するため、必要なものだけに絞る。"
+   ],
+   "words": [
+    "all"
+   ],
+   "picture": "<svg class=\"dn s3\" viewBox=\"-4 -20 148 148\"  aria-hidden=\"true\"><ellipse class=\"sh\" cx=\"60\" cy=\"121\" rx=\"42\" ry=\"4.500\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><g class=\"jump\"><g class=\"tail\"><path d=\"M76 110C50 123 20 117 11 97C6 85 9 73 15 64C19 76 23 85 33 90C43 94 49 90 50 80Z\" fill=\"var(--mascot)\"/></g><circle cx=\"38\" cy=\"65\" r=\"8.5\" fill=\"var(--mascot-yellow)\" class=\"cr\" style=\"animation-delay:-0.35s\"/><circle cx=\"43\" cy=\"79\" r=\"7\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-0.21999999999999997s\"/><g class=\"sway\"><path d=\"M48 62H84Q90 78 88 94Q86 112 68 112Q48 112 48 92Z\" fill=\"var(--mascot)\"/><path d=\"M64 72H86Q87 96 80 105Q66 107 64 92Z\" fill=\"var(--cream)\"/></g><g class=\"foot\"><ellipse cx=\"58\" cy=\"115\" rx=\"10\" ry=\"6\" fill=\"var(--mascot)\"/></g><ellipse cx=\"80\" cy=\"115\" rx=\"10\" ry=\"6\" fill=\"var(--mascot)\"/><g class=\"head\"><circle cx=\"70\" cy=\"5\" r=\"9\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-1s\"/><circle cx=\"52\" cy=\"8\" r=\"10\" fill=\"var(--mascot-yellow)\" class=\"cr\" style=\"animation-delay:-0.87s\"/><circle cx=\"37\" cy=\"18\" r=\"10.5\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-0.74s\"/><circle cx=\"29\" cy=\"33\" r=\"10\" fill=\"var(--mascot-yellow)\" class=\"cr\" style=\"animation-delay:-0.61s\"/><circle cx=\"30\" cy=\"50\" r=\"9\" fill=\"var(--mascot-orange)\" class=\"cr\" style=\"animation-delay:-0.48s\"/><path d=\"M30 40C30 17 45 5 64 5C82 5 93 15 97 29C109 32 114 41 112 51C109 64 95 70 78 71C52 73 30 66 30 40Z\" fill=\"var(--mascot)\"/><path d=\"M76 47C84 40 101 34 110 40C115 52 106 64 90 67C76 68 70 56 76 47Z\" fill=\"var(--cream)\"/><g class=\"eye\"><circle cx=\"67\" cy=\"33\" r=\"5\" fill=\"var(--mascot-ink)\" /><circle cx=\"91\" cy=\"31\" r=\"4.6\" fill=\"var(--mascot-ink)\" /><circle cx=\"68.6\" cy=\"31\" r=\"1.6\" fill=\"var(--white)\" /><circle cx=\"92.5\" cy=\"29.2\" r=\"1.5\" fill=\"var(--white)\" /></g><circle cx=\"97\" cy=\"41\" r=\"1.3\" fill=\"var(--main)\" /><circle cx=\"103\" cy=\"40\" r=\"1.3\" fill=\"var(--main)\" /><path d=\"M80 53Q91 61 104 51\" fill=\"none\" stroke=\"var(--mascot-ink)\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"60\" cy=\"48\" rx=\"5.5\" ry=\"3.8\" fill=\"var(--cheek)\"/><path d=\"M44 34C43 14 58 4 80 7\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"44\" cy=\"40\" rx=\"10\" ry=\"13.5\" fill=\"var(--main)\"/><ellipse cx=\"42.5\" cy=\"40\" rx=\"5\" ry=\"8.5\" fill=\"var(--mascot-yellow)\"/></g><g class=\"show\"><g transform=\"translate(98 66)\"><rect width=\"30\" height=\"38\" rx=\"5\" fill=\"var(--white)\" stroke=\"var(--main)\" stroke-width=\"3\"/><path d=\"M8 19l5 6 9-12\" fill=\"none\" stroke=\"var(--mascot-orange)\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M82 82q8 9 18 6\" fill=\"none\" stroke=\"var(--mascot)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></g></svg>"
+  },
+  {
+   "no": 5,
+   "title": "人が決め、結果に責任を持つ",
+   "text": [
+    "プロダクトオーナーは人が担い、価値と優先順位に責任を持つ。開発者はAIが生成したものも含め、品質を確かめる。スクラムチーム全体で成果に向き合う。"
+   ],
+   "words": [
+    "mix"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><rect x=\"14\" y=\"20\" width=\"44\" height=\"58\" rx=\"7\" fill=\"var(--white)\" stroke=\"var(--outline)\" stroke-width=\"3\"/><path d=\"M22 34h28M22 46h28M22 58h18\" stroke=\"var(--line)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"102\" y=\"12\" width=\"46\" height=\"62\" rx=\"7\" fill=\"var(--white)\" stroke=\"var(--main)\" stroke-width=\"5\"/><path d=\"M112 42l9 10 17-22\" fill=\"none\" stroke=\"var(--mascot-orange)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g transform=\"translate(80 68) scale(1)\"><path d=\"M-27 48Q-29 21 0 20Q29 21 27 48Z\" fill=\"var(--mascot)\"/><path d=\"M-7 12H7V24Q0 30-7 24Z\" fill=\"var(--skin)\"/><path d=\"M-22 4Q-25-24 0-24Q25-24 22 4L20 12H-20Z\" fill=\"var(--hair)\"/><path d=\"M-17-1Q-16-11-5-12Q8-11 18-3Q19 19 0 19Q-18 19-17-1Z\" fill=\"var(--skin)\"/><circle cx=\"-7\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><circle cx=\"8\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><path d=\"M-6 9Q1 16 8 9Z\" fill=\"var(--mascot-ink)\"/></g></svg>"
+  }
+ ]
+}

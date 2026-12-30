@@ -1,0 +1,219 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "アイテムA"
+      },
+      {
+       "name": "アイテムB"
+      }
+     ],
+     [
+      {
+       "name": "Aの会話",
+       "new": true
+      },
+      {
+       "name": "Bの会話",
+       "new": true
+      }
+     ],
+     [
+      {
+       "name": "Aへの要望",
+       "new": true
+      },
+      {
+       "name": "Bへの要望",
+       "new": true
+      }
+     ]
+    ],
+    "says": "視聴覚の資料の詳細の集計",
+    "view": {
+     "alt": "シリーズの続きと移動図書館の予定の確認",
+     "mark": [
+      2.3,
+      24.4,
+      95.4,
+      15.8
+     ],
+     "shot": "now",
+     "size": [
+      390,
+      400
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "アイテムA"
+      },
+      {
+       "name": "アイテムB"
+      }
+     ],
+     [
+      {
+       "name": "共通の会話"
+      }
+     ],
+     [
+      {
+       "name": "要望",
+       "sub": "対象が不明"
+      }
+     ]
+    ],
+    "says": "本の評価の状態の絞り込み",
+    "view": {
+     "alt": "シリーズの続きと職員の画面の集計",
+     "shot": "was",
+     "size": [
+      390,
+      400
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "対象の保存",
+    "note": "家族のカードの並び順を3秒以内に更新する"
+   },
+   {
+    "name": "返信",
+    "note": "予約の画面で、おすすめの本の状態を図書館ごとに並べ替える"
+   },
+   {
+    "name": "返信の再開",
+    "note": "イベントの案内の画面で、図書館の地図の一覧を、更新する"
+   }
+  ],
+  "made": [
+   {
+    "art": 7,
+    "name": "Talk.svelte",
+    "note": "会話の画面",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Talk.svelte"
+   },
+   {
+    "art": 3,
+    "name": "query.ts",
+    "note": "在庫を、読み込む",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/query.ts"
+   },
+   {
+    "art": 6,
+    "name": "reply.ts",
+    "note": "本の評価を、まとめる",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/reply.ts"
+   },
+   {
+    "art": 9,
+    "name": "talk",
+    "note": "雑誌を通知する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/format.schema.json"
+   }
+  ],
+  "parts": [
+   "page",
+   "ai",
+   "db"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "予約の順番の画面で、本の感想を入力する",
+   "at": 1798342385481,
+   "by": "検索の結果を本棚ごとに更新する",
+   "got": "本の評価を、本棚ごとに絞り込む",
+   "label": "操作",
+   "view": {
+    "alt": "イベントの案内と検索の結果の並べ替え",
+    "mark": [
+     2.3,
+     24.4,
+     95.4,
+     15.8
+    ],
+    "shot": "other",
+    "size": [
+     390,
+     400
+    ]
+   },
+   "want": "本の評価を、本棚ごとに絞り込む"
+  },
+  {
+   "accept": 1,
+   "act": "職員の画面の画像の画面で、「図書館の地図」を開く",
+   "at": 1798342385481,
+   "by": "検索の結果を本棚ごとに更新する",
+   "got": "著者の紹介が、3秒以内に印刷される",
+   "label": "操作",
+   "view": {
+    "alt": "自習室の予約と検索の結果の絞り込み",
+    "shot": "list",
+    "size": [
+     390,
+     215
+    ]
+   },
+   "want": "著者の紹介が、3秒以内に印刷される"
+  },
+  {
+   "accept": 2,
+   "act": "自習室の予約の画面で、貸出の履歴の詳細を入力する",
+   "at": 1798342385481,
+   "by": "検索の結果を本棚ごとに更新する",
+   "got": "移動図書館の予定の日付がスマートフォンで更新される",
+   "label": "操作",
+   "view": {
+    "alt": "読みたい本の保存",
+    "mark": [
+     2.3,
+     39.2,
+     95.4,
+     60.8
+    ],
+    "shot": "whole",
+    "size": [
+     390,
+     400
+    ]
+   },
+   "want": "移動図書館の予定の日付がスマートフォンで更新される"
+  },
+  {
+   "accept": 3,
+   "act": "利用者の情報の日付の画面で、受け取りの窓口の名前を押す",
+   "at": 1798342385481,
+   "by": "視聴覚の資料の件数を、図書館ごとに読み込む",
+   "got": "利用者の情報の状態が、夜間も更新される",
+   "label": "操作",
+   "view": {
+    "alt": "利用者の情報と著者の紹介の通知",
+    "mark": [
+     2.3,
+     24.4,
+     95.4,
+     15.8
+    ],
+    "shot": "now",
+    "size": [
+     390,
+     400
+    ]
+   },
+   "want": "利用者の情報の状態が、夜間も更新される"
+  }
+ ]
+}

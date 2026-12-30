@@ -1,0 +1,136 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:jamlow:goal:v1",
+ "$comment": "internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "text",
+  "at"
+ ],
+ "properties": {
+  "text": {
+   "type": "string",
+   "minLength": 1,
+   "description": "誰が、どうなるかを1文で書く。機能の名前ではなく、実現した後の状態を書く",
+   "examples": [
+    "毎月の支出を、1分で把握できる。"
+   ],
+   "maxLength": 80,
+   "not": {
+    "description": "機能の名前だけで、誰がどうなるかが分からない",
+    "enum": [
+     "検索機能を作る。"
+    ]
+   },
+   "title": "ゴール"
+  },
+  "why": {
+   "type": "string",
+   "minLength": 1,
+   "description": "この案を作成した理由を、会話で聞いた内容から書く",
+   "examples": [
+    "月末の確認に、毎回30分かかっているため"
+   ],
+   "maxLength": 90,
+   "not": {
+    "description": "会話で聞いた内容がなく、人が採用を判断できない",
+    "enum": [
+     "必要なため"
+    ]
+   },
+   "title": "理由"
+  },
+  "at": {
+   "type": "integer",
+   "minimum": 1600000000000,
+   "maximum": 4000000000000,
+   "description": "作成した日時を、ミリ秒で書く",
+   "examples": [
+    1798425600000
+   ],
+   "title": "作成した日時"
+  },
+  "conds": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "items"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "達成したときの状態を、短い文で書く",
+      "examples": [
+       "支出を月ごとに確認できる"
+      ],
+      "maxLength": 24,
+      "not": {
+       "description": "達成したかどうかを判断できない",
+       "enum": [
+        "使いやすくする"
+       ]
+      },
+      "title": "達成条件"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Z]{1,4}-[0-9]{2,}$",
+       "description": "アイテムのID",
+       "examples": [
+        "P-01"
+       ],
+       "title": "ID"
+      },
+      "description": "この条件を満たすために必要なアイテムのIDを書く。まだなければ空にする",
+      "examples": [
+       [
+        "P-01"
+       ]
+      ],
+      "title": "アイテム"
+     }
+    },
+    "description": "達成条件の1件",
+    "examples": [
+     {
+      "name": "支出を月ごとに確認できる",
+      "items": []
+     }
+    ]
+   },
+   "description": "達成したと人が判断できる状態を、2つから4つ書く",
+   "examples": [
+    [
+     {
+      "name": "支出を月ごとに確認できる",
+      "items": []
+     }
+    ]
+   ],
+   "title": "達成条件"
+  }
+ },
+ "title": "ゴールの案",
+ "description": "プロダクトかハーネスのゴールの案。採用は人が画面で行う",
+ "examples": [
+  {
+   "text": "毎月の支出を、1分で把握できる。",
+   "why": "月末の確認に、毎回30分かかっているため",
+   "at": 1798425600000,
+   "conds": [
+    {
+     "name": "支出を月ごとに確認できる",
+     "items": []
+    }
+   ]
+  }
+ ]
+}

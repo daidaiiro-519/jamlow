@@ -1,0 +1,19 @@
+# 週に1回、新しい版が出た技術を調べ、種類ごとに1件のPRにまとめる。マージの前に、開発環境で検査を実行する。
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web/page
+    schedule: {interval: weekly, day: monday, time: '09:00', timezone: Asia/Tokyo}
+    groups: {npm: {patterns: ['*']}}
+  - package-ecosystem: gomod
+    directory: /
+    schedule: {interval: weekly, day: monday, time: '09:00', timezone: Asia/Tokyo}
+    groups: {go: {patterns: ['*']}}
+  - package-ecosystem: pip
+    directory: /tests
+    schedule: {interval: weekly, day: monday, time: '09:00', timezone: Asia/Tokyo}
+    groups: {python: {patterns: ['*']}}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: monday, time: '09:00', timezone: Asia/Tokyo}
+    groups: {actions: {patterns: ['*']}}

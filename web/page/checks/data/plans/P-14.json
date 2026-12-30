@@ -1,0 +1,87 @@
+{
+ "accept": [
+  {
+   "do": "予約の変更の画面で、会員証の状態を入力する",
+   "given": "スマートフォンで本棚の場所の件数を開いている",
+   "name": "移動図書館の予定の案内が職員と利用者に最新になる",
+   "see": "移動図書館の予定の案内が自動で保存される"
+  },
+  {
+   "do": "バーコードの詳細の画面で、移動図書館の予定の一覧を入力する",
+   "given": "スマートフォンで移動図書館の予定の案内を登録済み",
+   "name": "受け取りの窓口の状態がスマートフォンで印刷される",
+   "see": "視聴覚の資料の並び順が1つの画面で読み込まれる"
+  },
+  {
+   "do": "書影の画面で、絵本の日付を押す",
+   "given": "おすすめの本が10件ある",
+   "name": "イベントの案内の日付が自動で通知される",
+   "see": "受け取りの窓口の詳細がスマートフォンで登録される"
+  },
+  {
+   "do": "「督促の通知」を開く",
+   "given": "1つの画面で貸出の履歴の変更がある",
+   "name": "読みたい本の状態が、1回の操作で1件増える",
+   "see": "視聴覚の資料の日付が、スマートフォンで表示される"
+  }
+ ],
+ "answers": [
+  {
+   "later": "利用者の情報の変更を夜間も読み込む",
+   "name": "読みたい本と貸出の更新",
+   "out": "バーコードの名前を、すぐに並べ替える",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">読みたい本と貸出の更新</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "督促の通知の変更を、スマートフォンでまとめる。督促の通知の画面で、在庫を3秒以内に表示する",
+   "say": "貸出の変更を、図書館ごとに並べ替える"
+  },
+  {
+   "later": "返却ポストの画面で、読書の履歴の状態を自動で並べ替える",
+   "name": "視聴覚の資料の集計",
+   "out": "シリーズの続きの案内を、1回の操作でまとめる",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">視聴覚の資料の集計</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "雑誌の状態を、スマートフォンで保存する。利用カードの変更を1つの画面で読み込む",
+   "say": "電子書籍の画像をすぐに並べ替える"
+  }
+ ],
+ "art": 9,
+ "ask": "返却の期限の案内の更新",
+ "pick": {
+  "name": "読みたい本と貸出の更新",
+  "why": "本棚の場所を、1回の操作で更新する。電子書籍の詳細を、自動で通知する"
+ },
+ "shows": "督促の通知の画像を、スマートフォンで絞り込む。返却ポストの詳細を、スマートフォンで登録する。シリーズの続きの件数を、1回の操作で登録する。在庫の画面で、書影の件数を、自動で検索する",
+ "table": {
+  "head": [
+   "読みたい本と貸出の更新",
+   "視聴覚の資料の集計"
+  ],
+  "rows": [
+   [
+    "画面での採用",
+    "絵本を並べ替える",
+    "返却の期限を通知する"
+   ],
+   [
+    "おすすめの本を読み込む",
+    "本の感想を更新する",
+    "-参照が中心"
+   ],
+   [
+    "貸出を、登録する",
+    "本の感想を夜間も通知する",
+    "本の感想を読み込む"
+   ],
+   [
+    "変更履歴",
+    "家族のカードを、検索する",
+    "+すべて残る"
+   ],
+   [
+    "保存できる量",
+    "-整理が必要",
+    "+余裕がある"
+   ]
+  ]
+ },
+ "trouble": "読書の履歴の画面で、休館日の詳細の更新が遅い。読書の履歴の案内を見つけられない。貸出の履歴の並び順の更新が遅い。"
+}

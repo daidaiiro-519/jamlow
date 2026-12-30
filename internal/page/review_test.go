@@ -1,0 +1,217 @@
+package page
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/daidaiiro-519/jamlow/internal/backup"
+)
+
+// spentBy is a backlog with n finished items that used tokens, the first two of them together.
+func spentBy(n int, product, goals string) map[string]string {
+	items, answers, ids := "", "", []string{}
+	for i := range n {
+		id := fmt.Sprintf("P-%d", 10+i)
+		with := ""
+		if i < 2 && n > 1 {
+			with = fmt.Sprintf(`,"with":["P-%d"]`, 11-i)
+		}
+		items += one(id, fmt.Sprintf("機能%d", i), fmt.Sprintf(`,"usage":{"used":%d,"reread":%d%s}`, 1000000*max(i, 1), 900000*max(i, 1), with))
+		answers += adopted(id, "done", fmt.Sprintf(`,"doneAt":%d`, t0+int64(i)))
+		ids = append(ids, id)
+	}
+	return map[string]string{"items": items, "plans": planned(ids...), "answers": answers, "product": product, "goals": goals}
+}
+
+// found is an item for working better, with more fields after those that are needed.
+func found(id, title, more string) string {
+	return one(id, title, fmt.Sprintf(`,"improve":{"data":"使用量","proof":{"unit":"%%","rows":[{"name":"読み直し","n":97}]}%s}`, more))
+}
+
+// proposing adds such items to a backlog. An answer of "" leaves the item undecided.
+func proposing(d map[string]string, answers ...string) map[string]string {
+	for i, state := range answers {
+		id := fmt.Sprintf("H-%d", 10+i)
+		d["items"] += found(id, "改善"+id, "")
+		d["plans"] += planned(id)
+		if state != "" {
+			d["answers"] += adopted(id, state, "")
+		}
+	}
+	return d
+}
+
+func reviewed(at int64) string {
+	return fmt.Sprintf(`{"id":"review","version":1,"data":{"at":%d}}`, at)
+}
+
+func TestTheWorkIsLookedAtAgainAfterFiveItemsOrAGoal(t *testing.T) {
+	page := `{"id":"page","version":1,"data":{"version":"0.1.0","at":1}}`
+	goal := `{"id":"product","version":1,"data":{"text":"g","at":1,"done":%d,"conds":[{"name":"c","items":[]}]}}`
+	for name, c := range map[string]struct {
+		data       map[string]string
+		want, room int
+	}{
+		"four":                     {spentBy(4, page, ""), 0, 0},
+		"five, two of them as one": {spentBy(5, page, ""), 4, 3},
+		"a goal was achieved":      {spentBy(2, page, fmt.Sprintf(goal, t0+9)), 1, 3},
+		"looked at already":        {spentBy(6, reviewed(t0+1), ""), 0, 0},
+		"one waits":                {proposing(spentBy(9, reviewed(t0+1), ""), ""), 7, 2},
+		"three wait":               {proposing(spentBy(9, reviewed(t0+1), ""), "", "", ""), 0, 0},
+		"the person decided":       {proposing(spentBy(9, reviewed(t0+1), ""), "working"), 7, 3},
+	} {
+		r := read(t, c.data).Listed().Review
+		if (r == nil) != (c.want == 0) || r != nil && (len(r.Works) != c.want || r.Room != c.room) {
+			t.Errorf("%s: %+v", name, r)
+		}
+		if r != nil && (r.Works[0].Used < r.Works[len(r.Works)-1].Used || r.Works[0].Reread == 0) {
+			t.Errorf("%s: %+v", name, r.Works)
+		}
+	}
+}
+
+func TestOtherDataThanTheUsageIsLookedAtToo(t *testing.T) {
+	d := spentBy(5, `{"id":"page","version":1,"data":{"version":"0.1.0","at":1}}`, "")
+	d["items"] += one("P-90", "止まった機能", fmt.Sprintf(`,"stage":"検証","asked":%d`, t0))
+	d["plans"] += planned("P-90")
+	d["answers"] += adopted("P-90", "working", fmt.Sprintf(`,"log":[{"at":%d,"said":"差し戻し","reason":"違う"}]`, t0))
+	for i := range 3 {
+		d["wishes"] += fmt.Sprintf(`{"id":"W-%d","version":1,"data":{"said":"s","at":%d}}`+"\n", i, t0+int64(i*10))
+	}
+	remark := fmt.Sprintf(`{"id":"R-1","version":1,"data":{"name":"言葉","at":1,"list":[{"wish":"W-0"},{"wish":"W-1"},{"wish":"W-2"}],"fixes":[{"at":%d,"text":"用語集"}]}}`+"\n", t0+5)
+	r := with(t, d, remark).Listed().Review
+	if r == nil || len(r.Remarks) != 1 || r.Remarks[0] != (Repeated{"言葉", "用語集", 1, 2}) || len(r.Returned) != 1 || r.Returned[0].Feedback != "違う" || len(r.Stopped) != 1 || r.Stopped[0] != (Halted{"P-90", "止まった機能", "検証"}) {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestTheEffectIsToldFiveItemsAfterTheChangeCameIntoUse(t *testing.T) {
+	for name, c := range map[string]struct {
+		n     int
+		state string
+		run   int64
+		want  bool
+	}{
+		"four":               {4, "working", 0, false},
+		"five":               {5, "working", 0, true},
+		"checked before":     {5, "working", t0 - 9, true},
+		"the change is made": {5, "working", t0 + 1, true},
+		"checked since":      {5, "working", t0 + 9, false},
+		"handed over":        {5, "check", 0, false},
+		"the person says no": {5, "void", 0, false},
+	} {
+		// The next look at the work is far away.
+		d := spentBy(c.n, reviewed(t0+99), "")
+		d["items"] += found("H-10", "分割", fmt.Sprintf(`,"since":%d`, t0-1))
+		d["plans"] += planned("H-10")
+		d["answers"] += adopted("H-10", c.state, "")
+		if c.run > 0 {
+			d["runs"] = fmt.Sprintf(`{"id":"H-10","version":1,"data":{"list":[{"accept":0,"want":"w","got":"g","by":"b","at":%d}]}}`, c.run)
+		}
+		r := read(t, d).Listed().Review
+		if (r != nil) != c.want || r != nil && (len(r.Effects) != 1 || r.Effects[0].ID != "H-10" || r.Effects[0].Now.Items != 5 || r.Room != 0 || len(r.Works) != 0) {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+}
+
+func TestAnImprovementIsProposedAsAnItem(t *testing.T) {
+	give := func(p *Page, title string, full bool) (Result, error) {
+		in := Proposal{Title: title, Kind: "harness", Trouble: "97%が読み直し。", Rank: "減らすため", Improve: backup.Doc{"data": "使用量", "proof": map[string]any{"unit": "%", "rows": []any{map[string]any{"name": "読み直し", "n": 97.0}}}}}
+		if full {
+			in.Scope = backup.Doc{"change": []any{"会話"}, "keep": []any{"検証"}}
+			in.Plan = backup.Doc{"accept": []any{map[string]any{"name": "a", "given": "b", "do": "c", "see": "d"}}, "answers": []any{map[string]any{"name": "a", "out": "b", "said": "c", "picture": "<p>x</p>"}},
+				"change": map[string]any{"was": "<p>x</p>", "now": `<p data-scope="会話">x</p>`}}
+		}
+		return p.Propose(in, t0)
+	}
+	p := read(t, proposing(spentBy(1, reviewed(t0), ""), "", "void", ""))
+	r, err := give(p, "分割", true)
+	if err != nil || r.Refused != "" {
+		t.Fatal(err, r.Refused)
+	}
+	if d, _ := r.Writes[0].Data.(backup.Doc); d["improve"] == nil || d["madeAt"] == nil || len(r.Writes) != 2 {
+		t.Error(r.Writes)
+	}
+	if _, err := give(p, "分割", false); err == nil {
+		t.Error("without a plan")
+	}
+	// One the person withdrew does not come again.
+	d := proposing(spentBy(1, reviewed(t0), ""))
+	d["items"] += one("H-10", "分割", `,"merged":{"into":"H-10","kind":"out","why":"不要","at":5},"improve":{"data":"使用量","proof":{"unit":"%","rows":[{"name":"読み直し","n":97}]}}`)
+	d["plans"] += planned("H-10")
+	if r, _ := give(read(t, d), "分割", true); r.Refused == "" {
+		t.Error("proposed again")
+	}
+	if r, _ := give(read(t, proposing(spentBy(1, reviewed(t0), ""), "", "", "")), "分割", true); r.Refused == "" {
+		t.Error("more than three")
+	}
+}
+
+func TestAPlanShowsWhatItsRangeNames(t *testing.T) {
+	p := read(t, map[string]string{"items": item, "plans": plan})
+	in := Proposal{Title: "予約", Kind: "product", Trouble: "困る", Rank: "先", Scope: backup.Doc{"change": []any{"入力欄"}, "keep": []any{"一覧"}}, Plan: backup.Doc{
+		"accept": []any{map[string]any{"name": "a", "given": "b", "do": "c", "see": "d"}}, "answers": []any{map[string]any{"name": "a", "out": "b", "said": "c", "picture": "<p>x</p>"}}}}
+	if _, err := p.Propose(in, t0); err == nil || !strings.Contains(err.Error(), "入力欄") {
+		t.Error(err)
+	}
+	in.Plan["change"] = map[string]any{"was": "<p>x</p>", "now": `<p data-scope="入力欄">x</p>`}
+	r, err := p.Propose(in, t0)
+	if err != nil || r.Refused != "" {
+		t.Fatal(err, r.Refused)
+	}
+	if d, _ := r.Writes[1].Data.(backup.Doc); d["change"] == nil {
+		t.Error(r.Writes[1])
+	}
+	// A plan written later shows it too, until the person has decided.
+	for state, refused := range map[string]bool{"": true, "working": false} {
+		d := map[string]string{"items": one("P-90", "検索", `,"scope":{"change":["検索欄"],"keep":[]}`), "plans": planned("P-90")}
+		if state != "" {
+			d["answers"] = adopted("P-90", state, "")
+		}
+		r, err := read(t, d).Store([]Change{{Op: "merge", Path: "plans/P-90", Data: backup.Doc{"trouble": "困る"}}})
+		if err != nil || strings.Contains(r.Refused, "（change）がない") != refused {
+			t.Errorf("%q: %v %+v", state, err, r)
+		}
+	}
+}
+
+func TestWasteThatComesBackInThreeWorksIsLookedAt(t *testing.T) {
+	page := `{"id":"page","version":1,"data":{"version":"0.1.0","at":1}}`
+	// Each work used a million tokens. The numbers are read, check, retry, long.
+	works := func(product string, l ...[4]int64) map[string]string {
+		d := map[string]string{"product": product, "goals": ""}
+		for i, w := range l {
+			id := fmt.Sprintf("P-%d", 10+i)
+			d["items"] += one(id, "機能", fmt.Sprintf(`,"usage":{"used":1000000,"waste":{"read":%d,"check":%d,"retry":%d,"long":%d}}`, w[0], w[1], w[2], w[3]))
+			d["plans"] += planned(id)
+			d["answers"] += adopted(id, "done", fmt.Sprintf(`,"doneAt":%d`, t0+int64(i)))
+		}
+		return d
+	}
+	for name, c := range map[string]struct {
+		data map[string]string
+		want string
+	}{
+		"two":                {works(page, [4]int64{50000}, [4]int64{50000}), ""},
+		"three":              {works(page, [4]int64{20000, 30000}, [4]int64{40000, 30000}, [4]int64{60000, 30000}), "同じファイルの読み直し 4% 変更のない検査の繰り返し 3%"},
+		"not in the last":    {works(page, [4]int64{50000}, [4]int64{50000}, [4]int64{50000}, [4]int64{9000}), ""},
+		"hardly any":         {works(page, [4]int64{9000}, [4]int64{9000}, [4]int64{9000}), ""},
+		"looked at already":  {works(reviewed(t0+1), [4]int64{50000}, [4]int64{50000}, [4]int64{50000}, [4]int64{50000}), ""},
+		"another every time": {works(page, [4]int64{50000}, [4]int64{0, 50000}, [4]int64{0, 0, 50000}), ""},
+	} {
+		got := []string{}
+		if r := read(t, c.data).Listed().Review; r != nil {
+			for _, w := range r.Waste {
+				got = append(got, fmt.Sprintf("%s %v%%", w.Name, w.Rate))
+				if len(w.Works) != 3 || w.Works[0].Items[0] != "P-12" || r.Works[0].Waste == nil {
+					t.Errorf("%s: %+v", name, w.Works)
+				}
+			}
+		}
+		if s := strings.Join(got, " "); s != c.want {
+			t.Errorf("%s: %q", name, s)
+		}
+	}
+}

@@ -1,0 +1,85 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:jamlow:item:v1",
+ "$comment": "internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "title",
+  "kind",
+  "trouble",
+  "rank"
+ ],
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "description": "実現する内容を、ほかのアイテムと見分けられる、名詞で終わる短い名前で書く。末尾に「。」を付けない",
+   "examples": [
+    "支出の検索機能の追加"
+   ],
+   "maxLength": 20,
+   "not": {
+    "description": "実現する内容が分からず、ほかのアイテムと見分けられない",
+    "enum": [
+     "改善",
+     "検索について"
+    ]
+   },
+   "title": "タイトル"
+  },
+  "kind": {
+   "enum": [
+    "product",
+    "harness"
+   ],
+   "description": "利用者に届ける製品は product、AIエージェントを動かす仕組みは harness",
+   "examples": [
+    "product"
+   ],
+   "title": "対象"
+  },
+  "trouble": {
+   "type": "string",
+   "minLength": 1,
+   "description": "今、誰が、何に困っているかを1文で書く。解決策は書かない",
+   "examples": [
+    "過去の支出を探すとき、すべての月を開いて確認する必要がある。"
+   ],
+   "maxLength": 60,
+   "not": {
+    "description": "解決策だけで、誰が何に困っているかが分からない",
+    "enum": [
+     "検索機能を追加する。"
+    ]
+   },
+   "title": "課題"
+  },
+  "rank": {
+   "type": "string",
+   "minLength": 1,
+   "description": "ほかのアイテムより先か後に取り組む理由を書く",
+   "examples": [
+    "月末の確認のたびに、時間がかかっているため"
+   ],
+   "maxLength": 50,
+   "not": {
+    "description": "ほかのアイテムより先か後かを判断する材料がない",
+    "enum": [
+     "重要なため"
+    ]
+   },
+   "title": "優先順位の理由"
+  }
+ },
+ "title": "アイテム",
+ "description": "バックログに追加する1件。実現する内容と、解決する課題を書く",
+ "examples": [
+  {
+   "title": "支出の検索機能の追加",
+   "kind": "product",
+   "trouble": "過去の支出を探すとき、すべての月を開いて確認する必要がある。",
+   "rank": "月末の確認のたびに、時間がかかっているため"
+  }
+ ]
+}

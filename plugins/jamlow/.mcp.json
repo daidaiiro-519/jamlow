@@ -1,0 +1,478 @@
+{
+  "mcpServers": {
+    "jamlow": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/skills/jamlow/scripts/jamlow",
+      "args": [
+        "mcp"
+      ],
+      "toolListing": [
+        {
+          "name": "compare",
+          "description": "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "with": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "the ids you compared it with"
+              }
+            },
+            "required": [
+              "files",
+              "id",
+              "with"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "connect",
+          "description": "Remember the page of this project in the project's folder (.jamlow/page.json), right after you made the page or once the person named it. The other tools work from the next call on. Never the page of another project.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "string",
+                "description": "the link of the page, https://claude.ai/artifact/…"
+              }
+            },
+            "required": [
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          }
+        },
+        {
+          "name": "import",
+          "description": "Work out the writes that bring what the app had stored on this PC to the page, when the person asked for it. Also needs the collection imports. Changes nothing on this PC and can be repeated: then it tells how many rows are the same.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "files"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "list",
+          "description": "Read the backlog in its order, with the status of every item. Pass product, remarks and doing too: principles then names what every work on this product keeps to, propose what the person said often enough to become one, update a newer page. faults names what is wrong with the form of the data: correct it with store. Name ids to read their conditions, plans and history too.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "ids": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "files"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "press",
+          "description": "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product). Only after the person said so. Returns the writes; nothing is stored yet.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "press": {
+                "type": "object",
+                "properties": {
+                  "do": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "what": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "ids": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "moved": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "olds": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "folds": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "picks": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "each": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "null",
+                        "array"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "t": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "do"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "files",
+              "press"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "propose",
+          "description": "Work out the writes for a new item, with or without its plan, when the person asked for it. Does not adopt.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "item": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "product or harness"
+                  },
+                  "trouble": {
+                    "type": "string",
+                    "description": "what the person is troubled by"
+                  },
+                  "rank": {
+                    "type": "string",
+                    "description": "why it stands where it does in the order"
+                  },
+                  "scope": {
+                    "type": "object",
+                    "description": "with a plan: change (what it changes) and keep (what is close to it and stays as it is), each 1 to 5 short names of up to 24 characters",
+                    "additionalProperties": true
+                  },
+                  "like": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ids of finished items of similar content and size that list shows with usage.used: the page estimates the tokens from them. Leave it out where there is none"
+                  },
+                  "improve": {
+                    "type": "object",
+                    "description": "only for what the review of the work found, as usage.md describes: data (which data) and proof (unit, rows and rest, the figures it rests on). It needs a scope and a plan",
+                    "additionalProperties": true
+                  },
+                  "plan": {
+                    "type": "object",
+                    "description": "accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), and with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change)",
+                    "additionalProperties": true
+                  }
+                },
+                "required": [
+                  "title",
+                  "kind",
+                  "trouble",
+                  "rank"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "files",
+              "item"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "store",
+          "description": "Check what you wrote yourself before it is stored: results (runs), progress (answers, doing), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "docs": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "description": "set (the whole document), merge (some fields) or delete"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "collection/id"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "files",
+              "docs"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          }
+        }
+      ]
+    }
+  }
+}

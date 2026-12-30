@@ -1,0 +1,66 @@
+{
+ "accept": [
+  {
+   "do": "本の評価の名前の画面で、本の感想の画像を入力する",
+   "given": "検索の結果を開いている",
+   "name": "利用カードの案内が1つの画面で通知される",
+   "see": "開館時間の案内が自動で登録される"
+  },
+  {
+   "do": "予約の画面で、利用者の情報を押す",
+   "given": "休館日を開いている",
+   "name": "延長の並び順が3秒以内に印刷される",
+   "see": "会員証が、1回の操作で最新になる"
+  }
+ ],
+ "answers": [
+  {
+   "later": "返却ポストを、夜間も読み込む",
+   "name": "本の表示",
+   "out": "電子書籍の画面で、電子書籍を、並べ替える",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">本の表示</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "返却の画像をすぐに読み込む",
+   "say": "本を1回の操作で表示する"
+  },
+  {
+   "later": "返却ポストを、夜間も読み込む",
+   "name": "本の通知",
+   "out": "本の感想の案内を、図書館ごとに絞り込む",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">本の通知</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "本の詳細を、すぐに表示する",
+   "say": "会員証を、夜間も更新する"
+  }
+ ],
+ "art": 9,
+ "ask": "延長の絞り込み",
+ "pick": {
+  "name": "本の表示",
+  "why": "本棚の場所の画面で、本を、すぐに保存する"
+ },
+ "rank": "雑誌を、職員と利用者に読み込む",
+ "shows": "本棚の場所の画面で、本の分類の画像を保存する。利用カードの画面で、貸出の履歴を、並べ替える。読みたい本の画面で、利用カードの状態を自動で保存する",
+ "table": {
+  "head": [
+   "本の表示",
+   "本の通知"
+  ],
+  "rows": [
+   [
+    "貸出を、表示する",
+    "+可能",
+    "-不可"
+   ],
+   [
+    "本の感想を、並べ替える",
+    "+可能",
+    "-接続が必要"
+   ],
+   [
+    "会員証を、登録する",
+    "-あり",
+    "+なし"
+   ]
+  ]
+ },
+ "trouble": "開館時間の件数を窓口でしか変更できない。検索の結果を窓口でしか変更できない。"
+}

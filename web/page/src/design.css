@@ -1,0 +1,44 @@
+/* The colours and the sizes of text are in internal/format/tokens.json (tokens.ts). */
+body{--control:10px;--radius:12px;--pad:16px;--inset:var(--pad)}
+/* The space at both sides of a screen. */
+:root{--side:14px}@media(min-width:744px){:root{--side:24px}}
+article .body{container-type:inline-size;color:var(--ink)}
+article .body b{color:var(--main)}
+article .body summary{cursor:pointer;color:var(--main);font-weight:600;list-style:none}
+article .body summary::-webkit-details-marker{display:none}
+article .body summary:after{content:"";float:right;width:8px;height:8px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:6px}
+article .body details[open]>summary:after{transform:rotate(225deg)}
+article .body button,.comparison-example{font:inherit;font-weight:600;font-size:var(--size-small);border-radius:9px;color:var(--main-deep);background:var(--white);border:1px solid var(--outline);cursor:pointer;padding:5px 11px}
+article .body button:hover,.comparison-example.hover{background:var(--paper)}
+article .body button[aria-pressed=true],.comparison-example.chosen{background:var(--active);border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main)}
+article .body :is(button,summary):focus-visible,.comparison-example.focus{outline:2px solid var(--focus);outline-offset:-2px}
+@media(max-width:680px){body{--pad:12px}}
+
+.jl-button{font:inherit;font-weight:600;border-radius:var(--control);color:var(--main-deep);background:var(--white);border:1px solid var(--outline);cursor:pointer;padding:7px 12px}
+.jl-button:hover{background:var(--canvas)}
+.jl-button.primary,.jl-button[aria-pressed=true]{background:var(--main);color:var(--white);border-color:var(--main)}
+.jl-button.primary:hover{background:var(--main-deep)}
+.jl-button:disabled,article .body button:disabled,.comparison-example.disabled{background:var(--paper);color:var(--sub);border-color:var(--line);cursor:not-allowed}
+.jl-button:focus-visible,.icon:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+body .line{display:grid;grid-template-columns:115px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+body .line b{color:var(--main)}
+@media(max-width:900px){body .line{grid-template-columns:90px 1fr}}
+@media(max-width:740px){body .line{grid-template-columns:84px 1fr;gap:4px}}
+
+html{overflow-anchor:none}
+button[data-saving]{position:relative;overflow:visible;pointer-events:none}
+button[data-saving]>:not(.saving){visibility:hidden}
+button[data-saving]{-webkit-text-fill-color:transparent;text-decoration-color:transparent!important}
+.saving{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:var(--size-body);font-weight:700;line-height:1.3;white-space:nowrap;visibility:visible;-webkit-text-fill-color:currentcolor}
+.saving.tight{gap:6px;font-size:var(--size-text)}
+.saving>svg{width:26px;height:26px;max-height:80%;flex:none;display:block}
+/* Texts inside a card have colours of their own; here the button's counts. */
+.saving .words{color:inherit!important}
+.saving .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.saving i{position:absolute;right:16%;top:50%;font:700 var(--size-body)/1 sans-serif;color:var(--mascot-yellow);animation:saving-note 1.8s ease-out infinite}
+.saving i+i{right:9%;animation-delay:-.9s}
+.saving .who{position:absolute;right:14px;bottom:100%;width:68px}
+.saving .turn{transform-origin:15px 15px;animation:saving-turn 1.4s linear infinite}
+@keyframes saving-turn{to{transform:rotate(360deg)}}
+@keyframes saving-note{0%{opacity:0;transform:translateY(6px)}30%{opacity:1}100%{opacity:0;transform:translate(6px,-26px)}}
+@media(prefers-reduced-motion:reduce){.saving .turn,.saving i{animation:none}}

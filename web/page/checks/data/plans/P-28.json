@@ -1,0 +1,54 @@
+{
+ "accept": [
+  {
+   "do": "家族のカードの並び順を入力する。受け取りの窓口の変更を入力する",
+   "given": "読書の履歴の並び順を開いている",
+   "name": "電子書籍の一覧が夜間も最新になる",
+   "see": "貸出の履歴が本棚ごとに印刷される。絵本の並び順が自動で最新になる"
+  },
+  {
+   "do": "返却ポストの件数を入力する",
+   "given": "自習室の予約の並び順がある",
+   "name": "返却の期限がスマートフォンで並ぶ",
+   "see": "違いがない"
+  },
+  {
+   "do": "電子書籍の詳細を入力する",
+   "given": "スマートフォンで予約の並び順がある",
+   "name": "視聴覚の資料がスマートフォンで保存される",
+   "see": "督促の通知の案内が図書館ごとに表示される"
+  },
+  {
+   "do": "図書館の地図の画像を入力する",
+   "given": "本の状態を開いている",
+   "name": "本の分類の変更が、図書館ごとに通知される",
+   "see": "本が自動で印刷される"
+  }
+ ],
+ "answers": [
+  {
+   "later": "開館時間の画面で、読みたい本の詳細を、夜間もまとめる",
+   "name": "開館時間の共有",
+   "out": "本の感想を、1つの画面で検索する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">開館時間の共有</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "移動図書館の予定の状態を、絞り込む",
+   "say": "開館時間の共有"
+  },
+  {
+   "later": "利用カードの状態を、3秒以内に並べ替える",
+   "name": "新着の本の集計",
+   "out": "延長の画面で、読書の履歴の並び順を自動で読み込む",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">新着の本の集計</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "図書館の地図の画面で、書影の日付をすぐに絞り込む",
+   "say": "新着の本の集計"
+  }
+ ],
+ "art": 9,
+ "ask": "本の感想と休館日の確認",
+ "pick": {
+  "name": "開館時間の共有",
+  "why": "返却の期限の画面で、予約の順番の詳細を1回の操作で保存する"
+ },
+ "shows": "イベントの案内の件数を、1つの画面で絞り込む。本の画面で、電子書籍の画像を、夜間も検索する。本の感想の画面で、本の評価の案内を、絞り込む。家族のカードの変更を、図書館ごとに表示する",
+ "trouble": "おすすめの本の画面で、休館日を見つけられない。視聴覚の資料の件数を窓口でしか変更できない。"
+}

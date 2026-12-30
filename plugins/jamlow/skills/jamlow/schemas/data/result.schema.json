@@ -1,0 +1,139 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:jamlow:result:v1",
+ "$comment": "internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "accept",
+  "label",
+  "act",
+  "want",
+  "got",
+  "at",
+  "by"
+ ],
+ "properties": {
+  "accept": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "検証した受け入れ条件の番号を、0から数えて書く",
+   "examples": [
+    0
+   ],
+   "title": "受け入れ条件の番号"
+  },
+  "label": {
+   "enum": [
+    "操作",
+    "リクエスト",
+    "入力",
+    "コマンド"
+   ],
+   "description": "画面の操作は「操作」、Claudeへの依頼は「リクエスト」、値の入力は「入力」、コマンドの実行は「コマンド」",
+   "examples": [
+    "操作"
+   ],
+   "title": "操作の種類"
+  },
+  "act": {
+   "type": "string",
+   "minLength": 1,
+   "description": "実際に行った操作を書く",
+   "examples": [
+    "検索欄に「コンビニ」と入力"
+   ],
+   "not": {
+    "description": "同じ操作を再現できない",
+    "enum": [
+     "動作を確認"
+    ]
+   },
+   "title": "操作"
+  },
+  "want": {
+   "type": "string",
+   "minLength": 1,
+   "description": "受け入れ条件の「期待する結果」を、実際の値で書く。行数を「実際の結果」とそろえる",
+   "examples": [
+    "コンビニの支出が2件表示される"
+   ],
+   "not": {
+    "description": "実際の結果と比べる値がない",
+    "enum": [
+     "期待どおり"
+    ]
+   },
+   "title": "期待する結果"
+  },
+  "got": {
+   "type": "string",
+   "minLength": 1,
+   "description": "実行して見えた結果を、期待に合わせて書き換えずに、そのまま書く。一致したかどうかは、画面が判定する",
+   "examples": [
+    "コンビニの支出が2件表示される"
+   ],
+   "not": {
+    "description": "見えた結果ではなく、判断だけを書いている",
+    "enum": [
+     "期待どおり",
+     "問題なし"
+    ]
+   },
+   "title": "実際の結果"
+  },
+  "at": {
+   "type": "integer",
+   "minimum": 1600000000000,
+   "maximum": 4000000000000,
+   "description": "実行した日時を、ミリ秒で書く",
+   "examples": [
+    1798425600000
+   ],
+   "title": "確認した日時"
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "どの環境で、どの方法で実行したかを書く",
+   "examples": [
+    "開発用の画面を自動操作（幅390）"
+   ],
+   "not": {
+    "description": "どの環境で、どの方法で実行したかが分からない",
+    "enum": [
+     "確認済み"
+    ]
+   },
+   "title": "確認の方法"
+  },
+  "rest": {
+   "type": "string",
+   "minLength": 1,
+   "description": "まだ検証していない内容を書く。すべて検証したときは、値を入れない",
+   "examples": [
+    "iPhoneの実機での表示"
+   ],
+   "not": {
+    "description": "何が未検証かが分からない",
+    "enum": [
+     "一部は未検証"
+    ]
+   },
+   "title": "未検証の内容"
+  }
+ },
+ "title": "検証結果",
+ "description": "受け入れ条件の1件を、実際に実行した結果",
+ "examples": [
+  {
+   "accept": 0,
+   "label": "操作",
+   "act": "検索欄に「コンビニ」と入力",
+   "want": "コンビニの支出が2件表示される",
+   "got": "コンビニの支出が2件表示される",
+   "at": 1798425600000,
+   "by": "開発用の画面を自動操作（幅390）"
+  }
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "質問"
+      }
+     ],
+     [
+      {
+       "name": "Jamlow",
+       "new": true,
+       "sub": "著者の紹介と利用者の情報の通知"
+      }
+     ]
+    ],
+    "says": "受け取りの窓口と返却ポストの並べ替え",
+    "view": {
+     "alt": "検索の結果と移動図書館の予定の読み込み",
+     "shot": "now",
+     "size": [
+      390,
+      430
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "質問"
+      }
+     ],
+     [
+      {
+       "name": "Claude",
+       "sub": "在庫の読み込み"
+      }
+     ]
+    ],
+    "says": "本の分類と利用者の情報の登録",
+    "view": {
+     "alt": "視聴覚の資料と図書館の地図の削除",
+     "shot": "was",
+     "size": [
+      390,
+      430
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "表示名",
+    "note": "本の分類の画面で、利用カードの案内を3秒以内に保存する"
+   },
+   {
+    "name": "キャラクター",
+    "note": "予約の順番の画面で、延長の画像を表示する"
+   },
+   {
+    "name": "画面内のClaude",
+    "note": "返却ポストの画面で、新着の本の名前を3秒以内に検索する"
+   }
+  ],
+  "made": [
+   {
+    "art": 3,
+    "name": "Talk.svelte",
+    "note": "会話の画面",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Talk.svelte"
+   },
+   {
+    "art": 3,
+    "name": "Dino.svelte",
+    "note": "利用カードの日付を、1つの画面で通知する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Dino.svelte"
+   },
+   {
+    "art": 9,
+    "name": "reply.ts",
+    "note": "書影を職員と利用者に表示する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/reply.ts"
+   }
+  ],
+  "parts": [
+   "page",
+   "ai"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "会話を開く",
+   "at": 1798351263012,
+   "by": "書影の画面で、返却の案内を、1つの画面で表示する",
+   "got": "受け取りの窓口の並び順が、図書館ごとに1件増える",
+   "label": "操作",
+   "want": "受け取りの窓口の並び順が、図書館ごとに1件増える"
+  },
+  {
+   "accept": 1,
+   "act": "休館日の案内の画面で、「本の感想」を開く",
+   "at": 1798351263012,
+   "by": "書影の画面で、返却の案内を、1つの画面で表示する",
+   "got": "予約の順番の件数が、1つの画面で通知される",
+   "label": "操作",
+   "want": "予約の順番の件数が、1つの画面で通知される"
+  },
+  {
+   "accept": 2,
+   "act": "本の感想の画面で、「検索の結果」を開く",
+   "at": 1798351263012,
+   "by": "本の評価の画面で、読書の履歴の案内を自動で保存する",
+   "got": "開館時間の変更が表示される",
+   "label": "操作",
+   "view": {
+    "alt": "会員証の絞り込み",
+    "shot": "after",
+    "size": [
+     390,
+     290
+    ]
+   },
+   "want": "開館時間の変更が表示される"
+  },
+  {
+   "accept": 3,
+   "act": "本の画面で、「読書の履歴」を開く",
+   "at": 1798351263012,
+   "by": "書影の画面で、返却の案内を、1つの画面で表示する",
+   "got": "会員証が保存される",
+   "label": "操作",
+   "view": {
+    "alt": "おすすめの本と職員の画面の保存",
+    "shot": "still",
+    "size": [
+     390,
+     290
+    ]
+   },
+   "want": "会員証が保存される"
+  }
+ ]
+}

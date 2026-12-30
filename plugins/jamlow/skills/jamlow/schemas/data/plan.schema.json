@@ -1,0 +1,290 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:jamlow:plan:v1",
+ "$comment": "internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "accept",
+  "answers"
+ ],
+ "properties": {
+  "pick": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "why"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "案の名前を、変えずに書く",
+     "examples": [
+      "ホームで検索"
+     ],
+     "maxLength": 16,
+     "not": {
+      "description": "案の名前ではなく、番号を書いている",
+      "enum": [
+       "案1"
+      ]
+     },
+     "title": "案の名前"
+    },
+    "why": {
+     "type": "string",
+     "minLength": 1,
+     "description": "ほかの案より適している点を、利用者にとっての利点で書く",
+     "examples": [
+      "画面を移動せずに、すぐに探せるため"
+     ],
+     "maxLength": 55,
+     "not": {
+      "description": "利用者の利点ではなく、作る側の都合を書いている",
+      "enum": [
+       "実装が簡単なため"
+      ]
+     },
+     "title": "推奨する理由"
+    }
+   },
+   "description": "案が2つ以上あるときに、最も適している案を1つ書く",
+   "examples": [
+    {
+     "name": "ホームで検索",
+     "why": "画面を移動せずに、すぐに探せるため"
+    }
+   ],
+   "title": "推奨する案"
+  },
+  "accept": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "given",
+     "do",
+     "see"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "満たしたかどうかを、はいかいいえで判断できる文で書く。「適切に」「分かりやすい」は使わない",
+      "examples": [
+       "店の名前で、支出を検索できる"
+      ],
+      "maxLength": 32,
+      "not": {
+       "description": "満たしたかどうかを、人によって違う答えで判断する",
+       "enum": [
+        "検索が使いやすい"
+       ]
+      },
+      "title": "条件"
+     },
+     "given": {
+      "type": "string",
+      "minLength": 1,
+      "description": "同じ結果を再現できるように、操作の前にそろえておく状態を書く",
+      "examples": [
+       "支出を3件登録している"
+      ],
+      "maxLength": 32,
+      "not": {
+       "description": "何をそろえればよいかが分からず、同じ結果を再現できない",
+       "enum": [
+        "準備ができている"
+       ]
+      },
+      "title": "前提"
+     },
+     "do": {
+      "type": "string",
+      "minLength": 1,
+      "description": "人が自分で試せる操作を1つ書く",
+      "examples": [
+       "検索欄に店の名前を入力"
+      ],
+      "maxLength": 45,
+      "not": {
+       "description": "何を操作するかが分からない",
+       "enum": [
+        "検索機能を確認する"
+       ]
+      },
+      "title": "操作"
+     },
+     "see": {
+      "type": "string",
+      "minLength": 1,
+      "description": "操作の後に、画面か出力で見える結果を書く",
+      "examples": [
+       "店の名前が一致する支出だけが表示される"
+      ],
+      "maxLength": 55,
+      "not": {
+       "description": "何が見えればよいかが分からない",
+       "enum": [
+        "正しく動作する"
+       ]
+      },
+      "title": "期待する結果"
+     }
+    },
+    "description": "受け入れ条件の1件。前提、操作、期待する結果で書く",
+    "examples": [
+     {
+      "name": "店の名前で、支出を検索できる",
+      "given": "支出を3件登録している",
+      "do": "検索欄に店の名前を入力",
+      "see": "店の名前が一致する支出だけが表示される"
+     }
+    ]
+   },
+   "description": "完了を判断する条件を、2〜5件書く。案によらず、同じ条件で判断する",
+   "examples": [
+    [
+     {
+      "name": "店の名前で、支出を検索できる",
+      "given": "支出を3件登録している",
+      "do": "検索欄に店の名前を入力",
+      "see": "店の名前が一致する支出だけが表示される"
+     }
+    ]
+   ],
+   "title": "受け入れ条件"
+  },
+  "answers": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "out",
+     "said",
+     "picture"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ほかの案と異なる点を、短い名前で書く",
+      "examples": [
+       "ホームで検索"
+      ],
+      "maxLength": 16,
+      "not": {
+       "description": "ほかの案との違いが分からない",
+       "enum": [
+        "案A",
+        "シンプルな案"
+       ]
+      },
+      "title": "案の名前"
+     },
+     "out": {
+      "type": "string",
+      "minLength": 1,
+      "description": "採用すると、画面や動作がどう変わるかを書く",
+      "examples": [
+       "ホームに検索欄を常に表示し、入力すると支出を絞り込む"
+      ],
+      "maxLength": 90,
+      "not": {
+       "description": "作り方だけで、採用すると何が変わるかが分からない",
+       "enum": [
+        "検索用の関数を追加する"
+       ]
+      },
+      "title": "採用後の動作"
+     },
+     "said": {
+      "type": "string",
+      "minLength": 1,
+      "description": "人が採用するときに伝える文を、後で履歴だけを読んでも、何を採用したかが分かるように書く",
+      "examples": [
+       "ホームに検索欄を常に表示する"
+      ],
+      "not": {
+       "description": "履歴だけを読んだときに、何を採用したかが分からない",
+       "enum": [
+        "この案にする"
+       ]
+      },
+      "title": "採用を伝える文"
+     },
+     "picture": {
+      "type": "string",
+      "maxLength": 200000,
+      "description": "操作すると結果が変わる完成イメージを、HTMLの断片で書く。assets/picture.html から作り始め、幅320pxでも崩れず、外部のファイルを読み込まない。今ある画面を変える案は、今の画面をもとに作り、依頼のない部分は変えない",
+      "examples": [
+       "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+      ],
+      "not": {
+       "description": "完成イメージではなく、説明の文だけを書いている",
+       "enum": [
+        "<p>検索欄を表示します</p>"
+       ]
+      },
+      "title": "完成イメージ"
+     }
+    },
+    "description": "案の1つ。採用すると何が起きるかを、文と完成イメージで示す",
+    "examples": [
+     {
+      "name": "ホームで検索",
+      "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
+      "said": "ホームに検索欄を常に表示する",
+      "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+     }
+    ]
+   },
+   "description": "異なる点が明確な案を、2つか3つ書く。比べる案がないときだけ1つにする",
+   "examples": [
+    [
+     {
+      "name": "ホームで検索",
+      "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
+      "said": "ホームに検索欄を常に表示する",
+      "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+     }
+    ]
+   ],
+   "title": "案"
+  }
+ },
+ "title": "案と受け入れ条件",
+ "description": "採用の前に、人が比較する案、受け入れ条件、推奨する案",
+ "examples": [
+  {
+   "pick": {
+    "name": "ホームで検索",
+    "why": "画面を移動せずに、すぐに探せるため"
+   },
+   "accept": [
+    {
+     "name": "店の名前で、支出を検索できる",
+     "given": "支出を3件登録している",
+     "do": "検索欄に店の名前を入力",
+     "see": "店の名前が一致する支出だけが表示される"
+    }
+   ],
+   "answers": [
+    {
+     "name": "ホームで検索",
+     "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
+     "said": "ホームに検索欄を常に表示する",
+     "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+    }
+   ]
+  }
+ ]
+}

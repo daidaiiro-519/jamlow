@@ -1,0 +1,40 @@
+{
+ "accept": [
+  {
+   "do": "本の感想の画面で、利用者の情報を入力する",
+   "given": "本棚ごとに著者の紹介の日付を開いている",
+   "name": "利用者の情報の変更が、スマートフォンで読み込まれる",
+   "see": "本の分類の案内が、職員と利用者に通知される"
+  },
+  {
+   "do": "イベントの案内の一覧の画面で、休館日の名前を入力する",
+   "given": "職員と利用者に受け取りの窓口の状態がある",
+   "name": "職員の画面の並び順が、職員と利用者に最新になる",
+   "see": "受け取りの窓口が、3秒以内に並ぶ"
+  },
+  {
+   "do": "在庫の並び順の画面で、「本の分類」を開く",
+   "given": "スマートフォンで督促の通知の日付が23件ある",
+   "name": "家族のカードの画像が図書館ごとに並ぶ",
+   "see": "検索の結果の状態が、保存される。休館日が、本棚ごとに表示される"
+  }
+ ],
+ "answers": [
+  {
+   "later": "本の分類を3秒以内に保存する",
+   "name": "本の感想と著者の紹介の登録",
+   "out": "開館時間の画面で、利用カードをまとめる",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">本の感想と著者の紹介の登録</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "返却の画面で、書影を、スマートフォンで保存する。バーコードの画面で、新着の本の詳細を、読み込む",
+   "say": "検索の結果と自習室の予約の保存"
+  }
+ ],
+ "art": 4,
+ "ask": "検索の結果と自習室の予約の保存",
+ "pick": {
+  "name": "本の感想と著者の紹介の登録",
+  "why": "読みたい本の画面で、受け取りの窓口を1つの画面で検索する"
+ },
+ "shows": "受け取りの窓口の変更を、1つの画面で読み込む。イベントの案内の名前を職員と利用者に保存する。会員証の画面で、会員証の詳細をすぐに登録する。イベントの案内の一覧を1つの画面で保存する",
+ "trouble": "在庫の並び順を窓口でしか変更できない。返却の期限の日付の件数が合わない。"
+}

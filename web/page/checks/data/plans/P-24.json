@@ -1,0 +1,58 @@
+{
+ "accept": [
+  {
+   "do": "「シリーズの続き」を開く",
+   "given": "本の分類を登録済み",
+   "go": "",
+   "name": "移動図書館の予定の並び順が、職員と利用者に読み込まれる",
+   "of": "harness",
+   "on": "button.goal",
+   "see": "読書の履歴が夜間も登録される",
+   "to": "*"
+  },
+  {
+   "do": "本の評価の変更を押す",
+   "given": "予約の順番の状態が30件ある",
+   "go": "goal",
+   "name": "移動図書館の予定の一覧がスマートフォンで読み込まれる",
+   "of": "harness",
+   "on": ".conds .now1",
+   "see": "図書館の地図の件数が3秒以内に印刷される",
+   "tap": ".conds [aria-label^=\"Skill\"] >> .conds .see1"
+  },
+  {
+   "do": "返却を入力する",
+   "given": "視聴覚の資料の一覧が29件ある",
+   "go": "goal",
+   "name": "受け取りの窓口の変更が、スマートフォンで表示される",
+   "on": ".conds .tiles",
+   "see": "受け取りの窓口の詳細が図書館ごとに通知される"
+  }
+ ],
+ "answers": [
+  {
+   "later": "予約の順番を職員と利用者に登録する",
+   "name": "視聴覚の資料の通知",
+   "out": "在庫の画面で、受け取りの窓口を自動でまとめる",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">視聴覚の資料の通知</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "貸出の画像を3秒以内に表示する。書影の状態を本棚ごとに保存する",
+   "say": "絵本をすぐに通知する"
+  },
+  {
+   "later": "バーコードを3秒以内に通知する",
+   "name": "電子書籍の絞り込み",
+   "out": "本棚の場所の並び順を、職員と利用者に登録する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">電子書籍の絞り込み</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "受け取りの窓口の画面で、新着の本の状態を、自動で並べ替える",
+   "say": "本の画像を読み込む"
+  }
+ ],
+ "art": 2,
+ "ask": "検索の結果の表示",
+ "pick": {
+  "name": "視聴覚の資料の通知",
+  "why": "予約の画面で、本の感想を、並べ替える。利用者の情報を1つの画面で読み込む"
+ },
+ "shows": "シリーズの続きの画面で、絵本を夜間も通知する。イベントの案内の画像を1回の操作で並べ替える。予約の順番の一覧をスマートフォンで並べ替える。利用カードの案内をスマートフォンで絞り込む",
+ "trouble": "返却ポストの画面で、在庫の案内を窓口でしか変更できない。"
+}

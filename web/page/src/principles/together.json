@@ -1,0 +1,61 @@
+{
+ "name": "一緒に考える",
+ "means": "人とAIが同じものを見て話す",
+ "list": [
+  {
+   "no": 6,
+   "title": "対話から、ともに価値を生み出す",
+   "text": [
+    "利用者、プロダクトオーナー、開発者など、異なる経験を持つ人が集まって話す。互いの気づきを聞き、最初の案を一緒に練り直す。"
+   ],
+   "words": [
+    "jam"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><g transform=\"translate(36 72) scale(1)\"><path d=\"M-27 48Q-29 21 0 20Q29 21 27 48Z\" fill=\"var(--mascot-orange)\"/><path d=\"M-7 12H7V24Q0 30-7 24Z\" fill=\"var(--skin)\"/><path d=\"M-22 4Q-25-24 0-24Q25-24 22 4L20 12H-20Z\" fill=\"var(--hair)\"/><path d=\"M-17-1Q-16-11-5-12Q8-11 18-3Q19 19 0 19Q-18 19-17-1Z\" fill=\"var(--skin)\"/><circle cx=\"-7\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><circle cx=\"8\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><path d=\"M-6 9Q1 16 8 9Z\" fill=\"var(--mascot-ink)\"/></g><g transform=\"translate(80 76) scale(0.9)\"><path d=\"M-27 48Q-29 21 0 20Q29 21 27 48Z\" fill=\"var(--mascot)\"/><path d=\"M-7 12H7V24Q0 30-7 24Z\" fill=\"var(--skin)\"/><path d=\"M-22 4Q-25-24 0-24Q25-24 22 4L20 12H-20Z\" fill=\"var(--ink)\"/><path d=\"M-17-1Q-16-11-5-12Q8-11 18-3Q19 19 0 19Q-18 19-17-1Z\" fill=\"var(--skin)\"/><circle cx=\"-7\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><circle cx=\"8\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><path d=\"M-6 9Q1 16 8 9Z\" fill=\"var(--mascot-ink)\"/></g><g transform=\"translate(124 72) scale(1)\"><path d=\"M-27 48Q-29 21 0 20Q29 21 27 48Z\" fill=\"var(--mascot-yellow)\"/><path d=\"M-7 12H7V24Q0 30-7 24Z\" fill=\"var(--skin)\"/><path d=\"M-22 4Q-25-24 0-24Q25-24 22 4L20 12H-20Z\" fill=\"var(--hair)\"/><path d=\"M-17-1Q-16-11-5-12Q8-11 18-3Q19 19 0 19Q-18 19-17-1Z\" fill=\"var(--skin)\"/><circle cx=\"-7\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><circle cx=\"8\" cy=\"3\" r=\"2.600\" fill=\"var(--mascot-ink)\"/><path d=\"M-6 9Q1 16 8 9Z\" fill=\"var(--mascot-ink)\"/></g><path d=\"M22 10h40a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H44l-7 8-1-8H22a7 7 0 0 1-7-7V17a7 7 0 0 1 7-7Z\" fill=\"var(--main)\"/><path d=\"M96 6h42a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7h-8l-1 9-9-9H96a7 7 0 0 1-7-7V13a7 7 0 0 1 7-7Z\" fill=\"var(--mascot-yellow)\"/><path d=\"M27 22h30\" stroke=\"var(--white)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M101 18h32\" stroke=\"var(--mascot-ink)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+   "no": 7,
+   "title": "イメージで理解し、発想を広げる",
+   "text": [
+    "文字だけで進めず、完成イメージや図を見て、動かしながら話す。同じイメージを見て認識をそろえ、次のアイデアを広げる。"
+   ],
+   "words": [
+    "jam"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"60\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><rect x=\"26\" y=\"34\" width=\"108\" height=\"72\" rx=\"8\" fill=\"var(--mascot-ink)\"/><rect x=\"32\" y=\"40\" width=\"96\" height=\"60\" rx=\"4\" fill=\"var(--active)\"/><circle cx=\"106\" cy=\"56\" r=\"8\" fill=\"var(--mascot-yellow)\"/><path d=\"M32 86Q56 58 78 80T128 76V96a4 4 0 0 1-4 4H36a4 4 0 0 1-4-4z\" fill=\"var(--hill)\"/><rect x=\"42\" y=\"50\" width=\"30\" height=\"9\" rx=\"4\" fill=\"var(--white)\"/><path d=\"M96 82l17 8-7 3-3 7z\" fill=\"var(--mascot-orange)\" stroke=\"var(--white)\" stroke-width=\"2\"/><path d=\"M60 106h40v8H60z\" fill=\"var(--main)\"/><path d=\"M50 26V12M80 26V6M110 26V12\" stroke=\"var(--mascot-orange)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+   "no": 8,
+   "title": "重複や食い違いに気づき、整理する",
+   "text": [
+    "案、アイテム、ルール、原則が増えたら、比べて、重複や意味の重なり、食い違いを見つける。重なるものは1つにまとめるか、違いをはっきりさせる。AIが気づいて知らせ、どう整理するかは人が判断する。"
+   ],
+   "words": [
+    "mix"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><rect x=\"12\" y=\"14\" width=\"50\" height=\"36\" rx=\"7\" fill=\"var(--mascot-orange)\"/><rect x=\"30\" y=\"32\" width=\"50\" height=\"36\" rx=\"7\" fill=\"var(--mascot-yellow)\"/><path d=\"M30 39a7 7 0 0 1 7-7H62V43a7 7 0 0 1-7 7H30Z\" fill=\"var(--hair)\"/><rect x=\"12\" y=\"78\" width=\"50\" height=\"28\" rx=\"7\" fill=\"var(--mint-deep)\"/><path d=\"M78 78H98M90 69l9 9-9 9\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"108\" y=\"34\" width=\"42\" height=\"32\" rx=\"7\" fill=\"var(--mascot-yellow)\"/><rect x=\"108\" y=\"74\" width=\"42\" height=\"32\" rx=\"7\" fill=\"var(--mint-deep)\"/><path d=\"M120 50l7 7 12-14\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 90l7 7 12-14\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+   "no": 9,
+   "title": "プロダクトの中身まで理解する",
+   "text": [
+    "画面や操作だけでなく、構成、データ、技術と、そう作った理由を理解する。開発者は設計や実装まで、ほかの人も知りたい深さまで理解できるようにする。AIは、図や実際の動きを使って説明する。"
+   ],
+   "words": [
+    "dig"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"72\" cy=\"117\" rx=\"56\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><path d=\"M20 38L72 14l52 24-52 24z\" fill=\"var(--white)\" stroke=\"var(--outline)\" stroke-width=\"2\"/><path d=\"M50 38l22-10 22 10-22 10z\" fill=\"var(--rose)\"/><path d=\"M20 56l52 24 52-24v8l-52 24-52-24z\" fill=\"var(--mascot)\"/><path d=\"M20 72l52 24 52-24v8l-52 24-52-24z\" fill=\"var(--main)\"/><path d=\"M20 88l52 24 52-24v8l-52 24-52-24z\" fill=\"var(--main)\"/><circle cx=\"116\" cy=\"62\" r=\"21\" fill=\"var(--mint)\" fill-opacity=\".75\" stroke=\"var(--mascot-ink)\" stroke-width=\"6\"/><path d=\"M131 78l16 18\" stroke=\"var(--mascot-orange)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+   "no": 10,
+   "title": "共通の用語で、プロダクトを語る",
+   "text": [
+    "チームとAIは、用語と定義を共有し、会話、画面、文書、コードで一貫して使う。定着した用語は言い換えない。文脈で意味が異なる用語は、文脈ごとに定義する。理解が深まったら、用語と定義も更新する。"
+   ],
+   "words": [
+    "all"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><rect x=\"18\" y=\"22\" width=\"68\" height=\"48\" rx=\"7\" fill=\"var(--white)\" stroke=\"var(--mascot-ink)\" stroke-width=\"4\"/><path d=\"M18 36h68\" stroke=\"var(--mascot-ink)\" stroke-width=\"4\"/><rect x=\"28\" y=\"46\" width=\"48\" height=\"14\" rx=\"5\" fill=\"var(--mascot-yellow)\"/><rect x=\"74\" y=\"58\" width=\"70\" height=\"52\" rx=\"7\" fill=\"var(--mascot-ink)\"/><path d=\"M84 72h14M84 99h30\" stroke=\"var(--mascot)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"84\" y=\"78\" width=\"48\" height=\"14\" rx=\"5\" fill=\"var(--mascot-yellow)\"/><path d=\"M26 82h34l8 8v20H26Z\" fill=\"var(--mint-deep)\"/><rect x=\"31\" y=\"92\" width=\"30\" height=\"11\" rx=\"4\" fill=\"var(--mascot-yellow)\"/></svg>"
+  }
+ ]
+}

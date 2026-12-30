@@ -1,0 +1,254 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "受け入れ条件"
+      },
+      {
+       "name": "変更の中身",
+       "new": true
+      }
+     ],
+     [
+      {
+       "art": "person",
+       "name": "あなた",
+       "sub": "両方を確認"
+      }
+     ],
+     [
+      {
+       "name": "受け入れ"
+      }
+     ]
+    ],
+    "says": "書影の日付の削除",
+    "view": {
+     "alt": "本棚の場所の並び順の表示",
+     "shot": "now",
+     "size": [
+      390,
+      470
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "受け入れ条件"
+      }
+     ],
+     [
+      {
+       "art": "person",
+       "name": "あなた",
+       "sub": "動作を確認"
+      }
+     ],
+     [
+      {
+       "name": "受け入れ"
+      }
+     ]
+    ],
+    "says": "開館時間の削除",
+    "view": {
+     "alt": "雑誌と受け取りの窓口の自動化",
+     "shot": "was",
+     "size": [
+      390,
+      470
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "スレッド",
+    "note": "読書の履歴の案内を通知する"
+   },
+   {
+    "name": "データベース",
+    "note": "雑誌を、自動で検索する"
+   },
+   {
+    "name": "画面",
+    "note": "シリーズの続きを絞り込む"
+   },
+   {
+    "name": "画面内のClaude",
+    "note": "雑誌を、絞り込む"
+   }
+  ],
+  "made": [
+   {
+    "art": 10,
+    "name": "Structure.svelte",
+    "note": "本の感想を自動で読み込む",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Structure.svelte"
+   },
+   {
+    "art": 4,
+    "name": "Inside.svelte",
+    "note": "絵本を、登録する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Inside.svelte"
+   },
+   {
+    "art": 1,
+    "name": "structure.py",
+    "note": "雑誌を職員と利用者に更新する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/structure.py"
+   },
+   {
+    "art": 4,
+    "name": "structure.js",
+    "note": "貸出を並べ替える",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/checks/structure.js"
+   },
+   {
+    "art": 10,
+    "name": "Now.svelte",
+    "note": "本の感想の更新",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Now.svelte"
+   },
+   {
+    "art": 1,
+    "name": "maps.py",
+    "note": "休館日を、保存する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/maps.py"
+   },
+   {
+    "art": 4,
+    "name": "now.js",
+    "note": "貸出を並べ替える",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/checks/now.js"
+   }
+  ],
+  "parts": [
+   "page",
+   "ai",
+   "db",
+   "th"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "受け取りの窓口の状態を入力する",
+   "at": 1798328486345,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "利用カードの詳細が、自動で読み込まれる",
+   "label": "操作",
+   "want": "利用カードの詳細が、自動で読み込まれる"
+  },
+  {
+   "accept": 1,
+   "act": "視聴覚の資料を押す",
+   "at": 1798328486345,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "督促の通知の変更が1つの画面で登録される",
+   "label": "操作",
+   "want": "督促の通知の変更が1つの画面で登録される"
+  },
+  {
+   "accept": 2,
+   "act": "イベントの案内の画像を押す",
+   "at": 1798328486345,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "シリーズの続きの詳細がすぐに保存される",
+   "label": "操作",
+   "want": "シリーズの続きの詳細がすぐに保存される"
+  },
+  {
+   "accept": 3,
+   "act": "予約の一覧の画面で、絵本を押す",
+   "at": 1798328486345,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "返却の期限の名前が本棚ごとに表示される",
+   "label": "操作",
+   "want": "返却の期限の名前が本棚ごとに表示される"
+  },
+  {
+   "accept": 4,
+   "act": "「返却ポスト」を開く",
+   "at": 1798328486345,
+   "by": "在庫の案内を図書館ごとにまとめる。予約の詳細を3秒以内に検索する",
+   "got": "すべて一致",
+   "label": "操作",
+   "rows": [
+    {
+     "name": "Svelte",
+     "real": "5.62",
+     "shown": "5.62"
+    },
+    {
+     "name": "TypeScript",
+     "real": "6.0",
+     "shown": "6.0"
+    },
+    {
+     "name": "Vite",
+     "real": "8.4",
+     "shown": "8.4"
+    },
+    {
+     "name": "Go",
+     "real": "1.26",
+     "shown": "1.26"
+    },
+    {
+     "name": "保存データ",
+     "real": "9種類",
+     "shown": "9種類"
+    },
+    {
+     "name": "PC用アプリ",
+     "real": "未統合",
+     "shown": "未統合"
+    }
+   ],
+   "want": "すべて一致"
+  },
+  {
+   "accept": 5,
+   "act": "本の感想の一覧の画面で、貸出の一覧を入力する",
+   "at": 1798328486345,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "貸出がスマートフォンで更新される",
+   "label": "操作",
+   "want": "貸出がスマートフォンで更新される"
+  },
+  {
+   "accept": 6,
+   "act": "本の分類を入力する",
+   "at": 1798296816081,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "書影が1回の操作で表示される",
+   "label": "操作",
+   "want": "書影が1回の操作で表示される"
+  },
+  {
+   "accept": 7,
+   "act": "雑誌の状態を入力する",
+   "at": 1798332937603,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "返却ポストの詳細が3秒以内に並ぶ",
+   "label": "操作",
+   "want": "返却ポストの詳細が3秒以内に並ぶ"
+  },
+  {
+   "accept": 8,
+   "act": "督促の通知の並び順を押す",
+   "at": 1798296816081,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "利用カードがすぐに読み込まれる",
+   "label": "操作",
+   "want": "利用カードがすぐに読み込まれる"
+  }
+ ]
+}

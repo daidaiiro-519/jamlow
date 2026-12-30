@@ -1,0 +1,18 @@
+<!-- 完成イメージの枠。この中身を、案ごとに作り替えて picture に入れる。使える部品は details/picture.md、文字の大きさは details/tokens.md にある。 -->
+<style>
+/* プロダクトの画面の中の見た目。値は、対象のプロダクトの色と形に必ず変更する。 */
+jam-phone,jam-window{--own-main:#3a4250;--own-ink:#22262e;--own-paper:#ffffff;--own-soft:#eceef2;--own-line:#b4bac4;--own-round:8px}
+</style>
+<main id="view"></main>
+<script>
+// 操作すると結果が変わるように、状態を1つ持ち、変わるたびに描き直す。
+let state = {done: false}
+const view = document.getElementById('view')
+const draw = () => {
+  view.innerHTML = `<jam-scene><jam-phone name="画面の名前">
+    ${state.done ? '<p class="hit">結果</p>' : '<button class="main">押す</button>'}
+  </jam-phone></jam-scene>`
+}
+view.onclick = e => { if (e.target.closest('button')) { state.done = true; draw() } }
+draw()
+</script>

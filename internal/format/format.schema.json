@@ -1,0 +1,4002 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Jamlowのデータ",
+ "description": "アーティファクトのデータベースにあるコレクションと、1文書の形式。properties の名前が、コレクションの名前。版は x-version。",
+ "x-version": 3,
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "items": {
+   "description": "アイテム。idは接頭辞と2桁以上の番号（例：P-18、H-01）。接頭辞はプロダクトごとに1つ。対象はkindで判別する",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[A-Z]{1,4}-[0-9]{2,}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/item"
+   },
+   "x-name": "アイテム"
+  },
+  "plans": {
+   "description": "アイテムの案、受け入れ条件、完成イメージ。idはアイテムと同じ",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[A-Z]{1,4}-[0-9]{2,}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/plan"
+   },
+   "x-name": "案と受け入れ条件"
+  },
+  "answers": {
+   "description": "採用、実装、受け入れの状況。idはアイテムと同じ",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[A-Z]{1,4}-[0-9]{2,}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/answer"
+   },
+   "x-name": "ステータス"
+  },
+  "wishes": {
+   "description": "要望の原文",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^W-[0-9]{2,}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/wish"
+   },
+   "x-name": "要望"
+  },
+  "remarks": {
+   "description": "同じ内容の指摘をまとめたデータ。要望を保存したときに、過去の要望と意味を比べて追加する。対策の前後の回数は、日時から画面が集計するため、保存しない",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^R-[0-9]{2,}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/remark"
+   },
+   "x-name": "同じ指摘"
+  },
+  "runs": {
+   "description": "アイテムごとの検証結果",
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/runs"
+   },
+   "x-name": "検証結果"
+  },
+  "talk": {
+   "description": "画面での会話",
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/said"
+   },
+   "x-name": "会話"
+  },
+  "order": {
+   "description": "優先順位。文書は now の1件",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "now": {
+     "$ref": "#/$defs/order",
+     "x-name": "今の順序"
+    }
+   },
+   "x-name": "優先順位"
+  },
+  "goals": {
+   "description": "ゴール。productはプロダクトゴール、harnessはハーネスのゴール。達成状況はアイテムのステータスから求めるため、保存しない",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "product": {
+     "$ref": "#/$defs/goal",
+     "x-name": "プロダクトのゴール"
+    },
+    "harness": {
+     "$ref": "#/$defs/goal",
+     "x-name": "ハーネスのゴール"
+    }
+   },
+   "x-name": "ゴール"
+  },
+  "principles": {
+   "description": "旧形式。原則はJamlowで共通のため、画面のソース（src/principles）に含む。画面は、このデータを使用しない",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "product": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "title",
+      "at",
+      "source",
+      "list"
+     ],
+     "properties": {
+      "title": {
+       "$ref": "#/$defs/text",
+       "x-name": "見出し"
+      },
+      "at": {
+       "$ref": "#/$defs/ms",
+       "description": "リポジトリと照合した日時",
+       "x-name": "日時"
+      },
+      "source": {
+       "$ref": "#/$defs/text",
+       "x-name": "元の文書"
+      },
+      "list": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "title",
+         "text"
+        ],
+        "properties": {
+         "title": {
+          "$ref": "#/$defs/text",
+          "x-name": "見出し"
+         },
+         "text": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "$ref": "#/$defs/text"
+          },
+          "x-name": "内容"
+         }
+        }
+       },
+       "x-name": "内容"
+      }
+     },
+     "x-name": "プロダクト"
+    }
+   },
+   "x-name": "原則"
+  },
+  "product": {
+   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "structure": {
+     "$ref": "#/$defs/structure",
+     "x-name": "プロダクトの構成"
+    },
+    "harness": {
+     "$ref": "#/$defs/structure",
+     "x-name": "ハーネスの構成"
+    },
+    "page": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "version",
+      "at"
+     ],
+     "properties": {
+      "version": {
+       "$ref": "#/$defs/text",
+       "x-name": "版",
+       "description": "画面を作成したプラグインの版"
+      },
+      "at": {
+       "$ref": "#/$defs/ms",
+       "x-name": "日時"
+      }
+     },
+     "x-name": "画面の版",
+     "description": "プラグインの画面を作成、更新したときに保存する。PC用アプリが、新しい版の画面があるかを判定する"
+    },
+    "update": {
+     "$ref": "#/$defs/update",
+     "x-name": "新しい版"
+    },
+    "security": {
+     "$ref": "#/$defs/security",
+     "x-name": "脆弱性の検査"
+    },
+    "principles": {
+     "$ref": "#/$defs/principles",
+     "x-name": "原則"
+    },
+    "review": {
+     "$ref": "#/$defs/review",
+     "x-name": "改善案"
+    }
+   },
+   "x-name": "構成"
+  },
+  "mixes": {
+   "description": "採用待ちのアイテムの、まとめて検討する組み合わせ。Claudeが照合のときに見つけて追加し、人の操作はstateに保存する",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^M-[0-9]{2,}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/mix"
+   },
+   "x-name": "まとめて検討する組み合わせ"
+  },
+  "shots": {
+   "description": "アイテムごとの実際の画面",
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "minProperties": 1,
+    "additionalProperties": {
+     "type": "string",
+     "pattern": "^data:image/webp;base64,"
+    }
+   },
+   "x-name": "画面の画像"
+  },
+  "imports": {
+   "description": "PC用アプリが、画面との統合の前に保存していたデータ。1行ずつそのまま保存し、変更しない。idは連番",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[0-9]{3,}$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "at",
+     "rows"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "at": {
+      "$ref": "#/$defs/ms",
+      "x-name": "日時"
+     },
+     "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "required": [
+        "in",
+        "table",
+        "key",
+        "payload"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "in": {
+         "enum": [
+          "product",
+          "harness",
+          "relay"
+         ],
+         "description": "保存していたファイル",
+         "x-name": "保存元"
+        },
+        "table": {
+         "enum": [
+          "events",
+          "reviews",
+          "notes",
+          "selection"
+         ],
+         "x-name": "種類"
+        },
+        "key": {
+         "type": "string",
+         "x-name": "番号"
+        },
+        "version": {
+         "type": "integer",
+         "x-name": "版"
+        },
+        "kind": {
+         "type": "string",
+         "x-name": "種類"
+        },
+        "payload": {
+         "type": "string",
+         "x-name": "内容"
+        },
+        "at": {
+         "type": "string",
+         "x-name": "日時"
+        }
+       }
+      },
+      "x-name": "内訳"
+     }
+    }
+   },
+   "x-name": "PCから統合したデータ"
+  },
+  "doing": {
+   "description": "作業中の段階。idは、アイテムと要望はそのID、ゴールの案は product か harness。作業が終わったら削除する",
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/doing"
+   },
+   "x-name": "作業中の段階"
+  },
+  "device": {
+   "description": "検証環境を開いた端末の検査の結果。idは端末の種類",
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/device"
+   },
+   "x-name": "端末の検査"
+  }
+ },
+ "$defs": {
+  "ms": {
+   "type": "integer",
+   "minimum": 1600000000000,
+   "maximum": 4000000000000,
+   "description": "日時（ミリ秒）"
+  },
+  "text": {
+   "type": "string",
+   "minLength": 1
+  },
+  "ref": {
+   "type": "string",
+   "pattern": "^[A-Z]{1,4}-[0-9]{2,}$",
+   "description": "アイテムのID",
+   "examples": [
+    "P-01"
+   ],
+   "title": "ID"
+  },
+  "log": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/past"
+   }
+  },
+  "indexes": {
+   "type": "array",
+   "items": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "item": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "title",
+    "kind",
+    "trouble",
+    "rank",
+    "at"
+   ],
+   "properties": {
+    "title": {
+     "$ref": "#/$defs/text",
+     "x-name": "タイトル",
+     "description": "実現する内容を、ほかのアイテムと見分けられる、名詞で終わる短い名前で書く。末尾に「。」を付けない",
+     "examples": [
+      "支出の検索機能の追加"
+     ],
+     "maxLength": 20,
+     "not": {
+      "description": "実現する内容が分からず、ほかのアイテムと見分けられない",
+      "enum": [
+       "改善",
+       "検索について"
+      ]
+     }
+    },
+    "kind": {
+     "enum": [
+      "product",
+      "harness"
+     ],
+     "x-name": "対象",
+     "description": "利用者に届ける製品は product、AIエージェントを動かす仕組みは harness",
+     "examples": [
+      "product"
+     ]
+    },
+    "trouble": {
+     "$ref": "#/$defs/text",
+     "x-name": "課題",
+     "description": "今、誰が、何に困っているかを1文で書く。解決策は書かない",
+     "examples": [
+      "過去の支出を探すとき、すべての月を開いて確認する必要がある。"
+     ],
+     "maxLength": 60,
+     "not": {
+      "description": "解決策だけで、誰が何に困っているかが分からない",
+      "enum": [
+       "検索機能を追加する。"
+      ]
+     }
+    },
+    "rank": {
+     "$ref": "#/$defs/text",
+     "description": "ほかのアイテムより先か後に取り組む理由を書く",
+     "x-name": "優先順位の理由",
+     "examples": [
+      "月末の確認のたびに、時間がかかっているため"
+     ],
+     "maxLength": 50,
+     "not": {
+      "description": "ほかのアイテムより先か後かを判断する材料がない",
+      "enum": [
+       "重要なため"
+      ]
+     }
+    },
+    "art": {
+     "type": "integer",
+     "x-name": "絵の番号"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "追加した日時"
+    },
+    "from": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/source"
+     },
+     "x-name": "元の要望"
+    },
+    "added": {
+     "type": "string",
+     "x-name": "Claudeが補った内容"
+    },
+    "fix": {
+     "type": "string",
+     "x-name": "訂正の依頼"
+    },
+    "want": {
+     "$ref": "#/$defs/ms",
+     "x-name": "優先を依頼した日時"
+    },
+    "madeAt": {
+     "$ref": "#/$defs/ms",
+     "x-name": "案が完成した日時"
+    },
+    "seen": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時"
+    },
+    "over": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/over"
+     },
+     "x-name": "重複"
+    },
+    "against": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/against"
+     },
+     "x-name": "矛盾"
+    },
+    "merged": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "required": [
+      "into",
+      "kind",
+      "why",
+      "at"
+     ],
+     "properties": {
+      "into": {
+       "$ref": "#/$defs/ref",
+       "x-name": "統合先"
+      },
+      "kind": {
+       "enum": [
+        "in",
+        "out"
+       ],
+       "x-name": "種類"
+      },
+      "why": {
+       "$ref": "#/$defs/text",
+       "x-name": "理由"
+      },
+      "at": {
+       "$ref": "#/$defs/ms",
+       "x-name": "日時"
+      }
+     },
+     "x-name": "統合先"
+    },
+    "took": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/taken"
+     },
+     "x-name": "取り込んだ内容"
+    },
+    "compared": {
+     "description": "重複を照合した相手のid。値は、照合したときの両方の内容（タイトル、課題、受け入れ条件）から作る符号（compare.py）。内容が変わると、照合が必要になる",
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "x-name": "重複の照合"
+    },
+    "scope": {
+     "$ref": "#/$defs/scope",
+     "x-name": "変更する範囲",
+     "description": "変わる部分は、変更前と変更後の絵で名前が付く。変えない部分は、Claudeが実装の後に確かめる"
+    },
+    "usage": {
+     "$ref": "#/$defs/usage",
+     "x-name": "使用量"
+    },
+    "asked": {
+     "$ref": "#/$defs/ms",
+     "x-name": "再開を依頼した日時"
+    },
+    "stage": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12,
+     "x-name": "止まった段階",
+     "description": "再開を依頼したときに、作業が止まっていた段階。画面が書く"
+    },
+    "improve": {
+     "$ref": "#/$defs/improve",
+     "x-name": "改善案の根拠",
+     "description": "作業のデータから作成した改善案だけに書く。書き方は usage.md"
+    }
+   },
+   "x-output": "item",
+   "title": "アイテム",
+   "description": "バックログに追加する1件。実現する内容と、解決する課題を書く",
+   "examples": [
+    {
+     "title": "支出の検索機能の追加",
+     "kind": "product",
+     "trouble": "過去の支出を探すとき、すべての月を開いて確認する必要がある。",
+     "rank": "月末の確認のたびに、時間がかかっているため",
+     "at": 1798425600000
+    }
+   ]
+  },
+  "plan": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ask",
+    "trouble",
+    "accept",
+    "answers"
+   ],
+   "properties": {
+    "ask": {
+     "$ref": "#/$defs/text",
+     "description": "アイテムのタイトル",
+     "x-name": "タイトル"
+    },
+    "trouble": {
+     "$ref": "#/$defs/text",
+     "x-name": "課題"
+    },
+    "shows": {
+     "type": "string",
+     "x-name": "完成イメージの説明"
+    },
+    "art": {
+     "type": "integer",
+     "x-name": "絵の番号"
+    },
+    "rank": {
+     "type": "string",
+     "x-name": "優先順位の理由"
+    },
+    "pick": {
+     "$ref": "#/$defs/pick",
+     "x-name": "推奨する案",
+     "description": "案が2つ以上あるときに、最も適している案を1つ書く",
+     "examples": [
+      {
+       "name": "ホームで検索",
+       "why": "画面を移動せずに、すぐに探せるため"
+      }
+     ]
+    },
+    "accept": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/accept"
+     },
+     "x-name": "受け入れ条件",
+     "description": "完了を判断する条件を、2〜5件書く。案によらず、同じ条件で判断する",
+     "examples": [
+      [
+       {
+        "name": "店の名前で、支出を検索できる",
+        "given": "支出を3件登録している",
+        "do": "検索欄に店の名前を入力",
+        "see": "店の名前が一致する支出だけが表示される"
+       }
+      ]
+     ]
+    },
+    "answers": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/choice"
+     },
+     "x-name": "案",
+     "description": "異なる点が明確な案を、2つか3つ書く。比べる案がないときだけ1つにする",
+     "examples": [
+      [
+       {
+        "name": "ホームで検索",
+        "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
+        "said": "ホームに検索欄を常に表示する",
+        "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+       }
+      ]
+     ]
+    },
+    "table": {
+     "$ref": "#/$defs/table",
+     "x-name": "比較表"
+    },
+    "change": {
+     "$ref": "#/$defs/change",
+     "x-name": "変更前と変更後の絵",
+     "description": "アイテムにscopeがあるときに書く。画面の「変更する範囲」に並べて表示され、変わる部分に名前の付いた枠が付く"
+    }
+   },
+   "x-output": "plan",
+   "title": "案と受け入れ条件",
+   "description": "採用の前に、人が比較する案、受け入れ条件、推奨する案",
+   "examples": [
+    {
+     "pick": {
+      "name": "ホームで検索",
+      "why": "画面を移動せずに、すぐに探せるため"
+     },
+     "accept": [
+      {
+       "name": "店の名前で、支出を検索できる",
+       "given": "支出を3件登録している",
+       "do": "検索欄に店の名前を入力",
+       "see": "店の名前が一致する支出だけが表示される"
+      }
+     ],
+     "answers": [
+      {
+       "name": "ホームで検索",
+       "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
+       "said": "ホームに検索欄を常に表示する",
+       "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+      }
+     ],
+     "ask": "支出の検索機能の追加",
+     "trouble": "過去の支出を探すとき、すべての月を開いて確認する必要がある。"
+    }
+   ]
+  },
+  "answer": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "answer",
+    "at",
+    "state"
+   ],
+   "properties": {
+    "answer": {
+     "$ref": "#/$defs/text",
+     "description": "採用した案の名前",
+     "x-name": "採用した案"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "採用した日時"
+    },
+    "state": {
+     "enum": [
+      "working",
+      "check",
+      "done",
+      "stopped",
+      "redo",
+      "open",
+      "void"
+     ],
+     "description": "working で step 0 は実装待ち、1以上は実装中。check は受け入れ待ち、done は完了、open は採用待ち、redo は案の作成待ち、void は無効",
+     "x-name": "ステータス"
+    },
+    "was": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "x-name": "前のステータス"
+    },
+    "by": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "x-name": "置き換えた採用"
+    },
+    "step": {
+     "type": "integer",
+     "minimum": 0,
+     "x-name": "段階"
+    },
+    "note": {
+     "type": "string",
+     "x-name": "状況"
+    },
+    "reason": {
+     "type": "string",
+     "x-name": "採用理由"
+    },
+    "miss": {
+     "type": "string",
+     "x-name": "不足"
+    },
+    "doneAt": {
+     "$ref": "#/$defs/ms",
+     "x-name": "受け入れ待ちか完了の日時"
+    },
+    "seen": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時"
+    },
+    "log": {
+     "$ref": "#/$defs/log",
+     "x-name": "履歴"
+    }
+   }
+  },
+  "wish": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "said",
+    "at"
+   ],
+   "properties": {
+    "said": {
+     "$ref": "#/$defs/text",
+     "x-name": "要望の原文"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    },
+    "seen": {
+     "type": "integer",
+     "x-name": "確認した日時"
+    },
+    "note": {
+     "type": "string",
+     "x-name": "対応した内容"
+    },
+    "done": {
+     "type": "boolean",
+     "x-name": "対応済み"
+    },
+    "doneAt": {
+     "$ref": "#/$defs/ms",
+     "x-name": "対応した日時"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 16,
+     "description": "要望リストに表示する短い名前。アイテムが1件の要望には不要",
+     "x-name": "短い名前"
+    },
+    "art": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10,
+     "x-name": "絵の番号"
+    },
+    "of": {
+     "type": "string",
+     "maxLength": 16,
+     "description": "要望を入力した場所。アイテムのID、product、harness",
+     "x-name": "入力した場所"
+    },
+    "answered": {
+     "$ref": "#/$defs/ms",
+     "description": "アイテムへの要望に対応した時刻。変更内容は note",
+     "x-name": "対応した日時"
+    },
+    "off": {
+     "$ref": "#/$defs/ms",
+     "description": "要望を取り消した時刻",
+     "x-name": "取り消した日時"
+    }
+   }
+  },
+  "remark": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "list",
+    "at"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12,
+     "description": "指摘の内容を表す短い名前（例：文字の小ささ）",
+     "x-name": "名前"
+    },
+    "list": {
+     "type": "array",
+     "minItems": 2,
+     "items": {
+      "$ref": "#/$defs/remarked"
+     },
+     "description": "同じ内容の要望",
+     "x-name": "要望"
+    },
+    "fixes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/fix"
+     },
+     "description": "指摘を受けて行った対策。再発したら、新しい対策を追加し、前の対策は残す",
+     "x-name": "対策"
+    },
+    "to": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "as",
+      "name",
+      "at"
+     ],
+     "properties": {
+      "as": {
+       "enum": [
+        "common",
+        "item",
+        "doc",
+        "harness"
+       ],
+       "x-name": "種類",
+       "description": "common：共通の原則にある　item：アイテムにした　doc：設計の文書に書いた　harness：ハーネスのアイテムにした"
+      },
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60,
+       "x-name": "対応した場所",
+       "description": "共通の原則の文、アイテムのID、文書のパスと見出し"
+      },
+      "at": {
+       "$ref": "#/$defs/ms",
+       "x-name": "日時"
+      }
+     },
+     "description": "プロダクトの原則にしなかった指摘の対応先。この後に同じ指摘が3件届くまで、listのproposeに含めない",
+     "x-name": "原則以外の対応先"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    }
+   }
+  },
+  "remarked": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "wish"
+   ],
+   "properties": {
+    "wish": {
+     "$ref": "#/$defs/text",
+     "description": "要望のID",
+     "x-name": "要望"
+    },
+    "said": {
+     "$ref": "#/$defs/text",
+     "description": "要望にほかの内容も含まれるときに、この指摘に当たる部分だけを、原文のまま書く",
+     "x-name": "該当する部分"
+    }
+   }
+  },
+  "fix": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at",
+    "text"
+   ],
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "description": "対策が使える状態になった日時",
+     "x-name": "日時"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 30,
+     "description": "対策の内容",
+     "x-name": "内容"
+    }
+   }
+  },
+  "said": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "said",
+    "at"
+   ],
+   "properties": {
+    "said": {
+     "$ref": "#/$defs/text",
+     "x-name": "発言"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    },
+    "about": {
+     "type": "string",
+     "x-name": "対象"
+    },
+    "sent": {
+     "$ref": "#/$defs/ms",
+     "x-name": "送信した日時"
+    },
+    "got": {
+     "$ref": "#/$defs/ms",
+     "x-name": "受信した日時"
+    },
+    "reply": {
+     "type": "string",
+     "x-name": "返信"
+    },
+    "replyAt": {
+     "$ref": "#/$defs/ms",
+     "x-name": "返信した日時"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "関係するアイテム"
+    },
+    "shown": {
+     "$ref": "#/$defs/ms",
+     "x-name": "表示した日時"
+    },
+    "page": {
+     "$ref": "#/$defs/ms",
+     "x-name": "画面が開いた日時"
+    },
+    "fail": {
+     "type": "string",
+     "x-name": "失敗の内容"
+    },
+    "tries": {
+     "type": "array",
+     "maxItems": 6,
+     "description": "返信が届かなかった試行。開始、かかった時間、理由、画面が一時停止していたか",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "at",
+       "ms",
+       "code"
+      ],
+      "properties": {
+       "at": {
+        "$ref": "#/$defs/ms",
+        "x-name": "日時"
+       },
+       "ms": {
+        "type": "integer",
+        "minimum": 0,
+        "x-name": "かかった時間"
+       },
+       "code": {
+        "type": "string",
+        "x-name": "失敗の種類"
+       },
+       "paused": {
+        "type": "boolean",
+        "x-name": "画面を離れた"
+       }
+      }
+     },
+     "x-name": "再試行"
+    },
+    "request": {
+     "type": "string",
+     "x-name": "依頼の案"
+    },
+    "handed": {
+     "$ref": "#/$defs/ms",
+     "x-name": "依頼した日時"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "完了したアイテムの会話を要約した文書。要約した会話の件数。全文はバックアップの conversations/ にある",
+     "x-name": "会話の件数"
+    },
+    "code": {
+     "type": "string",
+     "x-name": "失敗の種類"
+    },
+    "of": {
+     "type": "string",
+     "description": "会話した場所。アイテムのID、product、harness",
+     "x-name": "会話した場所"
+    }
+   }
+  },
+  "runs": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "list"
+   ],
+   "properties": {
+    "list": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/run"
+     },
+     "x-name": "検証結果"
+    },
+    "inside": {
+     "$ref": "#/$defs/inside",
+     "x-name": "変更の中身"
+    }
+   }
+  },
+  "order": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ids"
+   ],
+   "properties": {
+    "ids": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "アイテムの順序"
+    },
+    "moved": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "人が動かしたアイテム"
+    }
+   }
+  },
+  "survey": {
+   "description": "達成条件の達成状況。Claudeが実際に調査した結果だけを書く。iconは48×48の線画のd、leftのitemは追加したアイテム、kindは追加先のバックログ",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "short",
+    "icon",
+    "level",
+    "at",
+    "have",
+    "left"
+   ],
+   "properties": {
+    "short": {
+     "type": "string",
+     "maxLength": 8,
+     "x-name": "短い名前"
+    },
+    "icon": {
+     "$ref": "#/$defs/text",
+     "x-name": "アイコンの線"
+    },
+    "level": {
+     "enum": [
+      "good",
+      "part",
+      "none"
+     ],
+     "x-name": "達成の度合い"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "調査した日時"
+    },
+    "have": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "x-name": "ある物"
+    },
+    "left": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/left"
+     },
+     "x-name": "残り"
+    },
+    "kind": {
+     "enum": [
+      "product",
+      "harness"
+     ],
+     "x-name": "対象"
+    },
+    "map": {
+     "$ref": "#/$defs/structure",
+     "x-name": "構成の図"
+    },
+    "structure": {
+     "type": "boolean",
+     "description": "product/structureの図を表示する。同じ内容を2か所に書かない",
+     "x-name": "ゴールの構成を表示"
+    },
+    "hot": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "構成のうち、この条件に当たる部分のid",
+     "x-name": "対象の部分"
+    },
+    "made": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/made"
+     },
+     "description": "この条件の種類の成果物",
+     "x-name": "成果物"
+    }
+   }
+  },
+  "made": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "名前"
+    },
+    "note": {
+     "$ref": "#/$defs/text",
+     "x-name": "説明"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "x-name": "内訳"
+    },
+    "url": {
+     "type": "string",
+     "pattern": "^https://",
+     "x-name": "場所"
+    },
+    "art": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10,
+     "x-name": "絵の番号"
+    },
+    "version": {
+     "type": "string",
+     "description": "使用中の版（例：5.63）",
+     "x-name": "版"
+    },
+    "data": {
+     "$ref": "#/$defs/model",
+     "description": "データベースなど、データを保存するものの構造。押すと、関係図とスキーマを表示する",
+     "x-name": "データの構造"
+    }
+   }
+  },
+  "inside": {
+   "description": "アイテムが変更した中身。partsは構成（product/structure）の部分のid。実際に変更した内容だけを書く",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "parts",
+    "how",
+    "tech",
+    "made"
+   ],
+   "properties": {
+    "parts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "x-name": "変更した部分"
+    },
+    "how": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "minItems": 1,
+     "x-name": "仕組み"
+    },
+    "tech": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "x-name": "追加した技術"
+    },
+    "made": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/made"
+     },
+     "minItems": 1,
+     "x-name": "成果物"
+    },
+    "diff": {
+     "$ref": "#/$defs/diff",
+     "description": "変更前と変更後の流れ。同じ位置で比べられるように書き、追加した部分だけにnewを付ける",
+     "x-name": "変更前と変更後"
+    },
+    "principles": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/kept"
+     },
+     "x-name": "原則の確認",
+     "description": "有効な原則ごとの対応。すべての原則を1件ずつ書く"
+    },
+    "screens": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/checked"
+     },
+     "x-name": "検査した画面",
+     "description": "検査で崩れが0件になった画面。画面を変更していないときは書かない"
+    },
+    "beside": {
+     "$ref": "#/$defs/view",
+     "x-name": "ほかの画面と並べた画像"
+    },
+    "keeps": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "x-name": "変更しない範囲の確認",
+     "description": "アイテムのscope.keepの1件ずつに、変わっていないことをどう確かめたかを書く。nameは同じ文"
+    }
+   }
+  },
+  "checked": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "wide"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "画面の名前"
+    },
+    "wide": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 200
+     },
+     "x-name": "検査した幅（px）"
+    },
+    "fixed": {
+     "type": "integer",
+     "minimum": 1,
+     "x-name": "見つけて直した崩れの件数"
+    }
+   }
+  },
+  "structure": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at",
+    "parts",
+    "links"
+   ],
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "照合した日時"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/part"
+     },
+     "minItems": 1,
+     "x-name": "部分"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "ends",
+       "path"
+      ],
+      "properties": {
+       "ends": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "x-name": "両端",
+        "description": "つなぐ部分のID。枠につなぐときは、枠の中の部分をすべて書く"
+       },
+       "path": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "minItems": 2,
+        "x-name": "線の角"
+       },
+       "mark": {
+        "$ref": "#/$defs/text",
+        "description": "データの関係（1対多など）。書くと、矢印ではなく線で表示する",
+        "x-name": "線の上の短い語"
+       }
+      }
+     },
+     "description": "つながり。endsは両端の部分のid、pathは矢印の角の位置、markは線の上の短い語",
+     "x-name": "つながり"
+    },
+    "flow": {
+     "type": "boolean",
+     "description": "つながりが、1つの流れになるとき",
+     "x-name": "流れとして表示"
+    },
+    "areas": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "box"
+      ],
+      "properties": {
+       "name": {
+        "$ref": "#/$defs/text",
+        "x-name": "名前"
+       },
+       "box": {
+        "$ref": "#/$defs/box",
+        "x-name": "位置"
+       },
+       "plugin": {
+        "$ref": "#/$defs/text",
+        "description": "使用中のプラグインと照合する枠だけに書く。プラグインの名前",
+        "x-name": "プラグイン"
+       },
+       "version": {
+        "$ref": "#/$defs/text",
+        "x-name": "プラグインの版"
+       },
+       "has": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "構成図に書いたSkill、Agent、Hookの名前。listが、使用中のプラグインと照合する",
+        "x-name": "照合する名前"
+       },
+       "gaps": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "使用中のプラグインとの不一致。listが返す",
+        "x-name": "不一致"
+       }
+      }
+     },
+     "description": "まとまりを示す枠。nameは名前、boxは位置",
+     "x-name": "まとまり"
+    },
+    "style": {
+     "$ref": "#/$defs/text",
+     "x-name": "構成の種類"
+    },
+    "stack": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "list"
+      ],
+      "properties": {
+       "name": {
+        "$ref": "#/$defs/text",
+        "x-name": "名前"
+       },
+       "list": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/made"
+        },
+        "minItems": 1,
+        "x-name": "内容"
+       }
+      }
+     },
+     "description": "用途ごとの技術スタック。nameは用途、listは技術（成果物と同じ形式で、versionに使用中の版を書く）",
+     "x-name": "技術スタック"
+    },
+    "patterns": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/made"
+     },
+     "description": "採用しているデザインパターンと使用箇所",
+     "x-name": "デザインパターン"
+    },
+    "roles": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/role"
+     },
+     "minItems": 1,
+     "description": "ハーネスの役割と、担当する機能。ハーネスの構成だけに書く",
+     "x-name": "役割"
+    }
+   },
+   "description": "実際のソースと照合した構成。partsは図の部分、stackは用途ごとの技術"
+  },
+  "mix": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ids",
+    "kind",
+    "name",
+    "shared",
+    "why",
+    "at",
+    "marks"
+   ],
+   "properties": {
+    "ids": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 6,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "アイテム"
+    },
+    "kind": {
+     "description": "near：互いの案に影響する。same：重複",
+     "enum": [
+      "near",
+      "same"
+     ],
+     "x-name": "種類"
+    },
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "名前"
+    },
+    "shared": {
+     "$ref": "#/$defs/text",
+     "description": "共通点",
+     "x-name": "共通する内容"
+    },
+    "why": {
+     "$ref": "#/$defs/text",
+     "x-name": "理由"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    },
+    "into": {
+     "$ref": "#/$defs/ref",
+     "description": "sameのときに残すアイテム",
+     "x-name": "統合先"
+    },
+    "accept": {
+     "description": "sameのときに、アイテムごとに引き継ぐ受け入れ条件。省略するとすべて",
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/indexes"
+     },
+     "x-name": "引き継ぐ受け入れ条件"
+    },
+    "marks": {
+     "description": "見つけたときの各アイテムの内容の符号（compare.py）。変わると、見直すまで提案しない",
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "x-name": "照合した内容"
+    },
+    "state": {
+     "description": "人の操作。mixed：まとめた。apart：別々に検討",
+     "enum": [
+      "mixed",
+      "apart",
+      null
+     ],
+     "x-name": "人の判断"
+    },
+    "pressed": {
+     "$ref": "#/$defs/ms",
+     "x-name": "判断した日時"
+    },
+    "seen": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時"
+    }
+   },
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "same",
+      "x-name": "種類"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "into"
+    ]
+   }
+  },
+  "way": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "says",
+    "flow"
+   ],
+   "properties": {
+    "says": {
+     "$ref": "#/$defs/text",
+     "x-name": "短い説明"
+    },
+    "flow": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 3,
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+       "$ref": "#/$defs/stop"
+      }
+     },
+     "x-name": "流れ"
+    },
+    "view": {
+     "$ref": "#/$defs/view",
+     "x-name": "確認した画面か結果"
+    }
+   }
+  },
+  "view": {
+   "type": "object",
+   "description": "実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）",
+   "additionalProperties": false,
+   "required": [
+    "alt"
+   ],
+   "oneOf": [
+    {
+     "required": [
+      "shot",
+      "size"
+     ]
+    },
+    {
+     "required": [
+      "panes"
+     ]
+    }
+   ],
+   "properties": {
+    "alt": {
+     "$ref": "#/$defs/text",
+     "x-name": "内容の説明"
+    },
+    "shot": {
+     "type": "string",
+     "pattern": "^[a-z]+$",
+     "x-name": "画面の画像"
+    },
+    "size": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "x-name": "画像の大きさ"
+    },
+    "mark": {
+     "type": "array",
+     "minItems": 4,
+     "maxItems": 4,
+     "items": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "x-name": "注目する場所"
+    },
+    "panes": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "title",
+       "look",
+       "lines"
+      ],
+      "properties": {
+       "title": {
+        "$ref": "#/$defs/text",
+        "x-name": "見出し"
+       },
+       "look": {
+        "enum": [
+         "term",
+         "talk",
+         "files",
+         "plain"
+        ],
+        "x-name": "表示の種類"
+       },
+       "lines": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "t"
+         ],
+         "properties": {
+          "t": {
+           "type": "string",
+           "minLength": 1,
+           "x-name": "文"
+          },
+          "k": {
+           "enum": [
+            "in",
+            "bad",
+            "good",
+            "you",
+            "new"
+           ],
+           "x-name": "種類"
+          }
+         }
+        },
+        "x-name": "行"
+       }
+      }
+     },
+     "x-name": "文字の結果"
+    }
+   }
+  },
+  "source": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "wish"
+   ],
+   "properties": {
+    "wish": {
+     "type": "string",
+     "pattern": "^W-[0-9]{2,}$",
+     "x-name": "要望のID"
+    },
+    "part": {
+     "type": "string",
+     "x-name": "該当する部分"
+    }
+   }
+  },
+  "over": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "by",
+    "kind",
+    "why"
+   ],
+   "properties": {
+    "by": {
+     "$ref": "#/$defs/ref",
+     "x-name": "重複するアイテム"
+    },
+    "kind": {
+     "enum": [
+      "in",
+      "out"
+     ],
+     "x-name": "扱い"
+    },
+    "why": {
+     "$ref": "#/$defs/text",
+     "x-name": "理由"
+    },
+    "accept": {
+     "$ref": "#/$defs/indexes",
+     "x-name": "引き継ぐ受け入れ条件"
+    }
+   }
+  },
+  "against": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/ref",
+     "x-name": "矛盾するアイテム"
+    },
+    "plan": {
+     "type": "string",
+     "x-name": "矛盾する案"
+    }
+   }
+  },
+  "taken": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "what"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/ref",
+     "x-name": "取り込んだアイテム"
+    },
+    "what": {
+     "$ref": "#/$defs/text",
+     "x-name": "内容"
+    },
+    "accept": {
+     "$ref": "#/$defs/indexes",
+     "x-name": "受け入れ条件"
+    },
+    "from": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/source"
+     },
+     "description": "統合で引き継いだ要望。元に戻すときに外す",
+     "x-name": "元の要望"
+    }
+   }
+  },
+  "pick": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "why"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "案の名前",
+     "description": "案の名前を、変えずに書く",
+     "examples": [
+      "ホームで検索"
+     ],
+     "maxLength": 16,
+     "not": {
+      "description": "案の名前ではなく、番号を書いている",
+      "enum": [
+       "案1"
+      ]
+     }
+    },
+    "why": {
+     "$ref": "#/$defs/text",
+     "x-name": "推奨する理由",
+     "description": "ほかの案より適している点を、利用者にとっての利点で書く",
+     "examples": [
+      "画面を移動せずに、すぐに探せるため"
+     ],
+     "maxLength": 55,
+     "not": {
+      "description": "利用者の利点ではなく、作る側の都合を書いている",
+      "enum": [
+       "実装が簡単なため"
+      ]
+     }
+    }
+   },
+   "description": "推奨する案と、その理由",
+   "examples": [
+    {
+     "name": "ホームで検索",
+     "why": "画面を移動せずに、すぐに探せるため"
+    }
+   ]
+  },
+  "accept": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "given",
+    "do",
+    "see"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "条件",
+     "description": "満たしたかどうかを、はいかいいえで判断できる文で書く。「適切に」「分かりやすい」は使わない",
+     "examples": [
+      "店の名前で、支出を検索できる"
+     ],
+     "maxLength": 32,
+     "not": {
+      "description": "満たしたかどうかを、人によって違う答えで判断する",
+      "enum": [
+       "検索が使いやすい"
+      ]
+     }
+    },
+    "given": {
+     "$ref": "#/$defs/text",
+     "x-name": "前提",
+     "description": "同じ結果を再現できるように、操作の前にそろえておく状態を書く",
+     "examples": [
+      "支出を3件登録している"
+     ],
+     "maxLength": 32,
+     "not": {
+      "description": "何をそろえればよいかが分からず、同じ結果を再現できない",
+      "enum": [
+       "準備ができている"
+      ]
+     }
+    },
+    "do": {
+     "$ref": "#/$defs/text",
+     "x-name": "操作",
+     "description": "人が自分で試せる操作を1つ書く",
+     "examples": [
+      "検索欄に店の名前を入力"
+     ],
+     "maxLength": 45,
+     "not": {
+      "description": "何を操作するかが分からない",
+      "enum": [
+       "検索機能を確認する"
+      ]
+     }
+    },
+    "see": {
+     "$ref": "#/$defs/text",
+     "x-name": "期待する結果",
+     "description": "操作の後に、画面か出力で見える結果を書く",
+     "examples": [
+      "店の名前が一致する支出だけが表示される"
+     ],
+     "maxLength": 55,
+     "not": {
+      "description": "何が見えればよいかが分からない",
+      "enum": [
+       "正しく動作する"
+      ]
+     }
+    },
+    "how": {
+     "type": "string",
+     "x-name": "確認した内容"
+    },
+    "go": {
+     "type": "string",
+     "x-name": "確認する画面"
+    },
+    "on": {
+     "type": "string",
+     "x-name": "確認する場所"
+    },
+    "to": {
+     "type": "string",
+     "x-name": "操作後の画面"
+    },
+    "tap": {
+     "type": "string",
+     "description": "確認の前に開くタイルか折りたたみ",
+     "x-name": "先に開く場所"
+    },
+    "of": {
+     "enum": [
+      "product",
+      "harness"
+     ],
+     "description": "アイテムと違う対象の画面で確認するとき",
+     "x-name": "画面の対象"
+    }
+   },
+   "description": "受け入れ条件の1件。前提、操作、期待する結果で書く",
+   "examples": [
+    {
+     "name": "店の名前で、支出を検索できる",
+     "given": "支出を3件登録している",
+     "do": "検索欄に店の名前を入力",
+     "see": "店の名前が一致する支出だけが表示される"
+    }
+   ]
+  },
+  "choice": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "out",
+    "said",
+    "picture"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "案の名前",
+     "description": "ほかの案と異なる点を、短い名前で書く",
+     "examples": [
+      "ホームで検索"
+     ],
+     "maxLength": 16,
+     "not": {
+      "description": "ほかの案との違いが分からない",
+      "enum": [
+       "案A",
+       "シンプルな案"
+      ]
+     }
+    },
+    "out": {
+     "$ref": "#/$defs/text",
+     "x-name": "採用後の動作",
+     "description": "採用すると、画面や動作がどう変わるかを書く",
+     "examples": [
+      "ホームに検索欄を常に表示し、入力すると支出を絞り込む"
+     ],
+     "maxLength": 90,
+     "not": {
+      "description": "作り方だけで、採用すると何が変わるかが分からない",
+      "enum": [
+       "検索用の関数を追加する"
+      ]
+     }
+    },
+    "said": {
+     "$ref": "#/$defs/text",
+     "x-name": "採用を伝える文",
+     "description": "人が採用するときに伝える文を、後で履歴だけを読んでも、何を採用したかが分かるように書く",
+     "examples": [
+      "ホームに検索欄を常に表示する"
+     ],
+     "not": {
+      "description": "履歴だけを読んだときに、何を採用したかが分からない",
+      "enum": [
+       "この案にする"
+      ]
+     }
+    },
+    "say": {
+     "type": "string",
+     "x-name": "短い説明"
+    },
+    "later": {
+     "type": "string",
+     "x-name": "使えるようになる時期"
+    },
+    "works": {
+     "type": "string",
+     "x-name": "動作の確認方法"
+    },
+    "why": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "x-name": "理由の例"
+    },
+    "picture": {
+     "type": "string",
+     "maxLength": 200000,
+     "x-name": "完成イメージ",
+     "description": "操作すると結果が変わる完成イメージを、HTMLの断片で書く。assets/picture.html から作り始め、幅320pxでも崩れず、外部のファイルを読み込まない。今ある画面を変える案は、今の画面をもとに作り、依頼のない部分は変えない",
+     "examples": [
+      "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+     ],
+     "not": {
+      "description": "完成イメージではなく、説明の文だけを書いている",
+      "enum": [
+       "<p>検索欄を表示します</p>"
+      ]
+     }
+    }
+   },
+   "description": "案の1つ。採用すると何が起きるかを、文と完成イメージで示す",
+   "examples": [
+    {
+     "name": "ホームで検索",
+     "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
+     "said": "ホームに検索欄を常に表示する",
+     "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+    }
+   ]
+  },
+  "table": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "head",
+    "rows"
+   ],
+   "properties": {
+    "head": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "x-name": "見出し"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "x-name": "行"
+    }
+   }
+  },
+  "past": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at",
+    "said"
+   ],
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    },
+    "said": {
+     "$ref": "#/$defs/text",
+     "x-name": "内容"
+    },
+    "reason": {
+     "type": "string",
+     "x-name": "理由"
+    }
+   }
+  },
+  "run": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "accept",
+    "label",
+    "act",
+    "want",
+    "got",
+    "at",
+    "by"
+   ],
+   "properties": {
+    "accept": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "検証した受け入れ条件の番号を、0から数えて書く",
+     "x-name": "受け入れ条件の番号",
+     "examples": [
+      0
+     ]
+    },
+    "label": {
+     "enum": [
+      "操作",
+      "リクエスト",
+      "入力",
+      "コマンド"
+     ],
+     "x-name": "操作の種類",
+     "description": "画面の操作は「操作」、Claudeへの依頼は「リクエスト」、値の入力は「入力」、コマンドの実行は「コマンド」",
+     "examples": [
+      "操作"
+     ]
+    },
+    "act": {
+     "$ref": "#/$defs/text",
+     "x-name": "操作",
+     "description": "実際に行った操作を書く",
+     "examples": [
+      "検索欄に「コンビニ」と入力"
+     ],
+     "not": {
+      "description": "同じ操作を再現できない",
+      "enum": [
+       "動作を確認"
+      ]
+     }
+    },
+    "want": {
+     "$ref": "#/$defs/text",
+     "x-name": "期待する結果",
+     "description": "受け入れ条件の「期待する結果」を、実際の値で書く。行数を「実際の結果」とそろえる",
+     "examples": [
+      "コンビニの支出が2件表示される"
+     ],
+     "not": {
+      "description": "実際の結果と比べる値がない",
+      "enum": [
+       "期待どおり"
+      ]
+     }
+    },
+    "got": {
+     "$ref": "#/$defs/text",
+     "description": "実行して見えた結果を、期待に合わせて書き換えずに、そのまま書く。一致したかどうかは、画面が判定する",
+     "x-name": "実際の結果",
+     "examples": [
+      "コンビニの支出が2件表示される"
+     ],
+     "not": {
+      "description": "見えた結果ではなく、判断だけを書いている",
+      "enum": [
+       "期待どおり",
+       "問題なし"
+      ]
+     }
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時",
+     "description": "実行した日時を、ミリ秒で書く",
+     "examples": [
+      1798425600000
+     ]
+    },
+    "by": {
+     "$ref": "#/$defs/text",
+     "description": "どの環境で、どの方法で実行したかを書く",
+     "x-name": "確認の方法",
+     "examples": [
+      "開発用の画面を自動操作（幅390）"
+     ],
+     "not": {
+      "description": "どの環境で、どの方法で実行したかが分からない",
+      "enum": [
+       "確認済み"
+      ]
+     }
+    },
+    "open": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "url"
+     ],
+     "properties": {
+      "name": {
+       "$ref": "#/$defs/text",
+       "x-name": "名前"
+      },
+      "url": {
+       "type": "string",
+       "pattern": "^https://",
+       "x-name": "場所"
+      }
+     },
+     "x-name": "確認する場所"
+    },
+    "from": {
+     "$ref": "#/$defs/text",
+     "description": "結果の見出し（どこから得た結果か）",
+     "x-name": "結果の取得元"
+    },
+    "rest": {
+     "$ref": "#/$defs/text",
+     "description": "まだ検証していない内容を書く。すべて検証したときは、値を入れない",
+     "x-name": "未検証の内容",
+     "examples": [
+      "iPhoneの実機での表示"
+     ],
+     "not": {
+      "description": "何が未検証かが分からない",
+      "enum": [
+       "一部は未検証"
+      ]
+     }
+    },
+    "ask": {
+     "$ref": "#/$defs/text",
+     "description": "チャットで同じ操作を試せる文",
+     "x-name": "試すための依頼文"
+    },
+    "rows": {
+     "type": "array",
+     "description": "画面の表示と調査結果の比較",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "shown",
+       "real"
+      ],
+      "properties": {
+       "name": {
+        "$ref": "#/$defs/text",
+        "x-name": "名前"
+       },
+       "shown": {
+        "$ref": "#/$defs/text",
+        "x-name": "画面の表示"
+       },
+       "real": {
+        "$ref": "#/$defs/text",
+        "x-name": "実際の内容"
+       }
+      }
+     },
+     "x-name": "表示と実際の比較"
+    },
+    "view": {
+     "$ref": "#/$defs/view",
+     "x-name": "確認した画面か結果"
+    },
+    "points": {
+     "type": "array",
+     "description": "期待する結果を満たしたことが、絵（view）のどこに表示されているか。絵の中の印と、その説明になる。絵があるときは必ず書く",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "$ref": "#/$defs/point"
+     },
+     "x-name": "絵で確認できること"
+    }
+   },
+   "x-output": "result",
+   "title": "検証結果",
+   "description": "受け入れ条件の1件を、実際に実行した結果",
+   "examples": [
+    {
+     "accept": 0,
+     "label": "操作",
+     "act": "検索欄に「コンビニ」と入力",
+     "want": "コンビニの支出が2件表示される",
+     "got": "コンビニの支出が2件表示される",
+     "at": 1798425600000,
+     "by": "開発用の画面を自動操作（幅390）"
+    }
+   ]
+  },
+  "point": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ],
+   "oneOf": [
+    {
+     "required": [
+      "at"
+     ]
+    },
+    {
+     "required": [
+      "line"
+     ]
+    }
+   ],
+   "properties": {
+    "text": {
+     "$ref": "#/$defs/text",
+     "maxLength": 40,
+     "description": "その場所で確認できた事実。期待する結果の文を、そのまま繰り返さない",
+     "x-name": "確認できたこと",
+     "examples": [
+      "検索した「コンビニ」の支出が、2件表示されている"
+     ]
+    },
+    "at": {
+     "type": "array",
+     "description": "画面の画像での、印の中心の位置（左からと上からの%）。説明する文字に重ならない場所にする",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "x-name": "印の位置"
+    },
+    "line": {
+     "type": "integer",
+     "description": "文字の結果での行。0から数える",
+     "minimum": 0,
+     "x-name": "印を付ける行"
+    },
+    "pane": {
+     "type": "integer",
+     "description": "文字の結果が2つあるときの、対象の番号。0から数える。1つだけのときは、値を入れない",
+     "minimum": 0,
+     "x-name": "対象の文字の結果"
+    }
+   }
+  },
+  "row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "名前"
+    },
+    "note": {
+     "$ref": "#/$defs/text",
+     "x-name": "説明"
+    }
+   }
+  },
+  "part": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "box"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "x-name": "ID"
+    },
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "名前"
+    },
+    "sub": {
+     "$ref": "#/$defs/text",
+     "x-name": "短い説明"
+    },
+    "role": {
+     "$ref": "#/$defs/text",
+     "x-name": "役割"
+    },
+    "tech": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "x-name": "技術"
+    },
+    "made": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/made"
+     },
+     "x-name": "成果物"
+    },
+    "off": {
+     "type": "boolean",
+     "x-name": "未統合"
+    },
+    "person": {
+     "type": "boolean",
+     "x-name": "使う人"
+    },
+    "open": {
+     "type": "string",
+     "description": "部分が画面のとき、開く画面。空文字はホーム",
+     "x-name": "開く画面"
+    },
+    "art": {
+     "type": "string",
+     "description": "部分の絵（person、claude、phone:画面の種類）",
+     "x-name": "絵"
+    },
+    "how": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "description": "ほかの部分との連携。nameは相手の部分の名前",
+     "x-name": "連携"
+    },
+    "box": {
+     "$ref": "#/$defs/box",
+     "x-name": "位置",
+     "description": "幅360の図での位置。左、上、幅、高さ"
+    },
+    "tag": {
+     "$ref": "#/$defs/text",
+     "x-name": "印"
+    }
+   }
+  },
+  "box": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 4,
+   "maxItems": 4
+  },
+  "stop": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "名前"
+    },
+    "sub": {
+     "$ref": "#/$defs/text",
+     "x-name": "短い説明"
+    },
+    "art": {
+     "type": "string",
+     "pattern": "^(person|claude|dino:[0-4])$",
+     "x-name": "絵"
+    },
+    "new": {
+     "type": "boolean",
+     "x-name": "追加した物"
+    }
+   }
+  },
+  "diff": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "was",
+    "now"
+   ],
+   "properties": {
+    "was": {
+     "$ref": "#/$defs/way",
+     "x-name": "変更前"
+    },
+    "now": {
+     "$ref": "#/$defs/way",
+     "x-name": "変更後"
+    }
+   }
+  },
+  "left": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ],
+   "properties": {
+    "text": {
+     "$ref": "#/$defs/text",
+     "x-name": "残っている内容"
+    },
+    "item": {
+     "$ref": "#/$defs/ref",
+     "x-name": "対応するアイテム"
+    }
+   }
+  },
+  "goal": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text",
+    "why",
+    "at",
+    "conds"
+   ],
+   "properties": {
+    "text": {
+     "type": "string",
+     "description": "採用前の最初の案では空",
+     "x-name": "ゴール"
+    },
+    "why": {
+     "type": "string",
+     "x-name": "理由"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "採用した日時"
+    },
+    "conds": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/cond"
+     },
+     "x-name": "達成条件"
+    },
+    "next": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/draft"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Claudeが作成した案。採用は人が行う。textが今のゴールと同じで条件だけ増えると「達成条件の追加案」、freshがtrueなら「次のゴール案」、ほかは「ゴールの変更案」",
+     "x-name": "次の案"
+    },
+    "log": {
+     "description": "変更前のゴール",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/goalPast"
+     },
+     "x-name": "変更前のゴール"
+    },
+    "done": {
+     "description": "人がゴールを達成したと判断した日時",
+     "type": [
+      "integer",
+      "null"
+     ],
+     "x-name": "達成と判断した日時"
+    },
+    "seen": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時"
+    },
+    "lack": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/lack"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "「まだ足りない」で送信した内容。Claudeはこれをもとに、nextに達成条件の追加案を作成する",
+     "x-name": "不足"
+    },
+    "passed": {
+     "description": "採用しなかった案",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "at"
+      ],
+      "properties": {
+       "at": {
+        "$ref": "#/$defs/ms",
+        "x-name": "日時"
+       },
+       "text": {
+        "$ref": "#/$defs/text",
+        "x-name": "内容"
+       },
+       "conds": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/text"
+        },
+        "x-name": "達成条件"
+       }
+      }
+     },
+     "x-name": "採用しなかった案"
+    }
+   }
+  },
+  "cond": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "items"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "達成条件",
+     "description": "達成したときの状態を、短い文で書く",
+     "examples": [
+      "支出を月ごとに確認できる"
+     ],
+     "maxLength": 24,
+     "not": {
+      "description": "達成したかどうかを判断できない",
+      "enum": [
+       "使いやすくする"
+      ]
+     }
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "アイテム",
+     "description": "この条件を満たすために必要なアイテムのIDを書く。まだなければ空にする",
+     "examples": [
+      [
+       "P-01"
+      ]
+     ]
+    },
+    "now": {
+     "$ref": "#/$defs/survey",
+     "x-name": "達成状況"
+    }
+   },
+   "description": "達成条件の1件",
+   "examples": [
+    {
+     "name": "支出を月ごとに確認できる",
+     "items": []
+    }
+   ]
+  },
+  "draft": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text",
+    "at"
+   ],
+   "properties": {
+    "text": {
+     "$ref": "#/$defs/text",
+     "x-name": "ゴール",
+     "description": "誰が、どうなるかを1文で書く。機能の名前ではなく、実現した後の状態を書く",
+     "examples": [
+      "毎月の支出を、1分で把握できる。"
+     ],
+     "maxLength": 80,
+     "not": {
+      "description": "機能の名前だけで、誰がどうなるかが分からない",
+      "enum": [
+       "検索機能を作る。"
+      ]
+     }
+    },
+    "why": {
+     "$ref": "#/$defs/text",
+     "x-name": "理由",
+     "description": "この案を作成した理由を、会話で聞いた内容から書く",
+     "examples": [
+      "月末の確認に、毎回30分かかっているため"
+     ],
+     "maxLength": 90,
+     "not": {
+      "description": "会話で聞いた内容がなく、人が採用を判断できない",
+      "enum": [
+       "必要なため"
+      ]
+     }
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "作成した日時",
+     "description": "作成した日時を、ミリ秒で書く",
+     "examples": [
+      1798425600000
+     ]
+    },
+    "conds": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/cond"
+     },
+     "x-name": "達成条件",
+     "description": "達成したと人が判断できる状態を、2つから4つ書く",
+     "examples": [
+      [
+       {
+        "name": "支出を月ごとに確認できる",
+        "items": []
+       }
+      ]
+     ]
+    },
+    "seen": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時"
+    },
+    "said": {
+     "description": "元になった会話の原文と日時",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text",
+       "at"
+      ],
+      "properties": {
+       "text": {
+        "$ref": "#/$defs/text",
+        "x-name": "内容"
+       },
+       "at": {
+        "$ref": "#/$defs/ms",
+        "x-name": "日時"
+       },
+       "for": {
+        "type": "string",
+        "description": "この発言をもとにした達成条件の名前",
+        "x-name": "対象の条件"
+       }
+      }
+     },
+     "x-name": "元の発言"
+    },
+    "fresh": {
+     "description": "達成したゴールの次のゴール",
+     "type": "boolean",
+     "x-name": "次のゴールの案"
+    },
+    "background": {
+     "$ref": "#/$defs/text",
+     "x-name": "背景"
+    }
+   },
+   "x-output": "goal",
+   "title": "ゴールの案",
+   "description": "プロダクトかハーネスのゴールの案。採用は人が画面で行う",
+   "examples": [
+    {
+     "text": "毎月の支出を、1分で把握できる。",
+     "why": "月末の確認に、毎回30分かかっているため",
+     "at": 1798425600000,
+     "conds": [
+      {
+       "name": "支出を月ごとに確認できる",
+       "items": []
+      }
+     ]
+    }
+   ]
+  },
+  "lack": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at",
+    "said"
+   ],
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    },
+    "said": {
+     "$ref": "#/$defs/text",
+     "x-name": "不足の内容"
+    }
+   }
+  },
+  "goalPast": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text",
+    "conds",
+    "at",
+    "until"
+   ],
+   "properties": {
+    "text": {
+     "$ref": "#/$defs/text",
+     "x-name": "ゴール"
+    },
+    "conds": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/cond"
+     },
+     "x-name": "達成条件"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "採用した日時"
+    },
+    "until": {
+     "$ref": "#/$defs/ms",
+     "x-name": "終了した日時"
+    },
+    "done": {
+     "$ref": "#/$defs/ms",
+     "x-name": "達成と判断した日時"
+    }
+   }
+  },
+  "update": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "at",
+    "list"
+   ],
+   "description": "画面より新しい版の変更内容。list が返した writes をそのまま保存する。画面の通知と変更履歴に表示される",
+   "properties": {
+    "version": {
+     "$ref": "#/$defs/text",
+     "x-name": "版",
+     "description": "プラグインに入っている、最も新しい版"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時",
+     "description": "新しい版を作成した日時"
+    },
+    "list": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/version"
+     },
+     "x-name": "版ごとの変更内容",
+     "description": "画面より新しい版だけを、新しい順に並べる"
+    },
+    "asked": {
+     "$ref": "#/$defs/ms",
+     "x-name": "更新の依頼",
+     "description": "人が画面で「更新する」を押した日時"
+    },
+    "seen": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時"
+    }
+   }
+  },
+  "version": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "at",
+    "list"
+   ],
+   "properties": {
+    "version": {
+     "$ref": "#/$defs/text",
+     "x-name": "版"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    },
+    "list": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "kind",
+       "text",
+       "art"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "追加",
+         "変更",
+         "修正"
+        ],
+        "x-name": "種類"
+       },
+       "text": {
+        "$ref": "#/$defs/text",
+        "x-name": "内容"
+       },
+       "art": {
+        "type": "integer",
+        "x-name": "絵",
+        "description": "画面に表示する絵の番号"
+       }
+      }
+     },
+     "x-name": "変更内容"
+    }
+   }
+  },
+  "doing": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "steps",
+    "step",
+    "at",
+    "beat"
+   ],
+   "properties": {
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12
+     },
+     "minItems": 1,
+     "maxItems": 4,
+     "x-name": "段階の名前"
+    },
+    "step": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "今の段階の番号（0から）",
+     "x-name": "今の段階"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "description": "作業を始めた日時",
+     "x-name": "始めた日時"
+    },
+    "beat": {
+     "$ref": "#/$defs/ms",
+     "description": "最後に更新した日時。10分を過ぎると、画面に「更新がありません」と表示される",
+     "x-name": "更新した日時"
+    },
+    "wait": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "text",
+      "at"
+     ],
+     "properties": {
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 50,
+       "x-name": "必要な操作",
+       "description": "人が、どこで、何をするかを1文で書く"
+      },
+      "at": {
+       "$ref": "#/$defs/ms",
+       "x-name": "待ち始めた日時"
+      }
+     },
+     "x-name": "人の操作待ち",
+     "description": "人の操作を待つ間だけ書く。操作が済んだら削除する"
+    }
+   }
+  },
+  "bad": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "name",
+    "why"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "out",
+      "button"
+     ],
+     "x-name": "種類"
+    },
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "場所"
+    },
+    "why": {
+     "$ref": "#/$defs/text",
+     "x-name": "問題の内容"
+    }
+   }
+  },
+  "screen": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "bad"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "画面"
+    },
+    "bad": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/bad"
+     },
+     "x-name": "問題"
+    }
+   }
+  },
+  "device": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "size",
+    "commit",
+    "at",
+    "load",
+    "cost",
+    "errors",
+    "screens"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "端末"
+    },
+    "size": {
+     "type": "string",
+     "x-name": "画面の大きさ"
+    },
+    "commit": {
+     "type": "string",
+     "x-name": "画面の版"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "検査した日時"
+    },
+    "load": {
+     "type": "number",
+     "minimum": 0,
+     "description": "表示までの時間（ミリ秒）",
+     "x-name": "表示までの時間"
+    },
+    "cost": {
+     "type": "number",
+     "minimum": 0,
+     "description": "検査で待たせた時間（ミリ秒）",
+     "x-name": "検査の時間"
+    },
+    "errors": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "x-name": "エラー"
+    },
+    "screens": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/screen"
+     },
+     "x-name": "画面ごとの結果"
+    }
+   }
+  },
+  "model": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kinds",
+    "links",
+    "tables"
+   ],
+   "properties": {
+    "kinds": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/kind"
+     },
+     "minItems": 1,
+     "x-name": "データの種類"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "ends",
+       "path"
+      ],
+      "properties": {
+       "ends": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "x-name": "両端",
+        "description": "つなぐ部分のID。枠につなぐときは、枠の中の部分をすべて書く"
+       },
+       "path": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "minItems": 2,
+        "x-name": "線の角"
+       },
+       "mark": {
+        "$ref": "#/$defs/text",
+        "description": "データの関係（1対多など）。書くと、矢印ではなく線で表示する",
+        "x-name": "線の上の短い語"
+       }
+      }
+     },
+     "description": "種類の間の関係",
+     "x-name": "つながり"
+    },
+    "areas": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "box"
+      ],
+      "properties": {
+       "name": {
+        "$ref": "#/$defs/text",
+        "x-name": "名前"
+       },
+       "box": {
+        "$ref": "#/$defs/box",
+        "x-name": "位置"
+       }
+      }
+     },
+     "description": "まとまりを示す枠",
+     "x-name": "まとまり"
+    },
+    "tables": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/field"
+      }
+     },
+     "description": "値の並び。IDは、種類のIDか、fieldのofが指す名前",
+     "x-name": "スキーマ"
+    },
+    "live": {
+     "type": "boolean",
+     "description": "この画面のデータベースの構造のとき。件数と実際の値を、保存されているデータから表示する",
+     "x-name": "画面のデータ"
+    }
+   },
+   "description": "データの種類、関係、スキーマ。スキーマの定義から作成し、定義を変えたら作り直す"
+  },
+  "kind": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "path",
+    "box"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "modelのtablesの名前と同じ",
+     "x-name": "ID"
+    },
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "名前"
+    },
+    "path": {
+     "type": "string",
+     "description": "コレクションやテーブルの名前",
+     "x-name": "保存先"
+    },
+    "box": {
+     "$ref": "#/$defs/box",
+     "x-name": "位置"
+    },
+    "key": {
+     "$ref": "#/$defs/text",
+     "x-name": "IDの付け方"
+    },
+    "rel": {
+     "$ref": "#/$defs/text",
+     "description": "例：アイテムと1対1",
+     "x-name": "関係"
+    },
+    "join": {
+     "$ref": "#/$defs/text",
+     "description": "どの値に、どのIDを保存するか",
+     "x-name": "つなぎ方"
+    },
+    "example": {
+     "type": "string",
+     "description": "保存されていないときは、最後に保存された1件を使う",
+     "x-name": "実際の値に使うID"
+    }
+   }
+  },
+  "field": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "key",
+    "type"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "名前"
+    },
+    "key": {
+     "type": "string",
+     "description": "保存するときの名前",
+     "x-name": "値の名前"
+    },
+    "type": {
+     "$ref": "#/$defs/text",
+     "x-name": "型"
+    },
+    "to": {
+     "$ref": "#/$defs/text",
+     "description": "IDを保存する値で、相手の種類の名前",
+     "x-name": "つながる先"
+    },
+    "must": {
+     "type": "boolean",
+     "x-name": "必須"
+    },
+    "of": {
+     "type": "string",
+     "description": "オブジェクトの値で、tablesの名前",
+     "x-name": "中のスキーマ"
+    }
+   }
+  },
+  "security": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "asked"
+   ],
+   "description": "毎日の検査の結果。構成の技術スタックに表示される。書き方は security.md",
+   "properties": {
+    "asked": {
+     "$ref": "#/$defs/ms",
+     "x-name": "検査の開始",
+     "description": "人が画面で「毎日の検査を開始」を押した日時。変更しない"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "検査した日時",
+     "description": "最後に検査が完了した日時。検査できなかった日は更新しない"
+    },
+    "list": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/vulnerable"
+     },
+     "x-name": "脆弱性のある技術",
+     "description": "脆弱性がなければ空にする。修正をマージした技術は削除する"
+    },
+    "seen": {
+     "$ref": "#/$defs/ms",
+     "x-name": "確認した日時"
+    }
+   }
+  },
+  "vulnerable": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "version",
+    "hit",
+    "why"
+   ],
+   "description": "脆弱性のある技術。1つの技術の同じバージョンの脆弱性は、1件にまとめる",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "x-name": "技術の名前",
+     "description": "技術スタックにある技術は、同じ名前で書く"
+    },
+    "version": {
+     "$ref": "#/$defs/text",
+     "x-name": "使用中のバージョン"
+    },
+    "fixed": {
+     "$ref": "#/$defs/text",
+     "x-name": "修正済みのバージョン",
+     "description": "すべての脆弱性が修正されたバージョン。まだなければ書かない"
+    },
+    "hit": {
+     "type": "boolean",
+     "x-name": "影響の有無",
+     "description": "プロダクトに影響があれば true"
+    },
+    "why": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 30,
+     "x-name": "影響",
+     "description": "影響があるときは、使用箇所（例：本の検索で使用）。ないときは、その理由（例：配布する画面に含まれない）"
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "x-name": "脆弱性の番号",
+     "description": "次の検査で、前回の判断を引き継ぐために使う（例：GHSA-…）"
+    },
+    "check": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20,
+     "x-name": "自動検査",
+     "description": "修正の後に実行した検査の結果（例：合格）"
+    },
+    "url": {
+     "type": "string",
+     "pattern": "^https://",
+     "x-name": "修正のプルリクエスト",
+     "description": "検査に合格した修正があるときだけ書く。画面に「マージ」が表示される"
+    },
+    "merge": {
+     "$ref": "#/$defs/ms",
+     "x-name": "マージの依頼",
+     "description": "人が画面で「マージ」を押した日時"
+    }
+   }
+  },
+  "principles": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "list"
+   ],
+   "description": "プロダクトの原則。「原則」の「プロダクト」に表示される。書き方は principles.md",
+   "properties": {
+    "list": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/principle"
+     },
+     "x-name": "原則"
+    },
+    "groups": {
+     "type": "array",
+     "x-name": "分類",
+     "description": "画面に表示する順に書く",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "means"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10,
+        "x-name": "分類の名前",
+        "description": "例：見た目"
+       },
+       "means": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20,
+        "x-name": "分類の説明",
+        "description": "この分類の原則で実現すること（例：迷わずに操作できる）"
+       }
+      }
+     }
+    }
+   }
+  },
+  "principle": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "short",
+    "at"
+   ],
+   "description": "原則か、その追加案。addedがなければ追加案。同時に有効な原則は10件まで",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^PR-[0-9]{2,}$",
+     "x-name": "番号",
+     "description": "PR-と2桁以上の番号。使用済みの番号は使わない"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 24,
+     "x-name": "原則",
+     "description": "プロダクトの3つ以上の場面で、迷ったときの判断が決まる内容を、1文で書く（例：数字の意味が、見るだけで伝わる）"
+    },
+    "short": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 8,
+     "x-name": "短い名前",
+     "description": "「変更の中身」に表示する名前（例：金額の表示）"
+    },
+    "group": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10,
+     "x-name": "分類",
+     "description": "groupsにある分類の名前"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 90,
+     "x-name": "説明",
+     "description": "旧形式の説明。新しい原則は、aim、first、never、scenesに書く"
+    },
+    "aim": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 30,
+     "x-name": "実現したいこと",
+     "description": "この原則を守ると、使う人がどうなるか"
+    },
+    "first": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 45,
+     "x-name": "大事にすること",
+     "description": "2つの内容が両立しないときに、何を優先するか"
+    },
+    "never": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "してはいけないこと",
+     "description": "実現したいことが失われる行動。大事にすることの裏返しだけなら書かない"
+    },
+    "scenes": {
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 6,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "x-name": "当てはまる場面",
+     "description": "この原則で判断が決まる、プロダクトの別々の場面と、その判断（例：一覧の合計：単位を付ける）。画面には表示しない"
+    },
+    "pic": {
+     "type": "string",
+     "pattern": "^<svg [\\s\\S]*</svg>$",
+     "maxLength": 4000,
+     "x-name": "絵",
+     "description": "原則の内容を表すSVG。viewBoxは「0 0 160 100」、色はデザイントークンで書く"
+    },
+    "from": {
+     "type": "string",
+     "pattern": "^R-[0-9]{2,}$",
+     "x-name": "元の指摘",
+     "description": "remarksのID"
+    },
+    "also": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^R-[0-9]{2,}$"
+     },
+     "x-name": "ほかの元の指摘",
+     "description": "同じ原則にまとめた、from以外の指摘のID"
+    },
+    "with": {
+     "type": "string",
+     "pattern": "^PR-[0-9]{2,}$",
+     "x-name": "統合する原則",
+     "description": "今ある原則と統合する案のときに、その原則のIDを書く。追加すると、今ある原則と置き換わる"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "作成した日時"
+    },
+    "added": {
+     "$ref": "#/$defs/ms",
+     "x-name": "追加した日時",
+     "description": "人が画面で「原則に追加」を押した日時。Claudeは書かない"
+    },
+    "off": {
+     "$ref": "#/$defs/ms",
+     "x-name": "使用を終えた日時",
+     "description": "人が「追加しない」を押した日時か、統合や取りやめで使わなくなった日時"
+    },
+    "into": {
+     "type": "string",
+     "pattern": "^PR-[0-9]{2,}$",
+     "x-name": "統合先",
+     "description": "統合された原則の、統合先のID"
+    }
+   }
+  },
+  "kept": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "how"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^PR-[0-9]{2,}$",
+     "x-name": "原則"
+    },
+    "how": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 55,
+     "x-name": "対応",
+     "description": "この変更での対応を、事実で書く。関係しない原則は「対象外：」と理由を書く"
+    }
+   }
+  },
+  "role": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "icon",
+    "why",
+    "places"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "maxLength": 8,
+     "x-name": "役割の名前"
+    },
+    "icon": {
+     "$ref": "#/$defs/text",
+     "description": "看板の絵。48x48の線のpath",
+     "x-name": "絵"
+    },
+    "why": {
+     "$ref": "#/$defs/text",
+     "maxLength": 60,
+     "description": "なくした場合に起きること。重複しているときは、重複の内容",
+     "x-name": "要否の理由"
+    },
+    "join": {
+     "$ref": "#/$defs/text",
+     "maxLength": 90,
+     "description": "重複への対応。同じ内容を2か所で管理しているときだけ書く",
+     "x-name": "対応"
+    },
+    "places": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "x-name": "担当",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "kind",
+       "of",
+       "note"
+      ],
+      "properties": {
+       "name": {
+        "$ref": "#/$defs/text",
+        "x-name": "名前"
+       },
+       "kind": {
+        "$ref": "#/$defs/text",
+        "description": "Skill、Hook、MCP、CLI、Agentなど",
+        "x-name": "種類"
+       },
+       "of": {
+        "$ref": "#/$defs/text",
+        "description": "プラグインか設定の名前",
+        "x-name": "場所"
+       },
+       "note": {
+        "$ref": "#/$defs/text",
+        "maxLength": 40,
+        "x-name": "内容"
+       },
+       "auto": {
+        "type": "boolean",
+        "description": "プログラムが毎回同じように実行するとき。書かなければ、Claudeが判断する",
+        "x-name": "自動で実行"
+       }
+      }
+     }
+    }
+   },
+   "description": "ハーネスの役割の1つ"
+  },
+  "scope": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "change",
+    "keep"
+   ],
+   "properties": {
+    "change": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+     },
+     "x-name": "変更する",
+     "minItems": 1,
+     "maxItems": 5,
+     "description": "この変更で変わる部分"
+    },
+    "keep": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+     },
+     "x-name": "変更しない",
+     "minItems": 1,
+     "maxItems": 5,
+     "description": "関係があるのに変えない部分。変更後に確かめられる単位で書く"
+    }
+   }
+  },
+  "usage": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "from": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "maxItems": 5,
+     "x-name": "見込みのもと",
+     "description": "内容と大きさが似た、使用量のある完了したアイテムのID。見込みは、画面がこの平均から計算する"
+    },
+    "start": {
+     "type": "integer",
+     "minimum": 0,
+     "x-name": "開始時の合計",
+     "description": "自動で計測できない環境で、get_session などで調べた、作業を始めたときの会話全体の合計"
+    },
+    "used": {
+     "type": "integer",
+     "minimum": 1,
+     "x-name": "実績",
+     "description": "使用したトークンの合計。計測した値だけを書く"
+    },
+    "reread": {
+     "type": "integer",
+     "minimum": 0,
+     "x-name": "会話の読み直し",
+     "description": "usedのうち、同じ会話を読み直した量（cache_read_input_tokens）。計測した値だけを書く"
+    },
+    "waste": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "read",
+      "check",
+      "retry",
+      "long"
+     ],
+     "x-name": "無駄な使用量",
+     "description": "usedのうち、無駄に読み込んだトークンの推定。storeが操作ログから計算して加えるので、自分では書かない",
+     "properties": {
+      "read": {
+       "type": "integer",
+       "minimum": 0,
+       "x-name": "同じファイルの読み直し"
+      },
+      "check": {
+       "type": "integer",
+       "minimum": 0,
+       "x-name": "変更のない検査の繰り返し"
+      },
+      "retry": {
+       "type": "integer",
+       "minimum": 0,
+       "x-name": "失敗した操作のやり直し"
+      },
+      "long": {
+       "type": "integer",
+       "minimum": 0,
+       "x-name": "長すぎる出力の読み込み"
+      }
+     }
+    },
+    "with": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "一緒に実装したアイテム",
+     "description": "実績に含まれる、ほかのアイテムのID"
+    },
+    "why": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "超過の理由",
+     "description": "実績が見込みを超えた理由"
+    },
+    "over": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "to",
+      "why",
+      "at"
+     ],
+     "properties": {
+      "to": {
+       "type": "integer",
+       "minimum": 1,
+       "x-name": "今後の見込み",
+       "description": "続けた場合の合計のトークン"
+      },
+      "why": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60,
+       "x-name": "理由"
+      },
+      "at": {
+       "$ref": "#/$defs/ms",
+       "x-name": "確認を始めた日時"
+      },
+      "ok": {
+       "$ref": "#/$defs/ms",
+       "x-name": "続行の日時",
+       "description": "人が画面で「続行する」を押した日時。変更しない"
+      }
+     },
+     "x-name": "超過の確認",
+     "description": "0.23までの版で保存した、見込みを超える前の確認。新しく書かない"
+    }
+   }
+  },
+  "change": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "was",
+    "now"
+   ],
+   "properties": {
+    "was": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60000,
+     "x-name": "変更前",
+     "description": "今の画面の、変更する部分とその周りのHTML。画面がない変更は、今の流れを jam-flow などで描く"
+    },
+    "now": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60000,
+     "x-name": "変更後",
+     "description": "同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope=\"同じ文\" を付ける。wasの同じ部分にも付ける"
+    }
+   }
+  },
+  "review": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at"
+   ],
+   "description": "作業のデータを最後に振り返った日時。改善案は、アイテムとして保存する。書き方は usage.md",
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "振り返った日時"
+    }
+   }
+  },
+  "improve": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "data",
+    "proof"
+   ],
+   "properties": {
+    "data": {
+     "enum": [
+      "使用量",
+      "同じ指摘",
+      "やり直し",
+      "止まった作業"
+     ],
+     "x-name": "データの種類",
+     "description": "根拠にしたデータ"
+    },
+    "proof": {
+     "$ref": "#/$defs/proof",
+     "x-name": "根拠の数値"
+    },
+    "since": {
+     "$ref": "#/$defs/ms",
+     "x-name": "使い始めた日時",
+     "description": "変更を使い始めた日時。この後に5件が完了すると、効果を確認する"
+    }
+   }
+  },
+  "proof": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "rows"
+   ],
+   "description": "最後の行が、改善の前の値",
+   "properties": {
+    "unit": {
+     "enum": [
+      "%",
+      "件",
+      "万トークン"
+     ],
+     "x-name": "単位"
+    },
+    "rows": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "x-name": "数値",
+     "items": {
+      "$ref": "#/$defs/figure"
+     },
+     "description": "対策の前後を比べるときだけ、2行にする"
+    },
+    "rest": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12,
+     "x-name": "残り",
+     "description": "単位が % のとき、残りの部分の名前（例：新しい作業）"
+    }
+   }
+  },
+  "figure": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "n"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20,
+     "x-name": "名前",
+     "description": "何の数値か（例：同じ会話の読み直し）"
+    },
+    "n": {
+     "type": "number",
+     "minimum": 0,
+     "x-name": "値"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,202 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "アイテムA"
+      },
+      {
+       "name": "アイテムB"
+      }
+     ],
+     [
+      {
+       "art": "claude",
+       "name": "Claude",
+       "new": true,
+       "sub": "関連を提案"
+      }
+     ],
+     [
+      {
+       "name": "一括採用",
+       "new": true
+      }
+     ]
+    ],
+    "says": "返却と利用者の情報の印刷",
+    "view": {
+     "alt": "シリーズの続きと受け取りの窓口の並べ替え",
+     "mark": [
+      2.3,
+      1,
+      95.4,
+      38
+     ],
+     "shot": "now",
+     "size": [
+      390,
+      300
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "アイテムA"
+      },
+      {
+       "name": "アイテムB"
+      }
+     ],
+     [
+      {
+       "art": "person",
+       "name": "あなた",
+       "sub": "検索の結果の集計"
+      }
+     ],
+     [
+      {
+       "name": "別々に採用"
+      }
+     ]
+    ],
+    "says": "1件ずつ検討",
+    "view": {
+     "alt": "絵本と視聴覚の資料の自動化",
+     "shot": "was",
+     "size": [
+      390,
+      300
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "検出",
+    "note": "受け取りの窓口の並び順を、職員と利用者に通知する"
+   },
+   {
+    "name": "提案の停止",
+    "note": "絵本の画面で、返却ポストを、夜間も表示する"
+   },
+   {
+    "name": "一括採用",
+    "note": "本の評価の画面で、職員の画面の状態を絞り込む"
+   }
+  ],
+  "made": [
+   {
+    "art": 8,
+    "name": "Mix.svelte",
+    "note": "まとめる画面",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Mix.svelte"
+   },
+   {
+    "art": 3,
+    "name": "command.ts",
+    "note": "著者の紹介を、夜間も読み込む",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/command.ts"
+   },
+   {
+    "art": 4,
+    "name": "compare.py",
+    "note": "職員の画面を、保存する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/compare.py"
+   },
+   {
+    "art": 9,
+    "name": "mixes",
+    "note": "貸出の画像を、絞り込む",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/format.schema.json"
+   }
+  ],
+  "parts": [
+   "ai",
+   "page",
+   "db"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "予約の順番の詳細の画面で、休館日の状態を押す",
+   "at": 1798336182335,
+   "by": "検索の結果を本棚ごとに更新する",
+   "got": "貸出の履歴が登録される",
+   "label": "操作",
+   "view": {
+    "alt": "シリーズの続きの案内の登録",
+    "shot": "reason",
+    "size": [
+     390,
+     480
+    ]
+   },
+   "want": "貸出の履歴が登録される"
+  },
+  {
+   "accept": 1,
+   "act": "予約の順番の一覧の画面で、移動図書館の予定の件数を押す",
+   "at": 1798336182335,
+   "by": "検索の結果を本棚ごとに更新する",
+   "got": "1件に統合\n休館日の件数がすぐに印刷される",
+   "label": "操作",
+   "view": {
+    "alt": "予約と返却の期限の並べ替え",
+    "shot": "merged",
+    "size": [
+     390,
+     480
+    ]
+   },
+   "want": "1件に統合\n休館日の件数がすぐに印刷される"
+  },
+  {
+   "accept": 2,
+   "act": "開館時間の状態の画面で、本の評価を入力する",
+   "at": 1798336182335,
+   "by": "検索の結果を本棚ごとに更新する",
+   "got": "自習室の予約の日付が並ぶ\n延長の名前が登録される",
+   "label": "操作",
+   "view": {
+    "alt": "職員の画面の名前の絞り込み",
+    "shot": "both",
+    "size": [
+     390,
+     330
+    ]
+   },
+   "want": "自習室の予約の日付が並ぶ\n延長の名前が登録される"
+  },
+  {
+   "accept": 3,
+   "act": "開館時間の画面で、絵本の名前を入力する",
+   "at": 1798336182335,
+   "by": "検索の結果を本棚ごとに更新する",
+   "got": "本の評価の件数が本棚ごとに登録される",
+   "label": "操作",
+   "view": {
+    "alt": "おすすめの本の一覧の検索",
+    "mark": [
+     39.2,
+     88.2,
+     21.7,
+     7.1
+    ],
+    "shot": "undo",
+    "size": [
+     390,
+     760
+    ]
+   },
+   "want": "本の評価の件数が本棚ごとに登録される"
+  }
+ ]
+}

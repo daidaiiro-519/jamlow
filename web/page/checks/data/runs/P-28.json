@@ -1,0 +1,301 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "画面"
+      },
+      {
+       "name": "バックアップ"
+      }
+     ],
+     [
+      {
+       "name": "業務ルール",
+       "new": true,
+       "sub": "Go"
+      }
+     ]
+    ],
+    "says": "利用者の情報と予約の順番の表示",
+    "view": {
+     "alt": "本棚の場所の並べ替え",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "new",
+         "t": "家族のカードと読みたい本の登録"
+        },
+        {
+         "k": "new",
+         "t": "受け取りの窓口と貸出の履歴の更新"
+        },
+        {
+         "k": "new",
+         "t": "本棚の場所と予約の順番の共有"
+        },
+        {
+         "k": "new",
+         "t": "おすすめの本の一覧の並べ替え"
+        }
+       ],
+       "look": "files",
+       "title": "internal/rules（Go）"
+      }
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "画面"
+      }
+     ],
+     [
+      {
+       "name": "業務ルール",
+       "sub": "TypeScript"
+      }
+     ]
+    ],
+    "says": "自習室の予約とイベントの案内の保存",
+    "view": {
+     "alt": "利用カードの読み込み",
+     "panes": [
+      {
+       "lines": [
+        {
+         "t": "貸出の履歴と受け取りの窓口の絞り込み"
+        },
+        {
+         "t": "本の分類と職員の画面の保存"
+        },
+        {
+         "t": "書影と図書館の地図の読み込み"
+        }
+       ],
+       "look": "files",
+       "title": "画面のソース"
+      }
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "画面",
+    "note": "本の感想を職員と利用者に保存する。絵本の案内を1つの画面で読み込む"
+   },
+   {
+    "name": "操作",
+    "note": "予約の順番の画面で、受け取りの窓口を並べ替える"
+   },
+   {
+    "name": "バックアップ",
+    "note": "延長の名前を、スマートフォンで読み込む"
+   },
+   {
+    "name": "PC用アプリ",
+    "note": "著者の紹介の並び順を3秒以内に通知する"
+   }
+  ],
+  "made": [
+   {
+    "art": 9,
+    "name": "item.go",
+    "note": "著者の紹介を、読み込む",
+    "url": "https://github.com/example/library-app/blob/main/internal/rules/item.go"
+   },
+   {
+    "art": 5,
+    "name": "compare.go",
+    "note": "重複の照合",
+    "url": "https://github.com/example/library-app/blob/main/internal/rules/compare.go"
+   },
+   {
+    "art": 3,
+    "name": "goal.go",
+    "note": "ゴールの判断",
+    "url": "https://github.com/example/library-app/blob/main/internal/rules/goal.go"
+   },
+   {
+    "art": 8,
+    "name": "main.go",
+    "note": "本の一覧を表示する",
+    "url": "https://github.com/example/library-app/blob/main/cmd/backup/main.go"
+   },
+   {
+    "art": 2,
+    "name": "rules.ts",
+    "note": "在庫の画像を自動で更新する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/rules.ts"
+   },
+   {
+    "art": 4,
+    "name": "rules.js",
+    "note": "休館日を、表示する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/checks/rules.js"
+   }
+  ],
+  "parts": [
+   "page",
+   "git"
+  ],
+  "tech": [
+   {
+    "name": "WebAssembly",
+    "note": "検索の結果を、夜間も読み込む"
+   }
+  ]
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "家族のカードの並び順を入力する。受け取りの窓口の変更を入力する",
+   "at": 1798349113743,
+   "by": "職員の画面の詳細を1つの画面で通知する",
+   "got": "返却の期限の詳細が通知される\n返却の期限の画像がすぐに保存される",
+   "label": "操作",
+   "view": {
+    "alt": "視聴覚の資料の更新",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "new",
+        "t": "家族のカードと読みたい本の登録"
+       },
+       {
+        "k": "new",
+        "t": "受け取りの窓口と貸出の履歴の更新"
+       },
+       {
+        "k": "new",
+        "t": "本棚の場所と予約の順番の共有"
+       },
+       {
+        "k": "new",
+        "t": "おすすめの本の一覧の並べ替え"
+       }
+      ],
+      "look": "files",
+      "title": "internal/rules（Go）"
+     }
+    ]
+   },
+   "want": "返却の期限の詳細が通知される\n返却の期限の画像がすぐに保存される"
+  },
+  {
+   "accept": 1,
+   "act": "返却の案内の画面で、バーコードの詳細を押す",
+   "at": 1798349113743,
+   "by": "読書の履歴の件数を、スマートフォンで保存する",
+   "got": "会員証が読み込まれる\n電子書籍が表示される",
+   "label": "操作",
+   "view": {
+    "alt": "電子書籍の並び順の削除",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "本の分類の保存"
+       },
+       {
+        "k": "good",
+        "t": "在庫の件数の表示"
+       },
+       {
+        "k": "in",
+        "t": "本の分類と検索の結果の集計"
+       },
+       {
+        "k": "good",
+        "t": "本の分類の自動化"
+       }
+      ],
+      "look": "term",
+      "title": "利用者の情報の通知"
+     }
+    ]
+   },
+   "want": "会員証が読み込まれる\n電子書籍が表示される"
+  },
+  {
+   "accept": 2,
+   "act": "イベントの案内の画面で、「書影」を開く",
+   "at": 1798349113743,
+   "by": "貸出の履歴の並び順を、職員と利用者に更新する。本棚の場所の日付をスマートフォンで検索する",
+   "got": "家族のカードが1件増える\n貸出が最新になる",
+   "label": "操作",
+   "view": {
+    "alt": "利用者の情報の並べ替え",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "読書の履歴と書影の削除"
+       },
+       {
+        "k": "good",
+        "t": "本の分類の並べ替え"
+       },
+       {
+        "k": "in",
+        "t": "読みたい本の通知"
+       },
+       {
+        "k": "good",
+        "t": "家族のカードとシリーズの続きの検索"
+       }
+      ],
+      "look": "term",
+      "title": "在庫と電子書籍の自動化"
+     }
+    ]
+   },
+   "want": "家族のカードが1件増える\n貸出が最新になる"
+  },
+  {
+   "accept": 3,
+   "act": "本の感想の案内の画面で、読みたい本の日付を押す",
+   "at": 1798349113743,
+   "by": "図書館の地図の画面で、視聴覚の資料を通知する",
+   "got": "貸出の詳細が、印刷される\n絵本の名前が並ぶ",
+   "label": "操作",
+   "view": {
+    "alt": "自習室の予約の件数の削除",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "backup save"
+       },
+       {
+        "k": "good",
+        "t": "返却の期限と移動図書館の予定の自動化"
+       },
+       {
+        "k": "in",
+        "t": "backup check"
+       },
+       {
+        "k": "good",
+        "t": "イベントの案内と図書館の地図の確認"
+       }
+      ],
+      "look": "term",
+      "title": "おすすめの本と雑誌の登録"
+     }
+    ]
+   },
+   "want": "貸出の詳細が、印刷される\n絵本の名前が並ぶ"
+  }
+ ]
+}

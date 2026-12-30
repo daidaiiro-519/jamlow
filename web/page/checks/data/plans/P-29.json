@@ -1,0 +1,48 @@
+{
+ "accept": [
+  {
+   "do": "受け取りの窓口の日付を入力する",
+   "given": "スマートフォンで移動図書館の予定の日付が27件ある",
+   "name": "返却が1つの画面で印刷される",
+   "see": "本棚の場所の並び順が登録される"
+  },
+  {
+   "do": "おすすめの本を押す",
+   "given": "スマートフォンでシリーズの続きがある",
+   "name": "移動図書館の予定の日付が、職員と利用者に保存される",
+   "see": "本棚の場所の並び順が登録される"
+  },
+  {
+   "do": "延長の件数を入力する",
+   "given": "職員と利用者に予約が8件ある",
+   "name": "本の評価の並び順が本棚ごとに並ぶ",
+   "see": "在庫が1回の操作で最新になる"
+  }
+ ],
+ "answers": [
+  {
+   "later": "貸出の履歴を、登録する",
+   "name": "受け取りの窓口の通知",
+   "out": "予約の順番の状態を本棚ごとに読み込む",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">受け取りの窓口の通知</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "返却ポストの画面で、本の分類の状態を、すぐにまとめる",
+   "say": "受け取りの窓口の通知"
+  },
+  {
+   "later": "返却を更新する",
+   "name": "絵本の一覧の印刷",
+   "out": "雑誌の画面で、返却の期限を、図書館ごとに表示する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">絵本の一覧の印刷</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "予約を、スマートフォンで検索する。イベントの案内の日付を、更新する",
+   "say": "絵本の一覧の印刷"
+  }
+ ],
+ "art": 8,
+ "ask": "シリーズの続きとイベントの案内の表示",
+ "pick": {
+  "name": "受け取りの窓口の通知",
+  "why": "シリーズの続きの案内を、検索する。開館時間の状態をすぐに保存する"
+ },
+ "shows": "利用者の情報の一覧を、職員と利用者に保存する。移動図書館の予定の並び順を3秒以内に検索する。家族のカードの並び順を職員と利用者に表示する。読みたい本の画像をスマートフォンで保存する",
+ "trouble": "本の分類の画面で、督促の通知を毎回入力している。おすすめの本の案内を窓口でしか変更できない。"
+}

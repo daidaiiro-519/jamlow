@@ -1,0 +1,40 @@
+{
+ "name": "試して、良くする",
+ "means": "届けた結果から学び、作り方も見直す",
+ "list": [
+  {
+   "no": 11,
+   "title": "小さく形にし、確かめ、学ぶ",
+   "text": [
+    "仮説を早く試せる形にする。届けた後も利用者の変化を観察し、続けるか、方向を変えるか、やめるかを判断する。"
+   ],
+   "words": [
+    "jam",
+    "live"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><rect x=\"22\" y=\"76\" width=\"30\" height=\"30\" rx=\"6\" fill=\"var(--mascot-yellow)\"/><rect x=\"62\" y=\"60\" width=\"40\" height=\"46\" rx=\"7\" fill=\"var(--mascot-orange)\"/><rect x=\"112\" y=\"40\" width=\"34\" height=\"66\" rx=\"7\" fill=\"var(--mascot)\"/><path d=\"M36 62Q46 22 84 26\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M76 17l10 9-10 9\" fill=\"none\" stroke=\"var(--main)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 60h18M120 72h18M120 84h10\" stroke=\"var(--white)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+   "no": 12,
+   "title": "プロダクトと作り方をともに育てる",
+   "text": [
+    "チームで計測の目的を決め、AIとともに手戻りや不具合の傾向を調べる。対話の仕方、AIへの指示、作業の進め方を見直し、次の実践で効果を確かめる。"
+   ],
+   "words": [
+    "tune"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><rect x=\"20\" y=\"24\" width=\"82\" height=\"80\" rx=\"8\" fill=\"var(--white)\" stroke=\"var(--mascot-ink)\" stroke-width=\"4\"/><rect x=\"32\" y=\"46\" width=\"13\" height=\"46\" rx=\"3\" fill=\"var(--mascot-orange)\"/><rect x=\"53\" y=\"60\" width=\"13\" height=\"32\" rx=\"3\" fill=\"var(--mascot-yellow)\"/><rect x=\"74\" y=\"74\" width=\"13\" height=\"18\" rx=\"3\" fill=\"var(--mascot)\"/><path d=\"M34 36h32\" fill=\"none\" stroke=\"var(--line)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g transform=\"translate(118 76) rotate(35)\"><path d=\"M-7-12a16 16 0 1 1 14 0V38a7 7 0 0 1-14 0Z\" fill=\"var(--main)\"/><path d=\"M-6-44H6V-26H-6Z\" fill=\"var(--active)\"/></g></svg>"
+  },
+  {
+   "no": 13,
+   "title": "原則を理解し、柔軟に実践する",
+   "text": [
+    "一つひとつの言葉や実践が何のためにあるかを学び合う。進め方を変えるときも、守りたい目的を共有する。"
+   ],
+   "words": [
+    "tune"
+   ],
+   "picture": "<svg viewBox=\"0 0 160 124\" aria-hidden=\"true\"><ellipse cx=\"80\" cy=\"117\" rx=\"58\" ry=\"5\" fill=\"var(--mascot-ink)\" opacity=\".13\"/><circle cx=\"80\" cy=\"62\" r=\"46\" fill=\"var(--white)\" stroke=\"var(--main)\" stroke-width=\"7\"/><path d=\"M80 24v8M80 92v8M42 62h8M110 62h8\" stroke=\"var(--outline)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M100 38L88 70 60 86 72 54Z\" fill=\"var(--mascot-yellow)\"/><path d=\"M100 38L88 70 72 54Z\" fill=\"var(--mascot-orange)\"/><circle cx=\"80\" cy=\"62\" r=\"5\" fill=\"var(--mascot-ink)\"/></svg>"
+  }
+ ]
+}

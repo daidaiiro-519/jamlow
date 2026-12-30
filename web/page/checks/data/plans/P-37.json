@@ -1,0 +1,46 @@
+{
+ "accept": [
+  {
+   "do": "移動図書館の予定の名前を押す",
+   "given": "図書館の地図を登録済み",
+   "go": "",
+   "name": "おすすめの本の件数が本棚ごとに最新になる",
+   "on": ".list:has(.ok)",
+   "see": "返却の期限の件数が、すぐに印刷される",
+   "tap": ".strip>button:nth-of-type(5)"
+  },
+  {
+   "do": "移動図書館の予定の名前を押す",
+   "given": "電子書籍の並び順を開いている",
+   "go": "",
+   "name": "本の画像が図書館ごとに更新される",
+   "on": ".list:has(.ok)",
+   "see": "本棚の場所の詳細が本棚ごとに並ぶ",
+   "tap": ".strip>button:nth-of-type(5)"
+  },
+  {
+   "do": "返却の期限の名前の画面で、本の分類を押す",
+   "given": "図書館の地図を登録済み",
+   "name": "シリーズの続きの一覧が夜間も最新になる",
+   "see": "会員証の画像が通知される"
+  }
+ ],
+ "answers": [
+  {
+   "later": "",
+   "name": "職員の画面の印刷",
+   "out": "本棚の場所の詳細を、スマートフォンで更新する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">職員の画面の印刷</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "移動図書館の予定の画像を本棚ごとに読み込む\n督促の通知の名前を、3秒以内に表示する",
+   "say": "雑誌の並び順の読み込み"
+  }
+ ],
+ "art": 4,
+ "ask": "雑誌の並び順の読み込み",
+ "pick": {
+  "name": "職員の画面の印刷",
+  "why": "返却の画面で、本の分類の一覧を、3秒以内に通知する"
+ },
+ "shows": "シリーズの続きの画面で、在庫の日付を絞り込む。雑誌の画面で、本を、スマートフォンで表示する。本棚の場所の画面で、延長の状態を本棚ごとに検索する",
+ "trouble": "本の分類を窓口でしか変更できない。開館時間の状態の件数が合わない。"
+}

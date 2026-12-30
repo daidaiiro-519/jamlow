@@ -1,0 +1,1 @@
+{"contentMappers":[{"package":"@sveltejs/ts-content-mapper"}],"compilerOptions":{"target":"ES2023","lib":["ES2023","DOM","DOM.Iterable"],"module":"ESNext","moduleResolution":"Bundler","strict":true,"skipLibCheck":true,"verbatimModuleSyntax":true,"noEmit":true,"types":["vite/client"]},"include":["src/**/*.ts","src/**/*.svelte"]}

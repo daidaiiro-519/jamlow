@@ -1,0 +1,54 @@
+# Claudeが読む手順や案内を変更したPRで、影響がある依頼だけを、1回ずつ評価する。不合格の依頼だけは、更新前でも実行して比べる。内容は tests/behavior.mjs にある。評価済みの内容は、次のコミットで評価しない。
+# 使用量は、評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）を登録した人のアカウントに加算される。ほかの人のリポジトリからのPRにはトークンを渡さず、評価しない（GitHubの標準の動作に加えて、ここでも確認する）。
+name: 動作の評価
+# 下書き（Draft）のPRでは評価しない。修正が終わってからPRをレビュー可能にすると、1回だけ評価する。
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: behavior-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  evaluate:
+    name: 動作の評価
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env: {BASE: '${{ github.event.pull_request.base.sha }}', FORK: '${{ github.event.pull_request.head.repo.full_name != github.repository }}'}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0, ref: '${{ github.event.pull_request.head.sha }}', persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: web/page/package.json}
+      - name: 影響がある依頼の確認
+        id: list
+        run: node tests/behavior.mjs --before "$BASE" --list
+      - name: 評価済みの結果の読み込み
+        if: steps.list.outputs.needed == 'true'
+        uses: actions/cache/restore@v6
+        with: {path: out/behavior/done.json, key: 'behavior-${{ github.run_id }}-${{ github.run_attempt }}', restore-keys: behavior-}
+      - name: Claude Codeの準備
+        if: steps.list.outputs.needed == 'true'
+        run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code
+      - name: 画面の検査の準備
+        if: steps.list.outputs.needed == 'true'
+        run: cd web/page && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: 評価
+        id: evaluate
+        if: steps.list.outputs.needed == 'true'
+        run: node tests/behavior.mjs --before "$BASE" ${{ github.run_attempt > 1 && '--again' || '' }}
+        env: {CLAUDE_CODE_OAUTH_TOKEN: "${{ env.FORK == 'false' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}"}
+      - name: 評価済みの結果の保存
+        if: ${{ !cancelled() && hashFiles('out/behavior/done.json') != '' }}
+        uses: actions/cache/save@v6
+        with: {path: out/behavior/done.json, key: 'behavior-${{ github.run_id }}-${{ github.run_attempt }}'}
+      - name: PRへの結果の表示
+        if: ${{ !cancelled() && steps.list.outputs.needed == 'true' && env.FORK == 'false' }}
+        run: |
+          mark='<!-- 動作の評価 -->'; { echo "$mark"; cat out/behavior/result.md; echo; echo "[実行のログ]($RUN)"; } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$mark\"))) | .id][0] // empty")
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" --silent; else gh api "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" --silent; fi
+        env: {GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}', PR: '${{ github.event.pull_request.number }}', RUN: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'}

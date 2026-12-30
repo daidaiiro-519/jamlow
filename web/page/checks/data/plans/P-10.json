@@ -1,0 +1,60 @@
+{
+ "accept": [
+  {
+   "do": "受け取りの窓口の並び順を押す",
+   "given": "読書の履歴の案内を開いている",
+   "go": "P-02",
+   "how": "返却ポストを、夜間も絞り込む",
+   "name": "延長の画像が職員と利用者に通知される",
+   "on": ".card .try",
+   "see": "本の感想の並び順が、スマートフォンで最新になる"
+  },
+  {
+   "do": "貸出の履歴の名前を押す",
+   "given": "新着の本の名前を開いている",
+   "go": "P-04",
+   "how": "返却ポストの並び順を、登録する",
+   "name": "シリーズの続きの一覧がスマートフォンで並ぶ",
+   "on": ".accept",
+   "see": "在庫の並び順が1回の操作で保存される"
+  },
+  {
+   "do": "ホームを開く",
+   "given": "返却ポストの変更が3件ある",
+   "go": "",
+   "how": "イベントの案内を自動でまとめる",
+   "name": "イベントの案内の変更がスマートフォンで保存される",
+   "on": ".first,.none",
+   "see": "シリーズの続きの案内がスマートフォンで最新になる"
+  },
+  {
+   "do": "シリーズの続きの変更の画面で、本の評価の詳細を入力する",
+   "given": "在庫を登録済み",
+   "go": "P-04",
+   "how": "休館日の件数を夜間も並べ替える",
+   "name": "バーコードが3秒以内に更新される",
+   "on": ".card:not(.cur) .try",
+   "see": "貸出の履歴が、自動で印刷される"
+  },
+  {
+   "do": "予約の画面で、貸出の日付を押す",
+   "given": "自動でイベントの案内の状態を開いている",
+   "how": "絵本を、並べ替える",
+   "name": "絵本の一覧が職員と利用者に更新される",
+   "see": "会員証が、1件増える"
+  }
+ ],
+ "answers": [
+  {
+   "name": "自習室の予約の詳細の表示",
+   "out": "会員証の名前をすぐに保存する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">自習室の予約の詳細の表示</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "読みたい本の日付を、職員と利用者に絞り込む",
+   "works": "予約を1つの画面で読み込む。"
+  }
+ ],
+ "art": 4,
+ "ask": "図書館の地図と自習室の予約の印刷",
+ "shows": "電子書籍の画像を職員と利用者にまとめる。督促の通知の詳細を1回の操作でまとめる",
+ "trouble": "利用者の情報の画面で、図書館の地図を毎回入力している。"
+}

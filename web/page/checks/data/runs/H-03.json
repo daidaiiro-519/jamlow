@@ -1,0 +1,269 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "定義ファイル",
+       "new": true,
+       "sub": "本の一覧の印刷"
+      }
+     ],
+     [
+      {
+       "name": "SKILL.md",
+       "new": true,
+       "sub": "延長の名前の絞り込み"
+      }
+     ]
+    ],
+    "says": "イベントの案内の共有",
+    "view": {
+     "alt": "視聴覚の資料と予約の登録",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "in",
+         "t": "check jamlow"
+        },
+        {
+         "k": "good",
+         "t": "合格"
+        },
+        {
+         "k": "good",
+         "t": "違反 0件"
+        }
+       ],
+       "look": "term",
+       "title": "読書の履歴の絞り込み"
+      }
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "art": "claude",
+       "name": "Claude"
+      }
+     ],
+     [
+      {
+       "name": "SKILL.md",
+       "sub": "直接作成"
+      }
+     ]
+    ],
+    "says": "バーコードの日付の集計",
+    "view": {
+     "alt": "図書館の地図の状態の保存",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "in",
+         "t": "check jamlow"
+        },
+        {
+         "k": "bad",
+         "t": "本の評価と職員の画面の保存"
+        },
+        {
+         "k": "bad",
+         "t": "絵本の絞り込み"
+        }
+       ],
+       "look": "term",
+       "title": "イベントの案内の通知"
+      }
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "定義ファイル",
+    "note": "返却ポストの画面で、休館日の画像を3秒以内に通知する"
+   },
+   {
+    "name": "検査",
+    "note": "バーコードを、3秒以内にまとめる"
+   },
+   {
+    "name": "使用時",
+    "note": "イベントの案内の画面で、本棚の場所を図書館ごとに登録する"
+   },
+   {
+    "name": "実装後の報告",
+    "note": "視聴覚の資料の画面で、休館日の一覧を、検索する"
+   }
+  ],
+  "made": [
+   {
+    "art": 9,
+    "name": "skill.json",
+    "note": "電子書籍を、まとめる",
+    "url": "https://github.com/example/library-app/blob/main/plugins/jamlow/skills/jamlow/skill.json"
+   },
+   {
+    "art": 1,
+    "name": "SKILL.md",
+    "note": "在庫の状態を通知する",
+    "url": "https://github.com/example/library-app/blob/main/plugins/jamlow/skills/jamlow/SKILL.md"
+   },
+   {
+    "art": 7,
+    "name": "jam.md",
+    "note": "採用前の手順",
+    "url": "https://github.com/example/library-app/blob/main/plugins/jamlow/skills/jamlow/details/jam.md"
+   },
+   {
+    "art": 3,
+    "name": "flow.md",
+    "note": "採用後の手順",
+    "url": "https://github.com/example/library-app/blob/main/plugins/jamlow/skills/jamlow/details/flow.md"
+   },
+   {
+    "art": 4,
+    "name": "skill.py",
+    "note": "雑誌の名前を登録する",
+    "url": "https://github.com/example/library-app/blob/main/tests/skill.py"
+   }
+  ],
+  "parts": [
+   "way"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "休館日の日付の画面で、移動図書館の予定の名前を入力する",
+   "at": 1798346820993,
+   "by": "電子書籍の画面で、自習室の予約の名前を、図書館ごとに登録する",
+   "got": "検査に合格\n雑誌が自動で保存される",
+   "label": "操作",
+   "view": {
+    "alt": "予約の順番の登録",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "check jamlow"
+       },
+       {
+        "k": "good",
+        "t": "予約の順番の通知"
+       },
+       {
+        "k": "in",
+        "t": "render skill.json"
+       },
+       {
+        "k": "good",
+        "t": "雑誌が自動で保存される"
+       }
+      ],
+      "look": "term",
+      "title": "検査して作成"
+     },
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "render skill.json"
+       },
+       {
+        "k": "bad",
+        "t": "'goal' is a required property"
+       },
+       {
+        "t": "作成を中止"
+       }
+      ],
+      "look": "term",
+      "title": "会員証の名前の検索"
+     }
+    ]
+   },
+   "want": "検査に合格\n雑誌が自動で保存される"
+  },
+  {
+   "accept": 1,
+   "act": "読みたい本の並び順の画面で、読書の履歴の並び順を入力する",
+   "at": 1798346820993,
+   "by": "新着の本の画像を、1回の操作で検索する。シリーズの続きの名前をすぐに読み込む",
+   "got": "在庫が1回の操作で登録される",
+   "label": "操作",
+   "view": {
+    "alt": "利用カードと本棚の場所の読み込み",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "you",
+        "t": "返却の件数の並べ替え"
+       },
+       {
+        "k": "good",
+        "t": "図書館の地図と自習室の予約の絞り込み。"
+       }
+      ],
+      "look": "talk",
+      "title": "移動図書館の予定と視聴覚の資料の更新"
+     }
+    ]
+   },
+   "want": "在庫が1回の操作で登録される"
+  },
+  {
+   "accept": 2,
+   "act": "読書の履歴の画面で、バーコードを入力する",
+   "at": 1798346820993,
+   "by": "新着の本の一覧を、スマートフォンで並べ替える。著者の紹介の案内を夜間も更新する。本の画像を、本棚ごとにまとめる",
+   "got": "返却ポストの件数が、最新になる\n予約の順番がすぐに最新になる",
+   "label": "操作",
+   "view": {
+    "alt": "図書館の地図の検索",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "書影と予約の読み込み"
+       },
+       {
+        "k": "good",
+        "t": "職員の画面の件数の並べ替え"
+       },
+       {
+        "k": "in",
+        "t": "返却の件数の並べ替え"
+       },
+       {
+        "k": "good",
+        "t": "返却の期限の名前の読み込み"
+       },
+       {
+        "k": "in",
+        "t": "バーコードと家族のカードの並べ替え"
+       },
+       {
+        "k": "good",
+        "t": "シリーズの続きの表示"
+       }
+      ],
+      "look": "term",
+      "title": "利用カードの名前の検索"
+     }
+    ]
+   },
+   "want": "返却ポストの件数が、最新になる\n予約の順番がすぐに最新になる"
+  }
+ ]
+}

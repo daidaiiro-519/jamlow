@@ -1,0 +1,153 @@
+package transport
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/daidaiiro-519/jamlow/internal/page"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+// A backlog on a page is served without any store: the same name as on the
+// command line does the same, and nothing of the old backlog is offered.
+func TestABacklogOnAPage(t *testing.T) {
+	ctx := context.Background()
+	here, there := mcp.NewInMemoryTransports()
+	s, err := Page(Project{
+		Find: func() (string, []page.Repository, error) { return "https://claude.ai/artifact/x", nil, nil },
+		Kept: func(context.Context) ([]page.Kept, error) { return []page.Kept{{In: "product", Key: "a"}}, nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Connect(ctx, here, nil); err != nil {
+		t.Fatal(err)
+	}
+	c, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, there, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if got := c.InitializeResult().Instructions; !strings.Contains(got, "artifact/x") || !strings.Contains(got, "実装待ち") {
+		t.Error(got)
+	}
+	all, err := c.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := ""
+	for _, tool := range all.Tools {
+		names += tool.Name + " "
+	}
+	if names != "compare connect import list press propose store " {
+		t.Error(names)
+	}
+	files := []page.File{}
+	for _, n := range append([]string{"imports"}, page.Needs...) {
+		path := filepath.Join(t.TempDir(), n)
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, page.File{Collection: n, Path: path})
+	}
+	for name, args := range map[string]map[string]any{
+		"list":    {},
+		"import":  {},
+		"propose": {"item": map[string]any{"title": "a", "kind": "harness", "trouble": "b", "rank": "c"}},
+		"store":   {"docs": []any{map[string]any{"op": "delete", "path": "wishes/W-01"}}},
+		"press":   {"press": map[string]any{"do": "adopt", "id": "P-99"}},
+	} {
+		args["files"] = files
+		r, err := c.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+		if err != nil || r.IsError {
+			t.Errorf("%s: %v %+v", name, err, r)
+		}
+	}
+}
+
+// In a folder of several repositories the pages are named, and the tools work
+// on the files of the one Claude read.
+func TestSeveralRepositories(t *testing.T) {
+	ctx := context.Background()
+	here, there := mcp.NewInMemoryTransports()
+	s, err := Page(Project{Find: func() (string, []page.Repository, error) {
+		return "", []page.Repository{{Name: "a", Page: "https://claude.ai/artifact/x"}}, nil
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Connect(ctx, here, nil); err != nil {
+		t.Fatal(err)
+	}
+	c, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, there, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if got := c.InitializeResult().Instructions; !strings.Contains(got, "a https://claude.ai/artifact/x") {
+		t.Error(got)
+	}
+	files := []page.File{}
+	for _, n := range page.Needs {
+		path := filepath.Join(t.TempDir(), n)
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, page.File{Collection: n, Path: path})
+	}
+	for _, given := range [][]page.File{{}, files} {
+		r, err := c.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"files": given}})
+		if err != nil || r.IsError {
+			t.Fatal(err, r)
+		}
+		text := r.Content[0].(*mcp.TextContent).Text
+		if strings.Contains(text, "artifact/x") != (len(given) == 0) {
+			t.Error(text)
+		}
+	}
+}
+
+// A page made in this conversation is used from the next call on.
+func TestAPageMadeInThisConversation(t *testing.T) {
+	ctx := context.Background()
+	here, there := mcp.NewInMemoryTransports()
+	link := ""
+	s, err := Page(Project{
+		Find:    func() (string, []page.Repository, error) { return link, nil, nil },
+		Connect: func(to string) (string, error) { link = to; return "page.json", nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Connect(ctx, here, nil); err != nil {
+		t.Fatal(err)
+	}
+	c, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, there, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	files := []page.File{}
+	for _, n := range page.Needs {
+		files = append(files, page.File{Collection: n})
+	}
+	store := func() bool {
+		r, err := c.CallTool(ctx, &mcp.CallToolParams{Name: "store", Arguments: map[string]any{"files": files, "docs": []any{map[string]any{"op": "delete", "path": "wishes/W-01"}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return !r.IsError
+	}
+	if store() {
+		t.Error("stored without a page")
+	}
+	if r, err := c.CallTool(ctx, &mcp.CallToolParams{Name: "connect", Arguments: map[string]any{"page": "https://claude.ai/artifact/x"}}); err != nil || r.IsError {
+		t.Fatal(err, r)
+	}
+	if !store() {
+		t.Error("the new page is not used")
+	}
+}

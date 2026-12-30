@@ -1,0 +1,383 @@
+{
+ "areas": [
+  {
+   "box": [
+    10,
+    64,
+    340,
+    170
+   ],
+   "name": "agent-coordinator"
+  }
+ ],
+ "at": 1798330584946,
+ "links": [
+  {
+   "ends": [
+    "you",
+    "co"
+   ],
+   "path": [
+    [
+     62,
+     49
+    ],
+    [
+     62,
+     89
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "co",
+    "th"
+   ],
+   "path": [
+    [
+     91,
+     137
+    ],
+    [
+     91,
+     167
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "co",
+    "hook"
+   ],
+   "path": [
+    [
+     264,
+     137
+    ],
+    [
+     264,
+     167
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "th",
+    "hook"
+   ],
+   "path": [
+    [
+     161,
+     192
+    ],
+    [
+     189,
+     192
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "way",
+    "co"
+   ],
+   "path": [
+    [
+     85,
+     264
+    ],
+    [
+     85,
+     236
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "hook",
+    "test"
+   ],
+   "path": [
+    [
+     264,
+     217
+    ],
+    [
+     264,
+     263
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "art": "person",
+   "box": [
+    10,
+    8,
+    120,
+    40
+   ],
+   "id": "you",
+   "name": "あなた",
+   "person": true
+  },
+  {
+   "art": "claude",
+   "box": [
+    22,
+    90,
+    316,
+    46
+   ],
+   "how": [
+    {
+     "name": "あなた",
+     "note": "おすすめの本を、登録する"
+    },
+    {
+     "name": "スレッド",
+     "note": "著者の紹介の一覧を、表示する"
+    },
+    {
+     "name": "Hook",
+     "note": "書影を、並べ替える"
+    }
+   ],
+   "id": "co",
+   "made": [
+    {
+     "art": 6,
+     "name": "coordinator",
+     "note": "Agent",
+     "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/agents/coordinator.md"
+    },
+    {
+     "art": 1,
+     "name": "coordinator-rules",
+     "note": "貸出をすぐに並べ替える",
+     "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-rules/SKILL.md"
+    },
+    {
+     "art": 1,
+     "name": "coordinator-projects",
+     "note": "休館日の並び順を、本棚ごとにまとめる",
+     "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-projects/SKILL.md"
+    },
+    {
+     "art": 1,
+     "name": "coordinator-local",
+     "note": "本の感想の一覧を、並べ替える",
+     "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-local/SKILL.md"
+    },
+    {
+     "art": 1,
+     "name": "coordinator-codex",
+     "note": "延長を、読み込む",
+     "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-codex/SKILL.md"
+    }
+   ],
+   "name": "コーディネーター",
+   "role": "おすすめの本の一覧を、すぐに読み込む",
+   "sub": "依頼の分担"
+  },
+  {
+   "art": "claude",
+   "box": [
+    22,
+    168,
+    138,
+    48
+   ],
+   "how": [
+    {
+     "name": "コーディネーター",
+     "note": "貸出を、自動で登録する"
+    },
+    {
+     "name": "Hook",
+     "note": "自習室の予約を、通知する"
+    }
+   ],
+   "id": "th",
+   "made": [
+    {
+     "art": 6,
+     "name": "thread",
+     "note": "Agent",
+     "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/agents/thread.md"
+    },
+    {
+     "art": 1,
+     "name": "thread-rules",
+     "note": "貸出をすぐに並べ替える",
+     "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/thread-rules/SKILL.md"
+    }
+   ],
+   "name": "スレッド",
+   "role": "新着の本を、本棚ごとに保存する",
+   "sub": "実装"
+  },
+  {
+   "box": [
+    10,
+    264,
+    150,
+    56
+   ],
+   "how": [
+    {
+     "name": "コーディネーター",
+     "note": "本の状態をすぐにまとめる"
+    }
+   ],
+   "id": "way",
+   "made": [
+    {
+     "art": 1,
+     "name": "原則",
+     "note": "絵本の変更を読み込む"
+    },
+    {
+     "art": 4,
+     "name": "利用カードの一覧の削除",
+     "note": "完了"
+    },
+    {
+     "art": 4,
+     "name": "視聴覚の資料の並べ替え",
+     "note": "採用待ち"
+    }
+   ],
+   "name": "家族のカードの\n自動化",
+   "off": true,
+   "role": "著者の紹介の画面で、返却の期限の件数を夜間も通知する",
+   "sub": "未統合"
+  },
+  {
+   "box": [
+    190,
+    168,
+    148,
+    48
+   ],
+   "how": [
+    {
+     "name": "スレッド",
+     "note": "自習室の予約を、通知する"
+    },
+    {
+     "name": "コーディネーター",
+     "note": "書影を、並べ替える"
+    },
+    {
+     "name": "テスト",
+     "note": "本の感想を絞り込む"
+    }
+   ],
+   "id": "hook",
+   "made": [
+    {
+     "art": 5,
+     "name": "ルールの復元",
+     "note": "1件",
+     "rows": [
+      {
+       "name": "restore_rules",
+       "note": "新着の本を登録する"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+    },
+    {
+     "art": 2,
+     "name": "操作の制限",
+     "note": "5件",
+     "rows": [
+      {
+       "name": "check_git_write",
+       "note": "延長の画像を自動で絞り込む"
+      },
+      {
+       "name": "check_write",
+       "note": "本を、すぐに保存する"
+      },
+      {
+       "name": "check_agent_call",
+       "note": "絵本の変更を、更新する"
+      },
+      {
+       "name": "check_artifact_read",
+       "note": "本の感想を、更新する"
+      },
+      {
+       "name": "check_reply_shape",
+       "note": "電子書籍を自動で表示する"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+    },
+    {
+     "art": 9,
+     "name": "ログの保存",
+     "note": "3件",
+     "rows": [
+      {
+       "name": "write_report",
+       "note": "在庫を検索する"
+      },
+      {
+       "name": "record_event",
+       "note": "操作"
+      },
+      {
+       "name": "collect_export",
+       "note": "書影を、まとめる"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+    },
+    {
+     "art": 1,
+     "name": "電子書籍の更新",
+     "note": "1件",
+     "rows": [
+      {
+       "name": "sweep_on_start",
+       "note": "書影を、表示する"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+    }
+   ],
+   "name": "Hook",
+   "role": "予約の順番の件数を1回の操作で絞り込む",
+   "sub": "自動の制御"
+  },
+  {
+   "box": [
+    190,
+    264,
+    148,
+    48
+   ],
+   "how": [
+    {
+     "name": "Hook",
+     "note": "開館時間の件数を読み込む"
+    }
+   ],
+   "id": "test",
+   "made": [
+    {
+     "art": 4,
+     "name": "agent-coordinator",
+     "note": "本を夜間も更新する"
+    }
+   ],
+   "name": "テスト",
+   "role": "開館時間の詳細を、表示する",
+   "sub": "動作の検査"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+// Every wish that became one item leads straight to that item, and back to the same place in the list. Real data.
+const{chromium}=require('playwright');const fs=require('fs');const R=require('./at').OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8');const K=require('./at').DATA,J=f=>JSON.parse(fs.readFileSync(K+f+'.json'));
+const D={};for(const c of fs.readdirSync(K))D[c]=Object.fromEntries(fs.readdirSync(K+c).map(f=>[f.slice(0,-5),J(c+'/'+f.slice(0,-5))]));
+require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8343,async()=>{const b=await chromium.launch();
+await Promise.all([390,360].map(async W=>{const base=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${JSON.stringify(D)});window.D=D;`);
+const p=await b.newPage({viewport:{width:W,height:760}});p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('ERR wishes',W,e.message));await p.addInitScript('('+base+')(false)');
+const ok=(t,v)=>{if(!v)console.log('FAIL wishes',W,t)};
+try{await p.goto('http://localhost:8343/');await p.waitForSelector('.ask');const from=Date.now();let n=0,folds=0;
+for(const place of['home','history']){if(place==='home')await p.click('.voice button');else{await p.click('.hist1');await p.click('.kindsof button >> nth=0')}ok('opens at once '+(Date.now()-from)+'ms',place!=='home'||Date.now()-from<1500);await p.waitForTimeout(300);await p.screenshot({path:`/tmp/wl${W}-${place}.png`,fullPage:true});const hs=await p.locator('.rows .to,.rows summary').evaluateAll(e=>e.map(x=>x.offsetHeight));ok('one line each '+hs,W<390||hs.filter(h=>h>62).length<3);
+const more=p.locator('.body .quiet.all');if(await more.count())await more.click();const m=await p.locator('.rows .to').count();n+=m;folds+=await p.locator('.rows summary').count();
+for(let i=0;i<m;i++){const l=p.locator('.rows .to').nth(i);await l.evaluate(e=>e.scrollIntoView({block:"center"}));const y=await p.evaluate(()=>scrollY),w=(await l.locator('b').innerText()).trim();await l.click();await p.waitForTimeout(60);const h=await p.locator('h1').first().innerText();
+ ok(`item of ${w}: ${h}`,h===w||Object.values(D.wishes).some(x=>x.name===w));
+ ok('back label',(await p.innerText('.back')).includes(place==='home'?'ホーム':'履歴'));if(!i)await p.screenshot({path:`/tmp/wi${W}-${place}.png`});await p.click('.back');await p.waitForTimeout(80);ok(place+' same place '+i,Math.abs(await p.evaluate(()=>scrollY)-y)<3&&await p.locator('.rows .to').count()===m)}}
+ok('rows '+n,n>8);const s1=p.locator('.rows summary').first();if(await s1.count()){await s1.click();await p.waitForTimeout(150);await p.screenshot({path:`/tmp/wo${W}.png`})}await p.click('.back');ok('home',await p.locator('.voice button').count()===1);await p.click('.first');ok('from home',(await p.innerText('.back')).includes('ホーム'));console.log('wishes',W,n,'direct',folds,'folded')}catch(e){console.log('FAIL wishes',W,e.message.slice(0,2500))}
+}));await b.close();process.exit()})

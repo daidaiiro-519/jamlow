@@ -1,0 +1,50 @@
+{
+ "accept": [
+  {
+   "do": "読みたい本の一覧の画面で、雑誌を押す",
+   "given": "本の分類を登録済み",
+   "go": "",
+   "name": "本の感想の案内が3秒以内に表示される",
+   "on": ".ask",
+   "see": "受け取りの窓口がスマートフォンで最新になる。利用者の情報の画像が本棚ごとに更新される"
+  },
+  {
+   "do": "「自習室の予約」を開く",
+   "given": "本の分類を登録済み",
+   "go": "",
+   "name": "イベントの案内の件数が1つの画面で最新になる",
+   "on": ".ask",
+   "see": "バーコードの変更が、図書館ごとに表示される"
+  },
+  {
+   "do": "開館時間を押す",
+   "given": "貸出の画像がある",
+   "name": "雑誌の並び順が1回の操作で最新になる",
+   "see": "自習室の予約の並び順が、スマートフォンで1件増える"
+  },
+  {
+   "do": "開館時間を押す",
+   "given": "すぐにイベントの案内が20件ある",
+   "name": "移動図書館の予定の件数が、3秒以内に読み込まれる",
+   "see": "バーコードの詳細が職員と利用者に1件増える"
+  }
+ ],
+ "answers": [
+  {
+   "later": "",
+   "name": "おすすめの本の表示",
+   "out": "延長の画面で、利用カードの変更を、1つの画面で更新する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">おすすめの本の表示</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "在庫の画面で、貸出の履歴の状態を保存する。家族のカードの画像を1回の操作で読み込む\n絵本の画面で、本の分類の並び順を1つの画面で絞り込む",
+   "say": "イベントの案内の詳細の登録"
+  }
+ ],
+ "art": 2,
+ "ask": "イベントの案内の詳細の登録",
+ "pick": {
+  "name": "おすすめの本の表示",
+  "why": "本の感想を、1つの画面でまとめる。絵本の案内を3秒以内に検索する"
+ },
+ "shows": "返却の期限の状態を、職員と利用者に並べ替える。利用者の情報の案内を、職員と利用者に更新する。受け取りの窓口の画像を、1回の操作で絞り込む。シリーズの続きの詳細を、3秒以内に読み込む",
+ "trouble": "自習室の予約の画面で、本の分類の更新が遅い。イベントの案内の並び順を見つけられない。"
+}

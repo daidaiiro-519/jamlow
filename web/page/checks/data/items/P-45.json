@@ -1,0 +1,27 @@
+{
+ "art": 2,
+ "at": 1798352625000,
+ "compared": {
+  "H-04": "1cweu9o-1793ou3",
+  "P-38": "1cweu9o-lyjw4q",
+  "P-39": "1cweu9o-6n1y9g",
+  "P-40": "1cweu9o-8ckn87",
+  "P-41": "1cweu9o-185b5pd",
+  "P-42": "1cweu9o-yw2m6o",
+  "P-43": "1cweu9o-eq1h0j",
+  "P-44": "1cweu9o-l1fop3"
+ },
+ "from": [
+  {
+   "wish": "W-73"
+  },
+  {
+   "wish": "W-75"
+  }
+ ],
+ "kind": "product",
+ "madeAt": 1798352756638,
+ "rank": "本棚の場所の変更を夜間も絞り込む",
+ "title": "視聴覚の資料の読み込み",
+ "trouble": "家族のカードの詳細を見つけられない。受け取りの窓口を毎回入力している。"
+}

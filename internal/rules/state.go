@@ -1,0 +1,311 @@
+// Package rules decides what each press on a backlog changes, and when it is
+// refused: adopting, accepting, merging and judging the goal. It is given the
+// stored data and answers with the words for Claude and the documents to write.
+// It knows nothing of a screen, a network or a database, so that the screen and
+// the local app can run the same code.
+package rules
+
+import (
+	"encoding/json"
+	"strings"
+	"unicode"
+)
+
+// Doc is the part of a document that is written.
+type Doc map[string]any
+
+// State is the stored data a rule looks at.
+type State struct {
+	Words   map[string]*Words  `json:"words"`
+	Sent    map[string]*Status `json:"sent"`
+	Entries []*Entry           `json:"entries"`
+	Order   struct {
+		IDs []string `json:"ids"`
+	} `json:"order"`
+	Runs map[string]struct {
+		List []Run `json:"list"`
+	} `json:"runs"`
+	Goals map[string]Goal `json:"goals"`
+	Mixes []*Mix          `json:"mixes"`
+	// Wishes hold up the item they are about until they are answered.
+	Wishes []*Wish `json:"wishes"`
+	// Update is the newer version of the page itself.
+	Update *Update `json:"update"`
+	// Security is what the daily check for vulnerabilities found.
+	Security *Security `json:"security"`
+	// Principles are those of the product, with the proposals.
+	Principles *Principles `json:"principles"`
+	// Review is the last look at the data of the work.
+	Review *Review `json:"review"`
+}
+
+// Words are the plans and conditions of an item.
+type Words struct {
+	Ask     *string `json:"ask"`
+	Trouble *string `json:"trouble"`
+	Answers []Plan  `json:"answers"`
+	Accept  []struct {
+		Name string `json:"name"`
+	} `json:"accept"`
+}
+
+// Plan is one way to do an item.
+type Plan struct {
+	Name string `json:"name"`
+	Said string `json:"said"`
+}
+
+type Past struct {
+	At     int64   `json:"at"`
+	Said   string  `json:"said"`
+	Reason *string `json:"reason,omitempty"`
+}
+
+// Status is what became of an item since a plan of it was adopted.
+type Status struct {
+	Answer string  `json:"answer"`
+	At     int64   `json:"at"`
+	State  string  `json:"state"`
+	Was    string  `json:"was"`
+	By     string  `json:"by"`
+	Reason *string `json:"reason"`
+	Log    []Past  `json:"log"`
+}
+
+// Wish is what the person asked for. One that was sent about an item (Of)
+// holds it up until Claude has answered it or the person takes it back.
+type Wish struct {
+	ID       string `json:"id"`
+	Of       string `json:"of"`
+	Said     string `json:"said"`
+	Done     bool   `json:"done"`
+	Answered int64  `json:"answered"`
+	Off      int64  `json:"off"`
+}
+
+// Origin is the wish an item came from.
+type Origin struct {
+	Wish string  `json:"wish"`
+	Part *string `json:"part,omitempty"`
+}
+
+// Over says that adopting By takes the item in ("in") or makes it needless.
+type Over struct {
+	By     string `json:"by"`
+	Kind   string `json:"kind"`
+	Why    string `json:"why"`
+	Accept []int  `json:"accept"`
+}
+
+// Taken is an item that was taken in, with the conditions that came with it.
+type Taken struct {
+	ID     string   `json:"id"`
+	What   string   `json:"what"`
+	Accept []int    `json:"accept,omitzero"`
+	From   []Origin `json:"from,omitempty"`
+}
+
+type Merged struct {
+	Into string `json:"into"`
+	Kind string `json:"kind"`
+	Why  string `json:"why"`
+	At   int64  `json:"at"`
+}
+
+type Entry struct {
+	ID      string   `json:"id"`
+	Title   *string  `json:"title"`
+	Trouble *string  `json:"trouble"`
+	At      int64    `json:"at"`
+	MadeAt  *int64   `json:"madeAt"`
+	From    []Origin `json:"from"`
+	Over    []Over   `json:"over"`
+	Against []struct {
+		ID   string `json:"id"`
+		Plan string `json:"plan"`
+	} `json:"against"`
+	Merged   *Merged           `json:"merged"`
+	Took     []Taken           `json:"took"`
+	Scope    *Scope            `json:"scope,omitempty"`
+	Usage    *Usage            `json:"usage,omitempty"`
+	Improve  *Improve          `json:"improve,omitempty"`
+	Compared map[string]string `json:"compared"`
+}
+
+// Mix is a set of items that are better decided together. Near ones stay apart
+// and are adopted in one press, the same ones become one item (Into).
+type Mix struct {
+	ID     string            `json:"id"`
+	IDs    []string          `json:"ids"`
+	Kind   string            `json:"kind"`
+	Name   string            `json:"name"`
+	Why    string            `json:"why"`
+	Into   string            `json:"into"`
+	Accept map[string][]int  `json:"accept"`
+	Marks  map[string]string `json:"marks"`
+	State  string            `json:"state"`
+}
+
+// Run is one check against the condition Accept.
+type Run struct {
+	Accept int    `json:"accept"`
+	Want   string `json:"want"`
+	Got    string `json:"got"`
+	Rest   string `json:"rest"`
+}
+
+// Write is one document. "set" replaces it, "update" changes the given fields.
+type Write struct {
+	Op   string `json:"op"`
+	Path string `json:"path"`
+	Data any    `json:"data"`
+}
+
+// Command is what a press comes to. The first write goes with the text, the
+// others follow from it. With Refused set, nothing is written.
+type Command struct {
+	Text    string  `json:"text,omitempty"`
+	Writes  []Write `json:"writes,omitempty"`
+	Refused string  `json:"refused,omitempty"`
+}
+
+func no(why string) Command {
+	return Command{Refused: why + "最新の内容を確認してください。"}
+}
+func update(path string, d any) Write { return Write{"update", path, d} }
+func set(path string, d any) Write    { return Write{"set", path, d} }
+
+func (s *State) find(id string) *Entry {
+	for _, e := range s.Entries {
+		if e.ID == id {
+			return e
+		}
+	}
+	return nil
+}
+
+func (s *State) title(id string) string {
+	if w := s.Words[id]; w != nil && w.Ask != nil {
+		return *w.Ask
+	}
+	if e := s.find(id); e != nil && e.Title != nil {
+		return *e.Title
+	}
+	return id
+}
+
+// plan finds a plan by its present or its former name.
+func (s *State) plan(id, name string) *Plan {
+	w := s.Words[id]
+	if w == nil || name == "" {
+		return nil
+	}
+	for i := range w.Answers {
+		if w.Answers[i].Name == name {
+			return &w.Answers[i]
+		}
+	}
+	return nil
+}
+
+// said is an adoption in words.
+func (s *State) said(id string) string {
+	if st := s.Sent[id]; st != nil {
+		if p := s.plan(id, st.Answer); p != nil {
+			return p.Said
+		}
+	}
+	return s.title(id)
+}
+
+// logged is every decision about an item so far and one more. An adoption
+// stored before there was a log stands for itself.
+func (s *State) logged(id string, t int64, said, reason string) []Past {
+	log := []Past{}
+	if st := s.Sent[id]; st != nil {
+		if st.Log != nil {
+			log = append(log, st.Log...)
+		} else if p := s.plan(id, st.Answer); p != nil {
+			was := ""
+			if st.Reason != nil {
+				was = *st.Reason
+			}
+			log = append(log, Past{st.At, p.Said, &was})
+		}
+	}
+	return append(log, Past{t, said, &reason})
+}
+
+func (s *State) state(id string) string {
+	if st := s.Sent[id]; st != nil {
+		return st.State
+	}
+	return ""
+}
+
+// stands tells whether an adoption still counts.
+func (s *State) stands(id string) bool {
+	st := s.Sent[id]
+	return st != nil && st.Answer != "" && st.State != "open" && st.State != "void" && st.State != "redo"
+}
+
+// after is the state once these writes are stored.
+func (s *State) after(writes []Write) (*State, error) {
+	n := *s
+	n.Sent = map[string]*Status{}
+	for id, st := range s.Sent {
+		n.Sent[id] = st
+	}
+	n.Entries = append([]*Entry{}, s.Entries...)
+	for _, w := range writes {
+		kind, id, _ := strings.Cut(w.Path, "/")
+		switch kind {
+		case "answers":
+			st, err := merged(n.Sent[id], w)
+			if err != nil {
+				return nil, err
+			}
+			n.Sent[id] = st
+		case "items":
+			for i, e := range n.Entries {
+				if e.ID != id {
+					continue
+				}
+				e, err := merged(e, w)
+				if err != nil {
+					return nil, err
+				}
+				e.ID = id
+				n.Entries[i] = e
+			}
+		}
+	}
+	return &n, nil
+}
+
+func merged[T any](old *T, w Write) (*T, error) {
+	fields := map[string]json.RawMessage{}
+	if old != nil && w.Op != "set" {
+		if err := again(old, &fields); err != nil {
+			return nil, err
+		}
+	}
+	if err := again(w.Data, &fields); err != nil {
+		return nil, err
+	}
+	n := new(T)
+	return n, again(fields, n)
+}
+
+func again(from, to any) error {
+	b, err := json.Marshal(from)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(b, to)
+}
+
+// trim takes away what JavaScript's trim does.
+func trim(t string) string {
+	return strings.TrimFunc(t, func(r rune) bool { return r == '\ufeff' || unicode.IsSpace(r) && r != '\u0085' })
+}

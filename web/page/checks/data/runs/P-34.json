@@ -1,0 +1,185 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "言葉",
+       "new": true,
+       "sub": "6つから選択"
+      }
+     ],
+     [
+      {
+       "name": "原則",
+       "new": true,
+       "sub": "書影の並べ替え"
+      }
+     ]
+    ],
+    "says": "シリーズの続きの変更の更新",
+    "view": {
+     "alt": "受け取りの窓口の確認",
+     "shot": "now",
+     "size": [
+      390,
+      640
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "原則"
+      }
+     ],
+     [
+      {
+       "name": "見出し",
+       "sub": "11件"
+      }
+     ],
+     [
+      {
+       "name": "文"
+      }
+     ]
+    ],
+    "says": "新着の本と会員証の絞り込み",
+    "view": {
+     "alt": "職員の画面の並び順の印刷",
+     "shot": "was",
+     "size": [
+      390,
+      520
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "原則の文",
+    "note": "本の画面で、読みたい本の名前を本棚ごとに通知する"
+   },
+   {
+    "name": "絞り込み",
+    "note": "バーコードを、図書館ごとに並べ替える"
+   },
+   {
+    "name": "画面内のClaude",
+    "note": "返却ポストを、夜間も通知する"
+   }
+  ],
+  "made": [
+   {
+    "art": 3,
+    "name": "PrincipleList.svelte",
+    "note": "延長の画像をまとめる",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/PrincipleList.svelte"
+   },
+   {
+    "art": 9,
+    "name": "principles.json",
+    "note": "休館日を、3秒以内に検索する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/principles.json"
+   },
+   {
+    "art": 4,
+    "name": "principles.py",
+    "note": "おすすめの本を、まとめる",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/principles.py"
+   }
+  ],
+  "parts": [
+   "page",
+   "ai"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "休館日の状態の画面で、貸出の件数を押す",
+   "at": 1798350204725,
+   "by": "開館時間の画面で、書影の画像を1つの画面でまとめる",
+   "got": "休館日がすぐに通知される",
+   "label": "操作",
+   "want": "休館日がすぐに通知される"
+  },
+  {
+   "accept": 1,
+   "act": "視聴覚の資料の画像を押す",
+   "at": 1798350204725,
+   "by": "開館時間の画面で、書影の画像を1つの画面でまとめる",
+   "got": "電子書籍の名前がすぐに登録される",
+   "label": "操作",
+   "want": "電子書籍の名前がすぐに登録される"
+  },
+  {
+   "accept": 2,
+   "act": "著者の紹介の件数の画面で、「在庫」を開く",
+   "at": 1798350204725,
+   "by": "休館日の画面で、視聴覚の資料の詳細を、すぐに読み込む",
+   "got": "15件\n差分 0件",
+   "label": "操作",
+   "view": {
+    "alt": "照合の結果",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "principles.py diff Principles.md"
+       },
+       {
+        "k": "good",
+        "t": "原則 15件"
+       },
+       {
+        "k": "good",
+        "t": "差分 0件"
+       }
+      ],
+      "look": "term",
+      "title": "図書館の地図の並べ替え"
+     }
+    ]
+   },
+   "want": "15件\n差分 0件"
+  },
+  {
+   "accept": 3,
+   "act": "職員の画面の一覧の画面で、図書館の地図の日付を押す",
+   "at": 1798350204725,
+   "by": "利用者の情報の詳細を本棚ごとに読み込む",
+   "got": "読書の履歴が、1つの画面で登録される",
+   "label": "操作",
+   "view": {
+    "alt": "自習室の予約と貸出の自動化",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "good",
+        "t": "原則 15件"
+       },
+       {
+        "k": "good",
+        "t": "延長の並べ替え"
+       },
+       {
+        "k": "good",
+        "t": "利用カードの更新"
+       }
+      ],
+      "look": "term",
+      "title": "著者の紹介と読みたい本の検索"
+     }
+    ]
+   },
+   "want": "読書の履歴が、1つの画面で登録される"
+  }
+ ]
+}

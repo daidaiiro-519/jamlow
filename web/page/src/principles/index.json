@@ -1,0 +1,37 @@
+{
+ "title": "AIと共創する15の原則",
+ "words": [
+  {
+   "id": "jam",
+   "name": "Jam",
+   "means": "仲間とAIで、即興で創る"
+  },
+  {
+   "id": "mix",
+   "name": "Mix",
+   "means": "案を比べて整理し、決める"
+  },
+  {
+   "id": "flow",
+   "name": "Flow",
+   "means": "夢中になれる時間"
+  },
+  {
+   "id": "dig",
+   "name": "Dig",
+   "means": "課題と中身を深く知る"
+  },
+  {
+   "id": "live",
+   "name": "Live",
+   "means": "届けて、反応を見る"
+  },
+  {
+   "id": "tune",
+   "name": "Tune",
+   "means": "作り方を見直す"
+  }
+ ],
+ "at": 1798349858776,
+ "source": "リポジトリの原文"
+}

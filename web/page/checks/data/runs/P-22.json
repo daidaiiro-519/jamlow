@@ -1,0 +1,123 @@
+{
+ "inside": {
+  "how": [
+   {
+    "name": "スレッド",
+    "note": "状況を調査"
+   },
+   {
+    "name": "データベース",
+    "note": "視聴覚の資料を検索する"
+   },
+   {
+    "name": "画面",
+    "note": "本の詳細を更新する"
+   }
+  ],
+  "made": [
+   {
+    "art": 10,
+    "name": "Now.svelte",
+    "note": "本の感想の更新",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Now.svelte"
+   },
+   {
+    "art": 1,
+    "name": "maps.py",
+    "note": "休館日を、保存する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/maps.py"
+   },
+   {
+    "art": 4,
+    "name": "now.js",
+    "note": "貸出を並べ替える",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/checks/now.js"
+   }
+  ],
+  "parts": [
+   "th",
+   "db",
+   "page"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "本の分類を入力する",
+   "at": 1798296816081,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "返却の期限が自動で更新される",
+   "label": "操作",
+   "want": "返却の期限が自動で更新される"
+  },
+  {
+   "accept": 1,
+   "act": "延長の日付の画面で、「雑誌」を開く",
+   "at": 1798328486345,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "本の分類が1回の操作で保存される",
+   "label": "操作",
+   "want": "本の分類が1回の操作で保存される"
+  },
+  {
+   "accept": 2,
+   "act": "「移動図書館の予定」を開く",
+   "at": 1798328486345,
+   "by": "返却ポストの画面で、本の分類の日付を図書館ごとに更新する",
+   "got": "すべて一致",
+   "label": "操作",
+   "rows": [
+    {
+     "name": "Skill",
+     "real": "5件",
+     "shown": "5件"
+    },
+    {
+     "name": "Hook",
+     "real": "10件",
+     "shown": "10件"
+    },
+    {
+     "name": "本棚の場所の削除",
+     "real": "333件",
+     "shown": "333件"
+    },
+    {
+     "name": "画面の検査",
+     "real": "24種類",
+     "shown": "24種類"
+    },
+    {
+     "name": "既知の脆弱性",
+     "real": "0件",
+     "shown": "0件"
+    },
+    {
+     "name": "未実装の画面",
+     "real": "2画面",
+     "shown": "2画面"
+    }
+   ],
+   "want": "すべて一致"
+  },
+  {
+   "accept": 3,
+   "act": "雑誌の状態を入力する",
+   "at": 1798332937603,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "返却ポストの詳細が3秒以内に並ぶ",
+   "label": "操作",
+   "want": "返却ポストの詳細が3秒以内に並ぶ"
+  },
+  {
+   "accept": 4,
+   "act": "督促の通知の並び順を押す",
+   "at": 1798296816081,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "利用カードがすぐに読み込まれる",
+   "label": "操作",
+   "want": "利用カードがすぐに読み込まれる"
+  }
+ ]
+}

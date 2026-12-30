@@ -1,0 +1,25 @@
+{
+ "art": 4,
+ "at": 1798353540000,
+ "compared": {
+  "H-04": "1mcfxwm-1793ou3",
+  "P-38": "1mcfxwm-lyjw4q",
+  "P-39": "1mcfxwm-6n1y9g",
+  "P-40": "1mcfxwm-8ckn87",
+  "P-41": "1mcfxwm-185b5pd",
+  "P-42": "1mcfxwm-yw2m6o",
+  "P-43": "1mcfxwm-eq1h0j",
+  "P-44": "1mcfxwm-l1fop3",
+  "P-45": "1mcfxwm-1cweu9o"
+ },
+ "from": [
+  {
+   "wish": "W-74"
+  }
+ ],
+ "kind": "product",
+ "madeAt": 1798353899935,
+ "rank": "貸出の履歴の名前を図書館ごとに更新する",
+ "title": "予約の順番の印刷",
+ "trouble": "本の分類の画面で、移動図書館の予定の一覧が画面ごとに違う。"
+}

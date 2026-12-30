@@ -1,0 +1,16 @@
+// What Claude inside the page is given, with the real data from the backup: the harness and technology of every condition, what became of each wish, and the screen the person was looking at.
+const{chromium}=require('playwright');const http=require('http'),fs=require('fs');const R=require('./at').OUT,J=require('./at').DATA;
+const D={};for(const c of fs.readdirSync(J)){D[c]={};for(const f of fs.readdirSync(J+c))if(f.endsWith('.json'))D[c][f.slice(0,-5)]=JSON.parse(fs.readFileSync(J+c+'/'+f))}
+const src=fs.readFileSync(__dirname+'/zero.js','utf8');const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${JSON.stringify(D)});window.D=D;`).replace("}}}}:null","}}}}:n==='sample'?Object.assign(async(i,o)=>{window.asked=i;window.opts=o;const r='ANSWER\\nはい。';o.onText({text:r});return{text:r}},{}):null");
+http.createServer((q,s)=>{const u=q.url=='/'?'/index.html':q.url;s.setHeader('content-type',u.endsWith('html')?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+u))}catch{s.statusCode=404;s.end()}}).listen(8397,async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:760}});p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('ERR facts',e.message));await p.addInitScript('('+stub+')(false)');
+const ok=(l,v)=>console.log(v?'ok':'FAIL',l);
+try{await p.goto('http://localhost:8397/');await p.click('button.goal');await p.waitForTimeout(300);const first=p.locator('.conds .tiles button').first();if(await first.getAttribute('aria-expanded')!=='true')await first.click();if(await p.locator('.see1').count())await p.click('.see1');await p.waitForTimeout(200);
+await p.locator('.ask,.dinob').first().click();await p.fill('.talk textarea','開館時間の一覧を選びたいですできれば、受け取りの窓口の日付を見たいです');await p.click('[aria-label=送信]');await p.waitForTimeout(500);
+const a=await p.evaluate(()=>window.asked),t=a[0].content;fs.writeFileSync('/tmp/facts.txt',a.map(x=>`### ${x.role}\n${x.content}`).join('\n\n'));
+for(const w of ['thread-rules','coordinator.md'.slice(0,11),'check_git_write','TypeScript','利用者に届ける価値を起点にする','対応状況'])ok('has '+w,t.includes(w));
+const v=t.split('【データ：利用者が見ている画面】')[1]??'';ok('screen',v.includes('達成状況')&&v.includes('本の感想と休館日の確認')&&!v.includes('Jamlowとの会話'));ok('tier',await p.evaluate(()=>opts.modelTier==='complex'));
+// Finished items are told in short, one that is spoken of in full, and all of it stays within what Claude can be given at once.
+const items=JSON.parse(t.split('【データ：アイテム】\n')[1].split('\n')[0]),done=items.filter(i=>i.status==='完了'),size=Buffer.byteLength(a.map(x=>x.content).join(''));ok('finished items in short',done.length&&done.every(i=>i.answers||i.accept.every(n=>typeof n==='string'))&&done.some(i=>!i.answers));ok('size '+size,size<201000);
+const one=done.find(i=>!i.answers).title;await p.fill('.talk textarea',`「${one}」はどう確認した？`);await p.click('[aria-label=送信]');await p.waitForTimeout(500);
+ok('in full when asked: '+one,await p.evaluate(n=>!!JSON.parse(asked[0].content.split('【データ：アイテム】\n')[1].split('\n')[0]).find(i=>i.title===n).answers,one));
+console.log('bytes',Buffer.byteLength(a.map(x=>x.content).join('')),'turns',a.length)}catch(e){console.log('FAIL facts',e.message.slice(0,300))}await b.close();process.exit()})

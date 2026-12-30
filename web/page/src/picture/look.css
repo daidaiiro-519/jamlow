@@ -1,0 +1,17 @@
+/* What a 完成イメージ looks like before it says anything itself. The screen of a product takes the looks of that product: its --own-main (what is pressed), --own-ink, --own-soft, --own-line, --own-round. --secondary, --green and --orange are the names that older pictures use. */
+:root{color-scheme:light;--secondary:var(--sub);--green:var(--main);--orange:var(--notice)}
+*{box-sizing:border-box}
+html{background:transparent}
+body{margin:0;padding:14px 14px 20px;font:var(--size-body)/1.6 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;color:var(--ink)}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:var(--own-round,22px);border:1px solid var(--own-line,var(--outline));background:var(--white);color:var(--own-main,var(--main));padding:8px 16px}
+button.main{background:var(--own-main,var(--main));color:var(--white);border:0}
+.card{background:var(--white);border-radius:var(--own-round,18px);padding:13px 14px;margin:0 0 12px}
+.end{border:2.5px solid var(--notice)}
+.hit{background:var(--own-soft,var(--mint));box-shadow:inset 4px 0 var(--own-main,var(--main));border-radius:var(--own-round,12px);padding:9px 14px}
+small{font-size:var(--size-small);color:var(--sub)}
+/* Buttons that switch what is shown, and a field to write in. */
+.jam-tabs{display:flex;width:fit-content;max-width:100%;margin:0 auto 12px;padding:3px;border-radius:20px;background:var(--canvas)}
+.jam-tabs>button{flex:1 1 auto;min-width:84px;min-height:36px;padding:0 12px;border:0;border-radius:17px;background:none;color:var(--main);box-shadow:none}
+.jam-tabs>button[aria-pressed=true]{background:var(--main);color:var(--white)}
+.jam-next{outline:3px solid var(--notice);outline-offset:2px}
+.jam-field{display:block;width:100%;min-height:44px;margin:4px 0 12px;padding:8px 12px;border:1px solid var(--own-line,var(--outline));border-radius:var(--own-round,12px);background:var(--white);color:var(--own-ink,var(--ink));font:inherit}

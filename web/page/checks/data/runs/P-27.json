@@ -1,0 +1,344 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "依頼"
+      }
+     ],
+     [
+      {
+       "name": "スキル",
+       "new": true,
+       "sub": "雑誌の日付の登録"
+      }
+     ],
+     [
+      {
+       "name": "Jam",
+       "new": true,
+       "sub": "採用前の相談"
+      },
+      {
+       "name": "Flow",
+       "new": true,
+       "sub": "採用後の実装"
+      }
+     ]
+    ],
+    "says": "予約の順番の自動化",
+    "view": {
+     "alt": "貸出の履歴とバーコードの読み込み",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "you",
+         "t": "書影と予約の読み込み"
+        },
+        {
+         "k": "good",
+         "t": "返却ポストの読み込み"
+        }
+       ],
+       "look": "talk",
+       "title": "検索の結果の削除"
+      }
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "依頼"
+      }
+     ],
+     [
+      {
+       "art": "claude",
+       "name": "Claude"
+      }
+     ],
+     [
+      {
+       "name": "相談"
+      },
+      {
+       "name": "実装"
+      }
+     ]
+    ],
+    "says": "家族のカードの削除",
+    "view": {
+     "alt": "移動図書館の予定と雑誌の自動化",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "you",
+         "t": "書影と予約の読み込み"
+        },
+        {
+         "k": "bad",
+         "t": "実装を開始"
+        }
+       ],
+       "look": "talk",
+       "title": "検索の結果の削除"
+      }
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "スキル",
+    "note": "返却ポストの画面で、職員の画面の日付を3秒以内に保存する"
+   },
+   {
+    "name": "MCPの指示",
+    "note": "バーコードの画面で、本を、本棚ごとにまとめる"
+   },
+   {
+    "name": "操作名",
+    "note": "おすすめの本の件数を図書館ごとに登録する"
+   }
+  ],
+  "made": [
+   {
+    "art": 1,
+    "name": "SKILL.md",
+    "note": "スキルの本文",
+    "url": "https://github.com/example/library-app/blob/main/plugins/jamlow/skills/jamlow/SKILL.md"
+   },
+   {
+    "art": 7,
+    "name": "jam.md",
+    "note": "採用前の手順",
+    "url": "https://github.com/example/library-app/blob/main/plugins/jamlow/skills/jamlow/details/jam.md"
+   },
+   {
+    "art": 3,
+    "name": "flow.md",
+    "note": "採用後の手順",
+    "url": "https://github.com/example/library-app/blob/main/plugins/jamlow/skills/jamlow/details/flow.md"
+   },
+   {
+    "art": 8,
+    "name": "mcp.go",
+    "note": "本を自動で読み込む",
+    "url": "https://github.com/example/library-app/blob/main/internal/transport/mcp.go"
+   },
+   {
+    "art": 4,
+    "name": "names_test.go",
+    "note": "操作名の検査",
+    "url": "https://github.com/example/library-app/blob/main/internal/transport/names_test.go"
+   }
+  ],
+  "parts": [
+   "ai",
+   "pc"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "会話で、予約の順番と窓口を質問する",
+   "at": 1798334221370,
+   "by": "開館時間の画面で、移動図書館の予定の一覧を、夜間も表示する",
+   "got": "予約の順番と、受け取りの窓口が表示される",
+   "label": "操作",
+   "view": {
+    "alt": "予約の順番と、受け取りの窓口",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "you",
+        "t": "予約の順番を教えて"
+       },
+       {
+        "k": "good",
+        "t": "予約の順番は、2番目です"
+       },
+       {
+        "k": "you",
+        "t": "受け取りの窓口はどこ？"
+       },
+       {
+        "k": "good",
+        "t": "受け取りの窓口は、中央図書館です"
+       }
+      ],
+      "look": "talk",
+      "title": "図書館の予約"
+     }
+    ]
+   },
+   "want": "予約の順番と、受け取りの窓口が表示される",
+   "points": [
+    {
+     "line": 1,
+     "text": "予約の順番が、2番目と表示されている"
+    },
+    {
+     "line": 3,
+     "text": "窓口の名前が、中央図書館と表示されている"
+    }
+   ]
+  },
+  {
+   "accept": 1,
+   "act": "本の画面で、「利用カード」を開く。シリーズの続きの詳細を入力する",
+   "at": 1798334221370,
+   "by": "開館時間の画面で、移動図書館の予定の一覧を、夜間も表示する",
+   "got": "開館時間の状態が更新される\n本が保存される",
+   "label": "操作",
+   "view": {
+    "alt": "バーコードの読み込み",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "you",
+        "t": "返却日を教えて"
+       },
+       {
+        "k": "good",
+        "t": "返却日は登録されていません"
+       }
+      ],
+      "look": "talk",
+      "title": "採用前"
+     },
+     {
+      "lines": [
+       {
+        "k": "you",
+        "t": "返却日を教えて"
+       },
+       {
+        "k": "good",
+        "t": "返却日は、1月12日です"
+       }
+      ],
+      "look": "talk",
+      "title": "採用済み"
+     }
+    ]
+   },
+   "want": "開館時間の状態が更新される\n本が保存される",
+   "points": [
+    {
+     "line": 1,
+     "text": "変更前は、返却日がない"
+    },
+    {
+     "pane": 1,
+     "line": 1,
+     "text": "変更後は、返却日が表示されている"
+    }
+   ]
+  },
+  {
+   "accept": 2,
+   "act": "電子書籍の詳細の画面で、「書影」を開く",
+   "at": 1798334221370,
+   "by": "開館時間の画面で、移動図書館の予定の一覧を、夜間も表示する",
+   "got": "返却の並び順が1件増える\n電子書籍の詳細が、印刷される",
+   "label": "操作",
+   "view": {
+    "alt": "おすすめの本の共有",
+    "panes": [
+     {
+      "lines": [
+       {
+        "t": "SKILL.md"
+       },
+       {
+        "k": "new",
+        "t": "jam.md"
+       }
+      ],
+      "look": "files",
+      "title": "採用前の依頼"
+     },
+     {
+      "lines": [
+       {
+        "t": "SKILL.md"
+       },
+       {
+        "k": "new",
+        "t": "flow.md"
+       }
+      ],
+      "look": "files",
+      "title": "本の評価の集計"
+     }
+    ]
+   },
+   "want": "返却の並び順が1件増える\n電子書籍の詳細が、印刷される",
+   "points": [
+    {
+     "pane": 1,
+     "line": 1,
+     "text": "貸出の履歴が、1件増えている"
+    }
+   ]
+  },
+  {
+   "accept": 3,
+   "act": "返却の期限の画面で、「本の分類」を開く",
+   "at": 1798334221370,
+   "by": "本棚の場所を本棚ごとに通知する",
+   "got": "書影の詳細が、並ぶ\n本の感想の画像が最新になる",
+   "label": "操作",
+   "view": {
+    "alt": "操作名の一覧",
+    "panes": [
+     {
+      "lines": [
+       {
+        "t": "propose"
+       },
+       {
+        "t": "list"
+       },
+       {
+        "t": "revise"
+       },
+       {
+        "t": "history"
+       },
+       {
+        "t": "resume"
+       },
+       {
+        "t": "save"
+       }
+      ],
+      "look": "term",
+      "title": "移動図書館の予定の一覧の削除"
+     }
+    ]
+   },
+   "want": "書影の詳細が、並ぶ\n本の感想の画像が最新になる",
+   "points": [
+    {
+     "line": 2,
+     "text": "2冊分の予約が保存されている"
+    },
+    {
+     "line": 5,
+     "text": "保存の後に、失敗が0件と表示されている"
+    }
+   ]
+  }
+ ]
+}

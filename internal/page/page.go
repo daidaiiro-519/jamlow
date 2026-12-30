@@ -1,0 +1,238 @@
+// Package page works on the backlog that the Jamlow page holds. The page's
+// database is reached by Claude alone, with the tools for artifacts: it saves
+// each collection to a file, this package reads those files, decides with the
+// same rules as the page, and answers with the writes for Claude to send. Every
+// write names the version it was decided on, so that the database refuses it
+// where somebody changed the document meanwhile.
+package page
+
+import (
+	_ "embed"
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/format"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
+)
+
+// Needs are the collections every operation reads. With one missing a rule
+// would decide on less than the page does, so none may be left out.
+var Needs = []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes"}
+
+// Page is what was read of the page.
+type Page struct {
+	data     backup.Data
+	versions map[string]any
+	folder   bool // Read from folders, which hold the documents without their versions.
+	rules    *rules.State
+	bad      []string // What is wrong with the form of the documents that were read.
+	partly   bool     // The rules can't read all of them, so that nothing may be decided.
+}
+
+// Write is one document for the database. Version is the one it was decided
+// on; a document that is not there yet has none. Claude has one of two tools
+// for the database, which name the same things differently: db_write takes path
+// and ifVersion, ArtifactData takes collection, doc_id and if_version.
+type Write struct {
+	Op         string `json:"op"`
+	Path       string `json:"path,omitempty"`
+	Collection string `json:"collection,omitempty"`
+	ID         string `json:"doc_id,omitempty"`
+	Data       any    `json:"data,omitempty"`
+	Version    any    `json:"ifVersion,omitempty"`
+	Pin        string `json:"if_version,omitempty"`
+}
+
+// Shown stands where Claude puts the version. ArtifactData shows it in its
+// answer and leaves it out of the files, and refuses a write that has this text.
+const Shown = "一覧の読み取り結果に表示された版（数値）に置き換える"
+
+// writes puts the writes in the form of the tool the documents were read with.
+func (p *Page) writes(all ...Write) []Write {
+	out := []Write{}
+	for _, w := range all {
+		v, there := p.versions[w.Path]
+		if !p.folder {
+			w.Version = v
+		} else {
+			if there {
+				w.Pin = Shown
+			}
+			w.Collection, w.ID, _ = strings.Cut(w.Path, "/")
+			w.Path = ""
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
+// Result is what an operation comes to. With Refused set nothing is written.
+type Result struct {
+	Text string `json:"text,omitempty"`
+	// Faults are those of the documents that were read, not of the writes.
+	Faults  []string `json:"faults,omitempty" jsonschema:"what is wrong with the form of the data that was read: correct it with store"`
+	Refused string   `json:"refused,omitempty"`
+	Words   []string `json:"words,omitempty" jsonschema:"words to replace before storing"`
+	Common  []string `json:"common,omitempty" jsonschema:"words to replace only where they have the meaning given; what the product itself calls so stays"`
+	Look    []string `json:"look,omitempty" jsonschema:"colours and sizes of text that a picture writes by itself: use the design token named, or name a colour of the product itself once as --own-..."`
+	Writes  []Write  `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
+}
+
+// File is one saved page of a collection, one document a line, or a folder with
+// one file per document.
+type File struct {
+	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"`
+	Path       string `json:"path" jsonschema:"absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"`
+}
+
+// Read takes the files as they were saved. A collection may come in several.
+func Read(files []File, also ...string) (*Page, error) {
+	missing := slices.DeleteFunc(append(slices.Clone(Needs), also...), func(c string) bool {
+		return slices.ContainsFunc(files, func(f File) bool { return f.Collection == c })
+	})
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("読み取っていないデータがあります: %s", strings.Join(missing, "、"))
+	}
+	p := &Page{data: backup.Data{}, versions: map[string]any{}}
+	for _, f := range files {
+		c := f.Collection
+		if p.data[c] == nil {
+			p.data[c] = map[string]backup.Doc{}
+		}
+		if f.Path == "" {
+			continue
+		}
+		at, err := os.Stat(f.Path)
+		if err != nil {
+			return nil, err
+		}
+		from := f.Path
+		if at.IsDir() {
+			p.folder = true
+			if in, err := os.Stat(filepath.Join(from, c)); err == nil && in.IsDir() {
+				from = filepath.Join(from, c)
+			}
+		}
+		rows, err := backup.Rows(from)
+		if err != nil {
+			return nil, err
+		}
+		if at.IsDir() && len(rows) == 0 {
+			return nil, fmt.Errorf("%s: %s にデータのファイルがありません。データがない種類は、場所を空にしてください", c, f.Path)
+		}
+		for _, r := range rows {
+			if r.Version == nil && !at.IsDir() {
+				return nil, fmt.Errorf("%s: %s の版がありません。データベースの一覧を、そのまま保存してください", c, r.ID)
+			}
+			p.versions[c+"/"+r.ID] = r.Version
+			p.data[c][r.ID] = r.Data
+		}
+	}
+	// A list that was cut off would make a rule decide on less than there is.
+	for _, c := range []string{"plans", "answers"} {
+		for id := range p.data[c] {
+			if p.data["items"][id] == nil {
+				return nil, fmt.Errorf("%s のアイテムを読み取っていません。一覧の続き（nextCursor）も保存してください", id)
+			}
+		}
+	}
+	return p, p.ready()
+}
+
+// ready checks the form of everything that was read, and makes the rules.
+func (p *Page) ready() error {
+	sound, bad, err := sound(p.data)
+	if err != nil {
+		return err
+	}
+	p.bad = bad
+	if p.rules, err = p.data.State(); err == nil || len(bad) == 0 {
+		return err
+	}
+	// The list still shows the rest, and store still takes the correction.
+	p.partly = true
+	p.rules, err = sound.State()
+	return err
+}
+
+// sound leaves out every document with a wrong form, and tells what is wrong.
+func sound(d backup.Data) (backup.Data, []string, error) {
+	rest, bad := backup.Data{}, []string{}
+	for _, c := range slices.Sorted(maps.Keys(d)) {
+		rest[c] = maps.Clone(d[c])
+		for _, id := range slices.Sorted(maps.Keys(d[c])) {
+			l, err := format.Unreadable(c, id, d[c][id])
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(l) > 0 {
+				bad = append(bad, l...)
+				delete(rest[c], id)
+			}
+		}
+	}
+	return rest, bad, nil
+}
+
+// faults are those between the documents, as far as the rules can read them.
+func faults(d backup.Data) ([]string, error) {
+	if _, err := d.State(); err != nil {
+		if d, _, err = sound(d); err != nil {
+			return nil, err
+		}
+	}
+	return d.Faults()
+}
+
+// Told adds the faults of what was read to a result. Where the rules could not
+// read all of it, there is no result but these.
+func (p *Page) Told(do func() (Result, error)) (Result, error) {
+	if p.partly {
+		return Result{Refused: "データの形式に誤りがあるため、操作を中止しました。faults の値を store で修正し、読み直してから、もう一度実行してください", Faults: p.bad, Writes: []Write{}}, nil
+	}
+	r, err := do()
+	r.Faults = p.bad
+	return r, err
+}
+
+// Press runs one operation of a person, exactly as the page does.
+func (p *Page) Press(press rules.Press, t int64) Result {
+	if press.T == 0 {
+		press.T = t
+	}
+	c := p.rules.Do(press)
+	all := []Write{}
+	for _, w := range c.Writes {
+		all = append(all, Write{Op: w.Op, Path: w.Path, Data: w.Data})
+	}
+	return Result{Text: c.Text, Refused: c.Refused, Writes: p.writes(all...)}
+}
+
+// Compared marks an item as compared with the unfinished ones before it.
+// Claude has read them first: do they overlap, or contradict each other?
+func (p *Page) Compared(id string, with []string) (Result, error) {
+	e := p.data["items"][id]
+	if e == nil {
+		return Result{}, errors.New("アイテムがありません: " + id)
+	}
+	left, marks := p.rules.Uncompared(id), map[string]any{}
+	if had, is := e["compared"].(map[string]any); is {
+		maps.Copy(marks, had)
+	}
+	for _, o := range left {
+		if !slices.Contains(with, o) {
+			return Result{Refused: "まだ照合していないアイテムがあります: " + strings.Join(left, "、"), Writes: []Write{}}, nil
+		}
+		marks[o] = p.rules.Mark(id) + "-" + p.rules.Mark(o)
+	}
+	if len(left) == 0 {
+		return Result{Text: "照合は済んでいます。", Writes: []Write{}}, nil
+	}
+	return Result{Text: "重複と矛盾の照合を保存します。", Writes: p.writes(Write{Op: "update", Path: "items/" + id, Data: rules.Doc{"compared": marks}})}, nil
+}

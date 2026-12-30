@@ -1,0 +1,70 @@
+// The rules of the backlog run here as they do in the local app: they are written in Go (jamlow, internal/rules) and built into this page as WebAssembly.
+// This file only carries questions and answers across, as JSON. What a press changes and when it is refused is decided there, never here.
+import './wasm_exec.js'
+import packed from './rules.wasm.gz?url'
+import type {Goal,Press,Of} from './goal'
+import type {Words} from './words'
+import type {Update,Security,Principles} from './format'
+import type {Status,Entry,Order,Run,Mix,Wish} from './send'
+export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];order:Order;runs:{[id:string]:{list:Run[]}};goals:{[k in Of]?:Goal};mixes?:Mix[];wishes?:Wish[];update?:Update;security?:Security;principles?:Principles}
+/** One document. `set` replaces it, `update` changes the given fields only. */
+export type Write={op:'set'|'update';path:string;data:any}
+/** `text` is what Claude is told; the first of the writes goes with it, the others follow from it. */
+export type Command={text:string;writes:Write[]}
+export type Refused={refused:string}
+export const refused=(c:Command|Refused):c is Refused=>'refused' in c
+declare const Go:any
+/** Holds once the rules can be asked; the page is shown only then. */
+export const ready:Promise<void>=(async()=>{
+ // Compiled while it is still being unpacked, and unpacked by a plain loop: both are what takes the time on a phone.
+ const text=atob(packed.slice(packed.indexOf(',')+1)),bytes=new Uint8Array(text.length),go=new Go()
+ for(let i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i)
+ const wasm=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+ go.run((await WebAssembly.instantiateStreaming(new Response(wasm,{headers:{'content-type':'application/wasm'}}),go.importObject)).instance)
+})()
+const ask=(q:object)=>{const a=JSON.parse((globalThis as any).jamlowRules(JSON.stringify(q)));if(a?.error)throw new Error(a.error);return a}
+/** Pictures and texts of a plan are of no concern to a rule, and would only make the question long. */
+const slim=(w:Words)=>({ask:w.ask,trouble:w.trouble,answers:w.answers.map(named),accept:w.accept.map(a=>({name:a.name}))})
+const named=({name,said}:Words['answers'][number])=>({name,said})
+let plans:Stored['words'],short:object
+const wordsOf=(w:Stored['words'])=>{if(w!==plans){plans=w;short=Object.fromEntries(Object.entries(w).map(([id,x])=>[id,slim(x)]))}return short}
+const press=(s:Stored,p:object):Command|Refused=>ask({state:{...s,words:wordsOf(s.words)},press:p})
+
+export type With={reason?:string;olds?:string[];folds?:string[];t:number}
+export const adoptPlan=(s:Stored,id:string,name:string,{reason,olds,folds,t}:With)=>press(s,{do:'adopt',id,name,text:reason,olds,folds,t})
+export const keepOld=(s:Stored,id:string,old:string,t:number)=>press(s,{do:'keep',id,old,t})
+export const mix=(s:Stored,id:string,what:'mix'|'apart'|'undo',t:number)=>press(s,{do:'mix',id,what,t})
+export const adoptMix=(s:Stored,id:string,picks:{[id:string]:string},folds:{[id:string]:string[]},t:number)=>press(s,{do:'adoptMix',id,picks,each:folds,t})
+export const restore=(s:Stored,id:string,t:number)=>press(s,{do:'restore',id,t})
+export type Step='redo'|'undone'|'reopen'|'why'|'accept'|'refuse'
+export const step=(s:Stored,id:string,what:Step,{text,t}:{text?:string;t:number})=>press(s,{do:'step',id,what,text,t})
+export const reorder=(s:Stored,ids:string[],moved:string[],t:number)=>press(s,{do:'reorder',ids,moved,t})
+export const correct=(s:Stored,id:string,text:string)=>press(s,{do:'correct',id,text})
+export const hurry=(s:Stored,id:string,t:number)=>press(s,{do:'hurry',id,t})
+export const goOn=(s:Stored,id:string,t:number)=>press(s,{do:'goOn',id,t})
+export const resume=(s:Stored,id:string,stage:string,t:number)=>press(s,{do:'resume',id,text:stage,t})
+export const renew=(s:Stored,t:number)=>press(s,{do:'renew',t})
+export const guard=(s:Stored,t:number)=>press(s,{do:'guard',t})
+export const mend=(s:Stored,name:string,t:number)=>press(s,{do:'mend',name,t})
+/** Adds what is proposed to the product's principles, or leaves it out. `all` adds every proposal at once. */
+export const principle=(s:Stored,id:string,what:'add'|'decline'|'all',t:number)=>press(s,{do:'principle',id,what,t})
+export const takeBack=(s:Stored,id:string,t:number)=>press(s,{do:'takeBack',id,t})
+export const pressGoal=(s:Stored,k:Of,what:Press,said:string,t:number)=>press(s,{do:'goal',id:k,what,text:said,t})
+
+/** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use. */
+export type Facts={uncompared:{[id:string]:string[]};left:{[id:string]:{accept:number;rest:string}[]};clash:{[id:string]:{[plan:string]:string[]}};folds:{[id:string]:string[]};mixes:{[id:string]:{mixable:boolean;merged:boolean}};goals:{[k in Of]?:{met:boolean[];ripe:boolean}};held:{[id:string]:string[]};estimates:{[id:string]:Estimate}}
+/** What the work on an item is expected to use, in tokens, and how many finished items tell so. */
+export type Estimate={tokens:number;items:number}
+let last='',known:Facts
+export function factsOf({words,sent,entries,runs,goals,mixes,wishes}:Pick<Stored,'words'|'sent'|'entries'|'runs'|'goals'|'mixes'|'wishes'>):Facts{
+ const q=JSON.stringify({state:{words:wordsOf(words),sent:Object.fromEntries(Object.entries(sent).map(([id,{answer,state,by}])=>[id,{answer,state,by}])),entries,mixes,wishes:wishes?.filter(w=>w.of).map(({id,of,done,answered,off})=>({id,of,done,answered,off})),runs:Object.fromEntries(Object.entries(runs).map(([id,r])=>[id,{list:r.list?.map(({accept,want,got,rest})=>({accept,want,got,rest}))}])),
+  goals:Object.fromEntries(Object.entries(goals).map(([k,g])=>[k,g&&{...g,log:undefined,conds:g.conds?.map(({name,items,now})=>({name,items,now:now&&{level:now.level,left:now.left.map(l=>({text:l.text}))}})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(({name,items})=>({name,items}))}}]))}})
+ if(q!==last){known=JSON.parse((globalThis as any).jamlowRules(q));last=q}
+ return known
+}
+/** What a goal says about itself. */
+export type Draft={usable:boolean;sort:'fresh'|'add'|'change'|'';added:string[];removed:string[]}
+const drafts=new WeakMap<object,Draft>()
+export const draftOf=(g:Goal|undefined|null):Draft=>{if(!g)return{usable:false,sort:'',added:[],removed:[]};let d=drafts.get(g);if(!d)drafts.set(g,d=ask({goal:{text:g.text,conds:g.conds?.map(c=>({name:c.name,items:c.items})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(c=>({name:c.name,items:c.items}))}}}) as Draft);return d}
+/** Whether what came out of a check is what was expected. */
+export const matches=({want,got}:{want:string;got:string}):boolean=>ask({run:{want,got}})

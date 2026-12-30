@@ -1,0 +1,213 @@
+{
+ "at": 1798351704519,
+ "conds": [
+  {
+   "items": [],
+   "name": "本の分類の件数の更新",
+   "now": {
+    "at": 1798330585144,
+    "have": [],
+    "hot": [
+     "co",
+     "th"
+    ],
+    "icon": "M24 12a6 6 0 1 1 0 12a6 6 0 1 1 0-12M12 36c2-14 22-14 24 0",
+    "kind": "harness",
+    "left": [],
+    "level": "good",
+    "made": [
+     {
+      "art": 6,
+      "name": "coordinator",
+      "note": "依頼の分担",
+      "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/agents/coordinator.md"
+     },
+     {
+      "art": 6,
+      "name": "thread",
+      "note": "延長を、絞り込む",
+      "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/agents/thread.md"
+     }
+    ],
+    "short": "Agent",
+    "structure": true
+   }
+  },
+  {
+   "items": [
+    "H-04"
+   ],
+   "name": "本の評価の並び順の絞り込み",
+   "now": {
+    "at": 1798330585144,
+    "have": [],
+    "hot": [
+     "co",
+     "th"
+    ],
+    "icon": "M14 10h20v28H14zM19 18h10M19 25h10",
+    "kind": "harness",
+    "left": [
+     {
+      "item": "H-04",
+      "text": "図書館の地図の詳細を自動で更新する"
+     }
+    ],
+    "level": "part",
+    "made": [
+     {
+      "art": 1,
+      "name": "coordinator-rules",
+      "note": "貸出をすぐに並べ替える",
+      "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-rules/SKILL.md"
+     },
+     {
+      "art": 1,
+      "name": "coordinator-projects",
+      "note": "休館日の並び順を、本棚ごとにまとめる",
+      "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-projects/SKILL.md"
+     },
+     {
+      "art": 1,
+      "name": "coordinator-local",
+      "note": "本の感想の一覧を、並べ替える",
+      "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-local/SKILL.md"
+     },
+     {
+      "art": 1,
+      "name": "coordinator-codex",
+      "note": "延長を、読み込む",
+      "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/coordinator-codex/SKILL.md"
+     },
+     {
+      "art": 1,
+      "name": "thread-rules",
+      "note": "貸出をすぐに並べ替える",
+      "url": "https://github.com/example/library-app/blob/main/plugins/agent-coordinator/skills/thread-rules/SKILL.md"
+     }
+    ],
+    "short": "Skill",
+    "structure": true
+   }
+  },
+  {
+   "items": [],
+   "name": "本の分類の変更の読み込み",
+   "now": {
+    "at": 1798330585144,
+    "have": [],
+    "hot": [
+     "hook"
+    ],
+    "icon": "M26 9L14 27h9l-2 12 13-19h-9z",
+    "kind": "harness",
+    "left": [],
+    "level": "good",
+    "made": [
+     {
+      "art": 5,
+      "name": "ルールの復元",
+      "note": "1件",
+      "rows": [
+       {
+        "name": "restore_rules",
+        "note": "新着の本を登録する"
+       }
+      ],
+      "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+     },
+     {
+      "art": 2,
+      "name": "操作の制限",
+      "note": "5件",
+      "rows": [
+       {
+        "name": "check_git_write",
+        "note": "延長の画像を自動で絞り込む"
+       },
+       {
+        "name": "check_write",
+        "note": "本を、すぐに保存する"
+       },
+       {
+        "name": "check_agent_call",
+        "note": "絵本の変更を、更新する"
+       },
+       {
+        "name": "check_artifact_read",
+        "note": "本の感想を、更新する"
+       },
+       {
+        "name": "check_reply_shape",
+        "note": "電子書籍を自動で表示する"
+       }
+      ],
+      "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+     },
+     {
+      "art": 9,
+      "name": "ログの保存",
+      "note": "3件",
+      "rows": [
+       {
+        "name": "write_report",
+        "note": "在庫を検索する"
+       },
+       {
+        "name": "record_event",
+        "note": "操作"
+       },
+       {
+        "name": "collect_export",
+        "note": "書影を、まとめる"
+       }
+      ],
+      "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+     },
+     {
+      "art": 1,
+      "name": "電子書籍の更新",
+      "note": "1件",
+      "rows": [
+       {
+        "name": "sweep_on_start",
+        "note": "書影を、表示する"
+       }
+      ],
+      "url": "https://github.com/example/library-app/tree/main/plugins/agent-coordinator/hooks"
+     }
+    ],
+    "short": "Hook",
+    "structure": true
+   }
+  },
+  {
+   "items": [],
+   "name": "貸出の並び順の絞り込み",
+   "now": {
+    "at": 1798330585144,
+    "have": [],
+    "hot": [
+     "test"
+    ],
+    "icon": "M24 10l12 5v9q0 9-12 14-12-5-12-14v-9zM18 24l4 4 8-8",
+    "kind": "harness",
+    "left": [],
+    "level": "good",
+    "made": [
+     {
+      "art": 4,
+      "name": "agent-coordinator",
+      "note": "本を夜間も更新する"
+     }
+    ],
+    "short": "テスト",
+    "structure": true
+   }
+  }
+ ],
+ "log": [],
+ "next": null,
+ "text": "延長の一覧を、1つの画面で登録する。雑誌の状態を図書館ごとに保存する。",
+ "why": "家族のカードを図書館ごとに検索する。返却ポストの画面で、本を絞り込む。"
+}

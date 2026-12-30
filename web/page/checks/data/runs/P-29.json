@@ -1,0 +1,225 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "予約の読み込み"
+      }
+     ],
+     [
+      {
+       "name": "ファイル",
+       "new": true,
+       "sub": "日本語のまま"
+      }
+     ],
+     [
+      {
+       "name": "アプリ",
+       "new": true,
+       "sub": "本の評価の絞り込み"
+      }
+     ]
+    ],
+    "says": "本棚の場所の並び順の印刷",
+    "view": {
+     "alt": "予約の順番の共有",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "in",
+         "t": "jamlow propose w1.json"
+        },
+        {
+         "k": "good",
+         "t": "バーコードの通知"
+        }
+       ],
+       "look": "term",
+       "title": "Windows PowerShell 5.1"
+      }
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "予約の読み込み"
+      }
+     ],
+     [
+      {
+       "name": "PowerShell",
+       "sub": "書影の画像の表示"
+      }
+     ],
+     [
+      {
+       "name": "アプリ",
+       "sub": "エラー"
+      }
+     ]
+    ],
+    "says": "シリーズの続きの日付の集計",
+    "view": {
+     "alt": "書影と予約の印刷",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "in",
+         "t": "電子書籍と移動図書館の予定の並べ替え"
+        },
+        {
+         "k": "bad",
+         "t": "????????"
+        }
+       ],
+       "look": "term",
+       "title": "Windows PowerShell 5.1"
+      }
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "新着の本の保存",
+    "note": "視聴覚の資料の画面で、利用者の情報を並べ替える"
+   },
+   {
+    "name": "文字の形式",
+    "note": "雑誌の詳細を、職員と利用者に保存する"
+   },
+   {
+    "name": "検査",
+    "note": "図書館の地図の名前を3秒以内に通知する"
+   }
+  ],
+  "made": [
+   {
+    "art": 8,
+    "name": "input.go",
+    "note": "延長を、1つの画面で並べ替える",
+    "url": "https://github.com/example/library-app/blob/main/cmd/local/input.go"
+   },
+   {
+    "art": 4,
+    "name": "input_test.go",
+    "note": "図書館の地図を更新する",
+    "url": "https://github.com/example/library-app/blob/main/cmd/local/input_test.go"
+   },
+   {
+    "art": 1,
+    "name": "使用手順",
+    "note": "延長を職員と利用者に更新する",
+    "url": "https://github.com/example/library-app/blob/main/LOCAL-CONTINUITY.md"
+   }
+  ],
+  "parts": [
+   "pc"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "開館時間の画面で、督促の通知の変更を入力する。本の評価の日付の画面で、本の分類の日付を押す",
+   "at": 1798344922962,
+   "by": "会員証の状態を、スマートフォンで検索する",
+   "got": "督促の通知が、最新になる",
+   "label": "操作",
+   "view": {
+    "alt": "受け取りの窓口と視聴覚の資料の表示",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "jamlow propose w1.json"
+       },
+       {
+        "k": "in",
+        "t": "jamlow list"
+       },
+       {
+        "k": "good",
+        "t": "バーコードの通知"
+       }
+      ],
+      "look": "term",
+      "title": "Windows PowerShell 5.1"
+     }
+    ]
+   },
+   "want": "督促の通知が、最新になる"
+  },
+  {
+   "accept": 1,
+   "act": "書影の名前の画面で、職員の画面の案内を入力する",
+   "at": 1798344922962,
+   "by": "著者の紹介の件数を、1回の操作でまとめる",
+   "got": "督促の通知が、最新になる",
+   "label": "操作",
+   "view": {
+    "alt": "検索の結果と予約の順番の自動化",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "jamlow propose w1.json"
+       },
+       {
+        "k": "in",
+        "t": "jamlow list"
+       },
+       {
+        "k": "good",
+        "t": "バーコードの通知"
+       }
+      ],
+      "look": "term",
+      "title": "PowerShell 7.7"
+     }
+    ]
+   },
+   "want": "督促の通知が、最新になる"
+  },
+  {
+   "accept": 2,
+   "act": "移動図書館の予定の画像を入力する。視聴覚の資料の並び順を入力する",
+   "at": 1798344922962,
+   "by": "予約の順番の画面で、在庫の状態を夜間も並べ替える",
+   "got": "書影の詳細が通知される",
+   "label": "操作",
+   "view": {
+    "alt": "延長の並び順の更新",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "シリーズの続きと返却ポストの印刷"
+       },
+       {
+        "k": "bad",
+        "t": "移動図書館の予定と家族のカードの更新。"
+       },
+       {
+        "t": "著者の紹介と移動図書館の予定の並べ替え。"
+       }
+      ],
+      "look": "term",
+      "title": "Windows PowerShell 5.1"
+     }
+    ]
+   },
+   "want": "書影の詳細が通知される"
+  }
+ ]
+}

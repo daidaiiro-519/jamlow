@@ -1,0 +1,236 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "操作"
+      },
+      {
+       "name": "表示"
+      }
+     ],
+     [
+      {
+       "name": "書き込み",
+       "new": true,
+       "sub": "モデル"
+      },
+      {
+       "name": "参照",
+       "new": true,
+       "sub": "モデル"
+      }
+     ],
+     [
+      {
+       "name": "データ"
+      }
+     ]
+    ],
+    "says": "著者の紹介の絞り込み",
+    "view": {
+     "alt": "検索の結果の確認",
+     "panes": [
+      {
+       "lines": [
+        {
+         "k": "new",
+         "t": "シリーズの続きとイベントの案内の確認"
+        },
+        {
+         "k": "new",
+         "t": "読みたい本と移動図書館の予定の確認"
+        },
+        {
+         "t": "internal/data"
+        },
+        {
+         "t": "internal/sqlite"
+        },
+        {
+         "t": "internal/transport"
+        }
+       ],
+       "look": "files",
+       "title": "読みたい本の読み込み"
+      }
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "操作"
+      },
+      {
+       "name": "表示"
+      }
+     ],
+     [
+      {
+       "name": "共用",
+       "sub": "モデル"
+      }
+     ],
+     [
+      {
+       "name": "データ"
+      }
+     ]
+    ],
+    "says": "本の分類の読み込み",
+    "view": {
+     "alt": "利用カードの印刷",
+     "panes": [
+      {
+       "lines": [
+        {
+         "t": "internal/backlog"
+        },
+        {
+         "t": "internal/sqlite"
+        },
+        {
+         "t": "internal/transport"
+        }
+       ],
+       "look": "files",
+       "title": "本棚の場所と電子書籍の印刷"
+      }
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "画面",
+    "note": "書影の名前を、すぐに登録する"
+   },
+   {
+    "name": "画面内のClaude",
+    "note": "開館時間を、自動で保存する"
+   },
+   {
+    "name": "PC用アプリ",
+    "note": "督促の通知を読み込む"
+   }
+  ],
+  "made": [
+   {
+    "art": 2,
+    "name": "command.ts",
+    "note": "督促の通知を登録する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/command.ts"
+   },
+   {
+    "art": 2,
+    "name": "query.ts",
+    "note": "休館日をまとめる",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/query.ts"
+   },
+   {
+    "art": 8,
+    "name": "backlog.go",
+    "note": "開館時間を、夜間も並べ替える",
+    "url": "https://github.com/example/library-app/blob/main/internal/backlog/backlog.go"
+   },
+   {
+    "art": 8,
+    "name": "board.go",
+    "note": "新着の本の名前をまとめる",
+    "url": "https://github.com/example/library-app/blob/main/internal/board/board.go"
+   },
+   {
+    "art": 4,
+    "name": "models.js",
+    "note": "在庫を、通知する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/checks/models.js"
+   }
+  ],
+  "parts": [
+   "page",
+   "ai",
+   "pc"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "おすすめの本の状態の画面で、「電子書籍」を開く",
+   "at": 1798332161180,
+   "by": "返却ポストの日付を、登録する",
+   "got": "返却の一覧が、図書館ごとに並ぶ",
+   "label": "操作",
+   "want": "返却の一覧が、図書館ごとに並ぶ"
+  },
+  {
+   "accept": 1,
+   "act": "開館時間の一覧の画面で、イベントの案内の件数を押す",
+   "at": 1798332161180,
+   "by": "本の詳細を、本棚ごとに保存する",
+   "got": "自習室の予約の名前が並ぶ\n休館日が1件増える",
+   "label": "操作",
+   "view": {
+    "alt": "おすすめの本とバーコードの印刷",
+    "panes": [
+     {
+      "lines": [
+       {
+        "k": "in",
+        "t": "git diff --stat"
+       },
+       {
+        "t": "internal/board/board.go | 2 ++"
+       },
+       {
+        "k": "in",
+        "t": "go test ./..."
+       },
+       {
+        "k": "good",
+        "t": "ok internal/backlog"
+       },
+       {
+        "k": "good",
+        "t": "ok internal/board"
+       },
+       {
+        "k": "good",
+        "t": "ok internal/sqlite"
+       },
+       {
+        "k": "good",
+        "t": "ok internal/transport"
+       }
+      ],
+      "look": "term",
+      "title": "返却の期限の案内の自動化"
+     }
+    ]
+   },
+   "want": "自習室の予約の名前が並ぶ\n休館日が1件増える"
+  },
+  {
+   "accept": 2,
+   "act": "本の日付の画面で、利用カードを押す",
+   "at": 1798333309930,
+   "by": "受け取りの窓口の詳細を職員と利用者にまとめる。検索の結果の並び順を、職員と利用者にまとめる",
+   "got": "移動図書館の予定の一覧が、スマートフォンで保存される",
+   "label": "操作",
+   "want": "移動図書館の予定の一覧が、スマートフォンで保存される"
+  },
+  {
+   "accept": 3,
+   "act": "絵本の日付の画面で、「貸出」を開く。雑誌の状態の画面で、「絵本」を開く",
+   "at": 1798334090959,
+   "by": "予約の画面で、著者の紹介を、スマートフォンで通知する",
+   "got": "延長の詳細が、最新になる",
+   "label": "操作",
+   "want": "延長の詳細が、最新になる"
+  }
+ ]
+}

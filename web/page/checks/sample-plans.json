@@ -1,0 +1,9 @@
+{"P-90":{"ask":"保存完了のメッセージの位置","trouble":"保存しても、完了したかどうかが画面に表示されない。","shows":"完成イメージの「保存する」を押すと、メッセージが表示される","art":4,
+"accept":[{"name":"保存すると、完了のメッセージが表示される","given":"一覧を開いている","do":"「保存する」を押す","see":"「保存しました」と表示される"}],
+"pick":{"name":"上部に表示","why":"操作した一覧の近くに表示されるため"},
+"answers":[{"name":"上部に表示","out":"一覧の上に表示する","said":"完了のメッセージを、一覧の上に表示する","later":"検証後に実装","picture":"<div class=card id=m hidden><div class=hit>保存しました</div></div><div class=card>予約の一覧<br><small>10:00 佐藤</small></div><button class=main id=b>保存する</button><script>b.onclick=()=>m.hidden=false</script>"},
+{"name":"下部に表示","out":"画面の下に表示する","said":"完了のメッセージを、画面の下に表示する","later":"検証後に実装","picture":"<div class=card>予約の一覧<br><small>10:00 佐藤</small></div><button class=main id=b>保存する</button><div class=card id=m hidden style='margin-top:12px'><div class=hit>保存しました</div></div><script>b.onclick=()=>m.hidden=false</script>"}],
+"table":{"head":["上部に表示","下部に表示"],"rows":[["視線の移動","+少ない","-多い"]]}},
+"P-91":{"ask":"前日の通知","trouble":"予約の日時を忘れることがある。","shows":"図に、開始から通知までの流れを表示","art":7,
+"accept":[{"name":"予約の前日に、通知が届く","given":"翌日の予約がある","do":"18:00に自動処理を実行する","see":"予約した人のスマートフォンに、通知が表示される"}],
+"answers":[{"name":"自動で通知","out":"毎日18:00に通知する","said":"予約の前日に、自動で通知する","later":"検証後に実装","picture":"<p class=\"hit\">明日 14:00 予約があります</p>"}]}}

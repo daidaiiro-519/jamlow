@@ -1,0 +1,50 @@
+{
+ "accept": [
+  {
+   "do": "「本の評価」を開く",
+   "given": "本の分類を登録済み",
+   "go": "",
+   "name": "新着の本の名前が自動で通知される",
+   "on": ".book:last-child",
+   "see": "職員の画面がスマートフォンで並ぶ。読書の履歴が、夜間も1件増える"
+  },
+  {
+   "do": "貸出の案内の画面で、延長の一覧を押す",
+   "given": "本の分類を登録済み",
+   "go": "",
+   "name": "読みたい本の並び順が図書館ごとに通知される",
+   "on": ".book:last-child",
+   "see": "予約の案内が1つの画面で読み込まれる"
+  },
+  {
+   "do": "著者の紹介の件数の画面で、「在庫」を開く",
+   "given": "すぐに利用カードの名前がある",
+   "name": "イベントの案内が図書館ごとに登録される",
+   "see": "書影が1件増える"
+  },
+  {
+   "do": "延長の詳細の画面で、職員の画面を押す",
+   "given": "読みたい本の並び順が19件ある",
+   "name": "イベントの案内の日付が1つの画面で保存される",
+   "see": "移動図書館の予定の画像がスマートフォンで読み込まれる"
+  }
+ ],
+ "answers": [
+  {
+   "later": "",
+   "name": "検索の結果の絞り込み",
+   "out": "延長の画面で、おすすめの本の画像を、まとめる",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">検索の結果の絞り込み</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "本を、検索する\n休館日の画面で、移動図書館の予定の一覧を並べ替える",
+   "say": "バーコードの登録"
+  }
+ ],
+ "art": 3,
+ "ask": "バーコードの登録",
+ "pick": {
+  "name": "検索の結果の絞り込み",
+  "why": "家族のカードの画面で、受け取りの窓口をすぐに通知する"
+ },
+ "shows": "イベントの案内の名前を、図書館ごとに登録する。利用者の情報の日付をスマートフォンで通知する。絵本の画面で、イベントの案内の一覧を通知する。読みたい本の画面で、予約を夜間も並べ替える",
+ "trouble": "在庫の画面で、休館日の並び順を見つけられない。雑誌の画面で、貸出の名前を見つけられない。"
+}

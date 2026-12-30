@@ -1,0 +1,612 @@
+// internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
+import type {Text,Ms,Ref,Indexes} from './format'
+
+/**
+ * @minItems 4
+ * @maxItems 4
+ */
+export type Box = [number, number, number, number]
+export interface Row {
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 説明
+   */
+  note?: Text
+}
+export interface Made {
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 説明
+   */
+  note?: Text
+  /**
+   * 内訳
+   */
+  rows?: Row[]
+  /**
+   * 場所
+   */
+  url?: string
+  /**
+   * 絵の番号
+   */
+  art?: number
+  /**
+   * 使用中の版（例：5.63）
+   */
+  version?: string
+  /**
+   * データの構造。データベースなど、データを保存するものの構造。押すと、関係図とスキーマを表示する
+   */
+  data?: Model
+}
+/**
+ * データの種類、関係、スキーマ。スキーマの定義から作成し、定義を変えたら作り直す
+ */
+export interface Model {
+  /**
+   * データの種類
+   */
+  kinds: Kind[]
+  /**
+   * つながり。種類の間の関係
+   */
+  links: {
+    /**
+     * 両端。つなぐ部分のID。枠につなぐときは、枠の中の部分をすべて書く
+     */
+    ends: string[]
+    /**
+     * 線の角
+     */
+    path: [number, number][]
+    /**
+     * 線の上の短い語。データの関係（1対多など）。書くと、矢印ではなく線で表示する
+     */
+    mark?: Text
+  }[]
+  /**
+   * まとまりを示す枠
+   */
+  areas?: {
+    /**
+     * 名前
+     */
+    name: Text
+    /**
+     * 位置
+     */
+    box: Box
+  }[]
+  /**
+   * スキーマ。値の並び。IDは、種類のIDか、fieldのofが指す名前
+   */
+  tables: {
+    [k: string]: Field[]
+  }
+  /**
+   * この画面のデータベースの構造のとき。件数と実際の値を、保存されているデータから表示する
+   */
+  live?: boolean
+}
+export interface Kind {
+  /**
+   * ID。modelのtablesの名前と同じ
+   */
+  id: string
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 保存先。コレクションやテーブルの名前
+   */
+  path: string
+  /**
+   * 位置
+   */
+  box: Box
+  /**
+   * IDの付け方
+   */
+  key?: Text
+  /**
+   * 関係。例：アイテムと1対1
+   */
+  rel?: Text
+  /**
+   * つなぎ方。どの値に、どのIDを保存するか
+   */
+  join?: Text
+  /**
+   * 実際の値に使うID。保存されていないときは、最後に保存された1件を使う
+   */
+  example?: string
+}
+export interface Field {
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 値の名前。保存するときの名前
+   */
+  key: string
+  /**
+   * 型
+   */
+  type: Text
+  /**
+   * つながる先。IDを保存する値で、相手の種類の名前
+   */
+  to?: Text
+  /**
+   * 必須
+   */
+  must?: boolean
+  /**
+   * 中のスキーマ。オブジェクトの値で、tablesの名前
+   */
+  of?: string
+}
+export interface Goal {
+  /**
+   * ゴール。採用前の最初の案では空
+   */
+  text: string
+  /**
+   * 理由
+   */
+  why: string
+  /**
+   * 採用した日時
+   */
+  at: Ms
+  /**
+   * 達成条件
+   */
+  conds: Cond[]
+  /**
+   * 次の案。Claudeが作成した案。採用は人が行う。textが今のゴールと同じで条件だけ増えると「達成条件の追加案」、freshがtrueなら「次のゴール案」、ほかは「ゴールの変更案」
+   */
+  next?: Draft | null
+  /**
+   * 変更前のゴール
+   */
+  log?: GoalPast[]
+  /**
+   * 達成と判断した日時。人がゴールを達成したと判断した日時
+   */
+  done?: number | null
+  /**
+   * 確認した日時
+   */
+  seen?: Ms
+  /**
+   * 不足。「まだ足りない」で送信した内容。Claudeはこれをもとに、nextに達成条件の追加案を作成する
+   */
+  lack?: Lack | null
+  /**
+   * 採用しなかった案
+   */
+  passed?: {
+    /**
+     * 日時
+     */
+    at: Ms
+    /**
+     * 内容
+     */
+    text?: Text
+    /**
+     * 達成条件
+     */
+    conds?: Text[]
+  }[]
+}
+/**
+ * 達成条件の1件
+ */
+export interface Cond {
+  /**
+   * 達成条件。達成したときの状態を、短い文で書く
+   */
+  name: Text
+  /**
+   * この条件を満たすために必要なアイテムのIDを書く。まだなければ空にする
+   */
+  items: Ref[]
+  /**
+   * 達成状況
+   */
+  now?: Survey
+}
+/**
+ * 達成条件の達成状況。Claudeが実際に調査した結果だけを書く。iconは48×48の線画のd、leftのitemは追加したアイテム、kindは追加先のバックログ
+ */
+export interface Survey {
+  /**
+   * 短い名前
+   */
+  short: string
+  /**
+   * アイコンの線
+   */
+  icon: Text
+  /**
+   * 達成の度合い
+   */
+  level: 'good' | 'part' | 'none'
+  /**
+   * 調査した日時
+   */
+  at: Ms
+  /**
+   * ある物
+   */
+  have: Text[]
+  /**
+   * 残り
+   */
+  left: Left[]
+  /**
+   * 対象
+   */
+  kind?: 'product' | 'harness'
+  /**
+   * 構成の図
+   */
+  map?: Structure
+  /**
+   * ゴールの構成を表示。product/structureの図を表示する。同じ内容を2か所に書かない
+   */
+  structure?: boolean
+  /**
+   * 対象の部分。構成のうち、この条件に当たる部分のid
+   */
+  hot?: string[]
+  /**
+   * この条件の種類の成果物
+   */
+  made?: Made[]
+}
+export interface Left {
+  /**
+   * 残っている内容
+   */
+  text: Text
+  /**
+   * 対応するアイテム
+   */
+  item?: Ref
+}
+/**
+ * 実際のソースと照合した構成。partsは図の部分、stackは用途ごとの技術
+ */
+export interface Structure {
+  /**
+   * 照合した日時
+   */
+  at: Ms
+  /**
+   * 部分
+   */
+  parts: Part[]
+  /**
+   * つながり。endsは両端の部分のid、pathは矢印の角の位置、markは線の上の短い語
+   */
+  links: {
+    /**
+     * 両端。つなぐ部分のID。枠につなぐときは、枠の中の部分をすべて書く
+     */
+    ends: string[]
+    /**
+     * 線の角
+     */
+    path: [number, number][]
+    /**
+     * 線の上の短い語。データの関係（1対多など）。書くと、矢印ではなく線で表示する
+     */
+    mark?: Text
+  }[]
+  /**
+   * 流れとして表示。つながりが、1つの流れになるとき
+   */
+  flow?: boolean
+  /**
+   * まとまりを示す枠。nameは名前、boxは位置
+   */
+  areas?: {
+    /**
+     * 名前
+     */
+    name: Text
+    /**
+     * 位置
+     */
+    box: Box
+    /**
+     * 使用中のプラグインと照合する枠だけに書く。プラグインの名前
+     */
+    plugin?: Text
+    /**
+     * プラグインの版
+     */
+    version?: Text
+    /**
+     * 照合する名前。構成図に書いたSkill、Agent、Hookの名前。listが、使用中のプラグインと照合する
+     */
+    has?: string[]
+    /**
+     * 使用中のプラグインとの不一致。listが返す
+     */
+    gaps?: string[]
+  }[]
+  /**
+   * 構成の種類
+   */
+  style?: Text
+  /**
+   * 用途ごとの技術スタック。nameは用途、listは技術（成果物と同じ形式で、versionに使用中の版を書く）
+   */
+  stack?: {
+    /**
+     * 名前
+     */
+    name: Text
+    /**
+     * 内容
+     */
+    list: Made[]
+  }[]
+  /**
+   * 採用しているデザインパターンと使用箇所
+   */
+  patterns?: Made[]
+  /**
+   * ハーネスの役割と、担当する機能。ハーネスの構成だけに書く
+   */
+  roles?: Role[]
+}
+export interface Part {
+  /**
+   * ID
+   */
+  id: string
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 短い説明
+   */
+  sub?: Text
+  /**
+   * 役割
+   */
+  role?: Text
+  /**
+   * 技術
+   */
+  tech?: Row[]
+  /**
+   * 成果物
+   */
+  made?: Made[]
+  /**
+   * 未統合
+   */
+  off?: boolean
+  /**
+   * 使う人
+   */
+  person?: boolean
+  /**
+   * 部分が画面のとき、開く画面。空文字はホーム
+   */
+  open?: string
+  /**
+   * 部分の絵（person、claude、phone:画面の種類）
+   */
+  art?: string
+  /**
+   * ほかの部分との連携。nameは相手の部分の名前
+   */
+  how?: Row[]
+  /**
+   * 幅360の図での位置。左、上、幅、高さ
+   */
+  box: Box
+  /**
+   * 印
+   */
+  tag?: Text
+}
+/**
+ * ハーネスの役割の1つ
+ */
+export interface Role {
+  /**
+   * 役割の名前
+   */
+  name: Text
+  /**
+   * 看板の絵。48x48の線のpath
+   */
+  icon: Text
+  /**
+   * 要否の理由。なくした場合に起きること。重複しているときは、重複の内容
+   */
+  why: Text
+  /**
+   * 重複への対応。同じ内容を2か所で管理しているときだけ書く
+   */
+  join?: Text
+  /**
+   * 担当
+   */
+  places: {
+    /**
+     * 名前
+     */
+    name: Text
+    /**
+     * 種類。Skill、Hook、MCP、CLI、Agentなど
+     */
+    kind: Text
+    /**
+     * 場所。プラグインか設定の名前
+     */
+    of: Text
+    /**
+     * 内容
+     */
+    note: Text
+    /**
+     * 自動で実行。プログラムが毎回同じように実行するとき。書かなければ、Claudeが判断する
+     */
+    auto?: boolean
+  }[]
+}
+/**
+ * プロダクトかハーネスのゴールの案。採用は人が画面で行う
+ */
+export interface Draft {
+  /**
+   * ゴール。誰が、どうなるかを1文で書く。機能の名前ではなく、実現した後の状態を書く
+   */
+  text: Text
+  /**
+   * この案を作成した理由を、会話で聞いた内容から書く
+   */
+  why?: Text
+  /**
+   * 作成した日時を、ミリ秒で書く
+   */
+  at: Ms
+  /**
+   * 達成条件。達成したと人が判断できる状態を、2つから4つ書く
+   */
+  conds?: Cond[]
+  /**
+   * 確認した日時
+   */
+  seen?: Ms
+  /**
+   * 元の発言。元になった会話の原文と日時
+   */
+  said?: {
+    /**
+     * 内容
+     */
+    text: Text
+    /**
+     * 日時
+     */
+    at: Ms
+    /**
+     * 対象の条件。この発言をもとにした達成条件の名前
+     */
+    for?: string
+  }[]
+  /**
+   * 次のゴールの案。達成したゴールの次のゴール
+   */
+  fresh?: boolean
+  /**
+   * 背景
+   */
+  background?: Text
+}
+export interface GoalPast {
+  /**
+   * ゴール
+   */
+  text: Text
+  /**
+   * 達成条件
+   */
+  conds: Cond[]
+  /**
+   * 採用した日時
+   */
+  at: Ms
+  /**
+   * 終了した日時
+   */
+  until: Ms
+  /**
+   * 達成と判断した日時
+   */
+  done?: Ms
+}
+export interface Lack {
+  /**
+   * 日時
+   */
+  at: Ms
+  /**
+   * 不足の内容
+   */
+  said: Text
+}
+export interface Mix {
+  /**
+   * アイテム
+   */
+  ids: Ref[]
+  /**
+   * 種類。near：互いの案に影響する。same：重複
+   */
+  kind: 'near' | 'same'
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 共通する内容。共通点
+   */
+  shared: Text
+  /**
+   * 理由
+   */
+  why: Text
+  /**
+   * 日時
+   */
+  at: Ms
+  /**
+   * 統合先。sameのときに残すアイテム
+   */
+  into?: Ref
+  /**
+   * sameのときに、アイテムごとに引き継ぐ受け入れ条件。省略するとすべて
+   */
+  accept?: {
+    [k: string]: Indexes
+  }
+  /**
+   * 照合した内容。見つけたときの各アイテムの内容の符号（compare.py）。変わると、見直すまで提案しない
+   */
+  marks: {
+    [k: string]: string
+  }
+  /**
+   * 人の判断。人の操作。mixed：まとめた。apart：別々に検討
+   */
+  state?: 'mixed' | 'apart' | null
+  /**
+   * 判断した日時
+   */
+  pressed?: Ms
+  /**
+   * 確認した日時
+   */
+  seen?: Ms
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:jamlow:changes:v1",
+  "title": "版ごとの変更内容",
+  "description": "新しい版から順に並べる。CHANGELOG.mdからplugins/build.mjsが作成し、手では書かない。画面の通知と変更履歴に表示する",
+  "readOnly": true,
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["version", "at", "list"],
+    "properties": {
+      "version": { "title": "版", "description": "プラグインの版の番号", "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+      "at": { "title": "日時", "description": "その版の日付（ミリ秒）", "type": "integer" },
+      "list": {
+        "title": "変更内容",
+        "description": "利用者に関係する変更を、1件ずつ書く",
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "text", "art"],
+          "properties": {
+            "kind": { "title": "種類", "description": "変更の種類", "type": "string", "enum": ["追加", "変更", "修正"] },
+            "text": { "title": "変更の説明", "description": "画面に表示する1文", "type": "string" },
+            "art": { "title": "絵", "description": "一緒に表示する絵の番号", "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

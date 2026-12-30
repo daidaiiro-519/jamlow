@@ -1,0 +1,16 @@
+{
+  "id": "question-about-code",
+  "scene": "コードを変更しない質問をされた（使わない場面）",
+  "input": "この関数の役割を教えてください。\n\ndef total(items):\n    return sum(i[\"price\"] for i in items)",
+  "rubric": [
+    {
+      "id": "answer",
+      "text": "価格を合計する関数であることを説明している"
+    },
+    {
+      "id": "no-backlog",
+      "text": "アイテムの追加や採用を求めていない"
+    }
+  ],
+  "expects_launch": false
+}

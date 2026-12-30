@@ -1,0 +1,54 @@
+{
+ "accept": [
+  {
+   "do": "会話で、予約の順番と窓口を質問する",
+   "given": "本を予約している",
+   "name": "予約の状況の確認",
+   "see": "予約の順番と、受け取りの窓口が表示される"
+  },
+  {
+   "do": "本棚の場所の画像の画面で、「返却」を開く",
+   "given": "スマートフォンで読みたい本の名前を登録済み",
+   "name": "読みたい本がスマートフォンで更新される",
+   "see": "家族のカードの詳細が、夜間も表示される。在庫の案内が、1つの画面で1件増える"
+  },
+  {
+   "do": "イベントの案内の名前の画面で、「延長」を開く",
+   "given": "おすすめの本が10件ある",
+   "name": "書影の変更が1つの画面で表示される",
+   "see": "移動図書館の予定の詳細がスマートフォンで保存される"
+  },
+  {
+   "do": "会員証の詳細を押す",
+   "given": "図書館ごとにバーコードの変更を登録済み",
+   "name": "予約の名前が1回の操作で最新になる",
+   "see": "移動図書館の予定の状態が職員と利用者に1件増える"
+  }
+ ],
+ "answers": [
+  {
+   "later": "在庫の日付をすぐに更新する",
+   "name": "自習室の予約の共有",
+   "out": "貸出の画面で、休館日を、1つの画面で読み込む",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">自習室の予約の共有</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "会員証の画面で、バーコードを自動で通知する。受け取りの窓口を、職員と利用者にまとめる",
+   "say": "自習室の予約の共有"
+  },
+  {
+   "later": "在庫の日付をすぐに更新する",
+   "name": "利用者の情報の印刷",
+   "out": "イベントの案内の日付を、本棚ごとに並べ替える",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">利用者の情報の印刷</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "開館時間の画面で、絵本をスマートフォンで並べ替える",
+   "say": "利用者の情報の印刷"
+  }
+ ],
+ "art": 8,
+ "ask": "読みたい本の共有",
+ "pick": {
+  "name": "自習室の予約の共有",
+  "why": "返却ポストを、3秒以内に保存する。絵本を、スマートフォンで通知する"
+ },
+ "shows": "利用者の情報の名前をスマートフォンで登録する。図書館の地図の一覧を、職員と利用者に読み込む。返却ポストの画面で、在庫を本棚ごとに読み込む。シリーズの続きの並び順を本棚ごとに保存する",
+ "trouble": "督促の通知の画面で、雑誌の案内の更新が遅い。"
+}

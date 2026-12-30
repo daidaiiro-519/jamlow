@@ -1,0 +1,40 @@
+// The parts for a 完成イメージ (src/picture), drawn as Claude would write them, on phones 320, 360 and 390 wide, and enlarged as the page does on a wide screen (zoom):
+// many made-up structure diagrams, where every line must stand on the edge of both its parts, keep away from the others, from other lines and from the edge of a frame; and one picture of each other part, where nothing may stick out.
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path')
+const KIT=fs.readFileSync(path.join(__dirname,'../../../plugins/jamlow/skills/jamlow/assets/parts.html'),'utf8')
+let seed=7;const rnd=n=>{seed=seed*48271%2147483647;return Math.floor(seed/2147483647*n)}
+const NAMES=['利用者','予約の画面','図書館の職員','予約データ','通知の予定','メールの配信サービス','検索','ログイン','注文の受付と在庫の確認','API'],ARTS=['person','claude','phone','data','file','server','','dino:build']
+/** A structure of up to 5 rows, with a frame around some of them, and up to 10 links between any two parts, the most that writing.md asks for. */
+const made=()=>{const rows=Array.from({length:2+rnd(4)},()=>1+rnd(3)),n=rows.reduce((a,b)=>a+b),from=rnd(rows.length),to=from+rnd(rows.length-from);let id=0
+ const row=c=>`<jam-row>${Array.from({length:c},()=>`<jam-part id="p${id++}" name="${NAMES[rnd(NAMES.length)]}" art="${ARTS[rnd(ARTS.length)]}" ${rnd(4)?'':'sub="メール"'}>説明</jam-part>`).join('')}</jam-row>`
+ const html=rows.map((c,i)=>(i===from?'<jam-area name="サービス">':'')+row(c)+(i===to?'</jam-area>':'')).join(''),links=new Set
+ for(let i=0;i<Math.min(n+1,10);i++){const a=rnd(n),b=rnd(n);if(a!==b&&!links.has(b+' '+a))links.add(a+' '+b)}
+ return`<jam-map>${html}${[...links].map(l=>{const[a,b]=l.split(' ');return`<jam-link from="p${a}" to="p${b}"${rnd(5)?'':' both'}></jam-link>`}).join('')}</jam-map>`}
+/** Run in the page: what is wrong with the diagram. */
+const look=()=>{const out=[],m=document.querySelector('jam-map'),r=m.shadowRoot,o=r.querySelector('.map').getBoundingClientRect(),W=r.querySelector('.map').clientWidth,z=o.width/r.querySelector('.map').offsetWidth,box=e=>{const b=e.getBoundingClientRect();return[b.left-o.left,b.top-o.top,b.right-o.left,b.bottom-o.top].map(v=>v/z)}
+ const ids=[...r.querySelectorAll('.part')].map(e=>e.dataset.id),parts=[...r.querySelectorAll('.part')].map(box),frames=[...r.querySelectorAll('section')].map(box),links=[...m.querySelectorAll('jam-link')].map(l=>[ids.indexOf(l.getAttribute('from')),ids.indexOf(l.getAttribute('to'))])
+ const ways=[...r.querySelectorAll('[data-way]')].map(p=>p.dataset.way.split('L').map(q=>q.split(' ').map(Number))),on=([x,y],[a,b,c,d])=>x>a+3&&x<c-3&&(Math.abs(y-b)<1||Math.abs(y-d)<1)||y>b+3&&y<d-3&&(Math.abs(x-a)<1||Math.abs(x-c)<1)
+ if(ways.length!==links.length)out.push(`線が${links.length}本のうち${ways.length}本`)
+ const segs=ways.flatMap((w,i)=>w.slice(1).map((q,j)=>({i,x:[Math.min(w[j][0],q[0]),Math.max(w[j][0],q[0])],y:[Math.min(w[j][1],q[1]),Math.max(w[j][1],q[1])]})))
+ ways.forEach((w,i)=>{if(!on(w[0],parts[links[i][0]]))out.push(`線${i+1}の始点が部品に接していない`);if(!on(w.at(-1),parts[links[i][1]]))out.push(`線${i+1}の終点が部品に接していない`)
+  const last=w.at(-1),b4=w.at(-2);if(Math.hypot(last[0]-b4[0],last[1]-b4[1])<10)out.push(`線${i+1}の矢印が短い`)})
+ for(const s of segs){const flat=s.y[1]-s.y[0]<1
+  if(s.x[1]-s.x[0]>1&&!flat)out.push(`線${s.i+1}が斜め`)
+  if(s.x[0]<4||s.x[1]>W-4)out.push(`線${s.i+1}が図の外`)
+  parts.forEach((p,k)=>{const mine=links[s.i].includes(k),g=mine?-1:4;if(s.x[1]>p[0]-g&&s.x[0]<p[2]+g&&s.y[1]>p[1]-g&&s.y[0]<p[3]+g)out.push(`線${s.i+1}が部品${k}に重なる`)})
+  for(const f of frames)for(const e of flat?[f[1],f[3]]:[f[0],f[2]])if(Math.abs((flat?s.y[0]:s.x[0])-e)<5&&(flat?s.x[1]>f[0]&&s.x[0]<f[2]:s.y[1]>f[1]&&s.y[0]<f[3]))out.push(`線${s.i+1}が枠のそばを通る`)
+  for(const t of segs)if(t.i>s.i&&(t.y[1]-t.y[0]<1)===flat){const near=flat?Math.abs(s.y[0]-t.y[0]):Math.abs(s.x[0]-t.x[0]),both=flat?Math.min(s.x[1],t.x[1])-Math.max(s.x[0],t.x[0]):Math.min(s.y[1],t.y[1])-Math.max(s.y[0],t.y[0]);if(near<5&&both>2)out.push(`線${s.i+1}と線${t.i+1}が重なる`)}}
+ return[...out,...wide(r)]}
+const wide=`window.wide=r=>[...r.querySelectorAll('.part,.step,span,b,small,h6')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>'はみ出し：'+e.textContent).concat(document.documentElement.scrollWidth>innerWidth?['横にはみ出す']:[])`
+const OTHERS={flow3:'<jam-flow at="4"><jam-step name="返却の受付" sub="カウンター" art="person">説明</jam-step><jam-step name="順番の確認" art="server" new></jam-step><jam-step name="メールの配信サービス" art="phone"></jam-step></jam-flow>',flow5:'<jam-flow><jam-step name="依頼" art="person" /><jam-step name="案の作成" art="dino:build" /><jam-step name="確認" /><jam-step name="採用" art="data" /><jam-step name="実装" art="dino:done" /></jam-flow>',scene:'<jam-scene row><jam-person name="来館者"></jam-person><jam-dino work="show"></jam-dino><jam-claude name="Claude"></jam-claude></jam-scene><jam-scene><jam-phone name="予約"><button class="main">予約する</button></jam-phone></jam-scene><jam-window name="受付の画面"><p>本日の返却</p></jam-window>'}
+;(async()=>{const b=await chromium.launch(),N=Number(process.argv[2])||400,jobs=Array.from({length:N},(_,i)=>({name:'構成図'+(i+1),w:[320,360,390,900][i%4],html:(i%4===3?'<style>body{zoom:1.3}</style>':'')+made()}));let bad=0,links=0
+ const open=async(p,html)=>{const er=[];p.removeAllListeners();p.on('pageerror',e=>er.push('エラー：'+e.message));p.on('console',m=>m.type()==='error'&&er.push('エラー：'+m.text()));await p.goto('about:blank');await p.setContent(KIT+`<script>${wide}</script>`+html);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return er}
+ const say=async(p,j,why)=>{if(!why.length)return;bad++;console.log(`理由：${j.name}（幅${j.w}px）：${[...new Set(why)].slice(0,4).join('、')}`);if(process.env.KEEP){fs.writeFileSync(path.join(process.env.KEEP,j.name+'.html'),j.html);await p.screenshot({path:path.join(process.env.KEEP,j.name+'.png'),fullPage:true})}}
+ const all=[...jobs];await Promise.all([0,1,2,3].map(async()=>{const p=await b.newPage();for(let j;j=all.shift();){await p.setViewportSize({width:j.w,height:900});const er=await open(p,j.html);links+=(j.html.match(/<jam-link/g)||[]).length;await say(p,j,[...er,...await p.evaluate(look)])}}))
+ const p=await b.newPage();for(const[name,html]of Object.entries(OTHERS))for(const w of[320,360,390]){await p.setViewportSize({width:w,height:900});const er=await open(p,html);const r=await p.evaluate(()=>[...document.querySelectorAll('*')].filter(e=>e.shadowRoot).flatMap(e=>[...wide(e.shadowRoot),...(e.offsetHeight<20?['表示されない：'+e.localName]:[])]));await say(p,{name,w,html},[...er,...r])}
+ // The parts in the screen of another product: its own colours, and no hills. Around the screen, the hills stay.
+ {const OWNED='<style>jam-phone{--own-main:#1f4e8c;--own-ink:#1c2b40;--own-paper:#f3f6fb;--own-soft:#dfe8f5;--own-line:#9db2cf;--own-round:8px}</style>',seen=()=>[...document.querySelectorAll('*')].filter(e=>e.shadowRoot).flatMap(e=>[...e.shadowRoot.querySelectorAll('.land')].filter(l=>l.checkVisibility()).map(()=>e.localName+'に丘がある').concat([...e.shadowRoot.querySelectorAll('.part,.step')].filter(x=>getComputedStyle(x).borderColor==='rgb(76, 156, 129)').map(()=>e.localName+'の枠が緑')))
+  for(const[name,html]of[['構成図',made()],['流れ',OTHERS.flow3]]){await open(p,html);if(!(await p.evaluate(seen)).length)await say(p,{name,w:390,html},['丘がない']);await open(p,OWNED+'<jam-phone>'+html+'</jam-phone>');await say(p,{name:'ほかのプロダクトの画面の中の'+name,w:390,html},await p.evaluate(seen));await open(p,OWNED+'<jam-scene><jam-phone>画面</jam-phone></jam-scene>'+html);if((await p.evaluate(seen)).filter(x=>x.includes('に丘')).length!==2)await say(p,{name:'画面の外の'+name,w:390,html},['背景か図に丘がない'])}}
+ // Pressing a part shows what it is, and the picture stays whole.
+ await open(p,made());await p.locator('jam-map button').first().click();if(!await p.locator('jam-map .more').isVisible()){bad++;console.log('理由：部品を押しても、説明が表示されない')}else{const r=await p.evaluate(look);if(r.length){bad++;console.log('理由：説明を表示した図：'+r[0])}}
+ console.log(bad?`不合格${bad}件`:`合格。構成図${N}件、線${links}本、ほかの部品${Object.keys(OTHERS).length}件`);await b.close();process.exit(bad?1:0)})()

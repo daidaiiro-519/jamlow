@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.sqlite*
+*.db
+*.log
+.env
+.env.*
+*.zip
+.DS_Store
+
+/bin/
+/out/
+/web/page/node_modules/
+/web/page/out/
+/web/page/src/rules.wasm.gz
+/web/page/src/wasm_exec.js
+/.jamlow/

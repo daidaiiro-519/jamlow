@@ -1,0 +1,26 @@
+{
+ "art": 1,
+ "at": 1798353660000,
+ "compared": {
+  "H-04": "empkgc-1793ou3",
+  "P-38": "empkgc-lyjw4q",
+  "P-39": "empkgc-6n1y9g",
+  "P-40": "empkgc-8ckn87",
+  "P-41": "empkgc-185b5pd",
+  "P-42": "empkgc-yw2m6o",
+  "P-43": "empkgc-eq1h0j",
+  "P-44": "empkgc-l1fop3",
+  "P-45": "empkgc-1cweu9o",
+  "P-46": "empkgc-1mcfxwm"
+ },
+ "from": [
+  {
+   "wish": "W-76"
+  }
+ ],
+ "kind": "product",
+ "madeAt": 1798354123438,
+ "rank": "おすすめの本の画面で、開館時間を更新する",
+ "title": "読みたい本の案内の自動化",
+ "trouble": "新着の本の件数の件数が合わない。図書館の地図を見つけられない。"
+}

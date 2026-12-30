@@ -1,0 +1,142 @@
+{
+ "inside": {
+  "diff": {
+   "now": {
+    "flow": [
+     [
+      {
+       "name": "プロダクトのゴール"
+      },
+      {
+       "name": "検索の結果の表示",
+       "new": true
+      }
+     ],
+     [
+      {
+       "name": "プロダクト"
+      },
+      {
+       "name": "ハーネス"
+      }
+     ]
+    ],
+    "says": "視聴覚の資料の通知",
+    "view": {
+     "alt": "自習室の予約と受け取りの窓口の更新",
+     "shot": "now",
+     "size": [
+      390,
+      400
+     ]
+    }
+   },
+   "was": {
+    "flow": [
+     [
+      {
+       "name": "ゴール"
+      }
+     ],
+     [
+      {
+       "name": "プロダクト"
+      },
+      {
+       "name": "ハーネス"
+      }
+     ]
+    ],
+    "says": "おすすめの本の削除",
+    "view": {
+     "alt": "移動図書館の予定の一覧の並べ替え",
+     "shot": "was",
+     "size": [
+      390,
+      400
+     ]
+    }
+   }
+  },
+  "how": [
+   {
+    "name": "スレッド",
+    "note": "本を、夜間も読み込む"
+   },
+   {
+    "name": "データベース",
+    "note": "本の状態を自動で更新する"
+   },
+   {
+    "name": "画面",
+    "note": "雑誌を、本棚ごとに登録する"
+   },
+   {
+    "name": "画面内のClaude",
+    "note": "貸出の履歴を更新する"
+   }
+  ],
+  "made": [
+   {
+    "art": 10,
+    "name": "goal.ts",
+    "note": "絵本を読み込む",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/goal.ts"
+   },
+   {
+    "art": 10,
+    "name": "Now.svelte",
+    "note": "本の感想の更新",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/Now.svelte"
+   },
+   {
+    "art": 1,
+    "name": "maps.py",
+    "note": "休館日を、保存する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/maps.py"
+   },
+   {
+    "art": 4,
+    "name": "chara.js",
+    "note": "本の分類を検索する",
+    "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/checks/chara.js"
+   }
+  ],
+  "parts": [
+   "th",
+   "db",
+   "page",
+   "ai"
+  ],
+  "tech": []
+ },
+ "list": [
+  {
+   "accept": 0,
+   "act": "「シリーズの続き」を開く",
+   "at": 1798331189587,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "雑誌が夜間も最新になる",
+   "label": "操作",
+   "want": "雑誌が夜間も最新になる"
+  },
+  {
+   "accept": 1,
+   "act": "家族のカードの日付を入力する",
+   "at": 1798331189587,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "返却ポストの一覧が、保存される",
+   "label": "操作",
+   "want": "返却ポストの一覧が、保存される"
+  },
+  {
+   "accept": 2,
+   "act": "図書館の地図の件数を押す",
+   "at": 1798331189587,
+   "by": "返却ポストの画面で、本の画像を、夜間も並べ替える",
+   "got": "利用カードがスマートフォンで表示される",
+   "label": "操作",
+   "want": "利用カードがスマートフォンで表示される"
+  }
+ ]
+}

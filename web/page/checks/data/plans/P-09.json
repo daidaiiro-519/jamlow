@@ -1,0 +1,97 @@
+{
+ "accept": [
+  {
+   "do": "図書館の地図の並び順を入力する",
+   "given": "職員と利用者に返却ポストを開いている",
+   "go": "",
+   "name": "雑誌が職員と利用者に通知される",
+   "on": ".walk .dinob",
+   "see": "受け取りの窓口が、職員と利用者に1件増える"
+  },
+  {
+   "do": "書影の日付の画面で、「おすすめの本」を開く",
+   "given": "本棚ごとに電子書籍の並び順を開いている",
+   "name": "シリーズの続きの日付が自動で登録される",
+   "see": "移動図書館の予定の画像が図書館ごとに読み込まれる"
+  },
+  {
+   "do": "シリーズの続きの詳細の画面で、本の名前を押す",
+   "given": "受け取りの窓口の並び順がある",
+   "name": "雑誌の変更がスマートフォンで印刷される",
+   "see": "電子書籍の案内が、1件増える"
+  }
+ ],
+ "answers": [
+  {
+   "later": "在庫の件数を3秒以内にまとめる",
+   "name": "受け取りの窓口の登録",
+   "out": "休館日の日付を、職員と利用者に表示する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">受け取りの窓口の登録</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "著者の紹介の画面で、利用カードの件数を図書館ごとに保存する",
+   "say": "雑誌の並び順を、1回の操作で並べ替える"
+  },
+  {
+   "name": "利用カードの状態の絞り込み",
+   "out": "雑誌の日付を、職員と利用者に並べ替える",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">利用カードの状態の絞り込み</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "本の感想を、3秒以内に並べ替える。延長の名前を3秒以内に読み込む",
+   "say": "利用カードの件数を、スマートフォンで検索する",
+   "works": "返却の画面で、イベントの案内の状態を図書館ごとに読み込む。"
+  },
+  {
+   "later": "イベントの案内の詳細をすぐに登録する",
+   "name": "おすすめの本の絞り込み",
+   "out": "バーコードを本棚ごとに更新する",
+   "picture": "<style>.b{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 9px;padding:11px 13px;border:1px solid #cfe0d8;border-radius:14px;background:#fff;color:#143c37;font:700 15px sans-serif;text-align:left}.b[aria-pressed=true]{background:#d9efe3;border-color:#07594f}.b i{width:26px;height:34px;border-radius:4px;background:#f2a63b}.b:nth-of-type(2n) i{background:#5aa88d}p{margin:12px 2px 0;font:700 15px sans-serif;color:#143c37}</style><button class=\"b\" aria-pressed=\"false\"><i></i>銀河の図書館</button><button class=\"b\" aria-pressed=\"false\"><i></i>はじめての星空</button><p aria-live=\"polite\">おすすめの本の絞り込み</p><script>for(const b of document.querySelectorAll('.b'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');document.querySelector('p').textContent='選んだ本：'+document.querySelectorAll('[aria-pressed=true]').length+'冊'}</script>",
+   "said": "予約の順番の画面で、著者の紹介の詳細を、本棚ごとに並べ替える",
+   "say": "視聴覚の資料を、職員と利用者に表示する"
+  }
+ ],
+ "art": 7,
+ "ask": "シリーズの続きと新着の本の登録",
+ "pick": {
+  "name": "おすすめの本の絞り込み",
+  "why": "新着の本の画面で、休館日の並び順を、1つの画面で更新する"
+ },
+ "shows": "家族のカードの件数を、職員と利用者に検索する。図書館の地図の画像をスマートフォンで更新する。視聴覚の資料の日付を、職員と利用者に登録する。検索の結果の状態を、1つの画面で並べ替える",
+ "table": {
+  "head": [
+   "本の感想の登録",
+   "画面内のClaude",
+   "読みたい本の削除"
+  ],
+  "rows": [
+   [
+    "本棚の場所を表示する",
+    "絵本の並び順を、更新する",
+    "+すぐに可能",
+    "開館時間を自動で通知する"
+   ],
+   [
+    "本棚の場所を通知する",
+    "新着の本を、保存する",
+    "-データのみ",
+    "新着の本を、保存する"
+   ],
+   [
+    "複数の目的",
+    "電子書籍を更新する",
+    "電子書籍を、通知する",
+    "書影を、絞り込む"
+   ],
+   [
+    "本の状態をまとめる",
+    "絵本を、読み込む",
+    "本の詳細をまとめる",
+    "貸出を、検索する"
+   ],
+   [
+    "必要な準備",
+    "本の分類を更新する",
+    "本の感想を登録する",
+    "バーコードの状態を表示する"
+   ]
+  ]
+ },
+ "trouble": "著者の紹介の並び順の件数が合わない。本の分類の一覧を毎回入力している。"
+}

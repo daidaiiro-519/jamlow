@@ -1,0 +1,17 @@
+# Jamlow ｜ 作業の索引
+
+最初に [15の原則](docs/PRINCIPLES.md) と [用語集](docs/GLOSSARY.md) を確認する。会話、画面、文書、コードでは、用語集の用語を使う。
+
+| 作業 | 読む文書 |
+|---|---|
+| 構成を変更する | [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| 画面を変更する | [DESIGN.md](docs/DESIGN.md)、[画面のソースと検査](web/page/README.md) |
+| プラグインを変更する | [プラグイン](plugins/jamlow/README.md) |
+| ファイルを追加する | [STRUCTURE.md](docs/STRUCTURE.md) |
+
+- PRの前と、マージの前に、開発環境で `node tests/run.mjs --base origin/main` を実行し、合格したことをPRに書く。GitHubでは、PRごとの検査は動かない。準備は [tests/run.mjs](tests/run.mjs) の先頭にある。
+- Claudeが読む内容（skillの手順、MCPの案内）を変更すると、PRの「動作の評価」が、影響がある依頼だけを1回ずつ実行し、結果と使用量をPRに表示する。不合格の依頼だけは、更新前でも実行し、変更で悪化したかどうかを確かめる。影響がある依頼は、PRの前に `node tests/behavior.mjs --list` で確認できる（Claudeは使わない）。1件の依頼を1回実行すると、約50万トークンを使う。PRは下書きで作成し、修正がすべて終わってから、レビュー可能にして1回だけ評価する。見込みが500万トークンを超えるときは、先に人に確認する。同じPRで合格した依頼は、その後に変更した行に関係するときだけ、もう一度評価する。行の内容と依頼の対応は `tests/behavior.mjs` の `TOPICS` に書き、対応がない行は、そのファイルを読む依頼をすべて評価する。評価の依頼や判定を変更したら、`--prepare` で作成したファイルを使い、Claudeを使わずに先に確かめる。ファイルを追加したら、`tests/behavior.mjs` の `READ_BY` に、そのファイルを読む依頼を書く。
+- 「動作の評価」には、リポジトリの管理者が一度だけ登録するトークンを使う。`claude setup-token` で作成し、GitHubの Settings > Secrets and variables > Actions に `CLAUDE_CODE_OAUTH_TOKEN` の名前で登録する。有効期間は1年。値をファイルや会話に書かない。
+- Goか `web/` を変更したら `node plugins/build.mjs` を実行し、`plugins/jamlow/plugin.json` の版の番号を上げて、変更内容を [CHANGELOG.md](CHANGELOG.md) に書く。
+- 検査のデータには、架空のプロダクト（図書館アプリ）だけを使う。実際の要望、会話、画面のリンクをコミットしない。
+- 1日1回 `node tests/vulnerabilities.mjs` を実行する。「影響あり」なら、その技術だけを修正済みのバージョンに更新し、`node plugins/build.mjs`、版の番号、CHANGELOG.md（「修正」）、すべての検査の順に進めてPRを作成する。マージは人が判断する。「影響なし」だけなら、週に1回の更新に任せる。

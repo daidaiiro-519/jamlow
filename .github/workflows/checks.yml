@@ -1,0 +1,33 @@
+# 手動で実行する検査。普段の検査は、開発環境で `node tests/run.mjs --base origin/main` を実行する（非公開リポジトリでは、GitHubの使用時間が無料枠を消費するため）。検査の内容と、画面の検査を実行する条件は tests/run.mjs にある。結果は、実行の画面にある「result.html」で開ける。
+name: 検査
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: 検査
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: web/page/package.json, cache: npm, cache-dependency-path: 'web/*/package-lock.json'}
+      - uses: actions/setup-go@v7
+        with: {go-version-file: go.mod}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.15'}
+      - name: フォントとブラウザの準備
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          pip install -q -r tests/requirements.txt
+          cd web/page && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: 検査
+        run: node tests/run.mjs
+      - name: 結果の保存
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: {path: out/checks/result.html, archive: false, if-no-files-found: ignore, retention-days: 90}

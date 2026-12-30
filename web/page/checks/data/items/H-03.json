@@ -1,0 +1,30 @@
+{
+ "art": 4,
+ "at": 1798342017000,
+ "compared": {
+  "H-02": "detgxc-s8qdjg",
+  "P-23": "old-1v99z4l",
+  "P-24": "old-12z3okq",
+  "P-25": "old-1u188ro",
+  "P-26": "old-70501t",
+  "P-27": "old-1tew81e",
+  "P-28": "detgxc-1csqupk",
+  "P-29": "old-y8ghir",
+  "P-30": "old-old",
+  "P-31": "detgxc-vat8rj",
+  "P-32": "old-p61gp6"
+ },
+ "from": [
+  {
+   "wish": "W-63"
+  },
+  {
+   "wish": "W-66"
+  }
+ ],
+ "kind": "harness",
+ "madeAt": 1798342524490,
+ "rank": "シリーズの続きを、すぐに表示する。本の評価を職員と利用者に通知する",
+ "title": "検索の結果と自習室の予約の保存",
+ "trouble": "在庫の並び順を窓口でしか変更できない。返却の期限の日付の件数が合わない。"
+}

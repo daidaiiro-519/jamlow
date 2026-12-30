@@ -1,0 +1,868 @@
+{
+ "areas": [
+  {
+   "box": [
+    10,
+    64,
+    340,
+    156
+   ],
+   "name": "アーティファクト"
+  }
+ ],
+ "at": 1798332161214,
+ "links": [
+  {
+   "ends": [
+    "you",
+    "page"
+   ],
+   "path": [
+    [
+     62,
+     49
+    ],
+    [
+     62,
+     89
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "page",
+    "ai"
+   ],
+   "path": [
+    [
+     90,
+     133
+    ],
+    [
+     90,
+     161
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "page",
+    "db"
+   ],
+   "path": [
+    [
+     238,
+     133
+    ],
+    [
+     238,
+     161
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "page",
+    "th"
+   ],
+   "path": [
+    [
+     323,
+     133
+    ],
+    [
+     323,
+     247
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "th",
+    "db"
+   ],
+   "path": [
+    [
+     238,
+     247
+    ],
+    [
+     238,
+     209
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "th",
+    "git"
+   ],
+   "path": [
+    [
+     269,
+     297
+    ],
+    [
+     269,
+     325
+    ]
+   ]
+  },
+  {
+   "ends": [
+    "pc",
+    "db"
+   ],
+   "path": [
+    [
+     85,
+     248
+    ],
+    [
+     85,
+     232
+    ],
+    [
+     195,
+     232
+    ],
+    [
+     195,
+     209
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "art": "person",
+   "box": [
+    10,
+    8,
+    120,
+    40
+   ],
+   "id": "you",
+   "name": "あなた",
+   "person": true
+  },
+  {
+   "box": [
+    22,
+    90,
+    316,
+    42
+   ],
+   "how": [
+    {
+     "name": "データベース",
+     "note": "本を夜間もまとめる"
+    },
+    {
+     "name": "画面内のClaude",
+     "note": "雑誌を、すぐに読み込む"
+    },
+    {
+     "name": "スレッド",
+     "note": "利用カードの一覧を表示する"
+    }
+   ],
+   "id": "page",
+   "made": [
+    {
+     "art": 1,
+     "name": "ソース",
+     "note": "書影の画像を、図書館ごとに検索する",
+     "rows": [
+      {
+       "name": "Page.svelte",
+       "note": "休館日の名前を絞り込む"
+      },
+      {
+       "name": "Goal.svelte",
+       "note": "ゴールの画面"
+      },
+      {
+       "name": "Structure.svelte",
+       "note": "延長を、表示する"
+      },
+      {
+       "name": "Wishes.svelte",
+       "note": "要望リスト"
+      },
+      {
+       "name": "rules.ts",
+       "note": "読書の履歴を検索する"
+      },
+      {
+       "name": "send.ts",
+       "note": "送信と保存"
+      },
+      {
+       "name": "design.css",
+       "note": "色と余白"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/jamlow-backup/source/src"
+    },
+    {
+     "art": 8,
+     "name": "index.html",
+     "note": "絵本を、更新する",
+     "rows": [
+      {
+       "name": "本の感想の通知",
+       "note": "在庫を、更新する"
+      },
+      {
+       "name": "保存先",
+       "note": "アーティファクト"
+      }
+     ]
+    },
+    {
+     "art": 9,
+     "name": "internal/rules",
+     "note": "会員証を更新する",
+     "rows": [
+      {
+       "name": "item.go",
+       "note": "採用と受け入れ"
+      },
+      {
+       "name": "compare.go",
+       "note": "重複の照合"
+      },
+      {
+       "name": "mix.go",
+       "note": "貸出を通知する"
+      },
+      {
+       "name": "goal.go",
+       "note": "ゴールの判断"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/internal/rules"
+    }
+   ],
+   "name": "画面",
+   "role": "予約を自動で検索する",
+   "sub": "表示と操作",
+   "tech": [
+    {
+     "name": "Svelte 5.63",
+     "note": "画面の部品"
+    },
+    {
+     "name": "TypeScript 7.1",
+     "note": "言語"
+    },
+    {
+     "name": "Go 1.27",
+     "note": "移動図書館の予定の件数を、夜間もまとめる"
+    },
+    {
+     "name": "Vite 8.4",
+     "note": "書影を、すぐに検索する"
+    },
+    {
+     "name": "アーティファクト",
+     "note": "画面の公開先"
+    }
+   ]
+  },
+  {
+   "art": "claude",
+   "box": [
+    22,
+    162,
+    136,
+    46
+   ],
+   "how": [
+    {
+     "name": "画面",
+     "note": "会員証を夜間も表示する"
+    }
+   ],
+   "id": "ai",
+   "made": [
+    {
+     "art": 7,
+     "name": "reply.ts",
+     "note": "電子書籍を、表示する",
+     "rows": [
+      {
+       "name": "渡すデータ",
+       "note": "開館時間の名前を、1つの画面で絞り込む。おすすめの本を、1つの画面で検索する"
+      },
+      {
+       "name": "質問",
+       "note": "本を夜間も絞り込む"
+      },
+      {
+       "name": "要望",
+       "note": "在庫を、自動で更新する"
+      }
+     ],
+     "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/reply.ts"
+    }
+   ],
+   "name": "返却の期\n限の並べ替え",
+   "role": "検索の結果の件数を自動で保存する",
+   "tech": [
+    {
+     "name": "バーコードの表示",
+     "note": "雑誌の変更をすぐに保存する"
+    }
+   ]
+  },
+  {
+   "box": [
+    170,
+    162,
+    136,
+    46
+   ],
+   "how": [
+    {
+     "name": "画面",
+     "note": "会員証を、絞り込む"
+    },
+    {
+     "name": "スレッド",
+     "note": "貸出の変更を、まとめる"
+    }
+   ],
+   "id": "db",
+   "made": [
+    {
+     "art": 9,
+     "name": "保存データ",
+     "note": "9種類",
+     "rows": [
+      {
+       "name": "アイテム",
+       "note": "書影をまとめる"
+      },
+      {
+       "name": "案",
+       "note": "休館日の並び順を並べ替える"
+      },
+      {
+       "name": "採用と受け入れ",
+       "note": "延長を、通知する"
+      },
+      {
+       "name": "検証結果",
+       "note": "著者の紹介の状態を登録する"
+      },
+      {
+       "name": "要望",
+       "note": "入力した原文"
+      },
+      {
+       "name": "会話",
+       "note": "書影の一覧を、すぐに検索する"
+      },
+      {
+       "name": "優先順位",
+       "note": "在庫を登録する"
+      },
+      {
+       "name": "ゴール",
+       "note": "本の一覧をまとめる"
+      },
+      {
+       "name": "構成",
+       "note": "予約を絞り込む"
+      }
+     ]
+    },
+    {
+     "art": 1,
+     "name": "format.schema.json",
+     "note": "電子書籍を保存する",
+     "url": "https://github.com/example/library-app/blob/main/jamlow-backup/format.schema.json"
+    }
+   ],
+   "name": "データベース",
+   "role": "シリーズの続きを図書館ごとに通知する",
+   "sub": "マスター",
+   "tech": [
+    {
+     "name": "貸出の並び順の削除",
+     "note": "利用者の情報を通知する"
+    },
+    {
+     "name": "督促の通知の登録",
+     "note": "返却を夜間も更新する"
+    }
+   ]
+  },
+  {
+   "art": "claude",
+   "box": [
+    188,
+    248,
+    162,
+    48
+   ],
+   "how": [
+    {
+     "name": "画面",
+     "note": "絵本の案内を、読み込む"
+    },
+    {
+     "name": "データベース",
+     "note": "延長をすぐに更新する"
+    },
+    {
+     "name": "GitHub",
+     "note": "貸出の件数を、夜間も登録する"
+    }
+   ],
+   "id": "th",
+   "made": [
+    {
+     "art": 10,
+     "name": "案と完成イメージ",
+     "note": "アイテムごと",
+     "rows": [
+      {
+       "name": "案",
+       "note": "推奨と比較"
+      },
+      {
+       "name": "完成イメージ",
+       "note": "操作できる図"
+      },
+      {
+       "name": "受け入れ条件",
+       "note": "完了の基準"
+      }
+     ]
+    },
+    {
+     "art": 4,
+     "name": "画面の検査",
+     "note": "雑誌を並べ替える",
+     "rows": [
+      {
+       "name": "操作",
+       "note": "書影を自動で更新する"
+      },
+      {
+       "name": "表示",
+       "note": "予約を、検索する"
+      },
+      {
+       "name": "データ",
+       "note": "本の評価を保存する"
+      },
+      {
+       "name": "文章",
+       "note": "用語と文章量"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/jamlow-backup/source/checks"
+    }
+   ],
+   "name": "スレッド",
+   "open": "harness",
+   "role": "受け取りの窓口を夜間も表示する",
+   "sub": "実装と検査",
+   "tech": [
+    {
+     "name": "Claude Code",
+     "note": "実装"
+    },
+    {
+     "name": "MCP",
+     "note": "書影を、検索する"
+    },
+    {
+     "name": "agent-coordinator",
+     "note": "在庫を夜間も保存する"
+    },
+    {
+     "name": "Playwright",
+     "note": "画面の検査"
+    }
+   ]
+  },
+  {
+   "box": [
+    10,
+    248,
+    150,
+    48
+   ],
+   "how": [
+    {
+     "name": "データベース",
+     "note": "絵本を、表示する"
+    }
+   ],
+   "id": "pc",
+   "made": [
+    {
+     "art": 8,
+     "name": "jamlow",
+     "note": "アプリ本体",
+     "rows": [
+      {
+       "name": "cmd/local",
+       "note": "起動と画面"
+      },
+      {
+       "name": "internal/sqlite",
+       "note": "データの保存"
+      },
+      {
+       "name": "internal/transport",
+       "note": "MCPの接続"
+      }
+     ],
+     "url": "https://github.com/example/library-app/tree/main/cmd/local"
+    }
+   ],
+   "name": "PC用アプリ",
+   "off": true,
+   "role": "読書の履歴の画面で、本の分類の状態を、職員と利用者に保存する",
+   "sub": "未統合",
+   "tech": [
+    {
+     "name": "Go 1.27",
+     "note": "本体"
+    },
+    {
+     "name": "SQLite",
+     "note": "データ"
+    },
+    {
+     "name": "MCP Apps",
+     "note": "延長を自動で表示する"
+    }
+   ]
+  },
+  {
+   "box": [
+    100,
+    326,
+    250,
+    42
+   ],
+   "how": [
+    {
+     "name": "スレッド",
+     "note": "雑誌の案内を通知する"
+    }
+   ],
+   "id": "git",
+   "made": [
+    {
+     "art": 1,
+     "name": "リポジトリ",
+     "note": "3件",
+     "rows": [
+      {
+       "name": "library-app",
+       "note": "シリーズの続きを検索する"
+      },
+      {
+       "name": "library-notice",
+       "note": "本をすぐに検索する"
+      },
+      {
+       "name": "library-data",
+       "note": "督促の通知を自動でまとめる"
+      }
+     ]
+    },
+    {
+     "art": 9,
+     "name": "データ",
+     "note": "全データ",
+     "url": "https://github.com/example/library-app/tree/main/jamlow-backup/jamlow"
+    },
+    {
+     "art": 5,
+     "name": "cmd/backup",
+     "note": "受け取りの窓口をすぐに保存する",
+     "url": "https://github.com/example/library-app/tree/main/cmd/backup"
+    }
+   ],
+   "name": "GitHub",
+   "role": "図書館の地図の状態を、1回の操作でまとめる",
+   "sub": "本棚の場所の登録",
+   "tag": "バックアップ",
+   "tech": [
+    {
+     "name": "Git",
+     "note": "履歴の管理"
+    },
+    {
+     "name": "Go 1.27",
+     "note": "新着の本をまとめる"
+    }
+   ]
+  }
+ ],
+ "patterns": [
+  {
+   "art": 2,
+   "name": "CQRS",
+   "note": "貸出の画面で、返却ポストの状態を検索する。雑誌の画像を、スマートフォンでまとめる",
+   "rows": [
+    {
+     "name": "新着の本の確認",
+     "note": "絵本の詳細を1回の操作で表示する。本棚の場所を3秒以内に表示する"
+    },
+    {
+     "name": "参照モデル",
+     "note": "雑誌の画面で、督促の通知の日付を、夜間も読み込む"
+    },
+    {
+     "name": "データベース",
+     "note": "返却を3秒以内に並べ替える"
+    },
+    {
+     "name": "使用箇所",
+     "note": "会員証を、通知する"
+    }
+   ],
+   "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/command.ts"
+  },
+  {
+   "art": 10,
+   "name": "家族のカードの保存",
+   "note": "絵本の変更を、夜間も検索する",
+   "rows": [
+    {
+     "name": "部品",
+     "note": "58個"
+    }
+   ],
+   "url": "https://github.com/example/library-app/tree/main/jamlow-backup/source/src"
+  },
+  {
+   "art": 9,
+   "name": "データ駆動",
+   "note": "イベントの案内の状態を職員と利用者にまとめる",
+   "rows": [
+    {
+     "name": "データ形式",
+     "note": "貸出の履歴を、更新する"
+    }
+   ],
+   "url": "https://github.com/example/library-app/blob/main/jamlow-backup/format.schema.json"
+  },
+  {
+   "art": 7,
+   "name": "オブザーバー",
+   "note": "貸出の履歴の並び順を、1つの画面で登録する",
+   "rows": [
+    {
+     "name": "使用箇所",
+     "note": "本の日付を、更新する"
+    }
+   ],
+   "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/send.ts"
+  },
+  {
+   "art": 2,
+   "name": "状態遷移",
+   "note": "絵本の画面で、返却ポストの画像を、読み込む",
+   "rows": [
+    {
+     "name": "ステータス",
+     "note": "6種類"
+    }
+   ],
+   "url": "https://github.com/example/library-app/blob/main/jamlow-backup/source/src/statuses.ts"
+  },
+  {
+   "art": 4,
+   "name": "楽観的ロック",
+   "note": "職員の画面の日付をすぐに表示する",
+   "rows": [
+    {
+     "name": "使用箇所",
+     "note": "職員の画面の名前を、3秒以内に表示する"
+    }
+   ]
+  },
+  {
+   "art": 5,
+   "name": "おすすめの本の検索",
+   "note": "著者の紹介の画面で、本の変更を、スマートフォンで更新する",
+   "rows": [
+    {
+     "name": "使用箇所",
+     "note": "督促の通知を、並べ替える"
+    }
+   ],
+   "url": "https://github.com/example/library-app/blob/main/internal/sqlite/write.go"
+  },
+  {
+   "art": 8,
+   "name": "ヘキサゴナル",
+   "note": "新着の本の画像を、スマートフォンで登録する",
+   "rows": [
+    {
+     "name": "使用箇所",
+     "note": "督促の通知を、並べ替える"
+    },
+    {
+     "name": "ポート",
+     "note": "backlog.Store、board.Reader"
+    },
+    {
+     "name": "アダプター",
+     "note": "SQLite、MCP"
+    },
+    {
+     "name": "未対応",
+     "note": "受け取りの窓口の案内をすぐに絞り込む"
+    }
+   ],
+   "url": "https://github.com/example/library-app/blob/main/internal/backlog/backlog.go"
+  },
+  {
+   "art": 6,
+   "name": "Human-in-the-loop",
+   "note": "受け取りの窓口の画像を1つの画面で更新する",
+   "rows": [
+    {
+     "name": "使用箇所",
+     "note": "書影を読み込む"
+    }
+   ]
+  },
+  {
+   "art": 3,
+   "name": "Human-on-the-loop",
+   "note": "本の画面で、著者の紹介をスマートフォンで更新する",
+   "rows": [
+    {
+     "name": "使用箇所",
+     "note": "実装、検証"
+    },
+    {
+     "name": "介入",
+     "note": "在庫の並び順を通知する"
+    }
+   ]
+  }
+ ],
+ "stack": [
+  {
+   "list": [
+    {
+     "name": "Svelte",
+     "note": "画面の部品",
+     "version": "5.63"
+    },
+    {
+     "name": "TypeScript",
+     "note": "画面の処理",
+     "version": "7.1"
+    },
+    {
+     "name": "Vite",
+     "note": "書影を、すぐに検索する",
+     "version": "8.4"
+    },
+    {
+     "name": "CSS",
+     "note": "デザイン"
+    }
+   ],
+   "name": "画面"
+  },
+  {
+   "list": [
+    {
+     "name": "Go",
+     "note": "バーコードをまとめる",
+     "version": "1.27"
+    },
+    {
+     "name": "WebAssembly",
+     "note": "在庫を、表示する"
+    },
+    {
+     "name": "SQLite",
+     "note": "PCのデータ",
+     "version": "3.54"
+    },
+    {
+     "name": "MCP Go SDK",
+     "note": "貸出の件数を登録する",
+     "version": "1.9"
+    }
+   ],
+   "name": "イベントの案内の絞り込み"
+  },
+  {
+   "list": [
+    {
+     "name": "データベース",
+     "note": "絵本を登録する"
+    },
+    {
+     "name": "バーコードの表示",
+     "note": "画面内の返信"
+    }
+   ],
+   "name": "アーティファクト"
+  },
+  {
+   "list": [
+    {
+     "name": "Claude Code",
+     "note": "返却を、登録する"
+    },
+    {
+     "name": "agent-coordinator",
+     "note": "本をすぐに検索する"
+    }
+   ],
+   "name": "AI"
+  },
+  {
+   "list": [
+    {
+     "name": "Playwright",
+     "note": "本をすぐに登録する",
+     "version": "1.66"
+    },
+    {
+     "name": "Node.js",
+     "note": "本の件数を、読み込む",
+     "version": "26"
+    },
+    {
+     "name": "Python",
+     "note": "用語の検査",
+     "version": "3.15"
+    },
+    {
+     "name": "JSON Schema",
+     "note": "貸出を、絞り込む"
+    },
+    {
+     "name": "GitHub Actions",
+     "note": "延長を表示する"
+    },
+    {
+     "name": "Dependabot",
+     "note": "雑誌を絞り込む"
+    }
+   ],
+   "name": "検査と管理"
+  }
+ ],
+ "style": "移動図書館の予定と予約の順番の通知"
+}
