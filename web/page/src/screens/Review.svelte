@@ -3,6 +3,7 @@
  import Card from '../Card.svelte'
  import MeasureView from '../Measure.svelte'
  import Spent from '../Spent.svelte'
+ import Cause from '../Cause.svelte'
  import Art from '../Art.svelte'
  import Dino from '../Dino.svelte'
  import Bar from '../Bar.svelte'
@@ -14,16 +15,18 @@
  let m=$derived(app.v.counted), s=$derived(app.v.spent), part=$derived(REVIEW[app.open])
  let last=$derived((n:number)=>m.had?`${n}`:'−')
  let came=$derived(m.same.filter(r=>r.late.length)), calm=$derived(m.same.filter(r=>r.after===0)), open=$derived(m.same.filter(r=>r.after===undefined))
+ let heavy=$derived(s.heavy.find(w=>w.id===app.cause)??s.heavy[0])
  let week=$derived(`${new Date(app.week).toLocaleDateString('ja-JP',{month:'long',day:'numeric'})}からの1週間`)
  // What stands under the title of a table, and what the character does there.
- let head=$derived<[string,number]>(app.open==='review-week'?[week,3]:app.open==='review-same'?[`${m.same.length}種類のうち${calm.length}種類が再発なし`,2]:app.open==='review-usage'?['アイテムごとの実績',1]:[`採用待ち ${app.improving.length}件`,0])
+ let head=$derived<[string,number]>(app.open==='review-week'?[week,3]:app.open==='review-same'?[`${m.same.length}種類のうち${calm.length}種類が再発なし`,2]:app.open==='review-usage'?['アイテムごとの実績',1]:app.open==='review-cause'?[heavy?.title??'いつもより多い作業はありません',1]:[`採用待ち ${app.improving.length}件`,0])
  const when=(r:Same)=>{const w=weeks(r.late,app.week);return[w.week&&`今週${w.week}件`,w.last&&`先週${w.last}件`].filter(Boolean).join('、')||`合計${r.late.length}件`}
 </script>
 {#if part}
- <Bar to="振り返り" back={closeReview}/><Top title={part} sub={head[0]} s={head[1]} long/><div class="behind">
+ <Bar to={app.open==='review-cause'?'使用量':'振り返り'} back={closeReview}/><Top title={part} sub={head[0]} s={head[1]} long wrap={app.open==='review-cause'}/><div class="behind">
  {#if app.open==='review-week'}<MeasureView {m} part="week" go={openFrom}/>
  {:else if app.open==='review-same'}<MeasureView {m} part="same" go={openFrom}/>
- {:else if app.open==='review-usage'}<Spent {s}/>
+ {:else if app.open==='review-usage'}<Spent {s} open={id=>{app.cause=id;openSide('review-cause')}}/>
+ {:else if app.open==='review-cause'}{#if heavy}<Cause w={heavy} usual={s.usual} open={openFrom}/>{/if}
  {:else if app.improving.length}<div class="list">{#each app.improving as i (i.id)}<button class="made" data-id={i.id} onclick={()=>openFrom(i.id)}><Art kind={i.art}/><span><b>{i.title}</b></span></button>{/each}</div>
  {:else}<div class="work none"><Dino s={0}/><p>採用待ちの改善案はありません</p></div>{/if}</div>
 {:else}
@@ -40,7 +43,7 @@
    {:else}同じ指摘は、まだありません{/if}
   </Card>
   <Card name="使用量" look="usage" onclick={s.works.length?()=>openSide('review-usage'):undefined}>
-   {#if s.waste}<b class="big">無駄は{share(s.waste.n,s.waste.used)}</b>{#if s.waste.n}<small>{s.waste.kinds[0].name}が最も多い</small>{/if}{:else if s.mean}<b class="big">{amount(s.mean)}</b><small>1件あたりの平均（{s.count}件の実績）</small>{:else}計測したアイテムは、まだありません{/if}
+   {#if s.heavy.length}<b class="big">いつもより多い作業 {s.heavy.length}件</b>{#each s.heavy.slice(0,3) as w (w.id)}<span class="row">{w.title}：{w.load!.times!.toFixed(1)}倍</span>{/each}{#if s.heavy.length>3}<span class="row">ほか{s.heavy.length-3}件</span>{/if}{#if s.waste}<small>無駄は{share(s.waste.n,s.waste.used)}</small>{/if}{:else if s.waste}<b class="big">無駄は{share(s.waste.n,s.waste.used)}</b>{#if s.waste.n}<small>{s.waste.kinds[0].name}が最も多い</small>{/if}{:else if s.mean}<b class="big">{amount(s.mean)}</b><small>1件あたりの平均（{s.count}件の実績）</small>{:else}計測したアイテムは、まだありません{/if}
   </Card>
   <Card name="次の改善" look="next" onclick={app.improving.length?()=>openSide('review-next'):undefined}>
    {#if app.improving.length}<b class="big">採用待ち {app.improving.length}件</b>{#each app.improving.slice(0,3) as i (i.id)}<span class="row">{i.title}</span>{/each}{#if app.improving.length>3}<span class="row">ほか{app.improving.length-3}件</span>{/if}

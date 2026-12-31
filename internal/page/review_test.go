@@ -1,7 +1,9 @@
 package page
 
 import (
+	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -212,6 +214,59 @@ func TestWasteThatComesBackInThreeWorksIsLookedAt(t *testing.T) {
 		}
 		if s := strings.Join(got, " "); s != c.want {
 			t.Errorf("%s: %q", name, s)
+		}
+	}
+}
+
+func TestAWorkThatUsedFarMoreThanUsualIsLookedAtOnce(t *testing.T) {
+	works := func(heavy, more string) map[string]string {
+		d := map[string]string{"product": reviewed(t0 + 100), "goals": "", "wishes": `{"id":"W-1","version":1,"data":{"said":"s","at":1,"of":"P-15"}}`}
+		for i := range 6 {
+			id, used, build := fmt.Sprintf("P-%d", 10+i), 1000, 8
+			usage := ""
+			if i == 5 {
+				used, build, usage = 2600, 20, heavy
+			}
+			d["items"] += one(id, "機能", fmt.Sprintf(`,"usage":{"used":%d%s,"talks":[{"id":"aaaaaaaaaaaa","plan":2,"build":%d,"after":0,"checks":7,"runs":1}]}`, used, usage, build))
+			d["plans"] += planned(id)
+			d["answers"] += adopted(id, "done", fmt.Sprintf(`,"doneAt":%d`, t0+int64(i)))
+		}
+		d["items"] += more
+		return d
+	}
+	r := read(t, works("", "")).Listed().Review
+	if r == nil || len(r.Heavy) != 1 {
+		t.Fatalf("%+v", r)
+	}
+	if h := r.Heavy[0]; h.Items[0] != "P-15" || h.Times != 2.59 || h.Cause != "requests" || h.Now != (Took{2607, 2600, 22, 118, 2, 20, 0, 7, 1}) || h.Usual.Requests != 10 || h.Wishes != 1 {
+		t.Errorf("%+v", h)
+	}
+	if p := r.Heavy[0].Proof; fmt.Sprint(p) != "{回 [{いつもの応答の回数 10} {この作業の応答の回数 22}] }" {
+		t.Errorf("%v", p)
+	}
+	proposed, _ := json.Marshal(r.Heavy[0].Proof)
+	for _, f := range read(t, works("", one("H-10", "改善", `,"improve":{"data":"使用量","of":"P-15","proof":`+string(proposed)+`}`))).Listed().Faults {
+		if strings.Contains(f, "H-10") {
+			t.Error("its proof cannot be stored:", f)
+		}
+	}
+	for cause, want := range map[string]string{"each": "{万トークン [{いつもの1回あたりの量 20.1} {この作業の1回あたりの量 60}] }", "checks": "{万トークン [{いつものGitHubでの検証 0} {この作業のGitHubでの検証 3936}] }", "": "{万トークン [{いつもの使用量 300} {この作業の使用量 900}] }"} {
+		if p := proof(cause, Took{Total: 3e6, Each: 201000}, Took{Total: 9e6, Each: 6e5, Checks: 39360000}); fmt.Sprint(p) != want {
+			t.Errorf("%s: %v", cause, p)
+		}
+	}
+	// An item done in the same work may have no status: it was never sent, or was put back.
+	d := works(`,"with":["P-90"]`, one("P-90", "機能", ""))
+	d["items"] = strings.NewReplacer(`"used":2600`, `"used":9000`, `"build":20`, `"build":60`).Replace(d["items"])
+	if r := read(t, d).Listed().Review; r == nil || len(r.Heavy) != 1 || !slices.Contains(r.Heavy[0].Items, "P-90") {
+		t.Errorf("without a status: %+v", r)
+	}
+	for name, d := range map[string]map[string]string{
+		"it was needed":        works(`,"needed":"移行の対象が多かったため"`, ""),
+		"something came of it": works("", found("H-10", "改善", `,"of":"P-15"`)),
+	} {
+		if r := read(t, d).Listed().Review; r != nil {
+			t.Errorf("%s: %+v", name, r)
 		}
 	}
 }

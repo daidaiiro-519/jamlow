@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -79,6 +80,8 @@ func (p *Page) spent(id string, then backup.Data) (backup.Doc, string) {
 	add := backup.Doc{}
 	before, _ := number(was, "used")
 	used, _ := number(now, "used")
+	// What Claude looked up itself stays.
+	told := used != before
 	if used == before && !p.inUse(id) {
 		if n, again := measured(id, p.began(id)); n > 0 {
 			// A second round of work adds to the first one.
@@ -100,6 +103,15 @@ func (p *Page) spent(id string, then backup.Data) (backup.Doc, string) {
 		}
 		add["waste"] = map[string]any{"read": w.Read, "check": w.Check, "retry": w.Retry, "long": w.Long}
 	}
+	// The notes of the conversation tell more than its log: the plan too, and the total in the cloud.
+	own := p.tallied(id)
+	if n, is := own["used"].(int64); is && !told {
+		used = n
+	} else {
+		delete(own, "used")
+		delete(own, "reread")
+	}
+	maps.Copy(add, own)
 	if with := p.together(id); len(with) > 0 && now["with"] == nil && used > 0 {
 		add["with"] = with
 	}
@@ -195,12 +207,18 @@ func wasted(id string, since int64) (rules.Waste, bool) {
 // more. Both are 0 where there is no such log. Nothing but the numbers is read
 // from it.
 func measured(id string, since int64) (sum, again int64) {
-	start, seen := time.UnixMilli(since), map[string]spending{}
-	for _, f := range worked(id, since) {
-		count(f, start, seen)
+	start := time.UnixMilli(since)
+	return logged(worked(id, since), func(at time.Time) bool { return !at.Before(start) })
+}
+
+// logged sums up the answers in these logs, and in those of their subagents, from the times that count.
+func logged(files []string, counts func(time.Time) bool) (sum, again int64) {
+	seen := map[string]spending{}
+	for _, f := range files {
+		count(f, counts, seen)
 		_ = filepath.WalkDir(strings.TrimSuffix(f, ".jsonl"), func(sub string, d fs.DirEntry, err error) error {
 			if err == nil && !d.IsDir() && strings.HasSuffix(sub, ".jsonl") {
-				count(sub, start, seen)
+				count(sub, counts, seen)
 			}
 			return nil
 		})
@@ -221,7 +239,7 @@ func mentions(file, what string) bool {
 
 // count adds the answers in one log. One answer may stand on several lines,
 // each with the numbers so far, so that the largest counts.
-func count(file string, start time.Time, seen map[string]spending) {
+func count(file string, counts func(time.Time) bool, seen map[string]spending) {
 	lines(file, func(l []byte) bool {
 		if !bytes.Contains(l, []byte(`"usage"`)) {
 			return false
@@ -238,7 +256,7 @@ func count(file string, start time.Time, seen map[string]spending) {
 				} `json:"usage"`
 			} `json:"message"`
 		}
-		if json.Unmarshal(l, &a) == nil && a.Message.ID != "" && !a.At.Before(start) {
+		if json.Unmarshal(l, &a) == nil && a.Message.ID != "" && counts(a.At) {
 			u := a.Message.Usage
 			if n := u.In + u.Out + u.Write + u.Read; n > seen[a.Message.ID].all {
 				seen[a.Message.ID] = spending{n, u.Read}

@@ -132,7 +132,7 @@ func unmeasured(writes []Write, then backup.Data) (s string) {
 		c, id, _ := strings.Cut(w.Path, "/")
 		d, _ := w.Data.(backup.Doc)
 		if u := object(merged(then[c][id], d), "usage"); c == "items" && object(d, "usage")["waste"] != nil && u["used"] == nil {
-			s += fmt.Sprintf("\n%s：使用量の合計を計測できませんでした。受け入れの連絡を受けた後に get_session などで合計を調べ、items/%s の usage.used に書いてください。調べられなければ、書かないでください。", id, id)
+			s += fmt.Sprintf("\n%s：使用量の合計は、まだ分かりません。get_session を使える環境では、受け入れの連絡を受けた後、save の前に1回呼び出してください。合計は自動で保存されるため、書き写さないでください。", id)
 		}
 	}
 	return s

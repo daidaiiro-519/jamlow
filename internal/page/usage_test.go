@@ -88,10 +88,10 @@ func TestAMissingTotalIsLookedUpLater(t *testing.T) {
 		}
 		return r
 	}
-	if r := give(); !strings.Contains(r.Text, "items/P-90 の usage.used") {
+	if r := give(); !strings.Contains(r.Text, "get_session") {
 		t.Errorf("%+v", r)
 	}
-	if r := give(Change{Op: "merge", Path: "items/P-90", Data: backup.Doc{"usage": map[string]any{"used": 1500000.0}}}); strings.Contains(r.Text, "usage.used") {
+	if r := give(Change{Op: "merge", Path: "items/P-90", Data: backup.Doc{"usage": map[string]any{"used": 1500000.0}}}); strings.Contains(r.Text, "get_session") {
 		t.Errorf("%+v", r)
 	}
 }

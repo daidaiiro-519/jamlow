@@ -22,7 +22,7 @@ export const goes=(id:string,a:any)=>a.works?'実装中':'実装待ち'
 export const PAST=['要望','採用','差し戻し','統合・取り下げ']
 export const LISTS:{[k:string]:string}={home:'ホーム',session:'セッション',history:'履歴',review:'振り返り'}
 // Behind each point of 振り返り stands the table it was taken from, a screen of its own.
-export const REVIEW:{[k:string]:string}={'review-week':'判断とやり直し','review-same':'同じ指摘','review-usage':'使用量','review-next':'次の改善'}
+export const REVIEW:{[k:string]:string}={'review-week':'判断とやり直し','review-same':'同じ指摘','review-usage':'使用量','review-cause':'使用量の原因','review-next':'次の改善'}
 Object.assign(LISTS,REVIEW)
 export const tabOf=(s:string)=>['実装待ち','実装中'].includes(s)?'実装中':['受け入れ待ち','完了','案の作成待ち'].includes(s)?s:'採用待ち'
 export const clockOf=(t?:number)=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''
@@ -37,6 +37,8 @@ export type Stuck={seen?:{[path:string]:any};stage:'unsaved'|'part'|'back';what:
 export class App{
  wide=$state(WIDE.matches)
  open=$state('')
+ // The work whose usage is explained. After loading again it is the newest one that stands out.
+ cause=$state('')
  copied=$state('')
  sent=$state<{[id:string]:Status}>({})
  moved=$state<string[]>([])
@@ -153,8 +155,8 @@ export class App{
  sides=$state<{open:string;y:number;list:string;kind?:Of}[]>([])
  pastAt=$state<{[k:string]:string}>({})
  pastNow=$derived(this.pastAt[this.kind]??'採用')
- // 振り返り looks back on finished work: before the first item of the harness is done, there is nothing to look back on.
- reviews=$derived(this.kind==='harness'&&this.v.done.length>0)
+ // 振り返り looks back on finished work: before the first item of the harness is done, only a work that took far more than usual is worth looking back on.
+ reviews=$derived(this.kind==='harness'&&(this.v.done.length>0||this.v.spent.heavy.length>0))
  // The improvements Claude found in the data of the work, which wait for the person, in the order of the backlog.
  improving=$derived(this.v.mine.filter(i=>i.kind==='harness'&&i.stage==='choose'&&i.e?.improve))
  overWishes=$derived(this.mine.filter(wishOver))

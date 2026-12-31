@@ -1,5 +1,5 @@
 {
-  "description": "操作ごとに、出力の量と失敗の有無だけを保存する。無駄な使用量の集計に使う。このSkillを使い始めたときは、最後に保存したバックログと原則を会話に入れる。画面の作業の状況が8分間更新されていなければ、1回だけ更新を促す",
+  "description": "操作の量と失敗の有無、作業の段階の始まり、会話全体の合計の数値だけを保存し、使用量の集計に使う。このSkillを使い始めたときは、最後に保存したバックログと原則を会話に入れる。画面の作業の状況が8分間更新されていなければ、1回だけ更新を促す",
   "hooks": {
     "PostToolUse": [{ "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/skills/jamlow/scripts/jamlow", "args": ["hook"], "timeout": 20 }] }],
     "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/skills/jamlow/scripts/jamlow", "args": ["hook"], "timeout": 5 }] }],

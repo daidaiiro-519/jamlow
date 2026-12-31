@@ -49,6 +49,11 @@ type operation struct {
 	To   int64 `json:"to,omitempty"`
 	// State is the state of the file that was read, or what a command answered.
 	State string `json:"state,omitempty"`
+	// Item and Phase are of a turning point: which work goes on from here, and how
+	// far it is. Known says that it only counts where the work was begun here.
+	Item  string `json:"item,omitempty"`
+	Phase string `json:"phase,omitempty"`
+	Known bool   `json:"known,omitempty"`
 }
 
 // event is what Claude Code hands to a hook.
@@ -100,15 +105,19 @@ func Record(r io.Reader, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	line, err := json.Marshal(e.operation(key, now.UnixMilli()))
-	if err != nil {
-		return err
+	out := []byte{}
+	for _, o := range append([]operation{e.operation(key, now.UnixMilli())}, e.points(key, now.UnixMilli())...) {
+		line, err := json.Marshal(o)
+		if err != nil {
+			return err
+		}
+		out = append(append(out, line...), '\n')
 	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
-	_, err = f.Write(append(line, '\n'))
+	_, err = f.Write(out)
 	if e := f.Close(); err == nil {
 		err = e
 	}
