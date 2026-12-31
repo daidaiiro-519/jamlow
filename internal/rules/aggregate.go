@@ -343,8 +343,7 @@ func (i *Item) workable(steps []string) string {
 // builds tells whether these steps change what was built, or verify it.
 func builds(steps []string) bool {
 	return slices.ContainsFunc(steps, func(s string) bool {
-		s = strings.ReplaceAll(s, "実装案", "")
-		return strings.Contains(s, "実装") || strings.Contains(s, "修正") || strings.Contains(s, "検証")
+		return !strings.Contains(s, "案") && !strings.Contains(s, "検討") && (strings.Contains(s, "実装") || strings.Contains(s, "修正") || strings.Contains(s, "検証"))
 	})
 }
 
@@ -473,7 +472,7 @@ func (s *State) Work(o Operation) Command {
 		case !is:
 			return no("アイテムが見つかりません。")
 		case i.state() == "check":
-			return no("「" + i.title + "」の結果は保存済みです。もう一度検証するときは、先に begin で「実装」か「検証」を始めてください。")
+			return no("「" + i.title + "」の結果は保存済みです。要望の対応中か、検証が残っているときは、先に begin で「実装」か「検証」を始めてください。それ以外は、人が差し戻すまで変更できません。")
 		case i.state() != "working" && i.state() != "stopped":
 			return no("「" + i.title + "」は実装中ではないため、受け入れ待ちにできません。")
 		case i.held:

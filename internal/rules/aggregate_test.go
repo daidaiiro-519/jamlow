@@ -338,7 +338,7 @@ func TestAWishAboutAResultLeavesTheResult(t *testing.T) {
 	s.Sent["B"] = &Status{Answer: "一覧", At: now - 9, State: "check", Step: 2, DoneAt: now - 5}
 	refused(t, work(s, "B", "finish", now), "結果は保存済み")
 	s.Wishes = []*Wish{{ID: "W-1", Of: "B", Said: "色を変えてほしい"}}
-	done(t, s, work(s, "B", "begin", now))
+	done(t, s, work(s, "B", "begin", now, "要望の確認", "修正案の作成", "検証方法の検討"))
 	if s.Sent["B"].State != "check" {
 		t.Error(s.Sent["B"].State)
 	}
