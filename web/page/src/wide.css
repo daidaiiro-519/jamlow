@@ -1,4 +1,4 @@
-/* A wide screen (state.svelte.ts, WIDE). The ground is plain and the landscape stays inside the cards, exactly as in one column: only the places of the parts differ. */
+/* A wide screen (state.svelte.ts, isWide). The ground is plain and the landscape stays inside the cards, exactly as in one column: only the places of the parts differ. */
 /* Side by side stands only what is compared or used together; every list, and the goal's own screen, runs in one column. The content is never wider than on the largest tablet, so that a row's end stays near its start and a line of text stays readable. An upright window of a PC is no wider than an upright tablet. */
 @media(min-width:1025px){html:not(.wide){--side:max(24px,(100vw - 976px)/2)}}
 html.wide{--aside:0px;--edge:max(24px,(100vw - 1360px)/2);--side:var(--edge);--gut:24px}
