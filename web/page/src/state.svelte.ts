@@ -5,6 +5,7 @@ import {view,stateOf,type Kind} from './query'
 import {draftWork,itemWork,lineOf,wishWork,type Doing} from './doing'
 import {goalName,type Goal,type Of} from './goal'
 import {wishOver} from './Wishes.svelte'
+import {worksOf} from './session'
 import {weekOf} from './measure'
 import {phone,type Device,type Seen} from './device'
 import {type Structure,type Inside} from './structure'
@@ -18,7 +19,7 @@ export const workOf=(i:{id:string;stage:string}):number=>({wait:0,choose:0,makin
 export const goes=(id:string,a:any)=>a.works?'実装中':'実装待ち'
 // Everything that is over stands in one place, one kind at a time.
 export const PAST=['要望','採用','差し戻し','統合・取り下げ']
-export const LISTS:{[k:string]:string}={home:'ホーム',history:'履歴',review:'振り返り'}
+export const LISTS:{[k:string]:string}={home:'ホーム',session:'セッション',history:'履歴',review:'振り返り'}
 // Behind each point of 振り返り stands the table it was taken from, a screen of its own.
 export const REVIEW:{[k:string]:string}={'review-week':'判断とやり直し','review-same':'同じ指摘','review-usage':'使用量','review-next':'次の改善'}
 Object.assign(LISTS,REVIEW)
@@ -93,6 +94,8 @@ export class App{
  wishDoing=$derived(Object.fromEntries(this.wishes.flatMap(x=>{const d=wishWork(x,this.doing);return d?[[x.id,lineOf(d,this.clock)]]:[]})))
  drafting=$derived(draftWork(this.kind,this.goal,this.doing))
  v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))
+ // The work of the session: that of both backlogs, since one character may work on either.
+ works=$derived(worksOf({list:this.v.list,shaped:this.v.shaped,goals:this.goals,doing:this.doing,leftOf:this.v.leftOf,testing:this.v.testing,heldBy:this.v.heldBy,planned:id=>!!this.words[id]},this.clock))
  old=$derived(this.v.back.filter(i=>!this.fresh.includes(i.id)))
  allNews=$state(false)
  shown=$derived(this.draft?this.draft.map(id=>this.v.list.find(i=>i.id===id)!).filter(Boolean):[])

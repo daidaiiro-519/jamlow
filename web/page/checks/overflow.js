@@ -21,5 +21,6 @@ await Promise.all([320,390].flatMap(w=>[0,1].map(async h=>{const p=await b.newPa
    // The letters of another device can be wider.
    for(let i=0,n=await tabs.count();i<n;i++){const s=await p.addStyleTag({content:'.struct .views *{letter-spacing:.1em!important}'});await tabs.nth(i).click();await look('幅の広い文字 '+i);await s.evaluate(e=>e.remove())}await tabs.nth(0).click();
    const s=await p.addStyleTag({content:'.struct *{white-space:nowrap!important}'});await p.waitForTimeout(100);if(!(await p.evaluate(over)).length)console.log('FAIL overflow はみ出しの検出');await s.evaluate(e=>e.remove())}await home()}
+ await p.click('.door button');await look('セッション');for(const m of await p.locator('.six button').all()){await m.click();await look('セッションの1体')}await home();
  for(const id of inside.filter(id=>(D.items[id]?.kind==='harness'||/^HR?-/.test(id))===!!h)){const q=`.body button[data-id="${id}"]`;await at.show(p,q);if(!await p.locator(q).count()){console.log('FAIL overflow',w,id,'が見つからない');continue}await p.locator(q).first().click();await p.waitForTimeout(250);await look(id);await home()}
  console.log('overflow',w,h?'作り方':'プロダクト',seen,'画面')}catch(e){console.log('FAIL overflow',w,h,e.message.slice(0,300))}await p.close()})));await b.close();process.exit()})

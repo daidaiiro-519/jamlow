@@ -14,6 +14,7 @@
  import Bar from './Bar.svelte'
  import Home from './screens/Home.svelte'
  import Past from './screens/Past.svelte'
+ import Session from './screens/Session.svelte'
  import Review from './screens/Review.svelte'
  import Unplanned from './screens/Unplanned.svelte'
  import Item from './screens/Item.svelte'
@@ -46,6 +47,8 @@
  <Bar to={`${app.open===PROBE?'検査の結果':'ホーム'}`} back={()=>go(app.open===PROBE?'device':'')}/>{#key app.open}<DeviceView d={app.device} probe={app.open===PROBE} found={app.found} {go}/>{/key}
 {:else if app.open==='changes'}
 <Changes/>
+{:else if app.open==='session'}
+<Session/>
 {:else if app.open==='history'}
 <Past/>
 {:else if app.open==='review'||app.open in REVIEW}

@@ -20,7 +20,7 @@ await Promise.all(SIZES.map(async([name,w,h])=>{const ok=(t,v,x='')=>{if(!v)cons
  // A button beside a heading keeps its distance from the frame below it.
  for(let i=0,n=await p.locator('.strip>button').count(),seen=0;i<=n;i++){if(i===n){ok('見出しの横のボタンを検査',seen);break}await p.locator('.strip>button').nth(i).click();await p.waitForTimeout(100);const g=await p.evaluate(()=>[...document.querySelectorAll('.lead button')].map(b=>{const n=b.closest('.lead').nextElementSibling;return n?Math.round(n.getBoundingClientRect().top-b.getBoundingClientRect().bottom):99}));seen+=g.length;ok('ボタンと下の枠の間隔',g.every(x=>x>=8),g)}
  await p.click('button.goal');await p.waitForTimeout(200);await look('ゴール');await home(p);
- for(const[c,n]of[['.map1','構成'],['.hist1','履歴']])if(await p.locator(c).count()){await p.click(c);await p.waitForTimeout(300);await look(n);await home(p)}
+ for(const[c,n]of[['.map1','構成'],['.hist1','履歴'],['.door button','セッション']])if(await p.locator(c).count()){await p.click(c);await p.waitForTimeout(300);await look(n);await home(p)}
  for(const[id,n]of[[MAKE,'実装中'],[CHECK,'受け入れ待ち'],['P-36','完了'],['P-41','案の作成待ち'],[PICK,'採用待ち']]){await item(p,id);await look(n);if(id!==PICK)await home(p)}
  ok('推奨は1か所',await p.locator('article :text-is("推奨"):visible').count()===1,await p.locator('article :text-is("推奨"):visible').count());
  const f=await p.locator('iframe').boundingBox();ok('完成イメージの幅',f.width>=(wide?w-270-20-50-2*Math.max(24,(w-1680)/2):w-2*24-1),f);
