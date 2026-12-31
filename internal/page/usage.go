@@ -277,11 +277,18 @@ type Stopped struct {
 	Asked   bool   `json:"asked,omitempty" jsonschema:"the person pressed 再開を依頼 and nobody went on yet"`
 }
 
-// quiet is how long a work may go without a word, as on the page.
-const quiet = int64(10 * time.Minute / time.Millisecond)
+// wished is the wish about an item that is being worked on.
+func (p *Page) wished(id string) string {
+	for _, w := range p.rules.Wishes {
+		if w.Of == id && !w.Done && w.Off == 0 && w.Answered == 0 && p.data["doing"][w.ID] != nil {
+			return w.ID
+		}
+	}
+	return ""
+}
 
 // Stopped are the works that wait for the person, and those without a word for
-// longer than quiet. It is asked with the time, since only that tells.
+// longer than rules.Quiet. It is asked with the time, since only that tells.
 func (p *Page) Stopped(now int64) (l []Stopped) {
 	if p.data["doing"] == nil {
 		return nil
@@ -289,11 +296,14 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 	facts := p.rules.Facts()
 	for _, e := range p.rules.Entries {
 		st, d := p.rules.Sent[e.ID], p.data["doing"][e.ID]
-		status := p.status(e, facts)
-		if status != "実装中" && (status != "案の作成待ち" || d == nil) {
+		status := facts.Items[e.ID].Status
+		if status != "実装中" && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
 			continue
 		}
 		s := Stopped{ID: e.ID, Title: field(p.data["items"][e.ID], "title")}
+		if w := p.wished(e.ID); d == nil && w != "" {
+			s.ID, d = w, p.data["doing"][w]
+		}
 		asked, _ := number(p.data["items"][e.ID], "asked")
 		last, waits := int64(0), false
 		if st != nil {
@@ -315,7 +325,7 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 		if u := e.Usage; u != nil && u.Over != nil && u.Over.OK == 0 {
 			s.Wait, waits, last = "使用量が見込みを超えるため、続行するかを画面で選択する", true, u.Over.At
 		}
-		if !waits && now-last <= quiet {
+		if !waits && now-last <= rules.Quiet {
 			continue
 		}
 		s.Minutes, s.Asked = max(0, now-last)/60000, asked > last

@@ -4,11 +4,13 @@ import './wasm_exec.js'
 import packed from './rules.wasm.gz?url'
 import type {Goal,Press,Of} from './goal'
 import type {Words} from './words'
-import type {Update,Security,Principles} from './format'
+import type {Update,Security,Principles,Doing} from './format'
+import type {StatusName} from './statuses'
+import type {Stage} from './query'
 import type {Status,Entry,Order,Run,Mix,Wish} from './send'
-export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];order:Order;runs:{[id:string]:{list:Run[]}};goals:{[k in Of]?:Goal};mixes?:Mix[];wishes?:Wish[];update?:Update;security?:Security;principles?:Principles}
-/** One document. `set` replaces it, `update` changes the given fields only. */
-export type Write={op:'set'|'update';path:string;data:any}
+export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];order:Order;runs:{[id:string]:{list:Run[]}};goals:{[k in Of]?:Goal};mixes?:Mix[];wishes?:Wish[];doing?:{[id:string]:Doing};update?:Update;security?:Security;principles?:Principles}
+/** One document. `set` replaces it, `update` changes the given fields only, `delete` takes it away. */
+export type Write={op:'set'|'update'|'delete';path:string;data?:any}
 /** `text` is what Claude is told; the first of the writes goes with it, the others follow from it. */
 export type Command={text:string;writes:Write[]}
 export type Refused={refused:string}
@@ -38,6 +40,8 @@ export const adoptMix=(s:Stored,id:string,picks:{[id:string]:string},folds:{[id:
 export const restore=(s:Stored,id:string,t:number)=>press(s,{do:'restore',id,t})
 export type Step='redo'|'undone'|'reopen'|'why'|'accept'|'refuse'
 export const step=(s:Stored,id:string,what:Step,{text,t}:{text?:string;t:number})=>press(s,{do:'step',id,what,text,t})
+/** What the page itself has seen working ends the work on it, where every condition has its result. */
+export const finishWork=(s:Stored,id:string,t:number):Command|Refused=>ask({state:{...s,words:wordsOf(s.words)},work:{do:'finish',id,t}})
 export const reorder=(s:Stored,ids:string[],moved:string[],t:number)=>press(s,{do:'reorder',ids,moved,t})
 export const correct=(s:Stored,id:string,text:string)=>press(s,{do:'correct',id,text})
 export const hurry=(s:Stored,id:string,t:number)=>press(s,{do:'hurry',id,t})
@@ -51,13 +55,13 @@ export const principle=(s:Stored,id:string,what:'add'|'decline'|'all',t:number)=
 export const takeBack=(s:Stored,id:string,t:number)=>press(s,{do:'takeBack',id,t})
 export const pressGoal=(s:Stored,k:Of,what:Press,said:string,t:number)=>press(s,{do:'goal',id:k,what,text:said,t})
 
-/** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use. */
-export type Facts={uncompared:{[id:string]:string[]};left:{[id:string]:{accept:number;rest:string}[]};clash:{[id:string]:{[plan:string]:string[]}};folds:{[id:string]:string[]};mixes:{[id:string]:{mixable:boolean;merged:boolean}};goals:{[k in Of]?:{met:boolean[];ripe:boolean}};held:{[id:string]:string[]};estimates:{[id:string]:Estimate}}
+/** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use, and in which stage every item is. */
+export type Facts={uncompared:{[id:string]:string[]};left:{[id:string]:{accept:number;rest:string}[]};clash:{[id:string]:{[plan:string]:string[]}};folds:{[id:string]:string[]};mixes:{[id:string]:{mixable:boolean;merged:boolean}};goals:{[k in Of]?:{met:boolean[];ripe:boolean}};held:{[id:string]:string[]};estimates:{[id:string]:Estimate};items:{[id:string]:{stage:Stage;status:StatusName}}}
 /** What the work on an item is expected to use, in tokens, and how many finished items tell so. */
 export type Estimate={tokens:number;items:number}
 let last='',known:Facts
 export function factsOf({words,sent,entries,runs,goals,mixes,wishes}:Pick<Stored,'words'|'sent'|'entries'|'runs'|'goals'|'mixes'|'wishes'>):Facts{
- const q=JSON.stringify({state:{words:wordsOf(words),sent:Object.fromEntries(Object.entries(sent).map(([id,{answer,state,by}])=>[id,{answer,state,by}])),entries,mixes,wishes:wishes?.filter(w=>w.of).map(({id,of,done,answered,off})=>({id,of,done,answered,off})),runs:Object.fromEntries(Object.entries(runs).map(([id,r])=>[id,{list:r.list?.map(({accept,want,got,rest})=>({accept,want,got,rest}))}])),
+ const q=JSON.stringify({state:{words:wordsOf(words),sent:Object.fromEntries(Object.entries(sent).map(([id,{answer,state,by,step,miss}])=>[id,{answer,state,by,step,miss}])),entries,mixes,wishes:wishes?.filter(w=>w.of).map(({id,of,done,answered,off})=>({id,of,done,answered,off})),runs:Object.fromEntries(Object.entries(runs).map(([id,r])=>[id,{list:r.list?.map(({accept,want,got,rest})=>({accept,want,got,rest}))}])),
   goals:Object.fromEntries(Object.entries(goals).map(([k,g])=>[k,g&&{...g,log:undefined,conds:g.conds?.map(({name,items,now})=>({name,items,now:now&&{level:now.level,left:now.left.map(l=>({text:l.text}))}})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(({name,items})=>({name,items}))}}]))}})
  if(q!==last){known=JSON.parse((globalThis as any).jamlowRules(q));last=q}
  return known

@@ -144,11 +144,11 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		return nil, l, nil
 	})
-	mcp.AddTool(s, tool("press", "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product). Only after the person said so. Returns the writes; nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("press", "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Press rules.Press `json:"press"`
 	}) (*mcp.CallToolResult, page.Result, error) {
-		p, err := read(in.Files)
+		p, err := read(in.Files, "doing")
 		if err != nil {
 			return nil, page.Result{}, err
 		}
@@ -166,7 +166,19 @@ func Page(project Project) (*mcp.Server, error) {
 		r, err := p.Told(func() (page.Result, error) { return p.Propose(in.Item, now()) })
 		return nil, r, err
 	})
-	mcp.AddTool(s, tool("store", "Check what you wrote yourself before it is stored: results (runs), progress (answers, doing), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. Needs doing too, and finish with inside needs product. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+		files
+		Work   rules.Operation `json:"work"`
+		Result map[string]any  `json:"result,omitempty" jsonschema:"for finish: the whole document runs/<id>; left out where it is stored already"`
+	}) (*mcp.CallToolResult, page.Result, error) {
+		p, err := read(in.Files, "doing")
+		if err != nil {
+			return nil, page.Result{}, err
+		}
+		r, err := p.Told(func() (page.Result, error) { return p.Work(in.Work, in.Result, now()) })
+		return nil, r, err
+	})
+	mcp.AddTool(s, tool("store", "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Docs []page.Change `json:"docs"`
 	}) (*mcp.CallToolResult, page.Result, error) {
@@ -177,12 +189,12 @@ func Page(project Project) (*mcp.Server, error) {
 		r, err := p.Store(in.Docs)
 		return nil, r, err
 	})
-	mcp.AddTool(s, tool("compare", "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("compare", "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Needs doing too."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		ID   string   `json:"id"`
 		With []string `json:"with" jsonschema:"the ids you compared it with"`
 	}) (*mcp.CallToolResult, page.Result, error) {
-		p, err := read(in.Files)
+		p, err := read(in.Files, "doing")
 		if err != nil {
 			return nil, page.Result{}, err
 		}

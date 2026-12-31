@@ -6,3 +6,6 @@ const show=async(p,sel)=>{for(let n=0;n<12;n++){if(!await p.locator('.strip').co
 module.exports.show=show;module.exports.tabs=p=>{const click=p.click.bind(p);p.click=async(sel,o)=>{await show(p,sel);return click(sel,o)};return p};
 /** The buttons in sight whose words only have a line under them: a button always has a frame (P-74). Runs in the page. */
 module.exports.lined=()=>[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length&&[b,...b.querySelectorAll('*')].some(e=>getComputedStyle(e).textDecorationLine.includes('underline'))).map(b=>b.innerText);
+
+/** Goes through the conditions of an item that waits for acceptance, up to the result with its last press. */
+module.exports.walk=async p=>{await p.locator('button:has-text("確認を始める")').click();await p.waitForTimeout(250);for(let i=0;i<9&&!await p.locator('.walk[aria-label="確認の結果"]').count();i++){await p.locator('.walk .main').click();await p.waitForTimeout(250)}};

@@ -1,6 +1,9 @@
 package rules
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"slices"
+)
 
 // Press is one operation as a screen or a tool sends it.
 type Press struct {
@@ -73,6 +76,14 @@ type Facts struct {
 	Held map[string][]string `json:"held"`
 	// Estimates tells what the work on an item is expected to use, where similar finished items tell it.
 	Estimates map[string]Estimated `json:"estimates"`
+	// Items tells where every item stands.
+	Items map[string]Standing `json:"items"`
+}
+
+// Standing is the stage of an item, and its name for the person.
+type Standing struct {
+	Stage  string `json:"stage"`
+	Status string `json:"status"`
 }
 
 // Estimated is a number of tokens, and how many finished items it comes from.
@@ -94,7 +105,7 @@ type Progress struct {
 }
 
 func (s *State) Facts() Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}}
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, map[string]Standing{}}
 	for _, w := range s.Wishes {
 		if w.Of != "" && f.Held[w.Of] == nil {
 			for _, h := range s.waiting(w.Of) {
@@ -103,6 +114,8 @@ func (s *State) Facts() Facts {
 		}
 	}
 	for _, e := range s.Entries {
+		i := s.item(e.ID)
+		f.Items[e.ID] = Standing{i.Stage(), i.Status()}
 		if n, of := s.Estimate(e.ID); of > 0 {
 			f.Estimates[e.ID] = Estimated{n, of}
 		}
@@ -122,6 +135,18 @@ func (s *State) Facts() Facts {
 	for id := range s.Runs {
 		if l := s.Left(id); len(l) > 0 {
 			f.Left[id] = l
+		}
+	}
+	// A result handed over with a condition nobody checked: that one is left too.
+	for id, st := range s.Sent {
+		if st.State != "check" || s.find(id) == nil {
+			continue
+		}
+		i := s.item(id)
+		for n, c := range i.conditions {
+			if !slices.ContainsFunc(i.runs, func(r Run) bool { return r.Accept == n }) {
+				f.Left[id] = append(f.Left[id], Run{Accept: n, Rest: "「" + c + "」の検証"})
+			}
 		}
 	}
 	for _, m := range s.Mixes {
@@ -144,16 +169,17 @@ type Draft struct {
 	Removed []string `json:"removed"`
 }
 
-// Call takes {"state":…,"press":…} and answers with the command, or without a
-// press with the facts. {"goal":…} asks about a goal alone, {"run":…} whether a
+// Call takes {"state":…,"press":…}, or an operation of Claude's as "work", and
+// answers with the command, or without a press with the facts. {"goal":…} asks about a goal alone, {"run":…} whether a
 // check came out as expected. Everything that crosses into another language
 // does so here, as JSON.
 func Call(in []byte) ([]byte, error) {
 	var q struct {
-		State State  `json:"state"`
-		Press *Press `json:"press"`
-		Goal  Goal   `json:"goal"`
-		Run   *Run   `json:"run"`
+		State State      `json:"state"`
+		Press *Press     `json:"press"`
+		Work  *Operation `json:"work"`
+		Goal  Goal       `json:"goal"`
+		Run   *Run       `json:"run"`
 	}
 	if err := json.Unmarshal(in, &q); err != nil {
 		return nil, err
@@ -161,6 +187,8 @@ func Call(in []byte) ([]byte, error) {
 	switch {
 	case q.Press != nil:
 		return json.Marshal(q.State.Do(*q.Press))
+	case q.Work != nil:
+		return json.Marshal(q.State.Work(*q.Work))
 	case q.Goal != nil:
 		return json.Marshal(Draft{q.Goal.Usable(), q.Goal.Sort(), names(q.Goal.Added()), names(q.Goal.Removed())})
 	case q.Run != nil:

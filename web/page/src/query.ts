@@ -20,7 +20,7 @@ import type {Status,Wish,Entry,Order,Said,Run,Mix} from './send'
 export type Kind='product'|'harness'
 // Every item is in exactly one of these at any time; the list, the picture on top and the item's own screen all follow it.
 export type Stage='wait'|'choose'|'making'|'check'|'done'|'decided'|'out'|'void'
-export type Item={id:string;e?:Entry;kind:Kind;title:string;art:number;rank:string;st?:Status;a?:Answer;stage:Stage;reason:string;at:number;unread:boolean}
+export type Item={id:string;e?:Entry;kind:Kind;title:string;art:number;rank:string;st?:Status;a?:Answer;stage:Stage;status:StatusName;reason:string;at:number;unread:boolean}
 export type Runs={[id:string]:{list:Run[];inside?:Inside}}
 export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];wishes:Wish[];order:Order;runs:Runs;said:Said[];goals:{[k in Of]?:Goal};structures:{[k in Of]?:Structure};scenes?:Scenes;mixes?:Mix[];doing?:{[id:string]:Doing};security?:Security;principles?:Principles;newer?:Update;remarks?:{[id:string]:Remark}}
 /** What stands in 採用待ち as one matter: a proposal of Claude, or items the person has put together. */
@@ -32,7 +32,7 @@ export type At={open:string;kind:Kind;talking:boolean;week:number}
 export type Stop=Accept&{i:number;own:boolean}
 const GROUPS:StatusName[]=['受け入れ待ち','採用待ち','案の作成待ち','実装中','実装待ち']
 const YOURS:Stage[]=['choose','check'], OVER:Stage[]=['out','void']
-export const stateOf=(i:{stage:Stage;e?:Entry}):StatusName=>(i.stage==='out'?(i.e?.merged?.kind==='in'?'取り込み済み':'取り下げ'):i.stage==='void'?'無効':{wait:'案の作成待ち',choose:'採用待ち',check:'受け入れ待ち',making:'実装中',done:'完了',decided:'実装待ち'}[i.stage]) as StatusName
+export const stateOf=(i:{status:StatusName}):StatusName=>i.status
 export function view(s:Stored,here:At){
  const {words,sent,entries,wishes,order,runs,said,goals,structures}=s, goal=goals[here.kind], structure=structures[here.kind],{open,kind,talking}=here
  const rules=factsOf({words,sent,entries,runs,goals,mixes:s.mixes,wishes})
@@ -44,12 +44,11 @@ export function view(s:Stored,here:At){
  const leftOf=(id:string)=>(rules.left[id]??[]).map(r=>r.rest||`条件${r.accept+1}の不一致の修正`)
  const list:Item[]=entries.map(e=>{
   const i={id:e.id}, w=words[i.id], base={id:i.id,e,kind:e.kind??'product' as Kind,title:w?.ask??e.title,art:w?.art??e.art??1,rank:order.moved?.includes(i.id)?'手動で設定した優先順位':e.rank??w?.rank??''}
-  if(!w)return{...base,st:undefined,a:undefined,stage:(e.merged?'out':'wait') as Stage,reason:'',at:0,unread:false}
+  // Where it stands is decided by the rules, the same ones that Claude's tools ask.
+  const {stage,status}=rules.items[i.id]
+  if(!w)return{...base,st:undefined,a:undefined,stage,status,reason:'',at:0,unread:false}
   const st=sent[i.id], a=answerOf(i.id,st?.answer)
-  let stage:Stage=e.merged?'out':st?.state==='void'?'void':st?.state==='redo'?'wait':!a||st?.state==='open'?(rules.uncompared[i.id]?'wait':'choose'):st?.state==='check'&&!leftOf(i.id).length?'check':st&&st.state!=='done'?(!st.step&&!st.miss?'decided':'making'):'done'
-  // A wish about it puts the item back to Claude, until it is answered or taken back.
-  if(rules.held[i.id])stage=stage==='choose'?'wait':stage==='check'?'making':stage
-  return{...base,st,a,stage,reason:st?.reason||'',at:st?.doneAt??st?.at??0,unread:!!st&&(st.doneAt??0)>(st.seen??0)}
+  return{...base,st,a,stage,status,reason:st?.reason||'',at:st?.doneAt??st?.at??0,unread:!!st&&(st.doneAt??0)>(st.seen??0)}
  })
  // 今のプロダクト: what was accepted, by the scene of use. Only the product has one.
  const scenes=scenesOf(s.scenes,list.filter(i=>i.stage==='done'&&i.kind==='product').map(i=>({...i,at:i.st?.doneAt??i.at})),runs)

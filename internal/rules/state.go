@@ -29,6 +29,8 @@ type State struct {
 	Mixes []*Mix          `json:"mixes"`
 	// Wishes hold up the item they are about until they are answered.
 	Wishes []*Wish `json:"wishes"`
+	// Doing is the work going on. Facts say nothing about it.
+	Doing map[string]*Work `json:"doing"`
 	// Update is the newer version of the page itself.
 	Update *Update `json:"update"`
 	// Security is what the daily check for vulnerabilities found.
@@ -70,6 +72,9 @@ type Status struct {
 	By     string  `json:"by"`
 	Reason *string `json:"reason"`
 	Log    []Past  `json:"log"`
+	Step   int     `json:"step"`
+	Miss   string  `json:"miss"`
+	DoneAt int64   `json:"doneAt"`
 }
 
 // Wish is what the person asked for. One that was sent about an item (Of)
@@ -154,11 +159,11 @@ type Run struct {
 	Rest   string `json:"rest"`
 }
 
-// Write is one document. "set" replaces it, "update" changes the given fields.
+// Write is one document. "set" replaces it, "update" changes the given fields, "delete" takes it away.
 type Write struct {
 	Op   string `json:"op"`
 	Path string `json:"path"`
-	Data any    `json:"data"`
+	Data any    `json:"data,omitempty"`
 }
 
 // Command is what a press comes to. The first write goes with the text, the
@@ -194,19 +199,7 @@ func (s *State) title(id string) string {
 	return id
 }
 
-// plan finds a plan by its present or its former name.
-func (s *State) plan(id, name string) *Plan {
-	w := s.Words[id]
-	if w == nil || name == "" {
-		return nil
-	}
-	for i := range w.Answers {
-		if w.Answers[i].Name == name {
-			return &w.Answers[i]
-		}
-	}
-	return nil
-}
+func (s *State) plan(id, name string) *Plan { return (&Item{words: s.Words[id]}).plan(name) }
 
 // said is an adoption in words.
 func (s *State) said(id string) string {
@@ -216,24 +209,6 @@ func (s *State) said(id string) string {
 		}
 	}
 	return s.title(id)
-}
-
-// logged is every decision about an item so far and one more. An adoption
-// stored before there was a log stands for itself.
-func (s *State) logged(id string, t int64, said, reason string) []Past {
-	log := []Past{}
-	if st := s.Sent[id]; st != nil {
-		if st.Log != nil {
-			log = append(log, st.Log...)
-		} else if p := s.plan(id, st.Answer); p != nil {
-			was := ""
-			if st.Reason != nil {
-				was = *st.Reason
-			}
-			log = append(log, Past{st.At, p.Said, &was})
-		}
-	}
-	return append(log, Past{t, said, &reason})
 }
 
 func (s *State) state(id string) string {

@@ -83,9 +83,45 @@ func (p *Page) Store(all []Change) (Result, error) {
 	if added := slices.DeleteFunc(after, func(s string) bool { return slices.Contains(before, s) }); len(added) > 0 {
 		return Result{Refused: "保存を中止しました。\n" + strings.Join(added, "\n"), Writes: []Write{}}, nil
 	}
-	writes = p.counted(writes, then)
-	text := fmt.Sprintf("%d件のデータの形式を確認しました。", len(all)) + repeated(all, then["remarks"]) + unmeasured(writes, then)
+	if bad, err := p.broken(whole, then); err != nil || bad != "" {
+		return Result{Refused: bad, Writes: []Write{}}, err
+	}
+	writes = p.counted(p.ended(writes, then), then)
+	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unmeasured(writes, then)
 	return Result{Text: text, Writes: p.writes(writes...)}.spoken(writes), nil
+}
+
+const formed = "%d件のデータの形式を確認しました。"
+
+// broken tells what would no longer hold for the items that Claude writes to. An
+// adoption that could not be read has no status to compare with.
+func (p *Page) broken(whole []Write, then backup.Data) (string, error) {
+	next, err := then.State()
+	if err != nil {
+		return "", nil // The faults of the form have been told already.
+	}
+	paths := []string{}
+	for _, w := range whole {
+		if c, id, _ := strings.Cut(w.Path, "/"); c != "answers" || p.data[c][id] == nil || p.rules.Sent[id] != nil {
+			paths = append(paths, w.Path)
+		}
+	}
+	bad := p.rules.Broken(next, paths)
+	if len(bad) == 0 {
+		return "", nil
+	}
+	return "保存を中止しました。\n" + strings.Join(bad, "\n"), nil
+}
+
+// ended takes the work away from the items that wait for acceptance now.
+func (p *Page) ended(writes []Write, then backup.Data) []Write {
+	for _, w := range slices.Clone(writes) {
+		c, id, _ := strings.Cut(w.Path, "/")
+		if c == "answers" && field(then[c][id], "state") == "check" && then["doing"][id] != nil {
+			writes = append(writes, Write{Op: "delete", Path: "doing/" + id})
+		}
+	}
+	return writes
 }
 
 // unmeasured asks to look up later what a work used, where its waste is known but

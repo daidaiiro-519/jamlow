@@ -31,15 +31,10 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 			return no("過去の採用「" + s.title(x) + "」と矛盾しています。")
 		}
 	}
-	save := Doc{"answer": p.Name, "at": t, "note": "", "reason": reason, "log": s.logged(id, t, p.Said, reason), "state": "working", "step": 0}
-	say, writes := "「"+text(w.Ask)+"」に「"+p.Name+"」を採用します。", []Write{set("answers/"+id, save)}
+	say, writes := "「"+text(w.Ask)+"」に「"+p.Name+"」を採用します。", s.item(id).adopt(p, reason, t)
 	for _, o := range olds {
-		was := s.state(o)
-		if was == "" {
-			was = "done"
-		}
 		say += "\n過去の採用「" + s.said(o) + "」は無効にします。"
-		writes = append(writes, update("answers/"+o, Doc{"state": "void", "was": was, "by": id, "log": s.logged(o, t, "「"+s.title(id)+"」の採用により無効", "")}))
+		writes = append(writes, s.item(o).replaced(id, s.title(id), t)...)
 	}
 	took, names := []Taken{}, []string{}
 	if e != nil {
@@ -56,7 +51,7 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 		}
 		o := d.Over[i]
 		names = append(names, text(d.Title))
-		writes = append(writes, update("items/"+f, Doc{"merged": Merged{id, o.Kind, o.Why, t}}))
+		writes = append(writes, s.item(f).decided(update("items/"+f, Doc{"merged": Merged{id, o.Kind, o.Why, t}}))...)
 		if o.Kind == "in" {
 			took = append(took, Taken{ID: f, What: o.Why, Accept: o.Accept})
 		}
@@ -99,22 +94,7 @@ func (s *State) Folds(id string) []string {
 
 // Left is what the last check of each condition left open. Only an item with
 // nothing left can be accepted.
-func (s *State) Left(id string) []Run {
-	last, order := map[int]Run{}, []int{}
-	for _, r := range s.Runs[id].List {
-		if _, seen := last[r.Accept]; !seen {
-			order = append(order, r.Accept)
-		}
-		last[r.Accept] = r
-	}
-	l := []Run{}
-	for _, n := range order {
-		if r := last[n]; r.Rest != "" || !r.Matches() {
-			l = append(l, r)
-		}
-	}
-	return l
-}
+func (s *State) Left(id string) []Run { return (&Item{runs: s.Runs[id].List}).left() }
 
 // Unverified is how many conditions were left unverified by their last check.
 func (s *State) Unverified(id string) int {
@@ -133,7 +113,7 @@ func (s *State) Keep(id, old string, t int64) Command {
 		return no("このアイテムは終了しています。")
 	}
 	return Command{Text: "「" + s.title(id) + "」は採用せず、過去の採用「" + s.said(old) + "」を維持します。",
-		Writes: []Write{update("items/"+id, Doc{"merged": Merged{old, "out", "過去の採用を維持", t}})}}
+		Writes: s.item(id).decided(update("items/"+id, Doc{"merged": Merged{old, "out", "過去の採用を維持", t}}))}
 }
 
 // Restore puts an ended item back as it was. Where another plan replaced it,
@@ -154,9 +134,10 @@ func (s *State) Restore(id string, t int64) Command {
 	if was == "" {
 		was = "done"
 	}
-	writes := []Write{update("answers/"+id, Doc{"state": was, "by": nil, "log": s.logged(id, t, "採用を有効に戻す", "")})}
+	writes := []Write{update("answers/"+id, Doc{"state": was, "by": nil, "log": s.item(id).logged(t, "採用を有効に戻す", "")})}
 	if s.Sent[st.By] != nil {
-		writes = append(writes, update("answers/"+st.By, Doc{"state": "open", "log": s.logged(st.By, t, "採用待ちに戻す", "")}))
+		by := s.item(st.By)
+		writes = append(writes, by.decided(update("answers/"+st.By, Doc{"state": "open", "log": by.logged(t, "採用待ちに戻す", "")}))...)
 	}
 	return Command{Text: "「" + s.title(id) + "」の採用を有効に戻します。「" + s.title(st.By) + "」は採用待ちに戻します。", Writes: writes}
 }
@@ -187,50 +168,7 @@ func without(to *Entry, id string) Doc {
 
 // Step is what can happen to an adoption: redo and its undone, reopen, why,
 // refuse and accept.
-func (s *State) Step(id, what, words string, t int64) Command {
-	w, e, st, say := s.Words[id], s.find(id), s.state(id), trim(words)
-	if w == nil || e != nil && e.Merged != nil || st == "void" {
-		return no("このアイテムは終了しています。")
-	}
-	if (what == "accept" || what == "refuse") && st != "check" {
-		return no("このアイテムは、受け入れ待ちではありません。")
-	}
-	if what == "accept" && len(s.waiting(id)) > 0 {
-		return no("「" + s.title(id) + "」は、要望の対応中です。対応後に受け入れできます。")
-	}
-	if (what == "redo" || what == "refuse" || what == "why") && say == "" {
-		return Command{Refused: "内容を入力してください。"}
-	}
-	if what == "undone" && st != "redo" || what != "undone" && (st == "redo" || st == "open") {
-		return no(elsewhere)
-	}
-	with := func(tail, said, reason string, d Doc) Command {
-		d["log"] = s.logged(id, t, said, reason)
-		return Command{Text: "「" + text(w.Ask) + "」" + tail, Writes: []Write{update("answers/"+id, d)}}
-	}
-	switch what {
-	case "redo":
-		return with("の新しい案を依頼します。\nフィードバック："+say, "新しい案を依頼", say, Doc{"state": "redo", "miss": say, "note": ""})
-	case "undone":
-		return with("の新しい案の依頼を取り消します。", "新しい案の依頼を取り消し", "", Doc{"state": "done"})
-	case "reopen":
-		tail := "の採用を取り消し、採用待ちに戻します。"
-		if say != "" {
-			tail += "\n理由：" + say
-		}
-		return with(tail, "採用待ちに戻す", say, Doc{"state": "open"})
-	case "why":
-		return with("の採用理由："+say, "採用理由を更新", say, Doc{"reason": say})
-	case "refuse":
-		return with("を差し戻します。\nフィードバック："+say, "差し戻し", say, Doc{"state": "working", "step": 0, "miss": say, "note": ""})
-	case "accept":
-		if len(s.Left(id)) > 0 {
-			return no("検証が終わっていない条件があります。")
-		}
-		return with("を受け入れます。", "受け入れ", "", Doc{"state": "done", "doneAt": t, "seen": t, "note": ""})
-	}
-	return no("この操作はありません。")
-}
+func (s *State) Step(id, what, words string, t int64) Command { return s.item(id).step(what, words, t) }
 
 // Reorder keeps a place for every item; those not named follow the others.
 func (s *State) Reorder(ids, moved []string, t int64) Command {

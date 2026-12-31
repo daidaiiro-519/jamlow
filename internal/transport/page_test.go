@@ -42,11 +42,11 @@ func TestABacklogOnAPage(t *testing.T) {
 	for _, tool := range all.Tools {
 		names += tool.Name + " "
 	}
-	if names != "compare connect import list press propose restore save store " {
+	if names != "compare connect import list press propose restore save store work " {
 		t.Error(names)
 	}
 	files := []page.File{}
-	for _, n := range append([]string{"imports"}, page.Needs...) {
+	for _, n := range append([]string{"imports", "doing"}, page.Needs...) {
 		path := filepath.Join(t.TempDir(), n)
 		if err := os.WriteFile(path, nil, 0600); err != nil {
 			t.Fatal(err)
@@ -58,6 +58,7 @@ func TestABacklogOnAPage(t *testing.T) {
 		"import":  {},
 		"propose": {"item": map[string]any{"title": "a", "kind": "harness", "trouble": "b", "rank": "c"}},
 		"store":   {"docs": []any{map[string]any{"op": "delete", "path": "wishes/W-01"}}},
+		"work":    {"work": map[string]any{"do": "begin", "id": "product"}},
 		"press":   {"press": map[string]any{"do": "adopt", "id": "P-99"}},
 	} {
 		args["files"] = files

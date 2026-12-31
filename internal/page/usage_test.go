@@ -130,7 +130,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	}
 	kept := `,"inside":{"parts":["page"],"how":[{"name":"a"}],"tech":[],"made":[{"name":"a","art":1}],"keeps":[{"name":"貸出の画面","note":"変更の前後の画像を比べ、差がない"}]}`
 	r := give(kept, Change{Op: "merge", Path: "items/P-90", Data: backup.Doc{"usage": map[string]any{"why": "条件の追加"}}})
-	if r.Refused != "" || len(r.Writes) != 3 {
+	if r.Refused != "" || len(r.Writes) != 4 || r.Writes[3].Op != "delete" || r.Writes[3].Path != "doing/P-90" {
 		t.Fatalf("%+v", r)
 	}
 	if u := r.Writes[2].Data.(backup.Doc)["usage"].(map[string]any); r.Writes[2].Path != "items/P-90" || u["used"] != int64(3001000) || u["why"] != "条件の追加" {
@@ -138,7 +138,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	}
 	// Without a log nothing is guessed: the item says that nothing was measured.
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
-	if r = give(kept); r.Refused != "" || len(r.Writes) != 2 {
+	if r = give(kept); r.Refused != "" || len(r.Writes) != 3 {
 		t.Errorf("%+v", r)
 	}
 	// What Claude read elsewhere is kept as it is.
@@ -185,6 +185,20 @@ func TestWorkThatNoLongerMovesIsNamed(t *testing.T) {
 	}
 	if want := "P-90 実装 24  true\nP-92 実装 12 カードで選択してください。 false\nP-93  30  false\nP-95 実装 30 使用量が見込みを超えるため、続行するかを画面で選択する false\n"; got != want {
 		t.Errorf("%s", got)
+	}
+}
+
+// The work on a wish about an item goes under the id of the wish.
+func TestAStoppedWishIsNamedByItsOwnID(t *testing.T) {
+	p := read(t, map[string]string{
+		"items":   one("P-90", "検索", fmt.Sprintf(`,"asked":%d`, t0+20*60000)),
+		"plans":   planned("P-90"),
+		"answers": adopted("P-90", "check", ""),
+		"wishes":  fmt.Sprintf(`{"id":"W-1","version":1,"data":{"said":"色を変えてほしい","at":%d,"of":"P-90"}}`, t0),
+		"doing":   fmt.Sprintf(`{"id":"W-1","version":1,"data":{"steps":["要望の確認","案の作成"],"step":0,"at":%d,"beat":%d}}`, t0, t0+6*60000),
+	})
+	if l := p.Stopped(t0 + 30*60000); len(l) != 1 || l[0].ID != "W-1" || l[0].Title != "検索" || l[0].Stage != "要望の確認" || l[0].Minutes != 24 || !l[0].Asked {
+		t.Errorf("%+v", l)
 	}
 }
 

@@ -1,21 +1,22 @@
-import {renew as askRenew,guard as askGuard,mend as askMend,principle as askPrinciple,adoptPlan,adoptMix,mix,keepOld,restore as putBack,step as move1,reorder,correct,hurry,goOn as askGoOn,resume as askResume,pressGoal as judgeGoal,refused,type Command,type Refused,type Stored as Known1} from './rules'
+import {renew as askRenew,guard as askGuard,mend as askMend,principle as askPrinciple,adoptPlan,adoptMix,mix,keepOld,restore as putBack,step as move1,finishWork,reorder,correct,hurry,goOn as askGoOn,resume as askResume,pressGoal as judgeGoal,refused,type Command,type Refused,type Stored as Known1} from './rules'
 import {after,onScreen,alike} from './stored'
 import {tick} from 'svelte'
 import {type Press} from './goal'
 import {describeDevice} from './device'
 import {answer} from './reply'
-import {hold,finish,canSend,carry,stored,keepSaid,keepSurely,type Status,type Wish,type Entry,type Order,type Said,type Mix} from './send'
+import {hold,keep as store,canSend,carry,stored,keepSaid,keepSurely,type Status,type Wish,type Entry,type Order,type Said,type Mix} from './send'
 import {saving,type Saving} from './saving'
 import {calm,app} from './state.svelte'
 import {go,inView} from './go.svelte'
 
 // One press: the command says what Claude is told and what is written. Once it has been sent, the screen follows it without waiting for the database.
-export const base=():Known1=>({words:app.words,runs:app.runs,goals:app.goals,sent:$state.snapshot(app.sent) as {[id:string]:Status},entries:$state.snapshot(app.entries) as Entry[],order:$state.snapshot(app.order) as Order,mixes:$state.snapshot(app.mixes) as Mix[],wishes:$state.snapshot(app.wishes) as Wish[],update:app.update,security:app.security,principles:app.principles})
+export const base=():Known1=>({words:app.words,runs:app.runs,goals:app.goals,sent:$state.snapshot(app.sent) as {[id:string]:Status},entries:$state.snapshot(app.entries) as Entry[],order:$state.snapshot(app.order) as Order,mixes:$state.snapshot(app.mixes) as Mix[],wishes:$state.snapshot(app.wishes) as Wish[],doing:app.doing,update:app.update,security:app.security,principles:app.principles})
 export async function perform(what:string,c:Command|Refused,el:Element):Promise<string[]|false>{
   if(refused(c)){app.sending='';app.problem=c.refused;return false}
   app.sending=what
   // Another device, a thread or the app on a PC may have changed a document since it was shown. What it wrote must not be lost: the screen takes it in, and the person presses again.
-  const now=await Promise.all(c.writes.map(w=>stored(w.path))),news=c.writes.flatMap((w,i)=>now[i]===undefined||alike(now[i],onScreen(base(),w.path))?[]:[{op:'set' as const,path:w.path,data:now[i]}])
+  // How far the work is changes all the time and is only ended here, so it is no news.
+  const seen=c.writes.filter(w=>!w.path.startsWith('doing/')),now=await Promise.all(seen.map(w=>stored(w.path))),news=seen.flatMap((w,i)=>now[i]===undefined||alike(now[i],onScreen(base(),w.path))?[]:[{op:'set' as const,path:w.path,data:now[i]}])
   if(news.length){const id=news[0].path.split('/')[1];take(after(base(),news.filter(w=>w.data)));app.sending='';app.lacking=false;app.problem=(news[0].path.startsWith('goals/')?'ゴール':news[0].path==='order/now'?'優先順位':news[0].path==='product/principles'?'原則':`「${app.v.titleOf(id)}」`)+'は、ほかの画面かスレッドで更新されています。最新の内容を表示したので、確認してください。';return false}
   hold(true)
   const {bad,lost}=await carry(c.text,el,c.writes);if(!bad&&!lost.length)await shows?.done()
@@ -25,7 +26,7 @@ export async function perform(what:string,c:Command|Refused,el:Element):Promise<
   if(bad){app.ready=await canSend();return false}
   return lost
  }
-export const take=(n:Known1)=>{app.sent=n.sent;app.entries=n.entries;app.order=n.order;app.goals=n.goals;app.mixes=n.mixes??[];app.wishes=n.wishes??[];app.update=n.update;app.security=n.security;app.principles=n.principles}
+export const take=(n:Known1)=>{app.sent=n.sent;app.entries=n.entries;app.order=n.order;app.goals=n.goals;app.mixes=n.mixes??[];app.wishes=n.wishes??[];app.doing=n.doing??{};app.update=n.update;app.security=n.security;app.principles=n.principles}
 // The part that was pressed is the only one that says 保存中; the others keep their look and wait (`data-hold`).
 let pressed:Element|null=null
 export const press=(e:MouseEvent)=>{const b=(e.target as Element).closest?.('button');if(!b)return;if(app.sending&&b.matches('[data-hold],[data-saving]')){e.preventDefault();e.stopPropagation();return}if(!app.sending)pressed=b}
@@ -73,7 +74,7 @@ export async function respond(s:Said):Promise<boolean>{
   if(!app.said.find(b=>b.id===id)?.reply){const save='fail' in r?r:{...r,replyAt:Date.now()};app.said=app.said.map(b=>b.id===id?{...b,...save}:b);await keepSurely(id,save)}
   const {[id]:_,...o}=app.live;app.live=o
   // The first reply that arrives is the proof that this decision works.
-  if(!('fail' in r))for(const x of app.v.testing){const now=Date.now(),save={state:'check' as const,doneAt:now};app.sent={...app.sent,[x]:{...app.sent[x],...save}};await finish(x,save)}
+  if(!('fail' in r))for(const x of app.v.testing){const c=finishWork(base(),x,Date.now());if(!refused(c)){take(after(base(),c.writes));await store(c.writes)}}
   return true
  }
 export function edit(){app.draft=app.v.queue.map(i=>i.id);app.touched=[...(app.order.moved??[])];app.problem=''}
@@ -94,7 +95,7 @@ export const mend=async(name:string,ev:Event)=>{if(!app.sending)await perform('m
 export const principle=async(id:string,what:'add'|'decline'|'all',ev:Event)=>{if(!app.sending)await perform('principle',askPrinciple(base(),id,what,Date.now()),ev.currentTarget as Element)}
 const own=async(what:string,c:()=>Command|Refused,ev:Event)=>{if(!app.sending)await perform(what,c(),ev.currentTarget as Element)}
 export const goOn=(ev:Event)=>own('goOn',()=>askGoOn(base(),app.open,Date.now()),ev)
-export const resume=(stage:string,ev:Event)=>own('resume',()=>askResume(base(),app.open,stage,Date.now()),ev)
+export const resume=(stage:string,ev:Event,id=app.open)=>own('resume',()=>askResume(base(),id,stage,Date.now()),ev)
 export const first=async(ev:Event)=>{await perform('want',hurry(base(),app.it!.id,Date.now()),ev.currentTarget as Element)}
 export async function copy(t:string){try{await navigator.clipboard.writeText(t);app.copied=t}catch{app.problem=`コピーできませんでした。プロジェクトのチャットで「${t}」と送信してください。`}}
 export function showSaving(){

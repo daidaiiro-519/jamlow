@@ -92,7 +92,8 @@ func (s *State) GoOn(id string, t int64) Command {
 
 // Resume asks for the work on an item to go on from the stage where it stopped.
 func (s *State) Resume(id, stage string, t int64) Command {
-	if !s.open(id) {
+	// Handed over, it is in the works again while a wish about it or a check of a condition is left.
+	if !s.open(id) && !(s.state(id) == "check" && s.item(id).Stage() != Checking) {
 		return no("このアイテムは、作業中ではありません。")
 	}
 	say := "「" + s.title(id) + "」の作業を再開してください。"

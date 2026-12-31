@@ -45,7 +45,7 @@ func TestAWriteNamesTheVersionItWasDecidedOn(t *testing.T) {
 	if r.Refused != "" || len(r.Writes) != 1 || r.Writes[0].Version != nil {
 		t.Fatalf("a new adoption: %+v", r)
 	}
-	p = read(t, map[string]string{"items": item, "plans": plan, "answers": `{"id":"P-90","version":9,"data":{"answer":"一覧","at":1,"state":"check","step":2,"log":[]}}`})
+	p = read(t, map[string]string{"items": item, "plans": plan, "answers": `{"id":"P-90","version":9,"data":{"answer":"一覧","at":1,"state":"check","step":2,"log":[]}}`, "runs": `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"want":"s","got":"s"}]}}`})
 	if got := p.List()[0].Status; got != "受け入れ待ち" {
 		t.Error(got)
 	}
@@ -150,6 +150,8 @@ func TestWhatClaudeWritesIsCheckedBeforeItIsStored(t *testing.T) {
 	}{
 		"a value is missing":      {[]Change{{"set", "runs/P-90", doc(`{"list":[` + strings.Replace(run, `"got":"表示される",`, "", 1) + `]}`)}}, "「実際の結果」（got）を入力してください"},
 		"something is untested":   {[]Change{{"set", "runs/P-90", doc(`{"list":[` + strings.Replace(run, `"by"`, `"rest":"iPhone","by"`, 1) + `]}`)}, check}, "未検証が残っているのに、受け入れ待ち"},
+		"nothing is tested":       {[]Change{check}, "検証結果がない条件があります：検索できる"},
+		"an acceptance":           {[]Change{{"merge", "answers/P-90", doc(`{"state":"done"}`)}}, "人の操作（press）だけで保存できます"},
 		"a picture says nothing":  {[]Change{{"set", "runs/P-90", doc(`{"list":[` + marked("") + `]}`)}}, "検証結果の1件目：絵のどこで何を確認できたかを、points に書く"},
 		"a mark is nowhere":       {[]Change{{"set", "runs/P-90", doc(`{"list":[` + marked(`{"line":2,"text":"2件ある"}`) + `]}`)}}, "印を付ける行（line）が、絵にない：2件ある"},
 		"a mark has no line":      {[]Change{{"set", "runs/P-90", doc(`{"list":[` + marked(`{"at":[50,50],"text":"2件ある"}`) + `]}`)}}, "行（line）で指定する：2件ある"},

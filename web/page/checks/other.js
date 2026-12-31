@@ -14,9 +14,9 @@ await meanwhile({answer:'案A',at:5,state:'working',step:1,note:'PCで採用',lo
 ok('adopt: told',(await problem()).includes('更新されています'));ok('adopt: the first stays',(await a()).at===5&&(await a()).note==='PCで採用'&&await said()===n);
 await p.evaluate(()=>claudeWrites('P-91',{state:'check',step:2,doneAt:6,note:''}));await w();
 await p.keyboard.press('Escape');await w(200);
-const accept=p.locator('.fixed .half .go, .fixed .go.big').first();
+const accept=p.locator('.walk .acts .main').first();await require('./at').walk(p);
 await meanwhile({state:'redo',miss:'PCで差し戻し',log:[{at:5,said:'案Aにする'},{at:7,said:'差し戻し'}]});n=await said();await accept.click();await w();
-ok('accept: told',(await problem()).includes('更新されています'));ok('accept: the first stays',(await a()).state==='redo'&&(await a()).miss==='PCで差し戻し'&&await said()===n);
+ok('accept: told '+await problem(),(await problem()).includes('更新されています'));ok('accept: the first stays',(await a()).state==='redo'&&(await a()).miss==='PCで差し戻し'&&await said()===n);
 ok('the newest is shown',await accept.count()===0);await p.screenshot({path:`/tmp/other${W}.png`});
-await p.evaluate(()=>claudeWrites('P-91',{state:'check',miss:''}));await w();await accept.click();await w();ok('the next press counts',(await a()).state==='done'&&await said()===n+1);
+await p.evaluate(()=>claudeWrites('P-91',{state:'check',miss:''}));await w();await require('./at').walk(p);await accept.click();await w();ok('the next press counts '+await problem(),(await a()).state==='done'&&await said()===n+1);
 }catch(e){console.log('FAIL other',W,e.message.split('\n').slice(0,3).join(' '),await problem().catch(()=>''));await p.screenshot({path:`/tmp/other${W}.png`})}}));console.log('other done');process.exit()})

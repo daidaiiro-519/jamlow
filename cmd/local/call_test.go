@@ -49,6 +49,7 @@ func TestSameAsTool(t *testing.T) {
 		{command: "import"},
 		{command: "propose", name: "item", value: item},
 		{command: "press", name: "press", value: `{"do":"adopt","id":"P-99"}`},
+		{command: "work", name: "work", value: `{"do":"begin","id":"product"}`},
 		{command: "store", name: "docs", value: `[{"op":"delete","path":"wishes/W-01"}]`},
 		{command: "save", name: "visibility", value: "private", text: true},
 		{command: "restore"},

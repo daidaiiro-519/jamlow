@@ -8,6 +8,7 @@ package page
 
 import (
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -214,6 +215,53 @@ func (p *Page) Press(press rules.Press, t int64) Result {
 	return Result{Text: c.Text, Refused: c.Refused, Writes: p.writes(all...)}
 }
 
+// Work moves the work on an item, a wish or a goal's draft on. A result comes
+// with finish: it is checked like everything Claude writes, and stored together
+// with the status.
+func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, error) {
+	o.T = t
+	then, all := p.rules, []Change{}
+	if result != nil {
+		if o.Do != "finish" {
+			return Result{}, errors.New("result は、finish のときだけ指定してください")
+		}
+		if bad, err := wrong([]Write{{Op: "set", Path: "runs/" + o.ID, Data: result}}); err != nil || bad != "" {
+			return Result{Refused: bad, Writes: []Write{}}, err
+		}
+		data := maps.Clone(p.data)
+		data["runs"] = maps.Clone(data["runs"])
+		data["runs"][o.ID] = result
+		var err error
+		if then, err = data.State(); err != nil {
+			return Result{}, err
+		}
+		all = append(all, Change{Op: "set", Path: "runs/" + o.ID, Data: result})
+	}
+	c := then.Work(o)
+	if c.Refused != "" {
+		return Result{Refused: c.Refused, Writes: []Write{}}, nil
+	}
+	for _, w := range c.Writes {
+		b, err := json.Marshal(w.Data)
+		if err != nil {
+			return Result{}, err
+		}
+		d := backup.Doc{}
+		if err = json.Unmarshal(b, &d); err != nil {
+			return Result{}, err
+		}
+		if w.Op == "update" {
+			w.Op = "merge"
+		}
+		all = append(all, Change{Op: w.Op, Path: w.Path, Data: d})
+	}
+	r, err := p.Store(all)
+	if r.Refused == "" {
+		r.Text = c.Text + strings.TrimPrefix(r.Text, fmt.Sprintf(formed, len(all)))
+	}
+	return r, err
+}
+
 // Compared marks an item as compared with the unfinished ones before it.
 // Claude has read them first: do they overlap, or contradict each other?
 func (p *Page) Compared(id string, with []string) (Result, error) {
@@ -231,8 +279,18 @@ func (p *Page) Compared(id string, with []string) (Result, error) {
 		}
 		marks[o] = p.rules.Mark(id) + "-" + p.rules.Mark(o)
 	}
-	if len(left) == 0 {
-		return Result{Text: "照合は済んでいます。", Writes: []Write{}}, nil
+	// The comparison is the last step of a plan: then it waits for the person.
+	all := []Write{}
+	for _, w := range p.rules.Planned(id) {
+		all = append(all, Write{Op: w.Op, Path: w.Path, Data: w.Data})
 	}
-	return Result{Text: "重複と矛盾の照合を保存します。", Writes: p.writes(Write{Op: "update", Path: "items/" + id, Data: rules.Doc{"compared": marks}})}, nil
+	open := ""
+	if st := p.rules.Sent[id]; st != nil && st.State == "redo" && len(all) == 0 {
+		open = "新しい案の依頼が残っています。案を作成したら、work の begin と end で「採用待ち」に戻してください。"
+	}
+	if len(left) == 0 {
+		return Result{Text: "照合は済んでいます。" + open, Writes: p.writes(all...)}, nil
+	}
+	all = append([]Write{{Op: "update", Path: "items/" + id, Data: rules.Doc{"compared": marks}}}, all...)
+	return Result{Text: "重複と矛盾の照合を保存します。" + open, Writes: p.writes(all...)}, nil
 }
