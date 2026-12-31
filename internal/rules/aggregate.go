@@ -274,6 +274,9 @@ func (i *Item) step(what, words string, t int64) Command {
 	if i.words == nil || i.entry != nil && i.entry.Merged != nil || st == "void" {
 		return no("このアイテムは終了しています。")
 	}
+	if i.status == nil {
+		return no("このアイテムは、まだ採用していません。")
+	}
 	if (what == "accept" || what == "refuse") && st != "check" {
 		return no("このアイテムは、受け入れ待ちではありません。")
 	}
