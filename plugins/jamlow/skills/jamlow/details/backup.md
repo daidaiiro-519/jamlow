@@ -10,7 +10,10 @@
 - 検証結果を保存した
 - `list` が `save` を返した
 
-1. `items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes`、`product`、`remarks`、`shots`、`talk`、`imports` を、[page.md](page.md) の「読み書きの手順」の1のとおりに読み、`save` に渡す。
+1. [page.md](page.md) の「読み書きの手順」の1のとおりに読んだ一覧を、`save` に渡す。書き込みの後に、変わった種類だけを読み直す。
+   - いつも渡す：`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes`
+   - 前の保存の後に変えたときだけ渡す：`product`、`remarks`、`shots`、`imports`。渡さない種類は、前の保存の内容が残る。`talk`（画面での会話）は、人が画面で会話したときに渡す
+   - 最初の保存では、13種類すべてを渡す
 2. 保存先がまだないときは、`refused` が返る。プロダクトのリポジトリが公開か非公開かを調べ、`visibility` に書く。
    - 非公開：そのリポジトリの `.jamlow/data` に保存される。人に聞かない。
    - 公開：「要望の原文などのバックアップを、どの非公開のリポジトリに保存しますか？」と1回だけ聞く。その環境に取得し、非公開であることを調べてから、中のフォルダを `folder` に書く。以後は `.jamlow/backup.json` から分かるので、聞かない。

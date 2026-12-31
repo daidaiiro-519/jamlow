@@ -459,7 +459,7 @@
         },
         {
           "name": "save",
-          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs every collection: items, plans, answers, runs, mixes, order, goals, wishes, product, remarks, shots, talk and imports. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
+          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs items, plans, answers, runs, mixes, order, goals and wishes, and of product, remarks, shots, talk and imports those that changed since the last save; the first save needs all. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
           "inputSchema": {
             "type": "object",
             "properties": {

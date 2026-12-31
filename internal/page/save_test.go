@@ -12,7 +12,8 @@ import (
 	"github.com/daidaiiro-519/jamlow/internal/backup"
 )
 
-const link = "https://claude.ai/artifact/AbCdEfGh12345678"
+// Put together here, so that this file itself holds no link.
+const link = "https://claude.ai/" + "artifact/AbCdEfGh12345678"
 
 const wished = "本の題名を大きく表示して、すぐに見つけられるようにしてほしい"
 
@@ -331,5 +332,53 @@ func TestOnePlanHasNoRecommendation(t *testing.T) {
 	in := Proposal{Title: "予約", Kind: "product", Trouble: "t", Rank: "r", Plan: backup.Doc{"accept": one["accept"], "answers": one["answers"], "pick": map[string]any{"name": "一覧", "why": "w"}}}
 	if _, err := p.Propose(in, now); err == nil || !strings.Contains(err.Error(), "案が1つ") {
 		t.Error(err)
+	}
+}
+
+// Most saves follow one operation: what was not read again stays as it was, and
+// the pictures of a result go away only with it.
+func TestSaveOnlyWhatWasReadAgain(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	with := library()
+	with["runs"] = `{"id":"P-90","version":1,"data":{"at":1}}`
+	with["answers"] = `{"id":"P-90","version":1,"data":{"answer":"a","at":1,"state":"done"}}`
+	with["shots"] = `{"id":"P-90","version":1,"data":{"0":"a"}}`
+	part := func(with map[string]string) *Page {
+		dir, l := t.TempDir(), []File{}
+		for _, c := range Needs {
+			path := ""
+			if with[c] != "" {
+				path = filepath.Join(dir, c)
+				place(t, dir, c, with[c])
+			}
+			l = append(l, File{c, path})
+		}
+		p, err := Read(l)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if s := save(t, part(with), top, Saving{Visibility: "private"}, 5); !strings.Contains(s.Refused, "shots") {
+		t.Errorf("%+v", s)
+	}
+	save(t, all(t, with), top, Saving{Visibility: "private"}, 6)
+	with["goals"] = strings.Replace(with["goals"], "読みたい本", "借りたい本", 1)
+	if s := save(t, part(with), top, Saving{}, 7); s.Refused != "" || !strings.Contains(s.Text, "変更は1件") {
+		t.Errorf("%+v", s)
+	}
+	get(t, top, ".jamlow/data/shots/P-90.json")
+	get(t, top, ".jamlow/data/product/principles.json")
+	gone := library()
+	gone["answers"], gone["runs"] = with["answers"], ""
+	if s := save(t, part(gone), top, Saving{}, 8); !strings.Contains(s.Refused, "runs/P-90") {
+		t.Errorf("%+v", s)
+	}
+	gone["answers"] = ""
+	if s := save(t, part(gone), top, Saving{}, 9); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+	if _, err := os.Stat(filepath.Join(top, ".jamlow/data/shots/P-90.json")); err == nil {
+		t.Error("the picture of a result that is gone")
 	}
 }

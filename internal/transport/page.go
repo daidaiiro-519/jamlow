@@ -202,7 +202,7 @@ func Page(project Project) (*mcp.Server, error) {
 		return nil, r, err
 	})
 	no := false
-	mcp.AddTool(s, &mcp.Tool{Name: "save", Description: "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs every collection: items, plans, answers, runs, mixes, order, goals, wishes, product, remarks, shots, talk and imports. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.", Annotations: &mcp.ToolAnnotations{DestructiveHint: &no, IdempotentHint: true, OpenWorldHint: &closed}}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, &mcp.Tool{Name: "save", Description: "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs items, plans, answers, runs, mixes, order, goals and wishes, and of product, remarks, shots, talk and imports those that changed since the last save; the first save needs all. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.", Annotations: &mcp.ToolAnnotations{DestructiveHint: &no, IdempotentHint: true, OpenWorldHint: &closed}}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		page.Saving
 		Project string `json:"project,omitempty" jsonschema:"in a folder of several repositories: absolute path of the product's"`
@@ -218,7 +218,7 @@ func Page(project Project) (*mcp.Server, error) {
 		if link == "" {
 			return nil, page.Saved{}, errors.New("このプロダクトの画面に接続していません。connect を実行するか、project にプロダクトのフォルダを指定してください")
 		}
-		p, err := page.Read(in.Files, page.Whole...)
+		p, err := page.Read(in.Files)
 		if err != nil {
 			return nil, page.Saved{}, err
 		}

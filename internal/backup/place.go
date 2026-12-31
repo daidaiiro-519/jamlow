@@ -230,20 +230,26 @@ func unpack(b []byte, to string) error {
 	}
 }
 
-// Lost are the items and wishes of the backup that the data does not hold. None
-// of them is ever deleted: the data was cut off, or belongs to another page.
+// Lost are the items, plans, wishes and results of the backup that the data does
+// not hold. None of them is ever deleted while its item is adopted or done: the
+// list was cut off, or belongs to another page.
 func Lost(dir string, d Data) ([]string, error) {
 	l := []string{}
-	for _, c := range []string{"items", "wishes"} {
+	for _, c := range []string{"items", "plans", "wishes", "runs"} {
 		kept, err := collection(filepath.Join(dir, c))
 		if err != nil {
 			return nil, err
 		}
 		for id := range kept {
 			// A wish has the id the page gave it until Claude has sorted it.
-			if d[c][id] == nil && (c == "items" || strings.HasPrefix(id, "W-")) {
-				l = append(l, c+"/"+id)
+			if d[c][id] != nil || c == "wishes" && !strings.HasPrefix(id, "W-") {
+				continue
 			}
+			// A result goes away when its item goes back to its plans.
+			if state, _ := d["answers"][id]["state"].(string); c == "runs" && state != "check" && state != "done" {
+				continue
+			}
+			l = append(l, c+"/"+id)
 		}
 	}
 	slices.Sort(l)

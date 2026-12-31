@@ -2,7 +2,9 @@ package page
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -73,6 +75,34 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 	}
 	data := maps.Clone(p.data)
 	maps.DeleteFunc(data, func(c string, _ map[string]backup.Doc) bool { return !slices.Contains(Whole, c) })
+	// What was not read again stays as it was saved: most saves follow one
+	// operation, which leaves the pictures and the talk alone.
+	before, err := backup.Load(from)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return Saved{}, err
+	}
+	var missing []string
+	for _, c := range Whole {
+		if data[c] != nil {
+			continue
+		}
+		if data[c] = before[c]; before["items"] == nil {
+			missing = append(missing, c)
+		}
+	}
+	if len(missing) > 0 {
+		return Saved{Refused: "最初の保存には、すべての種類のデータが必要です。読み取っていない種類：" + strings.Join(missing, "、")}, nil
+	}
+	// The pictures are listed in several pages, or only the new ones were read:
+	// those of a result that is still there are kept.
+	data["shots"] = maps.Clone(data["shots"])
+	for id, d := range before["shots"] {
+		if data["runs"][id] != nil && data["shots"][id] == nil {
+			data["shots"][id] = d
+		} else if data["runs"][id] == nil && before["runs"][id] != nil {
+			delete(data["shots"], id)
+		}
+	}
 	papers, err := backup.Documents(data)
 	if err != nil {
 		return Saved{}, err
