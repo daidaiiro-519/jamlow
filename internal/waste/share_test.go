@@ -137,6 +137,8 @@ func TestAReportOfACheckTellsWhatItUsed(t *testing.T) {
 	w.run("gh api comments", report("app-1", 100))
 	w.run("gh api comments", report("app-1", 700)) // The same check, further on.
 	w.did("mcp__github__read", map[string]any{}, map[string]any{"list": []any{map[string]any{"body": report("app-2", 20)}}})
+	w.run("cat result.md", report("app-3", 5000)) // Texts about a check are no reports.
+	w.did("Read", map[string]any{"file_path": "/a.md"}, map[string]any{"content": report("app-4", 5000)})
 	if s := shared(t, "P-1", nil, nil); s.Checks != 720 || s.Runs != 2 {
 		t.Errorf("%+v", s)
 	}
@@ -169,7 +171,7 @@ func TestTurningPointsHoldNoNames(t *testing.T) {
 	w := start(t)
 	w.wrote("items/himitsu", "set", `{"title":"himitsu"}`)
 	w.totals("session_abc", 1000)
-	w.run("cat", "<!-- jamlow:usage himitsu 5 -->")
+	w.run("gh api comments", "<!-- jamlow:usage himitsu 5 -->")
 	dir, _ := folder()
 	raw, err := os.ReadFile(filepath.Join(dir, session+".jsonl"))
 	if err != nil || strings.Contains(string(raw), "himitsu") || strings.Count(string(raw), "\n") != 6 {

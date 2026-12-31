@@ -19,6 +19,8 @@ const CASES={
  needed(D){heavy(D,{needed:'移行の対象が多く、すべての確認が必要だったため'})},
  waste(D){D.product={};for(const i in D.items)delete D.items[i].usage;NOTED.forEach((i,n)=>D.items[i].usage=USED[n])},
  none(D){for(const i of harness)delete D.answers[i]},
+ // Work on the product alone: what took more than usual still has to be found.
+ alone(D){heavy(D);for(const i of harness)D.items[i].kind='product'},
  empty(D){D.remarks={};D.product={};for(const i in D.items)delete D.items[i].usage},
  full(D){D.product={};for(const i in D.items)delete D.items[i].usage;D.items[done].usage={used:3000000};Object.assign(D.wishes,Object.fromEntries([wish('W-901',20),wish('W-902',19),wish('W-903',4),wish('W-904',1),wish('W-905',18),wish('W-906',17),wish('W-907',18),wish('W-908',17),wish('W-909',40),wish('W-910',39),wish('W-911',30)]));
   D.remarks={'R-91':remark('返却日の見落とし',['W-901','W-902','W-903','W-904'],10),'R-92':remark('検索の迷い',['W-905','W-906'],10),'R-93':remark('文字の小ささ',['W-907','W-908']),'R-94':remark('戻る場所',['W-909','W-910','W-911'],35)};
@@ -28,7 +30,9 @@ const HOURS={'5分':['5分前に更新'],'59分':['59分間、更新がありま
 const start=async(W,edit)=>{const D=copy(D0);edit(D);const p=await b.newPage({viewport:{width:W,height:700},reducedMotion:'reduce'});p.setDefaultTimeout(10000);p.on('pageerror',e=>console.log('ERR review',W,e.message));await p.clock.setFixedTime(NOW);await p.addInitScript('('+stub(D)+')(false)');await p.goto(url);await p.waitForSelector('.book');return p};
 await Promise.all([320,390,1180].flatMap(W=>Object.entries(CASES).map(async([kind,edit])=>{const ok=(t,v,x='')=>{if(!v)console.log('FAIL review',W,kind,t,x)},p=await start(W,edit),flat=async q=>(await p.locator(q).first().innerText()).replace(/\s+/g,' ');
 const look=async n=>{ok(n+': fits',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const u=await p.evaluate(at.lined);ok(n+': every button has a frame',!u.length,u.join());await p.screenshot({path:`/tmp/review-${W}-${kind}-${n}.png`,fullPage:true})},point=n=>p.locator(`.points .point:has(strong:text-is("${n}"))`),tag=n=>point(n).evaluate(e=>e.tagName);
-try{ok('not on the home of the product',!await p.locator('.point').count());await p.click('.kinds button:nth-child(2)');await p.waitForSelector('.strip');await look('home');
+try{ok('not on the home of the product',!await p.locator('.point').count());await p.click('.kinds button:nth-child(2)');
+if(kind==='alone'){await p.waitForSelector('.point');await look('home');await p.click('.point');ok('found without an item of 作り方',(await flat('.points .point[data-look=usage]')).startsWith('使用量 いつもより多い作業 2件'));return}
+await p.waitForSelector('.strip');await look('home');
 if(kind==='none'){ok('no card',!await p.locator('.point').count()&&!(await p.innerText('.body')).includes('振り返り'));return}
 ok('under the picture of the statuses',await p.evaluate(()=>{const a=document.querySelector('.strip').getBoundingClientRect(),c=document.querySelector('.point').getBoundingClientRect();return c.top>a.bottom&&c.top<a.bottom+80}));
 await p.locator('.point').scrollIntoViewIfNeeded();const was=await p.evaluate(()=>scrollY),card=await flat('.nums');await p.click('.point');ok('the week begins on Monday',(await flat('.pasts')).includes('12月28日からの1週間'));ok('at the top',await p.evaluate(()=>scrollY)===0);await look('points');const all=await flat('.points');

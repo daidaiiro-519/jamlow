@@ -79,6 +79,9 @@ func (e event) points(key []byte, now int64) (l []operation) {
 			l = append(l, operation{Start: now, End: now, Kind: total, Tokens: n, Turn: mark(key, "turn", e.Prompt)})
 		}
 	}
+	if !e.reports() {
+		return l
+	}
 	texts(e.Response, func(s string) {
 		for _, m := range checked.FindAllStringSubmatch(s, -1) {
 			n, _ := strconv.ParseInt(m[2], 10, 64)
@@ -86,6 +89,13 @@ func (e event) points(key []byte, now int64) (l []operation) {
 		}
 	})
 	return l
+}
+
+// reports tells whether an answer can be the comments of a pull request. The
+// same line in a file or on a page is only a text about it.
+func (e event) reports() bool {
+	command, _ := e.Input["command"].(string)
+	return strings.Contains(strings.ToLower(e.Tool), "github") || (e.Tool == "Bash" || e.Tool == "PowerShell") && strings.Contains(command, "comments")
 }
 
 // building are the names of the steps in which something is made or checked.

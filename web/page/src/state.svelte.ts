@@ -145,8 +145,8 @@ export class App{
  sides=$state<{open:string;y:number;list:string;kind?:Of}[]>([])
  pastAt=$state<{[k:string]:string}>({})
  pastNow=$derived(this.pastAt[this.kind]??'採用')
- // 振り返り looks back on finished work: before the first item of the harness is done, there is nothing to look back on.
- reviews=$derived(this.kind==='harness'&&this.v.done.length>0)
+ // 振り返り looks back on finished work: before the first item of the harness is done, only a work that took far more than usual is worth looking back on.
+ reviews=$derived(this.kind==='harness'&&(this.v.done.length>0||this.v.spent.heavy.length>0))
  // The improvements Claude found in the data of the work, which wait for the person, in the order of the backlog.
  improving=$derived(this.v.mine.filter(i=>i.kind==='harness'&&i.stage==='choose'&&i.e?.improve))
  overWishes=$derived(this.mine.filter(wishOver))
