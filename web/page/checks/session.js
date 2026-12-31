@@ -1,0 +1,42 @@
+// The session (JP-83): the way into it from home, the six who move only while their work goes on, why the rest waits, the next one taking over by itself, and what one of them does. session.js
+const{chromium}=require('playwright'),fs=require('fs'),R=require('./at').OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8');
+const plan=ask=>({ask,trouble:'x',art:9,pick:{name:'案A',why:'w'},accept:[{name:'表示する',given:'a',do:'b',see:'c'}],answers:[{name:'案A',out:'o',said:'案Aにする',picture:'<p>A</p>',...(ask==='貸出の延長'&&{later:'予約の順番の後に開始'})},{name:'案B',out:'o',said:'案Bにする',picture:'<p>B</p>'}]});
+const T=1800000000000,M=60000,item=(title,kind='product')=>({title,kind,trouble:'x',rank:'r',art:9,at:1,madeAt:1,seen:T*2,from:[]}),sent=(state,step=1)=>({answer:'案A',at:T-60*M,state,step,seen:T*2,log:[]}),work=(steps,step,ago)=>({steps,step,at:T-50*M,beat:T-ago*M});
+const E={goals:{},wishes:{'W-901':{said:'返却日を通知してほしい',at:T-55*M,name:'返却日の通知'}},
+ plans:Object.fromEntries([['P-91','本の検索'],['P-92','予約の順番'],['P-93','貸出の延長'],['P-94','棚の地図']].map(([k,t])=>[k,plan(t)])),
+ items:{'P-91':item('本の検索'),'P-92':item('予約の順番'),'P-93':item('貸出の延長'),'P-94':item('棚の地図'),'P-95':item('おすすめの本'),'H-91':item('テストの見直し','harness')},
+ answers:{'P-91':sent('working'),'P-92':sent('working'),'P-93':sent('working',0),'P-94':sent('check',2)},
+ doing:{'P-91':work(['設計','実装','検証'],1,3),'P-92':work(['設計','実装','検証'],2,12),'W-901':work(['要望の確認','案の作成'],0,1)}};
+const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`const E=${JSON.stringify(E)};for(const c in D)if(!['goals','product'].includes(c))D[c]={};for(const c in E)D[c]=E[c];D.talk={};D.mixes={};D.order={now:{ids:[]}};window.D=D;document.addEventListener('DOMContentLoaded',()=>document.title='図書館アプリ');`);
+let bad=0;
+require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8431,async()=>{const b=await chromium.launch();
+await Promise.all([320,390,1180].map(async W=>{const p=await b.newPage({viewport:{width:W,height:820}});p.setDefaultTimeout(9000);p.on('pageerror',e=>{bad++;console.log('ERR session',W,e.message)});await p.clock.install({time:T});await p.addInitScript('('+stub+')(false)');
+const ok=(t,v)=>{if(!v){bad++;console.log('FAIL session',W,t)}},w=async t=>{await p.clock.runFor(t??500);await p.waitForTimeout(80)},text=q=>p.locator(q).first().innerText().catch(()=>''),shot=async n=>{await w();ok('width '+n,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`/tmp/se${W}-${n}.png`,fullPage:true})};
+const change=async f=>{await p.evaluate(f);await p.evaluate(()=>claudeWrites('P-94',{}));await w()};
+// Who really moves: by the animations that run, not by a class.
+const moves=()=>p.evaluate(()=>[...document.querySelectorAll('.six button')].filter(e=>e.querySelector('i').getAnimations({subtree:true}).some(a=>a.playState==='running')).map(e=>e.dataset.who).join());
+const looks=()=>p.evaluate(()=>[...document.querySelectorAll('.six button')].map(e=>e.dataset.look).join());
+const rows=()=>p.locator('.work1').evaluateAll(l=>Object.fromEntries(l.map(e=>[e.dataset.work,e.innerText.replace(/\s+/g,' ')])));
+try{await p.goto('http://localhost:8431/');await w(3000);await p.waitForSelector('.ask');
+// 1. Home: the counts, and nothing else moved or covered.
+ok('counts: '+await text('.door em'),(await text('.door em')).replace(/\s+/g,'/')==='作業中/2件/操作待ち/1件');ok('those at work',await p.locator('.door i svg').count()===3);await shot('home');
+for(const n of[0,1,2,3,4]){await p.locator('.strip>button').nth(n).click();await w(100);ok('status '+n+' can be pressed',await p.locator('.strip>button').nth(n).getAttribute('aria-pressed')==='true');
+ const hid=await p.evaluate(()=>{const o=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1,r=e=>e.getBoundingClientRect(),c=r(document.querySelector('.door .cloud')),g=document.createRange(),d=document.querySelector('.stage1 .dino');g.selectNodeContents(document.querySelector('.voice small'));return[...document.querySelectorAll('.strip>button b')].some(e=>o(c,r(e)))?'a count':d&&o(c,r(d))?'the character':o(c,r(g))?'the wishes':''});if(W!==1180||n===4)await shot('at'+n);ok(`the cloud covers ${hid} at ${n}`,!hid)}
+await p.click('.voice button');await w();ok('wishes can be pressed',await p.locator('.voice button').getAttribute('aria-pressed')==='true');await shot('wishes');
+// 2. The session: only those whose work moved within ten minutes.
+await p.click('.door button');await w();ok('title: '+await text('h1'),(await text('h1')).replace(/\s/g,'')==='図書館アプリのセッション');ok('moving: '+await moves(),await moves()==='dig,flow');ok('looks: '+await looks(),await looks()==='play,hold,rest,play,hold,hold');ok('never 演奏',!/演奏/.test(await p.evaluate(()=>document.body.innerText+[...document.querySelectorAll('[aria-label]')].map(e=>e.ariaLabel).join())));
+ok('sums: '+await text('.sum'),(await text('.sum')).replace(/\s+/g,'')==='作業中2あなたの操作待ち1待機中4');await shot('session');
+// 3. Why each waits.
+if(await p.locator('.more1').count())await p.locator('.more1').click();await w();const r=await rows();for(const[id,want]of Object.entries({'P-94':'リブ（Live） 結果を確認し、受け入れるかどうかを選択','P-91':'フロウ（Flow） 実装・3分前に更新','W-901':'ディゴ（Dig） 要望の確認・1分前に更新','P-92':'リブ（Live） 検証・12分間、更新がありません','P-93':'フロウ（Flow） 予約の順番の後に開始','P-95':'ジャム（Jam） 案の作成は未開始','H-91':'チュン（Tune） 案の作成は未開始'}))ok(`${id}: ${r[id]}`,r[id]?.endsWith(want));ok('no more than those '+Object.keys(r),Object.keys(r).length===7);
+// 5. One of them: who it is, and its own work alone.
+await p.click('.six [data-who=flow]');await w();const me=(await text('.person')).replace(/\s+/g,' ');ok('person: '+me,['フロウ','夢中になると止まらない','Flow：夢中になれる時間','担当：実装'].every(t=>me.includes(t)));ok('its own work',Object.keys(await rows()).sort().join()==='P-91,P-93');await shot('flow');
+await p.click('.six [data-who=mix]');await w();ok('no work',await p.locator('.work1').count()===0&&(await text('.none1'))==='担当する作業はありません');await p.locator('.more1').click();await w();ok('all again',await p.locator('.work1').count()>=5);
+// The person's own turn is told with the operation.
+await change(()=>{D.doing={...D.doing,'P-91':{...D.doing['P-91'],wait:{text:'公開する場所を選択してください',at:Date.now()}}}});ok('waits for an operation: '+(await rows())['P-91'],/公開する場所を選択してください$/.test((await rows())['P-91'])&&await moves()==='dig');
+// 4. One work alone: the next one takes over without a press, and it stops when no word comes.
+await change(()=>{D.answers={'P-91':D.answers['P-91'],'P-94':D.answers['P-94']};D.items={'P-91':D.items['P-91']};D.wishes={};D.doing={'P-91':{steps:['設計','実装','検証'],step:1,at:Date.now()-60000,beat:Date.now()}}});ok('one: '+await moves(),await moves()==='flow');
+await change(()=>{D.doing={'P-91':{...D.doing['P-91'],step:2,beat:Date.now()}}});ok('taken over: '+await moves(),await moves()==='live'&&await p.locator('.session').count()===1&&(await text('[data-who=flow]')).length>0);await shot('live');
+await w(11*M);ok('stopped: '+await moves(),await moves()===''&&(await rows())['P-91'].includes('更新がありません'));
+await change(()=>{D.answers={'P-91':{...D.answers['P-91'],state:'done',doneAt:Date.now()},'P-94':D.answers['P-94']};D.doing={}});ok('nothing left',await looks()==='rest,rest,rest,rest,rest,rest'&&(await text('.none1'))==='作業はありません');await shot('none');
+await p.click('.back');await w();ok('home says so: '+await text('.door em'),(await text('.door em')).trim()==='作業なし');console.log('session',W)}catch(e){bad++;console.log('FAIL session',W,e.message.slice(0,500))}
+await p.close()}));await b.close();process.exit(bad?1:0)})

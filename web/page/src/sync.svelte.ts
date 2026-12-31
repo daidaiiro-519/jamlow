@@ -57,7 +57,7 @@ export function listen(){
  // Everything the first screen needs is here before the page is built, so what comes after that is a change.
  begun=true
  // A page that is loaded again, for a new version or by the person, opens where they were.
- Promise.resolve().then(()=>{const spot=lastSpot();if(spot){if(spot.kind==='product'||spot.kind==='harness')app.kind=spot.kind;if(spot.open&&(['goal','structure','history','review','changes','device'].includes(spot.open)||spot.open in REVIEW||app.v.item(spot.open)))go(spot.open)};lift(spot&&spot.open===app.open?spot.y:0)})
+ Promise.resolve().then(()=>{const spot=lastSpot();if(spot){if(spot.kind==='product'||spot.kind==='harness')app.kind=spot.kind;if(spot.open&&(['goal','structure','session','history','review','changes','device'].includes(spot.open)||spot.open in REVIEW||app.v.item(spot.open)))go(spot.open)};lift(spot&&spot.open===app.open?spot.y:0)})
  addEventListener('scroll',()=>{clearTimeout(later);later=window.setTimeout(stay1,300)},{passive:true});
  addEventListener('pagehide',stay1)
  $effect(()=>{app.open;app.kind;untrack(()=>setTimeout(stay1,60))})
