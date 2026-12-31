@@ -54,22 +54,18 @@ export function begin(name:string):Heard{
 }
 export function watch<T>(name:string,cb:(all:{[id:string]:T})=>void){const h=begin(name);h.to.push(cb);if(h.all)cb(h.all)}
 const why:{[code:string]:string}={consent_required:'送信が許可されていないため、送信できませんでした。',rate_limited:'送信回数の上限に達しました。時間をおいて、もう一度押してください。'}
-async function say(text:string,el:Element):Promise<string>{
+export async function say(text:string,el:Element):Promise<string>{
  const c=await comments; if(!c) return 'この画面からは送信できません。プロジェクトのチャットで連絡してください。'
  // A button that has gone from the screen by now cannot be anchored to, so the page stands in for it.
  try{await c.sendToClaude({anchor:await c.anchorFor(el.isConnected?el:document.querySelector('#app')!),text});return ''}
  catch(e:any){return why[e?.code]??'送信を確認できませんでした。プロジェクトのチャットで連絡してください。'}
 }
-/** One press: tell Claude, then keep what the command says. Claude starts only after the comment, so nothing is written unless it went out. `bad` is why it did not, `lost` the documents that could not be kept. */
-export async function carry(text:string,el:Element,writes:Write[]):Promise<{bad:string;lost:string[]}>{
- const bad=await say(text,el); if(bad) return{bad,lost:[]}
- return{bad:'',lost:await keep(writes)}
-}
-/** Keeps what a command says, and tells what could not be kept. */
-export async function keep(writes:Write[]):Promise<string[]>{
- const d=await db,lost:string[]=[]; if(d)for(const w of writes)try{await(w.op==='delete'?d.doc(w.path).delete():d.doc(w.path)[w.op](w.data))}catch{lost.push(w.path)}
- return lost
-}
+/** One write, and whether the database took it. Only the use case of a press (operate.ts) and what follows from one call it. */
+export async function once(w:Write):Promise<boolean>{const d=await db;if(!d)return true;try{await(w.op==='delete'?d.doc(w.path).delete():d.doc(w.path)[w.op](w.data));return true}catch{return false}}
+/** A document exactly as it is stored, null where there is none (or no database), and undefined where it cannot be read. */
+export async function raw(path:string):Promise<any>{const d=await db;if(!d)return null;try{const s=await d.doc(path).get();return s.exists?s.data():null}catch{return undefined}}
+/** Whether this page has a database at all. */
+export const stores=async()=>!!await db
 /** What follows from a press that has already been sent. A document someone made meanwhile is only added to, never replaced. */
 export async function put(path:string,save:object){try{await (await db)?.doc(path).update(save);return true}catch{return false}}
 /** Any document as it is stored now, read the same way as the ones on the screen, so that the two can be compared. Null where there is none, or undefined where it cannot be read. */
@@ -78,11 +74,6 @@ export async function stored<T>(path:string):Promise<T|null|undefined>{try{const
 export async function among<T>(name:string,field:string,value:string):Promise<{[id:string]:T}|undefined>{try{const s=await (await db)?.collection(name).where(field,'==',value).get();return s&&Object.fromEntries(s.docs.map((d:any)=>[d.id,readable(name,d.id,d.data())]))}catch{return undefined}}
 /** A document that is no longer needed. Where it can't be removed, it stays. */
 export async function drop(path:string){try{await (await db)?.doc(path).delete()}catch{}}
-/** A wish that names its own subject: sent to Claude, then kept with the others until it is sorted. */
-export async function ask(text:string,w:Omit<Wish,'id'>,el:Element):Promise<{bad:string;note:string}>{
- const {bad,lost}=await carry(text,el,[{op:'set',path:'wishes/m'+w.at,data:w}])
- return{bad,note:lost.length?'送信しましたが、この画面に保存できませんでした。返信はプロジェクトのチャットで確認してください。':''}
-}
 /** The person has looked at what came back. */
 export async function saw(id:string,where='answers'){try{await (await db)?.doc(where+'/'+id).update({seen:Date.now()})}catch{}}
 
@@ -96,14 +87,6 @@ export async function keepSaid(id:string,save:object,fresh=false){try{const d=(a
 export async function keepDevice(name:string,d:object){try{await (await db)?.doc('device/'+name).set(d)}catch{}}
 /** The same for what must not be lost, such as a finished reply: tried again while the connection comes back. */
 export async function keepSurely(id:string,save:object){for(const wait of[0,2000,6000]){if(wait)await new Promise(r=>setTimeout(r,wait));if(await keepSaid(id,save))return true}return false}
-/** The person passes one line on to the thread: a wish to be organised, or a message Claude inside the page could not answer. */
-export async function hand(s:Said,el:Element):Promise<string>{
- const bad=await say(s.request?`${s.about?`「${s.about}」への`:''}要望「${s.request}」を${s.of&&/^[A-Z]+-/.test(s.of)?'このアイテムの案に含めて':'アイテムに整理して'}ください：${s.said}${s.reply?`\n\n画面内のClaudeが理解した内容：${s.reply}`:''}`:(s.about?`「${s.about}」について：`:'')+s.said,el); if(bad) return bad
- await keepSaid(s.id,{handed:Date.now()})
- // A wish stands in the list of wishes from the moment it was sent, with what it is about.
- if(s.request)try{await (await db)?.doc('wishes/'+s.id).set({at:s.at,said:s.said,...(s.of?{of:s.of}:{})})}catch{}
- return ''
-}
 export async function talk(s:Said,el:Element):Promise<string>{
  const d=await db; if(!d) return 'この画面からは送信できません。プロジェクトのチャットで連絡してください。'
  const bad=await say((s.about?`「${s.about}」について：`:'')+s.said,el); if(bad) return bad

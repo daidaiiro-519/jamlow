@@ -2,6 +2,8 @@
  // Items that belong together: what they share, and one press that puts them together. Related items stay as they are and are adopted in one press; duplicates become one.
  import Art from './Art.svelte'
  import Dino from './Dino.svelte'
+ import Unkept from './Unkept.svelte'
+ import {app} from './state.svelte'
  import type {Mixed} from './query'
  import type {Words} from './words'
  let {m,words,conds,ready,sending,problem,go,act,adopt}:{m:Mixed;words:{[id:string]:Words};conds:(id:string)=>number;ready:boolean;sending:boolean;problem:string;go:(id:string)=>void;act:(what:'mix'|'apart'|'undo',e:Event)=>void;adopt:(picks:{[id:string]:string},e:Event)=>void}=$props()
@@ -9,7 +11,7 @@
  let n=$derived(m.items.length), same=$derived(m.kind==='same'), picks=$derived(Object.fromEntries(m.ids.map(i=>[i,own[i]??words[i]?.pick?.name??words[i]?.answers[0].name])))
  $effect(()=>{if(sure)sheet?.focus({preventScroll:true})})
 </script>
-<svelte:window onkeydown={e=>{if(sure&&e.key==='Escape'){e.stopPropagation();sure=false}}}/>
+<svelte:window onkeydown={e=>{if(sure&&!app.halfway&&e.key==='Escape'){e.stopPropagation();sure=false}}}/>
 <div class="mixview">
 <h1>{m.on?m.name:`まとめて検討できる${n}件`}</h1>
 <div class="scene" class:on={m.on} style:--n={Math.ceil(n/2)}>
@@ -28,10 +30,10 @@
 </div>
 {#if sure}
  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
- <div class="shade" onclick={()=>{if(!sending)sure=false}}></div>
+ <div class="shade" onclick={()=>{if(!sending&&!app.halfway)sure=false}}></div>
  <div class="ask2" role="dialog" aria-modal="true" aria-label="まとめて採用" tabindex="-1" bind:this={sheet}><h2>{n}件をまとめて採用</h2><ul>{#each m.items as i (i.id)}<li><Art kind={i.art}/><span><small>{i.title}</small><b>{picks[i.id]}</b></span></li>{/each}</ul>
   <p>採用すると「実装待ち」になります。受け入れは、アイテムごとに行います。</p>{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-  <div class="two"><button class="re" data-hold={sending||undefined} onclick={()=>sure=false}>キャンセル</button><button class="go" data-hold={sending||undefined} onclick={e=>adopt(picks,e)}>採用する</button></div></div>{/if}
+  {#if app.stuck}<Unkept inside={()=>sure=false}/>{/if}{#if !app.stuck||app.stuck.stage==='back'}<div class="two"><button class="re" data-hold={sending||undefined} onclick={()=>sure=false}>キャンセル</button><button class="go" data-hold={sending||undefined} onclick={e=>adopt(picks,e)}>採用する</button></div>{/if}</div>{/if}
 <style common>
  h1{font-size:var(--size-top);line-height:1.5;margin:12px 0 10px}
  .scene{position:relative;border-radius:18px;overflow:hidden;background:var(--cream);height:calc(130px + 106px*var(--n))}.scene>svg{position:absolute;inset:0;width:100%;height:100%}

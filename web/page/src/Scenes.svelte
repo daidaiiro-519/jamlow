@@ -28,7 +28,7 @@
   // A press on a key has no place of its own.
   pin={item:able.id,step:at.name,screen:at.screen!,view:v!,...(e.detail?{x:part(e.clientX,b.left,b.width),y:part(e.clientY,b.top,b.height)}:{x:50,y:50})}}
  const focus=(e:HTMLTextAreaElement)=>{e.focus({preventScroll:true});e.closest('.form')!.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'})}
- async function send(e:MouseEvent){const said=text.trim();if(!said||!pin||busy)return;const place=pin;busy=true;const r=await wish(said,place,able.says,e.currentTarget as Element);busy=false;if(problem=r.bad)return;sent.push({said,place});clear();told=r.note||'Claudeが案を作り、バックログに追加します'}
+ async function send(e:MouseEvent){const said=text.trim();if(!said||!pin||busy)return;const place=pin;busy=true;const r=await wish(said,place,able.says,e.currentTarget as Element);busy=false;if(problem=r.bad)return;sent.push({said,place});clear();told=r.unsent?'要望を保存しました。Claudeには未送信です':'Claudeが案を作り、バックログに追加します'}
 </script>
 <!-- Nothing else can be pressed while a wish is on its way, so that what was typed is still there if it fails. -->
 <section class="scenes" inert={busy}><h2>今のプロダクト <small>できること {total}件</small></h2>

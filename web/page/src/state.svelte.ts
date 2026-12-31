@@ -10,6 +10,7 @@ import {weekOf} from './measure'
 import {phone,type Device,type Seen} from './device'
 import {type Structure,type Inside} from './structure'
 import type {Words} from './words'
+import type {Operation} from './operate'
 import {type Status,type Wish,type Entry,type Order,type Said,type Mix,type Run as RunOf} from './send'
 
 export const label=(i:any)=>i.e?.fix?'整理を修正しています。完了後に通知します':i.e?.want?'Claudeが案を作成しています。完了後に通知します':'優先順位の高いアイテムから作成します'
@@ -30,6 +31,8 @@ export const whole=(w:Words)=>!!w?.ask&&!!w.trouble&&w.accept?.length>0&&w.answe
 export const stands=()=>new Map(app.v.list.filter(i=>i.kind===app.kind).map(i=>[i.id,i.stage]))
 // A wide screen lies on its side and is at least 1024px wide: a tablet turned sideways, a PC. Every other screen is one column, as on a phone. Its look is in wide.css.
 export const WIDE=matchMedia('(orientation:landscape) and (min-width:1024px)')
+/** `unsaved`: nothing was kept. `part`: some documents were. `back`: those were taken back. */
+export type Stuck={stage:'unsaved'|'part'|'back';what:string;o:Operation;then:()=>void;why?:string}
 export class App{
  wide=$state(WIDE.matches)
  open=$state('')
@@ -41,6 +44,12 @@ export class App{
  ready=$state(false)
  sending=$state('')
  problem=$state('')
+ // A press that could not be kept, or only in part, and what was kept without Claude being told of it (act.svelte.ts, Unkept.svelte).
+ stuck=$state.raw<Stuck>()
+ unsent=$state.raw<{why:string;texts:string[]}>()
+ // How many dialogs show `stuck` themselves; where none does, the page shows it at its lower edge.
+ shows=$state(0)
+ halfway=$derived(this.stuck?.stage==='part')
  why=$state('')
  writing=$state(false)
  clock=$state(Date.now())
