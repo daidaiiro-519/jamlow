@@ -44,6 +44,8 @@ type Heavy struct {
 	Also  bool     `json:"also,omitempty" jsonschema:"checks on GitHub are a cause too"`
 	Now   Took     `json:"now"`
 	Usual Took     `json:"usual" jsonschema:"the median of the last ten finished items"`
+	// Proof is counted here, so that the effect is later told by the same number.
+	Proof rules.Proof `json:"proof" jsonschema:"the proof of the improvement: put it in improve.proof as it is, and add rest"`
 	// Wishes and Returned are where more requests often come from.
 	Wishes   int `json:"wishes,omitempty" jsonschema:"what the person asked for about it"`
 	Returned int `json:"returned,omitempty" jsonschema:"how often the person sent it back"`
@@ -251,6 +253,7 @@ func (p *Page) heavy() (l []Heavy) {
 			continue
 		}
 		h := Heavy{Items: w.Items, Title: field(p.data["items"][w.Items[0]], "title"), Times: w.Times, By: w.By, Cause: w.Cause, Also: w.Also, Now: took(w.Amount, w.Runs), Usual: took(usual, 0)}
+		h.Proof = proof(w.Cause, h.Usual, h.Now)
 		for _, x := range p.rules.Wishes {
 			if slices.Contains(w.Items, x.Of) && x.Off == 0 {
 				h.Wishes++
@@ -267,6 +270,23 @@ func (p *Page) heavy() (l []Heavy) {
 	}
 	slices.SortStableFunc(l, func(a, b Heavy) int { return cmp.Compare(b.Times, a.Times) })
 	return l
+}
+
+// proof sets the number that grew beside the usual one.
+func proof(cause string, usual, now Took) rules.Proof {
+	pair := func(unit, name string, a, b, per float64) rules.Proof {
+		n := func(v float64) float64 { return math.Round(v/per*10) / 10 }
+		return rules.Proof{Unit: unit, Rows: []rules.Figure{{Name: "いつもの" + name, N: n(a)}, {Name: "この作業の" + name, N: n(b)}}}
+	}
+	switch cause {
+	case "requests":
+		return pair("回", "応答の回数", float64(usual.Requests), float64(now.Requests), 1)
+	case "each":
+		return pair("万トークン", "1回あたりの量", float64(usual.Each), float64(now.Each), 1e4)
+	case "checks":
+		return pair("万トークン", "GitHubでの検証", float64(usual.Checks), float64(now.Checks), 1e4)
+	}
+	return pair("万トークン", "使用量", float64(usual.Total), float64(now.Total), 1e4)
 }
 
 // ended is a work whose waste is known.
