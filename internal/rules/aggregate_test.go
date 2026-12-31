@@ -154,8 +154,7 @@ func TestANewPlanTakenBackLeavesTheStatusAsItWas(t *testing.T) {
 	s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "redo", Step: 1}
 	done(t, s, s.Step("A", "undone", "", now+1))
 	status(t, s, "A", "実装中")
-	s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "redo", Step: 2, DoneAt: now - 8}
-	checked(s, "A", 0)
+	s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "redo", Step: 2, DoneAt: now - 8, Log: []Past{{now - 8, "受け入れ", nil}}}
 	done(t, s, s.Step("A", "undone", "", now+1))
 	status(t, s, "A", "完了")
 }
@@ -237,5 +236,98 @@ func TestAWishAndAGoalHaveNoStatusToWrite(t *testing.T) {
 	b, err := Call([]byte(`{"state":{"entries":[]},"work":{"do":"begin","id":"product","t":5}}`))
 	if err != nil || !json.Valid(b) || !strings.Contains(string(b), `"doing/product"`) {
 		t.Errorf("%s %v", b, err)
+	}
+}
+
+func TestAnUncheckedResultCanStillBeFinished(t *testing.T) {
+	for _, st := range []string{"check", "stopped"} {
+		s := compared(load(t, two))
+		s.Sent["B"] = &Status{Answer: "一覧", At: now - 9, State: st, Step: 2, DoneAt: now - 5}
+		if st == "check" {
+			if l := s.Facts().Left["B"]; len(l) != 2 || l[0].Rest != "「見える」の検証" {
+				t.Errorf("%+v", l)
+			}
+		}
+		done(t, s, work(s, "B", "begin", now))
+		if s.Sent["B"].State != "working" {
+			t.Error(s.Sent["B"].State)
+		}
+		checked(s, "B", 0, 1)
+		done(t, s, work(s, "B", "finish", now+1))
+		status(t, s, "B", "受け入れ待ち")
+	}
+}
+
+func TestANewPlanCanBeAdoptedOnceItIsDone(t *testing.T) {
+	for _, end := range []func(*State) Command{
+		func(s *State) Command { return work(s, "A", "end", now+3) },
+		func(s *State) Command { return Command{Writes: s.Planned("A")} },
+	} {
+		s := compared(load(t, two))
+		s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "working", Step: 1}
+		done(t, s, s.Step("A", "redo", "別の案", now))
+		done(t, s, work(s, "A", "begin", now+1))
+		done(t, s, end(s))
+		status(t, s, "A", "採用待ち")
+		if s.Doing["A"] != nil {
+			t.Error("the work goes on after the plan")
+		}
+		done(t, s, s.Adopt("A", "即時", "", nil, nil, now+4))
+	}
+	// An item that is being made keeps its work when it is compared again.
+	s := compared(load(t, two))
+	s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "working"}
+	done(t, s, work(s, "A", "begin", now))
+	if w := s.Planned("A"); len(w) > 0 {
+		t.Errorf("%+v", w)
+	}
+}
+
+func TestTheVerificationIsNotedInTheStatus(t *testing.T) {
+	s := compared(load(t, two))
+	s.Sent["B"] = &Status{Answer: "一覧", At: now - 9, State: "working"}
+	for i, want := range []int{1, 1, 2} {
+		do := "next"
+		if i == 0 {
+			do = "begin"
+		}
+		done(t, s, work(s, "B", do, now+int64(i)))
+		if got := s.Sent["B"].Step; got != want {
+			t.Errorf("%d: %d, want %d", i, got, want)
+		}
+	}
+}
+
+// Before the state was noted with the request, only the log tells an acceptance.
+func TestAnOldRequestTakenBackIsDoneOnlyWhereItWasAccepted(t *testing.T) {
+	for want, log := range map[string][]Past{"受け入れ待ち": {}, "完了": {{now - 3, "受け入れ", nil}}, "実装中": {{now - 3, "差し戻し", nil}}} {
+		s := load(t, two)
+		checked(s, "A", 0)
+		s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "redo", Step: 2, DoneAt: now - 5, Log: log}
+		done(t, s, s.Step("A", "undone", "", now))
+		status(t, s, "A", want)
+	}
+}
+
+func TestAnInterruptedWorkCountsFromItsFirstDay(t *testing.T) {
+	s := compared(load(t, two))
+	s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "working"}
+	done(t, s, work(s, "A", "begin", now-8))
+	done(t, s, s.Step("A", "redo", "別の案", now))
+	done(t, s, s.Step("A", "undone", "", now+1))
+	done(t, s, work(s, "A", "begin", now+2))
+	if at := s.Doing["A"].At; at != now-9 {
+		t.Error(at)
+	}
+}
+
+func TestWhateverEndsAnItemEndsItsWork(t *testing.T) {
+	s := compared(load(t, two))
+	s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "void", Was: "done", By: "B"}
+	s.Sent["B"] = &Status{Answer: "一覧", At: now - 9, State: "working"}
+	done(t, s, work(s, "B", "begin", now))
+	done(t, s, s.Restore("A", now+1))
+	if s.Doing["B"] != nil {
+		t.Error("restore")
 	}
 }

@@ -49,7 +49,7 @@ func TestTheWorkIsWrittenWithTheStatus(t *testing.T) {
 		{"next", "", "実装待ち", "", "先に begin"},
 		{"begin", "", "実装中", "doing/P-90 answers/P-90", ""},
 		{"next", "", "実装中", "doing/P-90", ""},
-		{"next", "", "実装中", "doing/P-90", ""},
+		{"next", "", "実装中", "doing/P-90 answers/P-90", ""},
 		{"finish", "", "実装中", "", "検証結果がない条件"},
 		{"finish", `{"list":[]}`, "実装中", "", "1件以上"},
 		{"finish", strings.Replace(runs, `"got":"表示される",`, "", 1), "実装中", "", "実際の結果"},

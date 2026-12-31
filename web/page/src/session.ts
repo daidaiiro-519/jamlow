@@ -1,7 +1,7 @@
 // The session: the work going on now and who of the six takes it. It is worked out from the items, the wishes and what Claude says of its stage (doing.ts); nothing of it is stored.
 import type {Item,Kind} from './query'
 import type {Shaped} from './shape'
-import {ago,late,lineOf,stopOf,waitOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
+import {ago,askedOf,late,lineOf,stopOf,waitOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
 import {goalName,sortOf,usable,type Goal} from './goal'
 export type Member='dig'|'jam'|'mix'|'flow'|'live'|'tune'
 export type Look='play'|'hold'|'rest'
@@ -39,7 +39,7 @@ export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:
   if(asks)add(who,{state:'you',task:d?step(d):begun(i.id),line:asks.text,at:asks.at,turn:'操作',to:i.id})
   else if(i.stage==='choose')add('mix',{state:'you',task:'案の採用',line:'案を比較し、採用する案を判断',at:i.at,turn:'採用',to:i.id})
   else if(i.stage==='check')add('live',{state:'you',task:'結果の受け入れ',line:'結果を確認し、受け入れるか、差し戻すかを判断',at:i.at,turn:'受け入れ',to:i.id})
-  else if(d)add(who,{...told(d,i.id),asked:!!stop?.asked})
+  else if(d)add(who,{...told(d,i.id),asked:askedOf(i,d.beat,now)})
   else if(wishes.length)add('dig',{state:'wait',task:'要望の確認',line:'要望の確認は未開始',at:i.at})
   else if(i.stage==='wait')add(planned(i.id)?'mix':'jam',{state:'wait',task:planned(i.id)?'案の比較':'案の作成',line:planned(i.id)?'案の比較は未開始':'案の作成は未開始',at:i.at})
   else if(stop)add(who,{state:'stop',asked:stop.asked,task:begun(i.id),line:`${begun(i.id)}・${ago({steps:[],step:0,at:stop.at,beat:stop.at},now)}`,at:stop.at})

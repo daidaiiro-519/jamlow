@@ -51,7 +51,7 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 		}
 		o := d.Over[i]
 		names = append(names, text(d.Title))
-		writes = append(writes, update("items/"+f, Doc{"merged": Merged{id, o.Kind, o.Why, t}}))
+		writes = append(writes, s.item(f).decided(update("items/"+f, Doc{"merged": Merged{id, o.Kind, o.Why, t}}))...)
 		if o.Kind == "in" {
 			took = append(took, Taken{ID: f, What: o.Why, Accept: o.Accept})
 		}
@@ -113,7 +113,7 @@ func (s *State) Keep(id, old string, t int64) Command {
 		return no("このアイテムは終了しています。")
 	}
 	return Command{Text: "「" + s.title(id) + "」は採用せず、過去の採用「" + s.said(old) + "」を維持します。",
-		Writes: []Write{update("items/"+id, Doc{"merged": Merged{old, "out", "過去の採用を維持", t}})}}
+		Writes: s.item(id).decided(update("items/"+id, Doc{"merged": Merged{old, "out", "過去の採用を維持", t}}))}
 }
 
 // Restore puts an ended item back as it was. Where another plan replaced it,
@@ -136,7 +136,8 @@ func (s *State) Restore(id string, t int64) Command {
 	}
 	writes := []Write{update("answers/"+id, Doc{"state": was, "by": nil, "log": s.item(id).logged(t, "採用を有効に戻す", "")})}
 	if s.Sent[st.By] != nil {
-		writes = append(writes, update("answers/"+st.By, Doc{"state": "open", "log": s.item(st.By).logged(t, "採用待ちに戻す", "")}))
+		by := s.item(st.By)
+		writes = append(writes, by.decided(update("answers/"+st.By, Doc{"state": "open", "log": by.logged(t, "採用待ちに戻す", "")}))...)
 	}
 	return Command{Text: "「" + s.title(id) + "」の採用を有効に戻します。「" + s.title(st.By) + "」は採用待ちに戻します。", Writes: writes}
 }

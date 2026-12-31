@@ -220,13 +220,41 @@ func (i *Item) replaced(by, title string, t int64) []Write {
 // before is the state an adoption had when a new plan was asked for. Where that
 // was not noted yet, the results tell it.
 func (i *Item) before() string {
-	switch {
-	case i.status.Was != "":
+	if i.status.Was != "" {
 		return i.status.Was
-	case i.status.DoneAt > 0 && i.unproven() == "":
+	}
+	said, at := i.verdict()
+	switch {
+	case said == "受け入れ":
 		return "done"
+	case i.status.DoneAt > at && i.unproven() == "":
+		return "check"
 	}
 	return "working"
+}
+
+// verdict is what the person last said about the result since the adoption, and
+// when. Without a word of theirs it is the adoption.
+func (i *Item) verdict() (string, int64) {
+	for _, p := range slices.Backward(i.status.Log) {
+		if (p.Said == "受け入れ" || p.Said == "差し戻し") && p.At >= i.status.At {
+			return p.Said, p.At
+		}
+	}
+	return "", i.status.At
+}
+
+// planned ends the work on the plans: from then on the person can adopt one,
+// also where they had asked for a new one.
+func (i *Item) planned() []Write {
+	if i.words == nil || i.Stage() != Planning {
+		return nil
+	}
+	l := i.rested()
+	if i.state() == "redo" {
+		l = append(l, update("answers/"+i.ID, Doc{"state": "open", "was": nil}))
+	}
+	return l
 }
 
 // sentBack is what the person said when they last sent the result back.
@@ -325,7 +353,7 @@ func (i *Item) usual() []string {
 
 // moves are the changes of the status that Claude makes by itself. Every other
 // one is a decision of the person.
-var moves = map[[2]string]bool{{"working", "check"}: true, {"check", "working"}: true, {"redo", "open"}: true, {"stopped", "working"}: true, {"working", "stopped"}: true}
+var moves = map[[2]string]bool{{"working", "check"}: true, {"check", "working"}: true, {"redo", "open"}: true, {"stopped", "working"}: true, {"working", "stopped"}: true, {"stopped", "check"}: true}
 
 // Broken tells what a write of Claude's own would break: next is the data as it
 // would stand after it, changed names the documents that are written.
@@ -381,6 +409,9 @@ func (s *State) workable(id string, steps []string) string {
 	return id + " のアイテムも要望もありません。"
 }
 
+// Planned ends the work on the plans of an item, once it was compared with the others.
+func (s *State) Planned(id string) []Write { return s.item(id).planned() }
+
 // Operation is what Claude does in the course of the work on an item, a wish or
 // a goal's next draft. A person's operation is a Press.
 type Operation struct {
@@ -413,10 +444,13 @@ func (s *State) Work(o Operation) Command {
 		// The same work under other steps: what it used is counted from its first day.
 		if now != nil && (i.status == nil || now.At >= i.status.At) {
 			w.At = now.At
+		} else if i.state() == "working" && i.status.Step > 0 {
+			// It had begun already, and a request that was taken back only interrupted it.
+			_, w.At = i.verdict()
 		}
 		all := []Write{set(path, w)}
-		if i.state() == "working" && i.status.Step == 0 {
-			all = append(all, update("answers/"+o.ID, Doc{"step": 1, "note": ""}))
+		if st := i.state(); st == "working" && i.status.Step == 0 || st == "check" || st == "stopped" {
+			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "step": 1, "note": ""}))
 		}
 		return done("の作業を開始します："+steps[0], all...)
 	}
@@ -424,7 +458,7 @@ func (s *State) Work(o Operation) Command {
 		switch {
 		case !is:
 			return no("アイテムが見つかりません。")
-		case i.state() != "working":
+		case !slices.Contains([]string{"working", "check", "stopped"}, i.state()):
 			return no("「" + i.title + "」は実装中ではないため、受け入れ待ちにできません。")
 		case i.held:
 			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れ待ちにできます。")
@@ -443,6 +477,9 @@ func (s *State) Work(o Operation) Command {
 	case "end":
 		if is && (i.Stage() == Decided || i.Stage() == Making) && i.state() == "working" {
 			return no("「" + i.title + "」は実装中です。検証結果を保存して、finish で受け入れ待ちにしてください。")
+		}
+		if l := i.planned(); is && len(l) > 0 {
+			return done("の作業を終了します。", l...)
 		}
 		return done("の作業を終了します。", Write{Op: "delete", Path: path})
 	case "next":
@@ -465,5 +502,10 @@ func (s *State) Work(o Operation) Command {
 	if w.Wait != nil {
 		return done("は操作待ちです："+w.Wait.Text, set(path, w))
 	}
-	return done("の作業中："+w.Steps[w.Step], set(path, w))
+	all := []Write{set(path, w)}
+	// The page shows how an item can be proven there from the verification on.
+	if is && i.state() == "working" && i.status.Step < 2 && strings.Contains(w.Steps[w.Step], "検証") {
+		all = append(all, update("answers/"+o.ID, Doc{"step": 2}))
+	}
+	return done("の作業中："+w.Steps[w.Step], all...)
 }

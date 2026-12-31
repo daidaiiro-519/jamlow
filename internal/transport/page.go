@@ -144,11 +144,11 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		return nil, l, nil
 	})
-	mcp.AddTool(s, tool("press", "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product). Only after the person said so. Returns the writes; nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("press", "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Press rules.Press `json:"press"`
 	}) (*mcp.CallToolResult, page.Result, error) {
-		p, err := read(in.Files)
+		p, err := read(in.Files, "doing")
 		if err != nil {
 			return nil, page.Result{}, err
 		}
@@ -189,12 +189,12 @@ func Page(project Project) (*mcp.Server, error) {
 		r, err := p.Store(in.Docs)
 		return nil, r, err
 	})
-	mcp.AddTool(s, tool("compare", "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("compare", "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Needs doing too."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		ID   string   `json:"id"`
 		With []string `json:"with" jsonschema:"the ids you compared it with"`
 	}) (*mcp.CallToolResult, page.Result, error) {
-		p, err := read(in.Files)
+		p, err := read(in.Files, "doing")
 		if err != nil {
 			return nil, page.Result{}, err
 		}

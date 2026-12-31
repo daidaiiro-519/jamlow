@@ -68,7 +68,7 @@ func remind(b []byte, now time.Time) string {
 	if len(late) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("Jamlow：%s の作業の状況を、%d分間更新していません。次の操作の前に、段階が進んでいれば work の next、同じ段階が続いていれば doing/<ID> の beat を今の時刻に更新してください。", strings.Join(late, "、"), int(soon.Minutes()))
+	return fmt.Sprintf("Jamlow：%s の作業の状況を、%d分間更新していません。次の操作の前に doing/<ID> を読み、段階が進んでいれば work の next、同じ段階が続いていれば work の beat で更新してください。doing/<ID> がなければ、画面で作業が終わっているので、更新は不要です。", strings.Join(late, "、"), int(soon.Minutes()))
 }
 
 // note finds the writes to doing in what a tool for the page's database was given.

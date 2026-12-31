@@ -77,7 +77,7 @@ func (s *State) Mix(id, what string, t int64) Command {
 		}
 		took = append(took, Taken{e.ID, m.Why, accept, came})
 		say += "「" + s.title(e.ID) + "」"
-		writes = append(writes, update("items/"+e.ID, Doc{"merged": Merged{into.ID, "in", m.Why, t}}))
+		writes = append(writes, s.item(e.ID).decided(update("items/"+e.ID, Doc{"merged": Merged{into.ID, "in", m.Why, t}}))...)
 	}
 	return Command{Text: say + "を「" + s.title(into.ID) + "」に統合します。", Writes: append(writes, update("items/"+into.ID, Doc{"took": took, "from": from}))}
 }
