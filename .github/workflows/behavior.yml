@@ -25,7 +25,7 @@ jobs:
         with: {node-version-file: web/page/package.json}
       - name: 影響がある依頼の確認
         id: list
-        run: node tests/behavior.mjs --before "$BASE" --only implement-after-adoption --list
+        run: node tests/behavior.mjs --before "$BASE" --only failed-test,keep-scope --list
       - name: 評価済みの結果の読み込み
         if: steps.list.outputs.needed == 'true'
         uses: actions/cache/restore@v6
@@ -39,7 +39,7 @@ jobs:
       - name: 評価
         id: evaluate
         if: steps.list.outputs.needed == 'true'
-        run: node tests/behavior.mjs --before "$BASE" --only implement-after-adoption
+        run: node tests/behavior.mjs --before "$BASE" --only failed-test,keep-scope
         env: {CLAUDE_CODE_OAUTH_TOKEN: "${{ env.FORK == 'false' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}"}
       - name: 評価済みの結果の保存
         if: ${{ !cancelled() && hashFiles('out/behavior/done.json') != '' }}
