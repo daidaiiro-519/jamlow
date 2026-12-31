@@ -13,6 +13,8 @@
  let at=$state(untrack(()=>Math.max(0,w.answers.findIndex(a=>a.name===start)))), here=$state(''), frame=$state<HTMLIFrameElement>()
  let a=$derived(w.answers[at])
  // With one plan there is nothing to choose between: neither a recommendation nor a comparison.
+ // The bands of the ground cross a tall picture in its middle: there they stand below it. A picture with a scene of its own needs no second ground.
+ const TALL=300
  const several=$derived(w.answers.length>1)
  $effect(()=>seeing?.(a.name))
  // How tall each picture became is remembered in this browser, so that its place has the right size before it has arrived and nothing below it moves.
@@ -34,11 +36,12 @@
 <Frame options={w.answers.map(a=>a.name)} {at} turn={i=>at=i} {pick} {current} table={several?w.table:undefined}>
 {#snippet above()}{#if several&&pick&&a.name===pick&&w.pick?.why}<p class="why"><b>推奨の理由</b>{w.pick.why}</p>{/if}{/snippet}
 {#snippet about()}<p>{a.out}</p>{/snippet}
-<div class="scene">
+<div class="scene" class:tall={tall>TALL} class:own={/<jam-scene/.test(a.picture??'')}>
  {#if a.picture}{#key at}<div class="held" style:height={tall+'px'}>{#if !come}<p class="load" role="status"><Dino s={0}/>絵を読み込み中</p>{/if}<iframe class:come bind:this={frame} title={`完成イメージ：${a.name}`} sandbox="allow-scripts" srcdoc={page(a.picture)}></iframe></div>{/key}{/if}</div>
 </Frame>
 <style>
  .scene{background:linear-gradient(var(--cream) 62%,var(--sand) 62% 86%,var(--hill) 86%)}
+ .scene.tall{padding-bottom:26px;background:linear-gradient(var(--cream) calc(100% - 26px),var(--sand) calc(100% - 26px) calc(100% - 11px),var(--hill) calc(100% - 11px))}.scene.tall.own{padding-bottom:0;background:var(--cream)}
  .why{margin:0 0 10px;padding:9px 13px;border-radius:14px;background:var(--cream);font-size:var(--size-text);line-height:1.5}.why b{display:block;font-size:var(--size-small);color:var(--main)}
  .held{position:relative}iframe{display:block;width:100%;height:100%;border:0;background:transparent;opacity:0}iframe.come{opacity:1}
  .load{position:absolute;inset:0;margin:0;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--main);font-weight:700;font-size:var(--size-small);--dino:62px}

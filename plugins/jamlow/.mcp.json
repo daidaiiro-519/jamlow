@@ -489,7 +489,7 @@
               },
               "visibility": {
                 "type": "string",
-                "description": "only the first time: private or public, what the product's own repository is on its host. Look it up, do not guess"
+                "description": "only the first time: private or public, what the product's own repository is on its host. Look it up, do not guess. none, where the person said that they want no backup"
               },
               "folder": {
                 "type": "string",
@@ -498,6 +498,10 @@
               "repository": {
                 "type": "string",
                 "description": "absolute path of the repository that holds the backup, where it does not stand beside the product's"
+              },
+              "moved": {
+                "type": "boolean",
+                "description": "the page connected now takes the place of the one saved from before: only once the person said that it is the right one"
               },
               "project": {
                 "type": "string",

@@ -382,3 +382,125 @@ func TestSaveOnlyWhatWasReadAgain(t *testing.T) {
 		t.Error("the picture of a result that is gone")
 	}
 }
+
+// A sentence is the same with other spaces, and wherever the person said it.
+func TestSaidIsFoundInAnyForm(t *testing.T) {
+	home := t.TempDir()
+	top, notes := repo(t, filepath.Join(home, "app"), "app"), repo(t, filepath.Join(home, "notes"), "notes")
+	in := Saving{Visibility: "public", Folder: filepath.Join(notes, "バックアップ", "app")}
+	with := library()
+	with["wishes"] = `{"id":"W-01","version":1,"data":{"said":"本の題名を　大きく表示して、すぐに見つけられるようにしてほしい","at":1}}`
+	with["product"] = strings.Replace(with["product"], "迷わずに本を選べる", "本の題名を　大きく表示して、すぐに見つけられるようにしてほしい", 1)
+	if s := save(t, all(t, with), top, in, 5); !strings.Contains(s.Refused, "発言の原文") {
+		t.Errorf("%+v", s)
+	}
+	with = library()
+	with["answers"] = `{"id":"P-90","version":1,"data":{"answer":"a","at":1,"state":"redo","log":[{"at":1,"said":"差し戻し","reason":"棚の番号が小さくて、離れると読めないので大きくしてほしい"}]}}`
+	place(t, top, "docs/NOTE.md", "棚の番号が小さくて、離れると読めないので大きくしてほしい\n")
+	if s := save(t, all(t, with), top, in, 5); len(s.Found) != 1 {
+		t.Errorf("%+v", s)
+	}
+	// The newest save is found where the folder has a Japanese name.
+	commit(t, notes)
+	run(t, notes, "checkout", "-q", "-b", "work")
+	with["goals"] = strings.Replace(with["goals"], "読みたい本", "借りたい本", 1)
+	save(t, all(t, with), top, in, 6)
+	commit(t, notes)
+	run(t, notes, "checkout", "-q", "main")
+	if r := restore(t, top, nil); r.Branch != "work" {
+		t.Errorf("%+v", r)
+	}
+	// A repository elsewhere has to be told only once.
+	far := filepath.Join(t.TempDir(), "far")
+	if err := os.Rename(notes, far); err != nil {
+		t.Skip(err)
+	}
+	if r, err := Restore(top, far, nil); err != nil || r.Refused != "" {
+		t.Errorf("%+v %v", r, err)
+	}
+	if r := restore(t, top, nil); r.Refused != "" || r.Left == 0 {
+		t.Errorf("%+v", r)
+	}
+}
+
+func TestSaveKeepsTheRightPage(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	place(t, top, ".gitignore", "/.jamlow/\n")
+	place(t, top, "x", "")
+	if err := os.Symlink("gone.md", filepath.Join(top, "OLD.md")); err != nil {
+		t.Log(err)
+	}
+	s := save(t, all(t, library()), top, Saving{Visibility: "private"}, 5)
+	if len(s.Ignored) != 2 || len(s.Commit) == 0 {
+		t.Errorf("%+v", s)
+	}
+	old := library()
+	old["goals"] = strings.Replace(old["goals"], "読みたい本", "古い本", 1)
+	other := func(in Saving) Saved {
+		s, err := all(t, old).Save(top, "https://claude.ai/"+"artifact/Other", in, time.UnixMilli(6))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	if s := other(Saving{}); !strings.Contains(s.Refused, "goals/product") {
+		t.Errorf("%+v", s)
+	}
+	if s := other(Saving{Moved: true}); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+}
+
+func TestSaveOfAnEmptyPage(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	if s := save(t, all(t, nil), top, Saving{Visibility: "private"}, 5); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+	l := []File{}
+	for _, c := range Needs {
+		l = append(l, File{c, ""})
+	}
+	p, err := Read(l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := save(t, p, top, Saving{}, 6); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+}
+
+func TestNoBackupIsAskedOnce(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	p := all(t, library())
+	if p.Unsaved(top) == "" {
+		t.Error("nothing asked")
+	}
+	save(t, p, top, Saving{Visibility: "none"}, 5)
+	if got := p.Unsaved(top) + Away(top) + Start(top, ""); got != "" {
+		t.Error(got)
+	}
+	if s := save(t, p, top, Saving{Visibility: "private"}, 6); s.Folder == "" {
+		t.Errorf("%+v", s)
+	}
+	place(t, top, ".jamlow/backup.json", "<<<<<<< HEAD\n")
+	if Away(top) == "" || Start(top, "") == "" {
+		t.Error("a damaged place is taken for none")
+	}
+}
+
+// A page that got only the first call can be read, and gets the rest.
+func TestRestoreSendsTheItemsFirst(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	with, l := library(), []string{}
+	for _, n := range []string{"91", "92", "93"} {
+		l = append(l, strings.ReplaceAll(item, "P-90", "P-"+n))
+	}
+	with["items"] += "\n" + strings.Join(l, "\n")
+	save(t, all(t, with), top, Saving{Visibility: "private"}, 5)
+	r := restore(t, top, all(t, nil))
+	for i, w := range r.Calls[0][:4] {
+		if !strings.HasPrefix(w.Path, "items/") {
+			t.Errorf("%d: %s", i, w.Path)
+		}
+	}
+}

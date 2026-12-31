@@ -255,6 +255,12 @@
       "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
       "said": "ホームに検索欄を常に表示する",
       "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+     },
+     {
+      "name": "検索の画面を追加",
+      "out": "ホームのボタンから検索の画面を開き、支出を探す",
+      "said": "検索の画面を追加する",
+      "picture": "<button>支出を検索</button>"
      }
     ]
    ],
@@ -283,6 +289,12 @@
      "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
      "said": "ホームに検索欄を常に表示する",
      "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+    },
+    {
+     "name": "検索の画面を追加",
+     "out": "ホームのボタンから検索の画面を開き、支出を探す",
+     "said": "検索の画面を追加する",
+     "picture": "<button>支出を検索</button>"
     }
    ]
   }

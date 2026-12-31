@@ -23,9 +23,10 @@ var Whole = append(slices.Clone(Needs), "product", "remarks", "shots", "talk", "
 
 // Saving is where the data of a page goes. Only the first time the place is told.
 type Saving struct {
-	Visibility string `json:"visibility,omitempty" jsonschema:"only the first time: private or public, what the product's own repository is on its host. Look it up, do not guess"`
+	Visibility string `json:"visibility,omitempty" jsonschema:"only the first time: private or public, what the product's own repository is on its host. Look it up, do not guess. none, where the person said that they want no backup"`
 	Folder     string `json:"folder,omitempty" jsonschema:"only the first time, for a public product: absolute path of the folder for the data, in a private repository the person chose"`
 	Repository string `json:"repository,omitempty" jsonschema:"absolute path of the repository that holds the backup, where it does not stand beside the product's"`
+	Moved      bool   `json:"moved,omitempty" jsonschema:"the page connected now takes the place of the one saved from before: only once the person said that it is the right one"`
 }
 
 // Saved is what a save wrote. Claude commits and pushes it.
@@ -36,7 +37,9 @@ type Saved struct {
 	Folder    string   `json:"folder,omitempty"`
 	Documents []string `json:"documents,omitempty" jsonschema:"documents of the product that were made again from the data"`
 	Found     []string `json:"found,omitempty" jsonschema:"files of the public repository that hold what the person said, or a link to the page or a conversation: take it out before they are pushed"`
-	Commit    []string `json:"commit,omitempty" jsonschema:"commit what changed in these repositories and push it"`
+	// Ignored would be lost with this computer.
+	Ignored []string `json:"ignored,omitempty" jsonschema:"git ignores these files: change the rule in .gitignore, so that the backup can be pushed"`
+	Commit  []string `json:"commit,omitempty" jsonschema:"commit what changed in these repositories and push it"`
 }
 
 // Save writes everything that was read to the backup, and makes the documents
@@ -46,7 +49,16 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 	if err != nil {
 		return Saved{}, err
 	}
+	if place != nil && place.None {
+		if in.Visibility == "" || in.Visibility == "none" {
+			return Saved{Text: "人の希望により、バックアップは保存しません。"}, nil
+		}
+		place = nil
+	}
 	first := place == nil
+	if first && in.Visibility == "none" {
+		return Saved{Text: "バックアップを保存しないことを、設定に書きました。次からは聞きません。", Commit: []string{top}}, (&backup.Place{None: true}).Keep(top)
+	}
 	if first {
 		var no string
 		if place, no = chosen(top, in); no != "" {
@@ -61,7 +73,7 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 		return Saved{Refused: err.Error()}, nil
 	}
 	// An empty or another page must never take the place of what was kept.
-	from, _, branch, done, err := backup.Newest(dir)
+	from, at, branch, done, err := backup.Newest(dir)
 	if err != nil {
 		return Saved{}, err
 	}
@@ -81,12 +93,17 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Saved{}, err
 	}
+	if was := page(from); was != "" && was != link && !in.Moved {
+		if l := behind(before, data); len(l) > 0 {
+			return Saved{Refused: fmt.Sprintf("保存を中止しました。バックアップは別の画面（%s）のデータで、今の画面と%d件が違います：%s。どちらが新しいかを人に確認し、今の画面が正しいときだけ moved を付けてください", was, len(l), some(l))}, nil
+		}
+	}
 	var missing []string
 	for _, c := range Whole {
 		if data[c] != nil {
 			continue
 		}
-		if data[c] = before[c]; before["items"] == nil {
+		if data[c] = before[c]; at == 0 && before["items"] == nil {
 			missing = append(missing, c)
 		}
 	}
@@ -129,6 +146,9 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 		if err != nil {
 			return Saved{}, err
 		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return Saved{}, err
+		}
 		if err := os.WriteFile(filepath.Join(dir, "page.json"), append(b, '\n'), 0o644); err != nil {
 			return Saved{}, err
 		}
@@ -140,6 +160,9 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 		if err := place.Keep(top); err != nil {
 			return Saved{}, err
 		}
+	}
+	if err := place.Remember(top, in.Repository); err != nil {
+		return Saved{}, err
 	}
 	s := Saved{Folder: dir, Text: fmt.Sprintf("%d件のデータを保存しました（前回からの変更は%d件）。", data.Count(), len(diff))}
 	for _, d := range papers {
@@ -162,7 +185,23 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 	if place.Repository != "" {
 		s.Commit = append(s.Commit, dir)
 	}
+	s.Ignored = append(backup.Ignored(top, filepath.Join(top, ".jamlow", "backup.json")), backup.Ignored(dir, filepath.Join(dir, "page.json"))...)
 	return s, nil
+}
+
+// behind names what a page holds otherwise than the backup of another one. A
+// page the backup was just brought to differs in nothing but its own version.
+func behind(before, data backup.Data) []string {
+	l := []string{}
+	for c, docs := range before {
+		for id, d := range docs {
+			if data[c] != nil && data[c][id] != nil && c+"/"+id != "product/page" && !reflect.DeepEqual(d, data[c][id]) {
+				l = append(l, c+"/"+id)
+			}
+		}
+	}
+	slices.Sort(l)
+	return l
 }
 
 func some(l []string) string {
@@ -242,6 +281,9 @@ func (p *Page) Unsaved(top string) string {
 	if place == nil {
 		return "このプロダクトのデータには、バックアップがまだありません。依頼された作業の後に、details/backup.md に従って save を実行してください。"
 	}
+	if place.None {
+		return ""
+	}
 	dir, err := place.Dir(top, "")
 	if err != nil {
 		return err.Error()
@@ -310,12 +352,15 @@ func Restore(top, repository string, p *Page) (Restored, error) {
 	if err != nil {
 		return Restored{}, err
 	}
-	if place == nil {
+	if place == nil || place.None {
 		return Restored{Refused: "このプロダクトには、Jamlowのバックアップがありません"}, nil
 	}
 	dir, err := place.Dir(top, repository)
 	if err != nil {
 		return Restored{Refused: err.Error()}, nil
+	}
+	if err := place.Remember(top, repository); err != nil {
+		return Restored{}, err
 	}
 	from, at, branch, done, err := backup.Newest(dir)
 	if err != nil {
@@ -341,7 +386,9 @@ func Restore(top, repository string, p *Page) (Restored, error) {
 		return Restored{}, err
 	}
 	size, n := callBytes, 0
-	for _, c := range slices.Sorted(maps.Keys(all)) {
+	// The items go first: a page that holds the rest without them can't be read,
+	// and a restore that stopped there could not go on.
+	for _, c := range Whole {
 		for _, id := range slices.Sorted(maps.Keys(all[c])) {
 			if now := p.data[c][id]; now != nil {
 				if !reflect.DeepEqual(now, all[c][id]) {
@@ -389,7 +436,10 @@ func Restore(top, repository string, p *Page) (Restored, error) {
 // connected here.
 func Away(top string) string {
 	place, err := backup.ReadPlace(top)
-	if err != nil || place == nil {
+	if err != nil {
+		return err.Error()
+	}
+	if place == nil || place.None {
 		return ""
 	}
 	where := place.Folder

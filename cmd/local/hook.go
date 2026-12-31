@@ -21,14 +21,13 @@ func hook(stdin io.Reader, stdout io.Writer) {
 	if err != nil {
 		return
 	}
+	if c, err := readConnection(); err == nil && c != nil && (c.Page != "" || len(c.Among) > 0) {
+		_ = waste.Record(bytes.NewReader(b), time.Now())
+	}
 	if said := start(b); said != "" {
 		out := map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": "PostToolUse", "additionalContext": said}}
 		_ = json.NewEncoder(stdout).Encode(out)
 	}
-	if c, err := readConnection(); err != nil || c == nil || c.Page == "" && len(c.Among) == 0 {
-		return
-	}
-	_ = waste.Record(bytes.NewReader(b), time.Now())
 }
 
 // start is what belongs to the skill of this plugin at the moment it was read.

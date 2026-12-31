@@ -27,14 +27,16 @@ type Place struct {
 	Folder string `json:"folder"`
 	// Public says that everybody can read the repository of the product.
 	Public bool `json:"public,omitempty"`
+	// None says that the person wants no backup, so that nobody asks again.
+	None bool `json:"none,omitempty"`
 }
 
 // Own is the folder of the data in the repository of the product itself.
 const Own = ".jamlow/data"
 
 // marks holds one empty file, named by the time of the save. Each save takes
-// the last one away: two branches that both saved then merge without a conflict,
-// and the newest of all branches can be told without their dates.
+// the last one away, so that the newest of all branches can be told without
+// their dates.
 const marks = "saved"
 
 func placeFile(top string) string { return filepath.Join(top, ".jamlow", "backup.json") }
@@ -49,7 +51,11 @@ func ReadPlace(top string) (*Place, error) {
 		return nil, err
 	}
 	p := &Place{}
-	if err := decode(b, p); err != nil || !filepath.IsLocal(filepath.FromSlash(p.Folder)) || p.Folder == "." || p.Repository == "" && p.Public {
+	err = decode(b, p)
+	if err == nil && p.None {
+		return p, nil
+	}
+	if err != nil || !filepath.IsLocal(filepath.FromSlash(p.Folder)) || p.Folder == "." || p.Repository == "" && p.Public {
 		return nil, fmt.Errorf("バックアップの保存先の設定を読み取れません: %s", placeFile(top))
 	}
 	return p, nil
@@ -65,11 +71,43 @@ func (p *Place) Keep(top string) error {
 		return err
 	}
 	if p.Public {
-		if err := os.WriteFile(filepath.Join(top, ".jamlow", ".gitignore"), []byte("page.json\nrestore/\n"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(top, ".jamlow", ".gitignore"), []byte("page.json\nlocal.json\nrestore/\n"), 0o644); err != nil {
 			return err
 		}
 	}
 	return os.WriteFile(placeFile(top), b, 0o644)
+}
+
+// local holds where the other repository stands on this computer. It is never
+// committed.
+type local struct {
+	Repository string `json:"repository"`
+}
+
+func localFile(top string) string { return filepath.Join(top, ".jamlow", "local.json") }
+
+// Remember keeps a repository that does not stand beside the product's, so that
+// it has to be told only once.
+func (p *Place) Remember(top, repository string) error {
+	if repository == "" || p.Repository == "" || filepath.Dir(Root(repository)) == filepath.Dir(top) {
+		return nil
+	}
+	b, err := Encode(local{Root(repository)})
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(localFile(top), b, 0o644)
+}
+
+// Ignored tells which of these files git would not take.
+func Ignored(top string, files ...string) []string {
+	l := []string{}
+	for _, f := range files {
+		if _, err := git(top, "check-ignore", "-q", f); err == nil {
+			l = append(l, f)
+		}
+	}
+	return l
 }
 
 func git(dir string, args ...string) (string, error) {
@@ -100,6 +138,14 @@ func (p *Place) Dir(top, repository string) (string, error) {
 	}
 	near := []string{repository}
 	if repository == "" {
+		b, err := os.ReadFile(localFile(top))
+		if k := (local{}); err == nil && decode(b, &k) == nil && strings.EqualFold(Origin(k.Repository), p.Repository) {
+			near = []string{k.Repository}
+		} else {
+			repository = "beside"
+		}
+	}
+	if repository == "beside" {
 		all, _ := os.ReadDir(filepath.Dir(top))
 		near = nil
 		for _, d := range all {
@@ -174,20 +220,35 @@ func Newest(dir string) (from string, saved int64, branch string, done func(), e
 	if err != nil {
 		return "", 0, "", done, err
 	}
-	for r := range strings.FieldsSeq(refs) {
-		l, err := git(root, "ls-tree", "--full-tree", "--name-only", r, in+"/"+marks+"/")
+	// One process asks for the marks of all branches, most of which are the same.
+	names, ask := strings.Fields(refs), strings.Builder{}
+	for _, r := range names {
+		ask.WriteString(r + ":" + in + "/" + marks + "\n")
+	}
+	c := exec.Command("git", "-C", root, "cat-file", "--batch-check=%(objectname)")
+	c.Stdin = strings.NewReader(ask.String())
+	b, err := c.Output()
+	if err != nil {
+		return "", 0, "", done, err
+	}
+	seen := map[string]bool{}
+	for i, id := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		if strings.HasSuffix(id, " missing") || seen[id] || i >= len(names) {
+			continue
+		}
+		seen[id] = true
+		l, err := git(root, "ls-tree", "--name-only", "-z", id)
 		if err != nil {
 			continue
 		}
-		if t := newest(strings.Fields(l)); t > saved {
-			saved, branch = t, r
+		if t := newest(strings.Split(l, "\x00")); t > saved {
+			saved, branch = t, names[i]
 		}
 	}
 	if branch == "" {
 		return dir, saved, "", done, nil
 	}
-	c := exec.Command("git", "-C", root, "archive", "--format=tar", branch, in)
-	b, err := c.Output()
+	b, err = exec.Command("git", "-C", root, "archive", "--format=tar", branch, in).Output()
 	if err != nil {
 		return "", 0, "", done, err
 	}

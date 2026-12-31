@@ -132,7 +132,7 @@ func among(top string) ([]page.Repository, error) {
 			return nil, err
 		}
 		if away := page.Away(dir); link != "" || away != "" {
-			repos = append(repos, page.Repository{Name: d.Name(), Page: link, Backup: away})
+			repos = append(repos, page.Repository{Name: d.Name(), Dir: dir, Page: link, Backup: away})
 		}
 	}
 	return repos, nil
@@ -156,6 +156,11 @@ func connect(named, link string) (string, error) {
 	top, err := folder(named)
 	if err != nil {
 		return "", err
+	}
+	if repos, err := among(top); err != nil {
+		return "", err
+	} else if named == "" && len(repos) > 0 {
+		return "", errors.New("このフォルダには複数のリポジトリがあります。project に、対象のリポジトリの絶対パスを指定してください")
 	}
 	h, err := home()
 	if err != nil {

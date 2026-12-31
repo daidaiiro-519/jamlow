@@ -89,7 +89,7 @@ func Page(project Project) (*mcp.Server, error) {
 		pages := ""
 		for _, r := range repos {
 			if r.Page == "" {
-				pages += r.Name + " (no page connected here, its data is in a backup, " + r.Backup + ": call restore first, as details/backup.md of the jamlow skill describes) "
+				pages += r.Name + " (no page connected here, its data is in a backup, " + r.Backup + ": call restore with project " + r.Dir + " first, as details/backup.md of the jamlow skill describes) "
 				continue
 			}
 			pages += r.Name + " " + r.Page + " "
@@ -202,12 +202,19 @@ func Page(project Project) (*mcp.Server, error) {
 		return nil, r, err
 	})
 	no := false
+	// one is the repository meant. A folder of several has no data of its own.
+	one := func(name string) (string, error) {
+		if _, repos, err := project.Find(); err == nil && name == "" && len(repos) > 0 {
+			return "", errors.New("このフォルダには複数のリポジトリがあります。project に、対象のリポジトリの絶対パスを指定してください")
+		}
+		return project.Top(name)
+	}
 	mcp.AddTool(s, &mcp.Tool{Name: "save", Description: "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs items, plans, answers, runs, mixes, order, goals and wishes, and of product, remarks, shots, talk and imports those that changed since the last save; the first save needs all. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.", Annotations: &mcp.ToolAnnotations{DestructiveHint: &no, IdempotentHint: true, OpenWorldHint: &closed}}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		page.Saving
 		Project string `json:"project,omitempty" jsonschema:"in a folder of several repositories: absolute path of the product's"`
 	}) (*mcp.CallToolResult, page.Saved, error) {
-		dir, err := project.Top(in.Project)
+		dir, err := one(in.Project)
 		if err != nil {
 			return nil, page.Saved{}, err
 		}
@@ -230,7 +237,7 @@ func Page(project Project) (*mcp.Server, error) {
 		Repository string      `json:"repository,omitempty" jsonschema:"absolute path of the repository that holds the backup, where it does not stand beside the product's"`
 		Project    string      `json:"project,omitempty" jsonschema:"in a folder of several repositories: absolute path of the product's"`
 	}) (*mcp.CallToolResult, page.Restored, error) {
-		dir, err := project.Top(in.Project)
+		dir, err := one(in.Project)
 		if err != nil {
 			return nil, page.Restored{}, err
 		}

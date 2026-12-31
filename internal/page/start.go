@@ -21,7 +21,10 @@ var moving = []string{"案の作成待ち", "採用待ち", "実装待ち", "実
 func Start(top, link string) string {
 	place, err := backup.ReadPlace(top)
 	if err != nil {
-		return ""
+		return err.Error()
+	}
+	if place != nil && place.None {
+		place = nil
 	}
 	if link == "" && place == nil {
 		return ""

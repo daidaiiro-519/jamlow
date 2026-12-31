@@ -274,6 +274,8 @@ const Unconnected = "このプロジェクトには、Jamlowの画面がまだ�
 // with the page that holds its backlog.
 type Repository struct {
 	Name, Page string
+	// Dir is what the tools take as project.
+	Dir string
 	// Backup is where its data is kept, told only where no page is connected.
 	Backup string
 }
@@ -284,10 +286,10 @@ func Among(repos []Repository) string {
 	pages := ""
 	for _, r := range repos {
 		if r.Page == "" {
-			pages += r.Name + "：" + Disconnected(r.Backup) + "\n"
+			pages += r.Name + "：" + Disconnected(r.Backup) + "restore と connect の project には、" + r.Dir + " を指定してください。\n"
 			continue
 		}
-		pages += r.Name + "：" + r.Page + "\n"
+		pages += r.Name + "（project は " + r.Dir + "）：" + r.Page + "\n"
 	}
 	return "このフォルダには複数のリポジトリがあり、バックログはリポジトリごとに分かれています。\n" + pages + "対象のリポジトリの画面から読み取った files を渡してください。ここにないリポジトリは、Jamlowを使用していません。そのリポジトリの変更は、採用を確認せずに進め、ほかのリポジトリのバックログは使用しないでください。"
 }

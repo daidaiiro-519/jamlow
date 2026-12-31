@@ -110,7 +110,7 @@ func (d Document) Put(top string) (string, error) {
 	for _, f := range papers(top) {
 		b, err := os.ReadFile(filepath.Join(top, f))
 		if err != nil {
-			return "", err
+			continue
 		}
 		if part(d.name).Match(b) {
 			file, old = f, b
@@ -175,15 +175,15 @@ var links = regexp.MustCompile(`https://claude\.ai/(?:artifact|public/artifacts|
 const shortest = 16
 
 // Private is what must not be in a public repository.
-type Private struct{ said []string }
+type Private struct{ said [][]byte }
 
 // Said takes what the person said from the data.
 func Said(d Data) Private {
 	p := Private{}
 	add := func(s string) {
 		for l := range strings.Lines(s) {
-			if l = strings.TrimSpace(l); utf8.RuneCountInString(l) >= shortest {
-				p.said = append(p.said, l)
+			if b := bare([]byte(l)); utf8.RuneCount(b) >= shortest {
+				p.said = append(p.said, b)
 			}
 		}
 	}
@@ -193,7 +193,24 @@ func Said(d Data) Private {
 			add(str(d[c][id], "reply"))
 		}
 	}
+	for _, id := range sorted(d["answers"]) {
+		add(str(d["answers"][id], "reason"))
+		for _, l := range docs(d["answers"][id], "log") {
+			add(str(l, "reason"))
+		}
+	}
+	for _, id := range sorted(d["remarks"]) {
+		for _, l := range docs(d["remarks"][id], "list") {
+			add(str(l, "said"))
+		}
+	}
 	return p
+}
+
+// bare is a text without what changes on its way into a document: the spaces,
+// the ends of lines, and the sign that keeps a table whole.
+func bare(b []byte) []byte {
+	return bytes.Join(bytes.Fields(bytes.ReplaceAll(b, []byte(`\|`), []byte("|"))), nil)
 }
 
 // In tells what of it a text holds.
@@ -203,8 +220,9 @@ func (p Private) In(text []byte) string {
 			return "画面か会話のリンク"
 		}
 	}
+	text = bare(text)
 	for _, s := range p.said {
-		if bytes.Contains(text, []byte(s)) {
+		if bytes.Contains(text, s) {
 			return "発言の原文"
 		}
 	}
@@ -228,6 +246,9 @@ func (p Private) Found(top string) ([]string, error) {
 			return nil, err
 		}
 		if what := p.In(b); what != "" {
+			if f == ".jamlow/page.json" {
+				what = "画面との接続の設定。内容は変えず、git rm --cached でGitからだけ外してください"
+			}
 			l = append(l, f+"："+what)
 		}
 	}
