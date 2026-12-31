@@ -75,8 +75,12 @@ func TestChecksOutsideTheConversationCountToo(t *testing.T) {
 	if n := l[0]; usual.Total != 1000 || usual.Checks != 0 || !n.Heavy || n.Times != 2.7 || n.Cause != "checks" || n.CauseTimes != 0 || n.Runs != 4 || n.Part {
 		t.Errorf("%+v %+v", usual, n)
 	}
+	s.Entries[5].Usage = &Usage{Used: 2800, Talks: []Talk{{ID: "a", Build: 22, Checks: 1400}}}
+	if _, l = s.Loads(); l[0].Cause != "requests" || !l[0].Also || l[0].Times != 4.2 {
+		t.Errorf("%+v", l[0])
+	}
 	// Where the rest isn't known, it took at least so much.
-	s.Entries[5].Usage.Used, s.Entries[5].Usage.Talks[0].Checks = 0, 2500
+	s.Entries[5].Usage = &Usage{Talks: []Talk{{ID: "a", Build: 11, Checks: 2500}}}
 	if _, l = s.Loads(); !l[0].Heavy || l[0].By != "used" || l[0].Total != 2500 || !l[0].Part || l[0].Cause != "checks" {
 		t.Errorf("%+v", l[0])
 	}

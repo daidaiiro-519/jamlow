@@ -12,6 +12,8 @@ const (
 	recent = 10
 	enough = 5
 	much   = 2.0
+	// share is the part of what is above the usual from which on it is a cause too.
+	share = 0.25
 )
 
 // Amount is what one work took, for each of its items. What isn't known is 0.
@@ -47,7 +49,9 @@ type Load struct {
 	// Cause is what there was more of, requests, each or checks, and CauseTimes how many times as much.
 	Cause      string  `json:"cause,omitempty"`
 	CauseTimes float64 `json:"causeTimes,omitempty"`
-	doneAt     int64
+	// Also says that the checks are a cause beside another one.
+	Also   bool `json:"also,omitempty"`
+	doneAt int64
 }
 
 // Loads compares the finished works with the usual one, the newest first.
@@ -123,6 +127,8 @@ func (s *State) Loads() (usual Amount, l []Load) {
 		// The checks are the cause where most of what is above the usual is theirs.
 		if more := n.Checks - usual.Checks; usual.Total > 0 && more > 0 && more > n.Used-usual.Used {
 			n.Cause, n.CauseTimes = "checks", times(n.Checks, usual.Checks)
+		} else if usual.Total > 0 && more >= share*(n.Total-usual.Total) && more > 0 {
+			n.Also = true
 		}
 	}
 	return usual, l

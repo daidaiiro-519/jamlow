@@ -14,6 +14,8 @@ const CASES={
  heavy(D){heavy(D);D.items['H-91']={...idea(1),improve:{...idea(1).improve,of:MANY[0]}};D.plans['H-91']=plan(1);D.order.now.ids=['H-91',...D.order.now.ids]},
  // Most of it went to checks on GitHub, and what the conversation took isn't known.
  checks(D){heavy(D);D.items[MANY[0]].usage={talks:[talk(20,90,10,{checks:43000000,runs:11})]}},
+ // As it was with the first work this was made for: more requests, and as much again for checks on GitHub.
+ both(D){heavy(D);D.items[MANY[0]].usage={used:76000000,talks:[talk(42,221,22,{checks:39360000,runs:9})]}},
  needed(D){heavy(D,{needed:'移行の対象が多く、すべての確認が必要だったため'})},
  waste(D){D.product={};for(const i in D.items)delete D.items[i].usage;NOTED.forEach((i,n)=>D.items[i].usage=USED[n])},
  none(D){for(const i of harness)delete D.answers[i]},
@@ -38,6 +40,7 @@ else if(kind==='heavy'||kind==='needed'){const name=(await flat('.points .point[
  if(kind==='needed')ok('why it was needed',c.endsWith('必要と判断した理由 移行の対象が多く、すべての確認が必要だったため'),c);
  else{ok('the improvement',c.includes('Claudeの改善案 改善案1'),c);await p.click('.behind [data-id="H-91"]');ok('opens it',(await p.locator('h1').first().innerText()).trim()==='改善案1');await p.click('.back');ok('back to the cause',await p.locator('h1').innerText()==='使用量の原因');await p.waitForTimeout(400);await p.reload();await p.waitForSelector('.stages');ok('after loading again',(await flat('.behind')).includes('200回'))}
  await p.click('.back');ok('back to the works',await p.locator('h1').innerText()==='使用量');if(kind==='needed'){await p.locator('.odd button').nth(1).click();const r=await flat('.behind');ok('only requests are known',r.startsWith('応答の回数 210回 いつもの2.1倍')&&r.includes('1回あたり 未計測 いつも：約20万')&&!r.includes('GitHub')&&r.includes('次の作業の後に'),r);await look('requests');await p.click('.back')}await p.click('.back');if(kind==='heavy'){await p.click('.back');await p.locator('.point').scrollIntoViewIfNeeded();await p.click('.point')}}
+else if(kind==='both'){await point('使用量').click();const o=await flat('.odd');ok('both causes',o.includes('5.8倍 原因：応答の回数がいつもの2.9倍、GitHubでの検証が約3,936万トークン'),o);await look('使用量');await p.locator('.odd button').first().click();await look('cause');const c=await flat('.behind');ok('both of them open',c.startsWith('使用量 約11,536万トークン いつもの5.8倍')&&c.includes('原因：応答の回数 応答の回数 2.9倍 285回')&&c.includes('原因：GitHubでの検証 9回の合計 約3,936万 トークン数。いつも：0'),c);await p.click('.back');await p.click('.back')}
 else if(kind==='checks'){await point('使用量').click();const o=await flat('.odd');ok('the checks stand out',o.includes('2.1倍 原因：GitHubでの検証が約4,300万トークン')&&(await flat('.behind')).includes('約4,300万トークン以上（いつもの2.1倍）'),o);await p.locator('.odd button').first().click();await look('cause');const c=await flat('.behind');ok('the checks as the cause',c.startsWith('使用量 約4,300万トークン以上 いつもの2.1倍')&&c.includes('原因：GitHubでの検証 11回の合計 約4,300万')&&c.includes('会話での作業 応答の回数 1.2倍 120回')&&c.includes('1回あたり 未計測'),c);await p.click('.back');await p.click('.back')}
 else if(kind==='waste'){ok('waste on the card',all.includes('使用量 無駄は約2% 同じファイルの読み直しが最も多い'),all);await point('使用量').click();await look('使用量');const t=await flat('.card');
  // 120 of the 5,000 noted, without the 1,000 that nobody noted.

@@ -62,7 +62,7 @@ export type Estimate={tokens:number;items:number}
 /** What one finished item took: all tokens, those of the conversations and of the checks outside of them, how often Claude was asked, the tokens of one request, and the requests of each stage. What isn't known is left out. */
 export type Amount={total?:number;used?:number;checks?:number;requests?:number;each?:number;plan?:number;build?:number;after?:number}
 /** A finished work beside the usual one. `runs` is how often there were checks, and `part` says that the total is at least so much. */
-export type Load=Amount&{items:string[];runs?:number;part?:boolean;times?:number;by?:'used'|'requests';heavy?:boolean;cause?:'requests'|'each'|'checks';causeTimes?:number}
+export type Load=Amount&{items:string[];runs?:number;part?:boolean;times?:number;by?:'used'|'requests';heavy?:boolean;cause?:'requests'|'each'|'checks';causeTimes?:number;also?:boolean}
 export type Usual=Amount&{works:Load[]}
 let last='',known:Facts
 export function factsOf({words,sent,entries,runs,goals,mixes,wishes}:Pick<Stored,'words'|'sent'|'entries'|'runs'|'goals'|'mixes'|'wishes'>):Facts{

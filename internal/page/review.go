@@ -41,6 +41,7 @@ type Heavy struct {
 	Times float64  `json:"times" jsonschema:"how many times the usual amount"`
 	By    string   `json:"by" jsonschema:"what was compared: used (tokens), or requests where the tokens are not known"`
 	Cause string   `json:"cause,omitempty" jsonschema:"what there was more of: requests (応答の回数), each (1回あたりの量), or checks (GitHubでの検証)"`
+	Also  bool     `json:"also,omitempty" jsonschema:"checks on GitHub are a cause too"`
 	Now   Took     `json:"now"`
 	Usual Took     `json:"usual" jsonschema:"the median of the last ten finished items"`
 	// Wishes and Returned are where more requests often come from.
@@ -249,7 +250,7 @@ func (p *Page) heavy() (l []Heavy) {
 		}) {
 			continue
 		}
-		h := Heavy{Items: w.Items, Title: field(p.data["items"][w.Items[0]], "title"), Times: w.Times, By: w.By, Cause: w.Cause, Now: took(w.Amount, w.Runs), Usual: took(usual, 0)}
+		h := Heavy{Items: w.Items, Title: field(p.data["items"][w.Items[0]], "title"), Times: w.Times, By: w.By, Cause: w.Cause, Also: w.Also, Now: took(w.Amount, w.Runs), Usual: took(usual, 0)}
 		for _, x := range p.rules.Wishes {
 			if slices.Contains(w.Items, x.Of) && x.Off == 0 {
 				h.Wishes++
@@ -264,6 +265,7 @@ func (p *Page) heavy() (l []Heavy) {
 		}
 		l = append(l, h)
 	}
+	slices.SortStableFunc(l, func(a, b Heavy) int { return cmp.Compare(b.Times, a.Times) })
 	return l
 }
 
