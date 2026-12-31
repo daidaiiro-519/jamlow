@@ -71,6 +71,7 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 | 画面のバックログに接続している（`list` が `files` を求める）とき | [details/page.md](details/page.md) |
 | 採用、受け入れ、検証結果の保存の後と、`list` が `save` を返したとき。画面に接続していないプロジェクトで、続きを始めるとき | [details/backup.md](details/backup.md) |
 | 段階がJam（採用前）のとき | [details/jam.md](details/jam.md) |
+| 案と受け入れ条件の文章ができて、人に示す前（使い方が変わる変更のとき） | [details/check.md](details/check.md) |
 | 段階がFlow（採用後）のとき | [details/flow.md](details/flow.md) |
 | Jamlowを導入するとき、導入を途中から再開するとき | [details/setup.md](details/setup.md) |
 | 使用中の技術の脆弱性を検査するとき、その修正をマージするとき | [details/security.md](details/security.md) |

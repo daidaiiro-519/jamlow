@@ -83,6 +83,10 @@
       "file": "details/jam.md"
     },
     {
+      "when": "案と受け入れ条件の文章ができて、人に示す前（使い方が変わる変更のとき）",
+      "file": "details/check.md"
+    },
+    {
       "when": "段階がFlow（採用後）のとき",
       "file": "details/flow.md"
     },
