@@ -45,7 +45,7 @@ const GROUPS=[
 ['構成',async()=>[await run('決めた場所以外のファイルの検出','すべてのファイルが、docs/STRUCTURE.md にある場所に置かれている',['node','tests/structure.mjs'])]],
 ['業務ルールとデータ',async()=>[...await goTests(),fixed('データ形式の定義との一致','画面の型とskillの説明が、データ形式の定義から作成した内容と同じ',forms)]],
 ['画面',async()=>{const {pageChecks}=await import('../web/page/checks/run.mjs');return pageChecks(run,oldPage(),Math.max(2,availableParallelism()-2))}],
-['プラグイン',async()=>[fixed('配布するファイルとソースの一致','プラグインに入れるファイルが、今のソースから作成したものと同じ',stale),await run('変更履歴の書き忘れ','プラグインの版に対応する変更内容が、CHANGELOG.md に決めた形式で書かれている',['node','tests/changes.mjs']),await run('ほかのプロダクトの画面の検査','わざと崩した画面の崩れを見つけ、崩れのない画面では何も見つけない',['node','tests/screen.mjs'])]],
+['プラグイン',async()=>[fixed('配布するファイルとソースの一致','プラグインに入れるファイルが、今のソースから作成したものと同じ',stale),await run('動作の評価の件数と回数','1つのPRで評価する依頼は最大3件で、合格した依頼を繰り返さない',['node','--test','tests/turns.test.mjs']),await run('変更履歴の書き忘れ','プラグインの版に対応する変更内容が、CHANGELOG.md に決めた形式で書かれている',['node','tests/changes.mjs']),await run('ほかのプロダクトの画面の検査','わざと崩した画面の崩れを見つけ、崩れのない画面では何も見つけない',['node','tests/screen.mjs'])]],
 ['脆弱性',async()=>[await run('使用中の技術の脆弱性','配布する物に使用している技術に、影響のある脆弱性がない',['node','tests/vulnerabilities.mjs'])]],
 ['導入から受け入れまで',async()=>[await run('新しいプロジェクトでの一連の操作','導入、ゴールとアイテムの採用、実装、受け入れ、達成の判断、画面の更新を、順に実行する',['node','tests/whole.mjs'])]]]
 
