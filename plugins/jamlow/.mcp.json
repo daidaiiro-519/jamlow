@@ -22,7 +22,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -72,6 +72,10 @@
               "page": {
                 "type": "string",
                 "description": "the link of the page, https://claude.ai/artifact/…"
+              },
+              "project": {
+                "type": "string",
+                "description": "in a folder of several repositories: absolute path of the one meant"
               }
             },
             "required": [
@@ -102,7 +106,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -144,7 +148,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -166,6 +170,10 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "project": {
+                "type": "string",
+                "description": "in a folder of several repositories: absolute path of the one meant"
               }
             },
             "required": [
@@ -195,7 +203,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -322,7 +330,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -402,6 +410,113 @@
           }
         },
         {
+          "name": "restore",
+          "description": "Go on with a product whose page is not connected here, or is gone. Without files: finds the last save in the product's backup, on every branch that was fetched, and the page it came from. With files, what a new page holds of every collection that save needs: makes the writes for what is missing there. Never writes over a document of the page, and can be repeated.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "repository": {
+                "type": "string",
+                "description": "absolute path of the repository that holds the backup, where it does not stand beside the product's"
+              },
+              "project": {
+                "type": "string",
+                "description": "in a folder of several repositories: absolute path of the product's"
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          }
+        },
+        {
+          "name": "save",
+          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs every collection: items, plans, answers, runs, mixes, order, goals, wishes, product, remarks, shots, talk and imports. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "visibility": {
+                "type": "string",
+                "description": "only the first time: private or public, what the product's own repository is on its host. Look it up, do not guess"
+              },
+              "folder": {
+                "type": "string",
+                "description": "only the first time, for a public product: absolute path of the folder for the data, in a private repository the person chose"
+              },
+              "repository": {
+                "type": "string",
+                "description": "absolute path of the repository that holds the backup, where it does not stand beside the product's"
+              },
+              "project": {
+                "type": "string",
+                "description": "in a folder of several repositories: absolute path of the product's"
+              }
+            },
+            "required": [
+              "files"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          }
+        },
+        {
           "name": "store",
           "description": "Check what you wrote yourself before it is stored: results (runs), progress (answers, doing), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet.",
           "inputSchema": {
@@ -417,7 +532,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
                     },
                     "path": {
                       "type": "string",

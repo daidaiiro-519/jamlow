@@ -60,6 +60,10 @@ type Listed struct {
 	Review *Review `json:"review,omitempty" jsonschema:"the data of the work since the last look: after the work that was asked for, look for what to improve and what came of the improvements before, and propose items for it, as usage.md describes"`
 	// Harness is where the picture of the harness differs from the plugins in use.
 	Harness *Harness `json:"harness,omitempty"`
+	// Principles written by a person in the repository, not in the data.
+	Document string `json:"document,omitempty" jsonschema:"a document of this repository with principles that a person wrote: read it before the work, keep to them as to principles, and tell what the change does about each"`
+	// Save tells that the backup is behind.
+	Save string `json:"save,omitempty" jsonschema:"what to do about the backup after the work that was asked for"`
 	// Update is the newer page this plugin brings, where the backlog's own is older.
 	Update *Update `json:"update,omitempty"`
 }
@@ -270,6 +274,8 @@ const Unconnected = "このプロジェクトには、Jamlowの画面がまだ�
 // with the page that holds its backlog.
 type Repository struct {
 	Name, Page string
+	// Backup is where its data is kept, told only where no page is connected.
+	Backup string
 }
 
 // Among tells which page belongs to which repository, for a session that works
@@ -277,6 +283,10 @@ type Repository struct {
 func Among(repos []Repository) string {
 	pages := ""
 	for _, r := range repos {
+		if r.Page == "" {
+			pages += r.Name + "：" + Disconnected(r.Backup) + "\n"
+			continue
+		}
 		pages += r.Name + "：" + r.Page + "\n"
 	}
 	return "このフォルダには複数のリポジトリがあり、バックログはリポジトリごとに分かれています。\n" + pages + "対象のリポジトリの画面から読み取った files を渡してください。ここにないリポジトリは、Jamlowを使用していません。そのリポジトリの変更は、採用を確認せずに進め、ほかのリポジトリのバックログは使用しないでください。"

@@ -36,7 +36,7 @@ func tools(ctx context.Context) (*mcp.ClientSession, []*mcp.Tool, error) {
 		}
 		return link, repos, err
 	}
-	s, err := transport.Page(transport.Project{Find: find, Connect: connect, Kept: kept})
+	s, err := transport.Page(transport.Project{Find: find, Connect: connect, Top: folder, Link: linkOf, Kept: kept})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -258,7 +258,7 @@ func call(ctx context.Context, command string, args []string, stdin io.Reader, w
 
 // serve starts the MCP server of the page.
 func serve(ctx context.Context) error {
-	s, err := transport.Page(transport.Project{Find: findPage, Connect: connect, Kept: kept})
+	s, err := transport.Page(transport.Project{Find: findPage, Connect: connect, Top: folder, Link: linkOf, Kept: kept})
 	if err != nil {
 		return err
 	}

@@ -29,7 +29,7 @@ const way=(f:Step[][])=>f.map(c=>c.map(s=>s.sub?`${s.name}（${s.sub}）`:s.name
 export const describeInside=(i?:Inside,kept:Principle[]=[])=>i&&{...(i.diff&&{変更前:`${i.diff.was.says}：${way(i.diff.was.flow)}`,変更後:`${i.diff.now.says}：${way(i.diff.now.flow)}`}),仕組み:i.how.map(line),追加した技術:i.tech.map(line),成果物:i.made.map(thing),原則の確認:checked(i,kept).map(line),...(i.keeps&&{変更しない範囲の確認の結果:i.keeps.map(line)}),...(i.screens&&{画面の確認の結果:[...screened(i).map(line),...(i.beside?[i.beside.alt]:[])]})}
 /** The screens that were checked before the item was handed over: at which widths, and what was put right. */
 export const screened=(i:Inside):Row[]=>(i.screens??[]).map(s=>({name:s.name,note:`幅${s.wide.join('、')}pxで、崩れ0件${s.fixed?`（${s.fixed}件を修正）`:''}`}))
-/** What the change does about each principle of the product, under the principle's short name. */
-export const checked=(i:Inside,kept:Principle[]):Row[]=>(i.principles??[]).flatMap(k=>{const p=kept.find(p=>p.id===k.id);return p?[{name:p.short,note:k.how}]:[]})
+/** What the change does about each principle of the product, under the principle's short name. One that stands only in a document has its own name. */
+export const checked=(i:Inside,kept:Principle[]):Row[]=>(i.principles??[]).flatMap(k=>{if(k.name)return[{name:k.name,note:k.how}];const p=kept.find(p=>p.id===k.id);return p?[{name:p.short,note:k.how}]:[]})
 /** The daily check for vulnerabilities, with everything the technology stack shows of it. */
 export const describeSecurity=(s?:Security)=>s?{毎日の検査:s.at?'実行中':'準備中',最後の検査:s.at?new Date(s.at).toLocaleString('ja-JP'):undefined,脆弱性のある技術:(s.list??[]).map(v=>`${v.name} ${v.version}：${v.hit?'影響あり':'影響なし'}（${v.why}）。${v.fixed?`修正済みのバージョン：${v.fixed}`:'修正済みのバージョンなし'}${v.check?`。自動検査：${v.check}`:''}${v.merge?'。マージの依頼は送信済み':v.url?'。「マージ」が表示されている':v.hit?'。修正中':''}`)}:{毎日の検査:'未開始'}

@@ -29,8 +29,16 @@ var pageLink = regexp.MustCompile(`^https://claude\.ai/[A-Za-z0-9_/?=&.-]+$`)
 
 // project is the folder whose backlog is meant: the top of the repository this
 // was started in, else the folder itself.
-func project() (string, error) {
-	start := os.Getenv("CLAUDE_PROJECT_DIR")
+func project() (string, error) { return folder("") }
+
+// folder is the top of the repository a path belongs to, else the project.
+func folder(named string) (string, error) {
+	start := named
+	if start == "" {
+		start = os.Getenv("CLAUDE_PROJECT_DIR")
+	} else if at, err := os.Stat(start); err != nil || !at.IsDir() || !filepath.IsAbs(start) {
+		return "", fmt.Errorf("project に、プロダクトのフォルダの絶対パスを指定してください: %s", start)
+	}
 	if start == "" {
 		var err error
 		if start, err = os.Getwd(); err != nil {
@@ -123,8 +131,8 @@ func among(top string) ([]page.Repository, error) {
 		if err != nil {
 			return nil, err
 		}
-		if link != "" {
-			repos = append(repos, page.Repository{Name: d.Name(), Page: link})
+		if away := page.Away(dir); link != "" || away != "" {
+			repos = append(repos, page.Repository{Name: d.Name(), Page: link, Backup: away})
 		}
 	}
 	return repos, nil
@@ -139,11 +147,13 @@ func findPage() (string, []page.Repository, error) {
 	return c.Page, c.Among, nil
 }
 
-func connect(link string) (string, error) {
+func linkOf(top string) (string, error) { return readPage(filepath.Join(top, ".jamlow", "page.json")) }
+
+func connect(named, link string) (string, error) {
 	if !pageLink.MatchString(link) {
 		return "", errors.New("Jamlowの画面のリンクを指定してください。例: jamlow connect --page https://claude.ai/artifact/…")
 	}
-	top, err := project()
+	top, err := folder(named)
 	if err != nil {
 		return "", err
 	}

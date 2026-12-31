@@ -42,7 +42,7 @@ func TestABacklogOnAPage(t *testing.T) {
 	for _, tool := range all.Tools {
 		names += tool.Name + " "
 	}
-	if names != "compare connect import list press propose store " {
+	if names != "compare connect import list press propose restore save store " {
 		t.Error(names)
 	}
 	files := []page.File{}
@@ -117,7 +117,7 @@ func TestAPageMadeInThisConversation(t *testing.T) {
 	link := ""
 	s, err := Page(Project{
 		Find:    func() (string, []page.Repository, error) { return link, nil, nil },
-		Connect: func(to string) (string, error) { link = to; return "page.json", nil },
+		Connect: func(_, to string) (string, error) { link = to; return "page.json", nil },
 	})
 	if err != nil {
 		t.Fatal(err)

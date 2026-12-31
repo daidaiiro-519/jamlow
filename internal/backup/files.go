@@ -163,6 +163,9 @@ func Save(dir string, d Data) error {
 			return err
 		}
 		for id, doc := range docs {
+			if kept[id] != nil && reflect.DeepEqual(doc, kept[id]) {
+				continue
+			}
 			if err := Write(dir, name, id, doc); err != nil {
 				return err
 			}

@@ -12,6 +12,8 @@
  let {w,seeing,start='',current='',pick=''}:{w:Words;pick?:string;current?:string;start?:string;seeing?:(name:string)=>void}=$props()
  let at=$state(untrack(()=>Math.max(0,w.answers.findIndex(a=>a.name===start)))), here=$state(''), frame=$state<HTMLIFrameElement>()
  let a=$derived(w.answers[at])
+ // With one plan there is nothing to choose between: neither a recommendation nor a comparison.
+ const several=$derived(w.answers.length>1)
  $effect(()=>seeing?.(a.name))
  // How tall each picture became is remembered in this browser, so that its place has the right size before it has arrived and nothing below it moves.
  const KEY='jamlow.tall',known:{[k:string]:number}=(()=>{try{return JSON.parse(localStorage.getItem(KEY)??'{}')}catch{return{}}})()
@@ -29,8 +31,8 @@
   known[k]=n;try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(Object.entries(known).slice(-80))))}catch{}}
 </script>
 <svelte:window onmessage={hear}/>
-<Frame options={w.answers.map(a=>a.name)} {at} turn={i=>at=i} {pick} {current} table={w.table}>
-{#snippet above()}{#if pick&&a.name===pick&&w.pick?.why}<p class="why"><b>推奨の理由</b>{w.pick.why}</p>{/if}{/snippet}
+<Frame options={w.answers.map(a=>a.name)} {at} turn={i=>at=i} {pick} {current} table={several?w.table:undefined}>
+{#snippet above()}{#if several&&pick&&a.name===pick&&w.pick?.why}<p class="why"><b>推奨の理由</b>{w.pick.why}</p>{/if}{/snippet}
 {#snippet about()}<p>{a.out}</p>{/snippet}
 <div class="scene">
  {#if a.picture}{#key at}<div class="held" style:height={tall+'px'}>{#if !come}<p class="load" role="status"><Dino s={0}/>絵を読み込み中</p>{/if}<iframe class:come bind:this={frame} title={`完成イメージ：${a.name}`} sandbox="allow-scripts" srcdoc={page(a.picture)}></iframe></div>{/key}{/if}</div>

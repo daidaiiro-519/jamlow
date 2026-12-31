@@ -1,0 +1,260 @@
+package backup
+
+import (
+	"archive/tar"
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Place says where the backup of a product stands. It is written to
+// .jamlow/backup.json in the repository of the product, so that whoever has the
+// repository finds the data without being told.
+type Place struct {
+	// Repository is owner/name of another repository, empty for the product's own.
+	Repository string `json:"repository,omitempty"`
+	// Folder is where the data stands in that repository, with slashes.
+	Folder string `json:"folder"`
+	// Public says that everybody can read the repository of the product.
+	Public bool `json:"public,omitempty"`
+}
+
+// Own is the folder of the data in the repository of the product itself.
+const Own = ".jamlow/data"
+
+// marks holds one empty file, named by the time of the save. Each save takes
+// the last one away: two branches that both saved then merge without a conflict,
+// and the newest of all branches can be told without their dates.
+const marks = "saved"
+
+func placeFile(top string) string { return filepath.Join(top, ".jamlow", "backup.json") }
+
+// ReadPlace is nil where the product has no place yet.
+func ReadPlace(top string) (*Place, error) {
+	b, err := os.ReadFile(placeFile(top))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	p := &Place{}
+	if err := decode(b, p); err != nil || !filepath.IsLocal(filepath.FromSlash(p.Folder)) || p.Folder == "." || p.Repository == "" && p.Public {
+		return nil, fmt.Errorf("バックアップの保存先の設定を読み取れません: %s", placeFile(top))
+	}
+	return p, nil
+}
+
+// Keep writes the place, and keeps out of git what must not be in a public repository.
+func (p *Place) Keep(top string) error {
+	b, err := Encode(p)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(placeFile(top)), 0o755); err != nil {
+		return err
+	}
+	if p.Public {
+		if err := os.WriteFile(filepath.Join(top, ".jamlow", ".gitignore"), []byte("page.json\nrestore/\n"), 0o644); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(placeFile(top), b, 0o644)
+}
+
+func git(dir string, args ...string) (string, error) {
+	c := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	b, err := c.Output()
+	return strings.TrimSpace(string(b)), err
+}
+
+// Origin is owner/name of the repository a folder belongs to, empty without one.
+func Origin(dir string) string {
+	link, err := git(dir, "remote", "get-url", "origin")
+	if err != nil || link == "" {
+		return ""
+	}
+	l := strings.FieldsFunc(strings.TrimSuffix(strings.TrimSuffix(link, "/"), ".git"), func(r rune) bool { return r == '/' || r == ':' || r == '\\' })
+	if len(l) < 2 {
+		return ""
+	}
+	return strings.Join(l[len(l)-2:], "/")
+}
+
+// Dir finds the folder of the data on this computer: in the product's own
+// repository, in the one that was named, or in one that stands beside it.
+func (p *Place) Dir(top, repository string) (string, error) {
+	in := filepath.FromSlash(p.Folder)
+	if p.Repository == "" {
+		return filepath.Join(top, in), nil
+	}
+	near := []string{repository}
+	if repository == "" {
+		all, _ := os.ReadDir(filepath.Dir(top))
+		near = nil
+		for _, d := range all {
+			if at := filepath.Join(filepath.Dir(top), d.Name()); at != top {
+				if _, err := os.Stat(filepath.Join(at, ".git")); err == nil {
+					near = append(near, at)
+				}
+			}
+		}
+	}
+	for _, at := range near {
+		if strings.EqualFold(Origin(at), p.Repository) {
+			root, err := git(at, "rev-parse", "--show-toplevel")
+			return filepath.Join(filepath.FromSlash(root), in), err
+		}
+	}
+	return "", fmt.Errorf("バックアップは、リポジトリ %s の %s にあります。このリポジトリを取得し、そのフォルダを repository に指定してください", p.Repository, p.Folder)
+}
+
+// Mark puts the time of this save in the place of the last one.
+func Mark(dir string, at time.Time) error {
+	if err := os.RemoveAll(filepath.Join(dir, marks)); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Join(dir, marks), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, marks, strconv.FormatInt(at.UnixMilli(), 10)), nil, 0o644)
+}
+
+func newest(names []string) (t int64) {
+	for _, n := range names {
+		if i, err := strconv.ParseInt(path.Base(n), 10, 64); err == nil {
+			t = max(t, i)
+		}
+	}
+	return t
+}
+
+// Newest finds the last save among this folder and all branches that were
+// fetched, since a save may stand on a branch that is not merged yet. The
+// answer is a folder that holds it, to be removed with done.
+func Newest(dir string) (from string, saved int64, branch string, done func(), err error) {
+	done = func() {}
+	names := []string{}
+	here, _ := os.ReadDir(filepath.Join(dir, marks))
+	for _, f := range here {
+		names = append(names, f.Name())
+	}
+	saved = newest(names)
+	// The folder may stand on another branch only.
+	repo := dir
+	for {
+		if _, err := os.Stat(repo); err == nil || repo == filepath.Dir(repo) {
+			break
+		}
+		repo = filepath.Dir(repo)
+	}
+	root, err := git(repo, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return dir, saved, "", done, nil
+	}
+	if real, err := filepath.EvalSymlinks(repo); err == nil {
+		dir = filepath.Join(real, strings.TrimPrefix(dir, repo))
+	}
+	in, err := filepath.Rel(filepath.FromSlash(root), dir)
+	if err != nil {
+		return "", 0, "", done, err
+	}
+	in = filepath.ToSlash(in)
+	refs, err := git(root, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes")
+	if err != nil {
+		return "", 0, "", done, err
+	}
+	for r := range strings.FieldsSeq(refs) {
+		l, err := git(root, "ls-tree", "--full-tree", "--name-only", r, in+"/"+marks+"/")
+		if err != nil {
+			continue
+		}
+		if t := newest(strings.Fields(l)); t > saved {
+			saved, branch = t, r
+		}
+	}
+	if branch == "" {
+		return dir, saved, "", done, nil
+	}
+	c := exec.Command("git", "-C", root, "archive", "--format=tar", branch, in)
+	b, err := c.Output()
+	if err != nil {
+		return "", 0, "", done, err
+	}
+	to, err := os.MkdirTemp("", "jamlow-")
+	if err != nil {
+		return "", 0, "", done, err
+	}
+	done = func() { os.RemoveAll(to) }
+	if err := unpack(b, to); err != nil {
+		done()
+		return "", 0, "", func() {}, err
+	}
+	return filepath.Join(to, filepath.FromSlash(in)), saved, strings.TrimPrefix(strings.TrimPrefix(branch, "refs/heads/"), "refs/remotes/"), done, nil
+}
+
+func unpack(b []byte, to string) error {
+	r := tar.NewReader(bytes.NewReader(b))
+	for {
+		h, err := r.Next()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		name := filepath.FromSlash(h.Name)
+		if h.Typeflag != tar.TypeReg || !filepath.IsLocal(name) {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Join(to, filepath.Dir(name)), 0o755); err != nil {
+			return err
+		}
+		f, err := io.ReadAll(r)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(to, name), f, 0o644); err != nil {
+			return err
+		}
+	}
+}
+
+// Lost are the items and wishes of the backup that the data does not hold. None
+// of them is ever deleted: the data was cut off, or belongs to another page.
+func Lost(dir string, d Data) ([]string, error) {
+	l := []string{}
+	for _, c := range []string{"items", "wishes"} {
+		kept, err := collection(filepath.Join(dir, c))
+		if err != nil {
+			return nil, err
+		}
+		for id := range kept {
+			// A wish has the id the page gave it until Claude has sorted it.
+			if d[c][id] == nil && (c == "items" || strings.HasPrefix(id, "W-")) {
+				l = append(l, c+"/"+id)
+			}
+		}
+	}
+	slices.Sort(l)
+	return l, nil
+}
+
+// Root is the top of the repository a folder belongs to, empty without one.
+func Root(dir string) string {
+	root, err := git(dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return ""
+	}
+	return filepath.FromSlash(root)
+}

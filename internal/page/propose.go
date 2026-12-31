@@ -167,9 +167,20 @@ func whole(plan backup.Doc) error {
 			return fmt.Errorf("plan の answers の%d件目に、完成イメージ（picture）がありません", i+1)
 		}
 	}
+	if why := alone(plan); why != "" {
+		return errors.New("plan：" + why)
+	}
 	pick := object(plan, "pick")
 	if len(answers) > 1 && (field(pick, "why") == "" || !slices.ContainsFunc(answers, func(a backup.Doc) bool { return field(a, "name") == field(pick, "name") })) {
 		return errors.New("plan の pick に、推奨する案の name と why を指定してください")
 	}
 	return nil
+}
+
+// alone tells what a plan says of a choice where there is only one answer.
+func alone(plan backup.Doc) string {
+	if len(array(plan, "answers")) == 1 && (plan["pick"] != nil || plan["table"] != nil) {
+		return "案が1つのときは、推奨（pick）と案の比較表（table）を書かない。比べる案がないため"
+	}
+	return ""
 }

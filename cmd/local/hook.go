@@ -1,18 +1,68 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"io"
+	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/daidaiiro-519/jamlow/internal/page"
 	"github.com/daidaiiro-519/jamlow/internal/waste"
 )
 
 // hook notes one operation of Claude, where the project has a page. Claude Code
-// starts it after every operation, so it says nothing and stops nothing: what
-// could not be noted is only missing in the sum.
-func hook(stdin io.Reader) {
+// starts it after every operation, and it stops nothing: what could not be noted
+// is only missing in the sum. It speaks once, when the skill was taken up: then
+// the last save and the principles are in the conversation without being asked for.
+func hook(stdin io.Reader, stdout io.Writer) {
+	b, err := io.ReadAll(stdin)
+	if err != nil {
+		return
+	}
+	if said := start(b); said != "" {
+		out := map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": "PostToolUse", "additionalContext": said}}
+		_ = json.NewEncoder(stdout).Encode(out)
+	}
 	if c, err := readConnection(); err != nil || c == nil || c.Page == "" && len(c.Among) == 0 {
 		return
 	}
-	_ = waste.Record(stdin, time.Now())
+	_ = waste.Record(bytes.NewReader(b), time.Now())
+}
+
+// start is what belongs to the skill of this plugin at the moment it was read.
+func start(b []byte) string {
+	var e struct {
+		Event string `json:"hook_event_name"`
+		Tool  string `json:"tool_name"`
+		Dir   string `json:"cwd"`
+		Input struct {
+			Skill string `json:"skill"`
+		} `json:"tool_input"`
+	}
+	if json.Unmarshal(b, &e) != nil || e.Event != "PostToolUse" || e.Tool != "Skill" || e.Input.Skill != "jamlow" && e.Input.Skill != "jamlow:jamlow" {
+		return ""
+	}
+	top, err := project()
+	if err != nil {
+		return ""
+	}
+	c, err := readConnection()
+	if err != nil || c == nil {
+		return ""
+	}
+	if len(c.Among) == 0 {
+		return page.Start(top, c.Page)
+	}
+	var all []string
+	for _, r := range c.Among {
+		dir := filepath.Join(top, r.Name)
+		said := "リポジトリ " + r.Name + "（" + dir + "）：" + page.Start(dir, r.Page)
+		if in, err := filepath.Rel(dir, e.Dir); err == nil && filepath.IsLocal(in) {
+			return said
+		}
+		all = append(all, said)
+	}
+	return strings.Join(all, "\n\n")
 }

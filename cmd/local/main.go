@@ -25,7 +25,7 @@ func run(ctx context.Context, args []string) error {
 	case command == "mcp":
 		return serve(ctx)
 	case command == "hook":
-		hook(os.Stdin)
+		hook(os.Stdin, os.Stdout)
 		return nil
 	}
 	return call(ctx, command, rest, os.Stdin, os.Stdout)
