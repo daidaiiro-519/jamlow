@@ -69,6 +69,13 @@ export async function carry(text:string,el:Element,writes:{op:'set'|'update';pat
 export async function put(path:string,save:object){try{await (await db)?.doc(path).update(save);return true}catch{return false}}
 /** Any document as it is stored now, read the same way as the ones on the screen, so that the two can be compared. Null where there is none, or undefined where it cannot be read. */
 export async function stored<T>(path:string):Promise<T|null|undefined>{try{const s=await (await db)?.doc(path).get(),[c,id]=path.split('/');return s?(s.exists?readable(c,id,s.data()) as T:null):undefined}catch{return undefined}}
+/** A document that only the page tidies, written anew. Where it can't be, it stays as it was. */
+export async function replace(path:string,doc:object){try{await (await db)?.doc(path).set(doc)}catch{}}
+/** A wish that names its own subject: sent to Claude, then kept with the others until it is sorted. */
+export async function ask(text:string,w:Omit<Wish,'id'>,el:Element):Promise<string>{
+ const {bad,lost}=await carry(text,el,[{op:'set',path:'wishes/m'+w.at,data:w}])
+ return bad||(lost.length?'送信しましたが、この画面に保存できませんでした。返信はプロジェクトのチャットで確認してください。':'')
+}
 /** What the page itself has seen work. */
 export async function finish(id:string,save:object){try{await (await db)?.doc('answers/'+id).update(save)}catch{}}
 /** The person has looked at what came back. */

@@ -5,13 +5,15 @@
     "flow": [
      [
       {
-       "name": "完了"
+       "name": "完了",
+       "screen": "search"
       }
      ],
      [
       {
        "name": "アイテム名",
-       "new": true
+       "new": true,
+       "screen": "book"
       }
      ]
     ],

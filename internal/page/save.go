@@ -19,7 +19,7 @@ import (
 
 // Whole are all collections of a page that are worth keeping. What is only of
 // the moment (doing), of one device, or of an older version is left out.
-var Whole = append(slices.Clone(Needs), "product", "remarks", "shots", "talk", "imports")
+var Whole = append(slices.Clone(Needs), "product", "remarks", "shots", "screens", "talk", "imports")
 
 // Saving is where the data of a page goes. Only the first time the place is told.
 type Saving struct {
@@ -121,6 +121,13 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 			data["shots"][id] = d
 		} else if data["runs"][id] == nil && before["runs"][id] != nil {
 			delete(data["shots"], id)
+		}
+	}
+	// Of the screens too, only the changed ones may have been read.
+	data["screens"] = maps.Clone(data["screens"])
+	for id, d := range before["screens"] {
+		if data["screens"][id] == nil {
+			data["screens"][id] = d
 		}
 	}
 	papers, err := backup.Documents(data)

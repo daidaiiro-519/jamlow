@@ -6,13 +6,15 @@
      [
       {
        "name": "専用の文字",
-       "new": true
+       "new": true,
+       "screen": "home"
       }
      ],
      [
       {
        "name": "休館日の表示",
-       "new": true
+       "new": true,
+       "screen": "loans"
       }
      ]
     ],

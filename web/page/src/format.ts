@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Remark,Update,Security,Principles,Device,Run,View} from './format-run'
-import type {Goal,Structure,Mix,Row,Made} from './format-goal'
+import type {Goal,Structure,Scenes,Mix,Shown,Row,Made} from './format-goal'
 
 export type Text = string
 /**
@@ -111,7 +111,7 @@ export interface Data {
     }
   }
   /**
-   * structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果
+   * structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。scenesは、できることを使う場面で分けた「今のプロダクト」
    */
   product?: {
     /**
@@ -151,6 +151,10 @@ export interface Data {
      * 改善案
      */
     review?: Review
+    /**
+     * 場面
+     */
+    scenes?: Scenes
   }
   /**
    * 採用待ちのアイテムの、まとめて検討する組み合わせ。Claudeが照合のときに見つけて追加し、人の操作はstateに保存する
@@ -164,6 +168,14 @@ export interface Data {
   shots?: {
     [k: string]: {
       [k: string]: string
+    }
+  }
+  /**
+   * プロダクトの今の画面。idは画面の名前（英小文字）で、中はアイテムのIDごとの画像。受け入れたアイテムのうち、最も新しい画像を「今のプロダクト」に表示する
+   */
+  screens?: {
+    [k: string]: {
+      [k: string]: Shown
     }
   }
   /**
@@ -776,6 +788,36 @@ export interface Wish {
    * 取り消した日時。要望を取り消した時刻
    */
   off?: Ms
+  /**
+   * 画面の場所。「今のプロダクト」の画像を押して送った要望だけにある
+   */
+  place?: Place
+}
+export interface Place {
+  /**
+   * アイテム
+   */
+  item: string
+  /**
+   * 段階
+   */
+  step: Text
+  /**
+   * screens の画面の名前
+   */
+  screen: string
+  /**
+   * モバイルかPC
+   */
+  view: 'mobile' | 'pc'
+  /**
+   * 左からの位置（%）
+   */
+  x: number
+  /**
+   * 上からの位置（%）
+   */
+  y: number
 }
 export interface Runs {
   /**
@@ -869,6 +911,10 @@ export interface Stop {
    * 追加した物
    */
   new?: boolean
+  /**
+   * この段階で表示される画面。screens の画面の名前。画面のないプロダクトでは書かない
+   */
+  screen?: string
 }
 export interface Kept {
   /**

@@ -2,6 +2,7 @@ package page
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -372,6 +373,7 @@ func TestSaveOnlyWhatWasReadAgain(t *testing.T) {
 	with["runs"] = `{"id":"P-90","version":1,"data":{"at":1}}`
 	with["answers"] = `{"id":"P-90","version":1,"data":{"answer":"a","at":1,"state":"done"}}`
 	with["shots"] = `{"id":"P-90","version":1,"data":{"0":"a"}}`
+	with["screens"] = `{"id":"home","version":1,"data":{"P-90":{"at":1}}}`
 	part := func(with map[string]string) *Page {
 		dir, l := t.TempDir(), []File{}
 		for _, c := range Needs {
@@ -397,7 +399,15 @@ func TestSaveOnlyWhatWasReadAgain(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 	get(t, top, ".jamlow/data/shots/P-90.json")
+	get(t, top, ".jamlow/data/screens/home.json")
 	get(t, top, ".jamlow/data/product/principles.json")
+	one := maps.Clone(with)
+	one["screens"] = `{"id":"book","version":1,"data":{"P-90":{"at":2}}}`
+	if s := save(t, all(t, one), top, Saving{}, 7); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+	get(t, top, ".jamlow/data/screens/home.json")
+	get(t, top, ".jamlow/data/screens/book.json")
 	gone := library()
 	gone["answers"], gone["runs"] = with["answers"], ""
 	if s := save(t, part(gone), top, Saving{}, 8); !strings.Contains(s.Refused, "runs/P-90") {

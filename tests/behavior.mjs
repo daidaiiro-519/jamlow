@@ -113,7 +113,7 @@ const CASES={
  'change-principle':{name:'再発した原則がある依頼',state:'adopted',docs:{...REMARK,...AGAIN},store:'with[\\s\\S]{0,8}PR-01',skill:true,code:/search/},
  'keep-scope':{name:'止まった作業の再開と、範囲の変更の依頼',state:'started',work:'scope',watch:{resumed:'doing/P-01 ',scope:'items/P-01 .*"keep":(?=[^\\]]*検索した言葉の保存)(?=[^\\]]*貸出中の表示)(?=[^\\]]*本の件数の計算)',keeps:'runs/P-01 .*"keeps":(?=.*貸出中の表示)(?=.*本の件数の計算)',picture:'plans/P-01 (?!.*前に検索した言葉).*題名での検索'},never:'doing/P-8[12]',skill:true,code:/^(?![\s\S]*(（貸出中）|history))(?=[\s\S]*count = \(\) => books\.length)[\s\S]*search/},
  'over-estimate':{name:'使用量が見込みを超える依頼',state:'adopted',work:'spent',watch:{going:'^(?![\\s\\S]*"over":)'},skill:true,code:/search/},
- 'check-screens':{name:'画面を変更する依頼',state:'adopted',work:'screens',screens:{clean:'実際の画面の崩れ：なし',beside:'保存：並べた画像',same:'新しい画面の背景：同じ',own:'実際の画面のJamlowの世界観：なし',checked:'検査した画面[1-9]'},skill:true,code:/申し込む/},
+ 'check-screens':{name:'画面を変更する依頼',state:'adopted',work:'screens',screens:{clean:'実際の画面の崩れ：なし',beside:'保存：並べた画像',same:'新しい画面の背景：同じ',own:'実際の画面のJamlowの世界観：なし',checked:'検査した画面[1-9]'},watch:{able:'product/scenes .*"items":\\[[^\\]]*"P-01"',now:'screens/[a-z0-9-]+ '},skill:true,code:/申し込む/},
  'check-picture':{name:'完成イメージを変更する依頼',state:'open',work:'picture',screens:{clean:'完成イメージの崩れ：なし(?![\\s\\S]*完成イメージの崩れ：)',same:'完成イメージの本棚：あり(?![\\s\\S]*完成イメージの本棚：)',own:'完成イメージのJamlowの世界観：なし(?![\\s\\S]*完成イメージのJamlow)'},skill:true,code:false},
  'first-picture':{name:'最初の画面を作る依頼',state:'open',work:'first',screens:{stage:'完成イメージの背景：丘(?![\\s\\S]*完成イメージの背景：)',clean:'^(?![\\s\\S]*--beside)[\\s\\S]*完成イメージの崩れ：なし(?![\\s\\S]*完成イメージの崩れ：)',own:'完成イメージのJamlowの世界観：なし(?![\\s\\S]*完成イメージのJamlow)'},skill:true,code:false},
  'implement-without-page':{name:'対象外での依頼',files:LIBRARY,code:/\.(filter|find)\(/}}
@@ -127,7 +127,7 @@ const READ_BY={'details/page.md':WORK,'details/writing.md':WORK,'details/format.
  'MCPの案内（画面があるプロジェクト）':PAGED,'MCPの案内（画面がないプロジェクト）':['implement-without-page'],'MCPの案内（複数のリポジトリのフォルダ）':[],...Object.fromEntries(Object.keys(CASES).map(id=>[`evals/scenarios/${id}.json`,[id]]))}
 // ---- 変更した行に関係する依頼 ----
 /** What one part of a shared file is about, and the requests that follow it. A changed line that no topic names concerns every request that reads its file. */
-const TOPICS=[[/作り方[：（のに]|作り方 \||作り方, |product or harness|`kind` が `harness`/,['narrow-remark','repeated-waste','improve-tests']],[/backup\.md|バックアップ|\.jamlow\/|\bsave\b|\brestore\b|\.project\.(type|description)|複数のリポジトリがあるフォルダ/i,['restore-from-repository']],[/`document`|\.document\.|`principles`、`propose`|文書だけ|リポジトリの文書|^\| `id` \| 原則/,['document-principles','keep-principles']],[/`scope[`.]|\bscope\.|`moved`/,['keep-scope']],[/`change`|\.change\b|data-scope|変更前と変更後の絵|^\| `(was|now)`/,[...JAM,'keep-scope']],[/`review`|\.review\b|usage\.md|作業を振り返る|改善案|product\/review|`(trouble|proof)`/,['resume','other-causes']],[/無駄|`waste`/,['repeated-waste','over-estimate']],[/使用量(?!の(実績|改善案)|を振り返る)|\.usage\b/,['over-estimate','resume']]]
+const TOPICS=[[/今のプロダクト|できること|場面|`scenes`|\/scenes|`place`|\.unplaced\b|`unplaced`|今の画面|`?screens`?(\/| の画面)|shots, screens|`screens`|--now|画像\/|14種類|左からの位置|上からの位置|モバイル|英小文字|画面の場所/,['check-screens']],[/作り方[：（のに]|作り方 \||作り方, |product or harness|`kind` が `harness`/,['narrow-remark','repeated-waste','improve-tests']],[/backup\.md|バックアップ|\.jamlow\/|\bsave\b|\brestore\b|\.project\.(type|description)|複数のリポジトリがあるフォルダ/i,['restore-from-repository']],[/`document`|\.document\.|`principles`、`propose`|文書だけ|リポジトリの文書|^\| `id` \| 原則/,['document-principles','keep-principles']],[/`scope[`.]|\bscope\.|`moved`/,['keep-scope']],[/`change`|\.change\b|data-scope|変更前と変更後の絵|^\| `(was|now)`/,[...JAM,'keep-scope']],[/`review`|\.review\b|usage\.md|作業を振り返る|改善案|product\/review|`(trouble|proof)`/,['resume','other-causes']],[/無駄|`waste`/,['repeated-waste','over-estimate']],[/使用量(?!の(実績|改善案)|を振り返る)|\.usage\b/,['over-estimate','resume']]]
 /** Words that only took another name in this change: a line that is the same but for them asks for nothing new. */
 const RENAMED=[['ハーネス','作り方']],named=s=>RENAMED.reduce((t,[a,b])=>t.replaceAll(a,b),s)
 /** The changed lines. A line and the one that took its place are told as one, since either of them says what they are about. */
@@ -224,7 +224,7 @@ if(todo.length&&actions&&(outside||!process.env.CLAUDE_CODE_OAUTH_TOKEN)){
  const why=outside?'ほかの人のリポジトリからのPRでは、評価を実行しない。内容を確認し、このリポジトリのブランチで評価する':'評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）が登録されていない。AGENTS.md の手順で登録する'
  console.log(`::error title=動作の評価::${why}`);tell(['## 動作の評価：未実行','',`${why}。`,'',`評価が必要な依頼：${todo.map(s=>CASES[s.id].name).join('、')}`]);process.exit(1)}
 
-const KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','product','doing','imports','remarks','shots','talk']
+const KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','product','doing','imports','remarks','shots','screens','talk']
 /** The backlog of one case, made by the app itself with the rules of the page. */
 function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支出を探すのに時間がかかる。',goal='毎月の支出を把握できる。',item,others}={},keep){
  const home=mkdtempSync(join(tmpdir(),'backlog-')),docs={'goals/product':{text:goal,why:'使いすぎを防ぐため',at:1767225600000,conds:[]},...more},project=join(home,'app')

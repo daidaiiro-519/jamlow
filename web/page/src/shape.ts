@@ -1,5 +1,6 @@
 // What became of each wish. The home screen and the list of wishes both read it from here.
 import type {Wish,Entry} from './send'
+import {placeName} from './scenes'
 import {yoursToMove} from './statuses'
 export type Look={title:string;art:number;state:string}
 export type Shaped=Wish&{target:string;title:string;items:(Look&{id:string})[];state:string;became:string}
@@ -13,5 +14,5 @@ export function shape(w:Wish,entries:Entry[],looks:{[id:string]:Look}):Shaped{
  const left=items.filter(i=>i.state!=='完了'), turn=left.find(i=>yoursToMove(i.state))??left[0], main=turn??items[0]
  // A wish met without an item of its own has a note; `done:false` beside it means it waits to be accepted.
  const state=w.off?'取り下げ':w.done||(items.length&&!left.length)?'完了':turn?turn.state:w.note?(w.done===false?'受け入れ待ち':'対応なし'):'整理中'
- return{...w,target:wholeName(w.of)||(w.of&&looks[w.of]?.title)||'',items,state,title:w.name??(main?main.title:w.note)??'アイテムに整理しています',became:w.off?'要望を取り消しました':w.done||!main?w.note??'アイテムに整理しています':main.title+(items.length>1?` ほか${items.length-1}件`:'')}
+ return{...w,target:(w.place&&placeName(w.place,looks[w.place.item]?.title??w.place.item))||wholeName(w.of)||(w.of&&looks[w.of]?.title)||'',items,state,title:w.name??(main?main.title:w.note)??'アイテムに整理しています',became:w.off?'要望を取り消しました':w.done||!main?w.note??'アイテムに整理しています':main.title+(items.length>1?` ほか${items.length-1}件`:'')}
 }

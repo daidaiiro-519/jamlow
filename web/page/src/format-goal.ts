@@ -556,6 +556,33 @@ export interface Lack {
    */
   said: Text
 }
+/**
+ * 受け入れたプロダクトのアイテムを、利用者が使う場面で分けたもの。「構成」の一番上の「今のプロダクト」に表示する。書き方は structure.md
+ */
+export interface Scenes {
+  /**
+   * プロダクトを開くURL。「プロダクトを開く」のリンクになる
+   */
+  url?: string
+  /**
+   * 場面。使う順。「今のプロダクト」を表示しないプロダクトでは、空にする
+   */
+  list: Scene[]
+}
+export interface Scene {
+  /**
+   * 名前。利用者がプロダクトを使う場面
+   */
+  name: Text
+  /**
+   * 絵の番号
+   */
+  art: number
+  /**
+   * アイテムのID。1件のアイテムは、1つの場面だけに書く
+   */
+  items: string[]
+}
 export interface Mix {
   /**
    * アイテム
@@ -609,4 +636,18 @@ export interface Mix {
    * 確認した日時
    */
   seen?: Ms
+}
+export interface Shown {
+  /**
+   * 撮影した日時
+   */
+  at: Ms
+  /**
+   * モバイルの画面
+   */
+  mobile?: string
+  /**
+   * PCの画面
+   */
+  pc?: string
 }

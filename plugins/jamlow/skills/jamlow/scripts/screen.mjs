@@ -1,19 +1,23 @@
 // プロダクトの画面を、3つの幅で実際に表示し、文字のはみ出し、ボタンの間隔、横スクロールを検査する。使い方は details/screen.md。
 //   node screen.mjs '本の検索=http://localhost:3000/' '予約の完了=http://localhost:3000/book/1 >> button.reserve'
+//   node screen.mjs --now 'search=http://localhost:3000/' --id P-12 --into 画像   今の画面を、モバイルとPCの大きさで撮り、画像/search.json を作る
 // 終了コード：0 崩れなし、1 崩れあり、2 検査できない
 import {execFileSync} from 'node:child_process'
-import {existsSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,writeFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 
 const stop=why=>{console.log(why);process.exit(2)}
-const {values:o,positionals}=(()=>{try{return parseArgs({allowPositionals:true,options:{wide:{type:'string',default:'320,390,1180'},beside:{type:'string',multiple:true,default:[]},sheet:{type:'string'},start:{type:'string'}}})}catch(e){stop(`指定の誤り：${e.message}`)}})()
+const {values:o,positionals}=(()=>{try{return parseArgs({allowPositionals:true,options:{wide:{type:'string',default:'320,390,1180'},beside:{type:'string',multiple:true,default:[]},sheet:{type:'string'},start:{type:'string'},now:{type:'string',multiple:true,default:[]},id:{type:'string'},into:{type:'string'}}})}catch(e){stop(`指定の誤り：${e.message}`)}})()
 /** 「名前=場所 >> 押す部品 >> 押す部品」 */
 const target=(s,beside)=>{const at=s.indexOf('=');if(at<1)stop(`画面は「名前=場所」の形で指定する：${s}`);const[place,...press]=s.slice(at+1).split(' >> ').map(x=>x.trim());return{name:s.slice(0,at).trim(),url:/^[a-z]+:\/\//i.test(place)?place:existsSync(place)?pathToFileURL(resolve(place)).href:stop(`画面が見つからない：${place}`),press,beside}}
-const screens=positionals.map(s=>target(s,false)),others=o.beside.map(s=>target(s,true)),wide=o.wide.split(',').map(Number)
-if(!screens.length||wide.some(w=>!(w>=200)))stop('検査する画面を「名前=場所」で、幅を200以上の数で指定する')
+const screens=positionals.map(s=>target(s,false)),others=o.beside.map(s=>target(s,true)),now=o.now.map(s=>target(s,false)),wide=o.wide.split(',').map(Number)
+if(!screens.length&&!now.length||wide.some(w=>!(w>=200)))stop('検査する画面を「名前=場所」で、幅を200以上の数で指定する')
+if(o.sheet&&!screens.length)stop('並べた画像には、検査する画面を「名前=場所」で指定する')
+if(now.length&&(!/^[A-Z]{1,4}-[0-9]{2,}$/.test(o.id??'')||!o.into))stop('今の画面を撮るときは、--id にアイテムのID、--into にフォルダを指定する')
+for(const s of now)if(!/^[a-z][a-z0-9-]*$/.test(s.name)||now.filter(x=>x.name===s.name).length>1)stop(`今の画面の名前は、重複しない英小文字、数字、- にする：${s.name}`)
 if(o.sheet&&!/\.webp$/.test(o.sheet))stop('並べた画像の名前は .webp にする')
 
 /** Playwright of the project, or the one of this machine. */
@@ -45,18 +49,23 @@ const inspect=()=>{const out=[],px=v=>Math.round(v*10)/10,seen=e=>e.checkVisibil
  return out.filter((x,i)=>out.findIndex(y=>JSON.stringify(y)===JSON.stringify(x))===i)}
 
 const ready=o.start&&(await import(pathToFileURL(resolve(o.start)).href)).default
-async function open(s,width){const p=await browser.newPage({viewport:{width,height:width<700?844:820},reducedMotion:'reduce'});p.setDefaultTimeout(15000);try{await ready?.(p);await p.goto(s.url,{waitUntil:'load'});await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});for(const q of s.press){await p.locator(q).first().click();await p.waitForTimeout(300)}await p.evaluate(()=>document.fonts.ready.then(()=>{}));return p}catch(e){await p.close();throw Error(`${s.name}（幅${width}）を表示できない：${e.message.split('\n')[0]}`)}}
+async function open(s,width,height=width<700?844:820){const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});p.setDefaultTimeout(15000);try{await ready?.(p);await p.goto(s.url,{waitUntil:'load'});await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});for(const q of s.press){await p.locator(q).first().click();await p.waitForTimeout(300)}await p.evaluate(()=>document.fonts.ready.then(()=>{}));return p}catch(e){await p.close();throw Error(`${s.name}（幅${width}）を表示できない：${e.message.split('\n')[0]}`)}}
 
 const found=await Promise.all(screens.map(async s=>{const bad=[];for(const w of wide){const p=await open(s,w);for(const b of await p.evaluate(inspect)){const key=JSON.stringify([b.kind,b.text,b.at]),same=bad.find(x=>x.key===key);if(same)same.wide.push(w);else bad.push({...b,key,wide:[w]})}await p.close()}return{s,bad}})).catch(async e=>{await browser.close();stop(`未検証：${e.message}`)})
 for(const{s,bad}of found){console.log(`${s.name}：幅${wide.join('、')}pxで、崩れ${bad.length}件`);for(const b of bad)console.log(`  ${b.kind}${b.text?`「${b.text}」`:''}（${b.at}、幅${b.wide.join('、')}px）${b.by}`)}
+
+/** 画面のデータベースに保存できる大きさまで、画質を下げた webp */
+const small=(p,src,w,h,most,from=.85)=>p.evaluate(async([src,w,h,most,from])=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);let d='';for(const q of[.85,.7,.55,.4,.25].filter(q=>q<=from)){d=c.toDataURL('image/webp',q);if(d.length<most)break}return d},[src,w,h,most,from])
+if(now.length){// 今の画面。モバイルは390×844、PCは1280×800で、最初に見える範囲を写す
+ try{mkdirSync(o.into,{recursive:true});for(const s of now){const shot=async(w,h,to,most)=>{const p=await open(s,w,h),b=await p.screenshot();await p.close();const q=await browser.newPage(),d=await small(q,'data:image/png;base64,'+b.toString('base64'),to,Math.round(h*to/w),most,.7);await q.close();return d}
+   const[mobile,pc]=await Promise.all([shot(390,844,390,40000),shot(1280,800,960,60000)]),f=join(o.into,s.name+'.json');writeFileSync(f,JSON.stringify({[o.id]:{at:Date.now(),mobile,pc}}));console.log(`今の画面：${f} を、内容を会話に書かずに screens/${s.name} へ merge で保存する`)}}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
 
 if(o.sheet){// ほかの画面と1枚に並べた画像。検査した画面には、オレンジの枠を付ける
  try{const cuts=await Promise.all([...screens,...others].map(async s=>{const p=await open(s,390),h=Math.ceil(Math.max(560,Math.min(1100,await p.evaluate(()=>Math.max(...[...document.body.children].map(e=>e.getBoundingClientRect().bottom),0)+16))));await p.setViewportSize({width:390,height:h});/* 下に固定した部品を、画像の途中に写さない */await p.waitForTimeout(200);const b=await p.screenshot();await p.close();return{...s,src:'data:image/png;base64,'+b.toString('base64')}}))
   const p=await browser.newPage({viewport:{width:1000,height:800}}),clean=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),cols=Math.min(2,cuts.length)
   await p.setContent(`<!doctype html><style>body{margin:0;padding:12px;display:grid;grid-template-columns:repeat(${cols},1fr);gap:12px;align-items:start;font:700 17px/1.4 sans-serif;box-sizing:border-box;width:${cols*342+12}px;height:max-content}figure{margin:0}img{display:block;width:100%;box-sizing:border-box;border:2px solid #cfd8d4;border-radius:12px;margin-top:6px}.new img{border:4px solid #c4511a}</style>${cuts.map(c=>`<figure class="${c.beside?'':'new'}">${clean(c.name)}<img src="${c.src}"></figure>`).join('')}`)
   await p.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));const size=await p.evaluate(()=>[document.body.offsetWidth,document.body.offsetHeight]),shot='data:image/png;base64,'+(await p.screenshot({clip:{x:0,y:0,width:size[0],height:size[1]},fullPage:true})).toString('base64')
-  // 画面のデータベースに保存できる大きさ（180KB）までにする
-  const data=await p.evaluate(async([src,w,h])=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0);let d='';for(const q of[.85,.7,.55,.4,.25]){d=c.toDataURL('image/webp',q);if(d.length<180000)break}return d},[shot,...size])
+  const data=await small(p,shot,...size,180000)
   writeFileSync(o.sheet,Buffer.from(data.split(',')[1],'base64'));writeFileSync(o.sheet.replace(/webp$/,'json'),JSON.stringify({beside:data}))
   console.log(`並べた画像：${o.sheet}（${size.join('×')}）\n次に行うこと：画像を開いて比べる。直した後に、${o.sheet.replace(/webp$/,'json')} を、内容を会話に書かずに shots/<ID> へ merge で保存し、runs/<ID> の inside.beside に {"alt":"並べた画像の説明","shot":"beside","size":[${size.join(',')}]} を書く`)}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
 await browser.close();process.exit(found.some(f=>f.bad.length)?1:0)
