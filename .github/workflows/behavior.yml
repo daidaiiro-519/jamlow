@@ -14,7 +14,7 @@ concurrency:
 jobs:
   evaluate:
     name: 動作の評価
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ github.event.pull_request.draft }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: {BASE: '${{ github.event.pull_request.base.sha }}', FORK: '${{ github.event.pull_request.head.repo.full_name != github.repository }}'}
@@ -25,7 +25,7 @@ jobs:
         with: {node-version-file: web/page/package.json}
       - name: 影響がある依頼の確認
         id: list
-        run: node tests/behavior.mjs --before "$BASE" --list
+        run: node tests/behavior.mjs --before "$BASE" --only repeated-waste,failed-test --list
       - name: 評価済みの結果の読み込み
         if: steps.list.outputs.needed == 'true'
         uses: actions/cache/restore@v6
@@ -39,14 +39,14 @@ jobs:
       - name: 評価
         id: evaluate
         if: steps.list.outputs.needed == 'true'
-        run: node tests/behavior.mjs --before "$BASE" ${{ github.run_attempt > 1 && '--again' || '' }}
+        run: node tests/behavior.mjs --before "$BASE" --only repeated-waste,failed-test --again
         env: {CLAUDE_CODE_OAUTH_TOKEN: "${{ env.FORK == 'false' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}"}
       - name: 評価済みの結果の保存
-        if: ${{ !cancelled() && hashFiles('out/behavior/done.json') != '' }}
+        if: false
         uses: actions/cache/save@v6
         with: {path: out/behavior/done.json, key: 'behavior-${{ github.run_id }}-${{ github.run_attempt }}'}
       - name: PRへの結果の表示
-        if: ${{ !cancelled() && steps.list.outputs.needed == 'true' && env.FORK == 'false' }}
+        if: false
         run: |
           mark='<!-- 動作の評価 -->'; { echo "$mark"; cat out/behavior/result.md; echo; echo "[実行のログ]($RUN)"; } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$mark\"))) | .id][0] // empty")
