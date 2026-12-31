@@ -24,6 +24,7 @@
  import Adopt from './screens/Adopt.svelte'
  import Alter from './screens/Alter.svelte'
  import Check from './screens/Check.svelte'
+ import Unkept from './Unkept.svelte'
  import {closeSide,openMember,go,quiet,toMoved,talkTo} from './go.svelte'
  import {guard,mend,press,pressGoal,pressMix,adoptAll,respond,showSaving} from './act.svelte'
  import {stopWalk,followCheck} from './check.svelte'
@@ -34,7 +35,7 @@
  WIDE.addEventListener('change',()=>app.wide=WIDE.matches)
  $effect(()=>{const c=document.documentElement.classList;c.toggle('wide',app.wide);c.toggle('chat',app.wide&&app.talking)})
 </script>
-<svelte:window onclickcapture={press} onkeydown={e=>{if(e.key==='Escape'){if(app.talking)app.talking=false;else if(app.walk&&!app.asking)stopWalk();else if(app.asking)app.asking='';else if(app.altering)app.altering=false;else if(app.lacking)app.lacking=false;else if(app.news)quiet()}}}/>
+<svelte:window onclickcapture={press} onkeydown={e=>{if(e.key==='Escape'){if(app.talking)app.talking=false;else if(app.walk&&!app.asking)stopWalk();else if(app.halfway)return;else if(app.asking)app.asking='';else if(app.altering)app.altering=false;else if(app.lacking)app.lacking=false;else if(app.news)quiet()}}}/>
 <article class:home={!app.open} class:walking={!!app.walk} class:own={!!app.stop?.own&&app.walk?.id===app.open}><div class="body">
 {#if app.formal}<p class="trial"><b>検証環境</b><button class="dev" class:no={app.device&&!passes(app.device)} onclick={()=>go('device')}>{app.device?.name??'iPhone'}の検査<i>{app.device?passes(app.device)?'合格':'不合格':'未検査'}</i></button><a href={app.formal} target="_blank" rel="noopener">正式版を開く</a></p>{/if}
 {#if !app.open}
@@ -72,6 +73,7 @@
 {#if app.altering&&app.it&&app.w}<Alter it={app.it} w={app.w}/>{/if}
 {#if app.asking&&app.it&&app.w}<Adopt it={app.it} w={app.w}/>{/if}
 <Check/>
+<Unkept/>
 
 <style common>
  .chart{margin:20px 0 0;font-size:var(--size-head);color:var(--main)}

@@ -99,3 +99,21 @@ func TestWorkThatCannotBeIsNotStored(t *testing.T) {
 		}
 	}
 }
+
+func TestAGoalIsNotStoredAsAchieved(t *testing.T) {
+	const goal = `{"text":"読みたい本が見つかる","why":"w","at":1811811600000,"conds":[{"name":"検索の通知","items":["P-90"]}],"log":[]}`
+	for _, x := range []struct {
+		op, state, want string
+		data            backup.Doc
+	}{
+		{"merge", "working", "達成条件が1件、残っています：検索の通知", backup.Doc{"done": 1811811600000.0}},
+		{"merge", "done", "人の操作（press の goal）だけで保存できます", backup.Doc{"done": 1811811600000.0}},
+		{"merge", "working", "", backup.Doc{"why": "変更"}},
+	} {
+		p := read(t, map[string]string{"items": item, "plans": plan, "answers": adopted("P-90", x.state, ""), "goals": `{"id":"product","version":1,"data":` + goal + `}`})
+		r, err := p.Store([]Change{{x.op, "goals/product", x.data}})
+		if err != nil || (x.want == "") != (r.Refused == "") || !strings.Contains(r.Refused, x.want) || r.Refused != "" && len(r.Writes) > 0 {
+			t.Errorf("%s %v: %+v %v", x.state, x.data, r, err)
+		}
+	}
+}

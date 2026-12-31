@@ -332,6 +332,13 @@ func TestWhateverEndsAnItemEndsItsWork(t *testing.T) {
 	}
 }
 
+// Without an adoption there is nothing to send back, to accept or to take back.
+func TestAnItemThatWasNotAdoptedHasNothingToTakeBack(t *testing.T) {
+	for _, what := range []string{"redo", "undone", "reopen", "why", "accept", "refuse"} {
+		refused(t, load(t, two).Step("A", what, "別の案", now), "まだ採用していません")
+	}
+}
+
 func TestAWishAboutAResultLeavesTheResult(t *testing.T) {
 	s := compared(load(t, two))
 	checked(s, "B", 0, 1)

@@ -18,7 +18,7 @@ export async function step1(id:string,n:number){if(!app.walk){app.marks={};app.n
   // What the band would cover comes up, as far as the bar at the top.
   const low=(seen?.getBoundingClientRect().bottom??0)+12-(document.querySelector('.walk')?.getBoundingClientRect().top??innerHeight);if(c.own&&low>0)scrollBy(0,Math.min(low,Math.max(0,seen!.getBoundingClientRect().top-66)))}
 export function stopWalk(){const id=app.walk!.id;app.walk=null;app.reading=false;go(id)}
-export async function verdict(ok:boolean,e:Event){app.open=app.walk!.id;app.news=app.reading=false;if(ok)await accept(e);else{app.why=lacks();await refuse(e)}if(!app.problem){app.walk=null;app.telling=false}}
+export async function verdict(ok:boolean,e:Event){app.open=app.walk!.id;app.news=app.reading=false;const end=()=>{app.walk=null;app.telling=false};if(ok)await accept(e,end);else{app.why=lacks();await refuse(e,end)}}
 // Where the framed place can be seen: below the bar at the top or inside the list it scrolls in, and above the band.
 const room=(e:Element)=>{let top=0,end=innerHeight,p=e.parentElement;if(e.closest('.walk'))return{top,end};for(;p&&p!==document.body;p=p.parentElement)if(/auto|scroll/.test(getComputedStyle(p).overflowY)){const b=p.getBoundingClientRect();top=Math.max(top,b.top);end=Math.min(end,b.bottom)}
  if(!top&&!e.closest('.bar'))top=document.querySelector('.bar')?.getBoundingClientRect().bottom??0;return{top:Math.max(0,top),end:Math.min(end,document.querySelector('.band.walk')?.getBoundingClientRect().top??end)}}

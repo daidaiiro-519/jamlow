@@ -274,6 +274,9 @@ func (i *Item) step(what, words string, t int64) Command {
 	if i.words == nil || i.entry != nil && i.entry.Merged != nil || st == "void" {
 		return no("このアイテムは終了しています。")
 	}
+	if i.status == nil {
+		return no("このアイテムは、まだ採用していません。")
+	}
 	if (what == "accept" || what == "refuse") && st != "check" {
 		return no("このアイテムは、受け入れ待ちではありません。")
 	}
@@ -296,9 +299,6 @@ func (i *Item) step(what, words string, t int64) Command {
 	}
 	switch what {
 	case "redo":
-		if st == "" {
-			st = "done"
-		}
 		return with("の新しい案を依頼します。\nフィードバック："+say, "新しい案を依頼", say, Doc{"state": "redo", "was": st, "miss": say, "note": ""})
 	case "undone":
 		return with("の新しい案の依頼を取り消します。", "新しい案の依頼を取り消し", "", Doc{"state": i.before(), "was": nil, "miss": i.sentBack()})
@@ -369,6 +369,12 @@ func (s *State) Broken(next *State, changed []string) (bad []string) {
 		kind, id, _ := strings.Cut(path, "/")
 		say := func(why string) { bad = append(bad, path+"："+why) }
 		switch kind {
+		case "goals":
+			if a := next.aim(id); a != nil {
+				if why := a.tampered(s.Goals[id]); why != "" {
+					say(why)
+				}
+			}
 		case "doing":
 			if w := next.Doing[id]; w != nil {
 				if w.Step < 0 || w.Step >= len(w.Steps) {

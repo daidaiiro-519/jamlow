@@ -26,8 +26,8 @@ async function width(b,W){
   for(let i=1;i<=n;i++){await p.waitForTimeout(250);if(i===n){await p.click('text="満たしていない"');await shot('not-met');await p.click('.walk .main')}else await p.click(met)}
   ok('names what is not met',(await p.innerText('.walk .finish')).includes('1件の条件を満たしていません'));await shot('result')
   await p.click('.walk .again');for(let i=1;i<=n;i++){await p.waitForTimeout(150);await p.click(met)}
-  await p.evaluate(()=>window.failOnce=true);await p.click('.walk .main');await p.waitForTimeout(400);ok('a failed send accepts nothing',await state()==='check'&&await p.locator('.problem').count()>0);await shot('failed')
-  await p.click('.walk .main');await p.waitForTimeout(400);ok('accepted',await state()==='done');await shot('accepted')
+  await p.evaluate(()=>window.REFUSE='answers/');await p.click('.walk .main');await p.locator('.unkept').waitFor();ok('a failure accepts nothing',await state()==='check');await shot('failed')
+  await p.evaluate(()=>window.REFUSE='');await p.click('.unkept .go');await p.waitForTimeout(400);ok('accepted',await state()==='done');await shot('accepted')
  }catch(e){ok('the check '+e.message.split('\n')[0],false)}
 }
 http.createServer(serve).listen(8195,async()=>{const b=await chromium.launch();await Promise.all([390,360].map(W=>width(b,W)));console.log(bad?'states failed':'states ok');await b.close();process.exit(bad?1:0)})

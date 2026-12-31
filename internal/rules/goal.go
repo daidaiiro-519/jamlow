@@ -1,6 +1,11 @@
 package rules
 
-import "maps"
+import (
+	"fmt"
+	"maps"
+	"reflect"
+	"strings"
+)
 
 // Goal is kept as it is stored: a press changes a few fields and leaves the
 // rest, such as a survey of each condition, exactly as it was.
@@ -172,22 +177,62 @@ func (s *State) progress(g Goal) Progress {
 	return p
 }
 
-// Judge is what a person can decide about a goal: adopt or decline its draft,
-// judge it done or lacking, and undo that.
-func (s *State) Judge(of, what, words string, t int64) Command {
+// Aim is the aggregate of a goal: the goal as it is stored, its draft, and which
+// of its conditions are met. Whatever has to agree among these is decided here
+// and nowhere else. What always holds: a goal becomes achieved only when every
+// one of its conditions is met, and only by the person.
+type Aim struct {
+	of   string
+	goal Goal
+	met  []bool
+}
+
+func (s *State) aim(of string) *Aim {
 	g := s.Goals[of]
-	if g == nil || !g.Usable() {
-		return no("ゴールが見つかりません。")
+	if g == nil {
+		return nil
 	}
-	kind, title, more, text := g.Sort(), "作り方のゴール", "", str(g.next(), "text")
-	if of == "product" {
-		title = "プロダクトゴール"
+	return &Aim{of, g, s.progress(g).Met}
+}
+
+func (a *Aim) title() string {
+	if a.of == "product" {
+		return "プロダクトゴール"
 	}
+	return "作り方のゴール"
+}
+
+// left are the names of the conditions that are not met yet.
+func (a *Aim) left() (l []string) {
+	for n, c := range conds(a.goal) {
+		if n >= len(a.met) || !a.met[n] {
+			l = append(l, name(c))
+		}
+	}
+	return l
+}
+
+// unreached tells why the goal cannot be achieved yet.
+func (a *Aim) unreached() string {
+	if !whole(a.goal) {
+		return "達成を判断するゴールがありません。"
+	}
+	if l := a.left(); len(l) > 0 {
+		return fmt.Sprintf("達成条件が%d件、残っています：%s。", len(l), strings.Join(l, "、"))
+	}
+	return ""
+}
+
+// judge is what a person can decide about it: adopt or decline its draft, judge
+// it done or lacking, and undo that.
+func (a *Aim) judge(what, words string, t int64) Command {
+	g := a.goal
+	kind, title, more, text := g.Sort(), a.title(), "", str(g.next(), "text")
 	for _, c := range g.Added() {
 		more += "「" + name(c) + "」"
 	}
 	say := func(text string, next Goal) Command {
-		return Command{Text: text, Writes: []Write{set("goals/"+of, next)}}
+		return Command{Text: text, Writes: []Write{set("goals/"+a.of, next)}}
 	}
 	if (what == "adopt" || what == "decline") && g.next() == nil {
 		return no("ゴールの提案は、すでに処理されています。")
@@ -212,6 +257,9 @@ func (s *State) Judge(of, what, words string, t int64) Command {
 		}
 		return say(title+"は変更しません。変更案を取り下げます。", g.declined(t))
 	case "done":
+		if why := a.unreached(); why != "" {
+			return Command{Refused: why + "ゴールは変更していません。"}
+		}
 		return say(title+"を達成しました。次のゴール案を作成してください。", g.with(Goal{"done": t}))
 	case "lack":
 		if words = trim(words); words == "" {
@@ -226,4 +274,25 @@ func (s *State) Judge(of, what, words string, t int64) Command {
 		return say(text, g.with(Goal{"done": nil, "lack": nil}))
 	}
 	return no("この操作はありません。")
+}
+
+// Judge is a person's decision about a goal.
+func (s *State) Judge(of, what, words string, t int64) Command {
+	a := s.aim(of)
+	if a == nil || !a.goal.Usable() {
+		return no("ゴールが見つかりません。")
+	}
+	return a.judge(what, words, t)
+}
+
+// tampered tells what a write of Claude's own would break: whether the goal is
+// achieved changes only by a press of the person.
+func (a *Aim) tampered(was Goal) string {
+	switch {
+	case !isSet(a.goal, "done") && !isSet(was, "done"), reflect.DeepEqual(a.goal["done"], was["done"]):
+		return ""
+	case !isSet(a.goal, "done") || isSet(was, "done"):
+		return "達成の判断は、人の操作（press の goal）だけで変更できます。"
+	}
+	return a.unreached() + "ゴールの達成は、人の操作（press の goal）だけで保存できます。"
 }

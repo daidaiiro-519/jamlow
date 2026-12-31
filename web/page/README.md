@@ -18,6 +18,7 @@
 | `wide.css` | 幅1024px以上の横向きの画面での見た目 |
 | `state.svelte.ts`、`sync.svelte.ts` | 画面のデータと、保存先との同期 |
 | `go.svelte.ts`、`act.svelte.ts`、`check.svelte.ts` | 画面の移動、採用などの操作、受け入れの確認 |
+| `operate.ts` | 操作の保存、再試行、元に戻す処理と、Claudeへの送信の順番（ユースケース） |
 | `principles/` | 画面に表示する15の原則。`docs/PRINCIPLES.md` と同じ文 |
 
 - 1つの画面の変更は、`screens/` の1ファイルで行う。使われていないファイルと、25KBを超えるファイルは、検査で不合格になる。
