@@ -297,7 +297,7 @@ const began=Date.now(),show=x=>x.why[0]==='対象外'?'対象外（新しい依�
 let used=0,version='',stopped=[]
 if(todo.length){
  // The version before is asked only where the new one fails: a pass needs no comparison.
- const after=await evaluate('after'),failed=[];version=after.claudeVersion;if(failed.length)suiteBefore(failed)
+ const after=await evaluate('after'),failed=todo.filter(s=>!fresh(s.id)&&!done[firstOf(s.id)]&&!judged(after,s.id).ok);version=after.claudeVersion;if(failed.length)suiteBefore(failed)
  const before=failed.length?await evaluate('before'):null
  for(const s of todo){const c={before:fresh(s.id)?{ok:false,why:['対象外']}:done[firstOf(s.id)]??(failed.includes(s)?judged(before,s.id):{ok:true,why:['省略']}),after:judged(after,s.id)};for(const x of[c.before,c.after])for(const d of x.detail??[])console.log(`${CASES[s.id].name}　${d}`)
   // A run that was cut short says nothing about the behaviour: it is not kept, and evaluated again.
