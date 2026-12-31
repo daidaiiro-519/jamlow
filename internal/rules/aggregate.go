@@ -340,6 +340,14 @@ func (i *Item) workable(steps []string) string {
 	return ""
 }
 
+// builds tells whether these steps change what was built, or verify it.
+func builds(steps []string) bool {
+	return slices.ContainsFunc(steps, func(s string) bool {
+		s = strings.ReplaceAll(s, "実装案", "")
+		return strings.Contains(s, "実装") || strings.Contains(s, "修正") || strings.Contains(s, "検証")
+	})
+}
+
 // usual are the steps of a work that names none.
 func (i *Item) usual() []string {
 	switch {
@@ -454,8 +462,8 @@ func (s *State) Work(o Operation) Command {
 		if strings.Contains(steps[0], "検証") {
 			step = 2
 		}
-		// A result that only a wish holds up stays: it waits for its acceptance again once the wish is answered.
-		if st := i.state(); st == "working" && i.status.Step != step || st == "check" && i.unproven() != "" || st == "stopped" {
+		// A result that a wish holds up stays while the wish is only looked at. Once something is built again, it has to be verified again.
+		if st := i.state(); st == "working" && i.status.Step != step || st == "check" && (i.unproven() != "" || builds(steps)) || st == "stopped" {
 			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "step": step, "note": ""}))
 		}
 		return done("の作業を開始します："+steps[0], all...)
@@ -464,8 +472,8 @@ func (s *State) Work(o Operation) Command {
 		switch {
 		case !is:
 			return no("アイテムが見つかりません。")
-		case i.state() == "check" && i.Stage() == Making:
-			return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
+		case i.state() == "check":
+			return no("「" + i.title + "」の結果は保存済みです。もう一度検証するときは、先に begin で「実装」か「検証」を始めてください。")
 		case i.state() != "working" && i.state() != "stopped":
 			return no("「" + i.title + "」は実装中ではないため、受け入れ待ちにできません。")
 		case i.held:

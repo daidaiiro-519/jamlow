@@ -284,9 +284,13 @@ func (p *Page) Compared(id string, with []string) (Result, error) {
 	for _, w := range p.rules.Planned(id) {
 		all = append(all, Write{Op: w.Op, Path: w.Path, Data: w.Data})
 	}
+	open := ""
+	if st := p.rules.Sent[id]; st != nil && st.State == "redo" && len(all) == 0 {
+		open = "新しい案の依頼が残っています。案を作成したら、work の begin と end で「採用待ち」に戻してください。"
+	}
 	if len(left) == 0 {
-		return Result{Text: "照合は済んでいます。", Writes: p.writes(all...)}, nil
+		return Result{Text: "照合は済んでいます。" + open, Writes: p.writes(all...)}, nil
 	}
 	all = append([]Write{{Op: "update", Path: "items/" + id, Data: rules.Doc{"compared": marks}}}, all...)
-	return Result{Text: "重複と矛盾の照合を保存します。", Writes: p.writes(all...)}, nil
+	return Result{Text: "重複と矛盾の照合を保存します。" + open, Writes: p.writes(all...)}, nil
 }
