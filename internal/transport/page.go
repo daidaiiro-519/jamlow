@@ -242,8 +242,9 @@ func Page(project Project) (*mcp.Server, error) {
 			return nil, page.Restored{}, err
 		}
 		var p *page.Page
+		link := ""
 		if len(in.Files) > 0 {
-			if link, err := project.Link(dir); err != nil {
+			if link, err = project.Link(dir); err != nil {
 				return nil, page.Restored{}, err
 			} else if link == "" {
 				return nil, page.Restored{}, errors.New("先に connect で、新しい画面に接続してください")
@@ -252,7 +253,7 @@ func Page(project Project) (*mcp.Server, error) {
 				return nil, page.Restored{}, err
 			}
 		}
-		r, err := page.Restore(dir, in.Repository, p)
+		r, err := page.Restore(dir, link, in.Repository, p)
 		return nil, r, err
 	})
 	mcp.AddTool(s, &mcp.Tool{Name: "connect", Description: "Remember the page of this project in the project's folder (.jamlow/page.json), right after you made the page or once the person named it. The other tools work from the next call on. Never the page of another project.", Annotations: &mcp.ToolAnnotations{DestructiveHint: &no, IdempotentHint: true, OpenWorldHint: &closed}}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {

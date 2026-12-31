@@ -104,7 +104,7 @@ func save(t *testing.T, p *Page, top string, in Saving, at int64) Saved {
 
 func restore(t *testing.T, top string, p *Page) Restored {
 	t.Helper()
-	r, err := Restore(top, "", p)
+	r, err := Restore(top, "https://claude.ai/"+"artifact/New", "", p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -444,7 +444,7 @@ func TestSaidIsFoundInAnyForm(t *testing.T) {
 	if err := os.Rename(notes, far); err != nil {
 		t.Skip(err)
 	}
-	if r, err := Restore(top, far, nil); err != nil || r.Refused != "" {
+	if r, err := Restore(top, "", far, nil); err != nil || r.Refused != "" {
 		t.Errorf("%+v %v", r, err)
 	}
 	if r := restore(t, top, nil); r.Refused != "" || r.Left == 0 {
@@ -476,6 +476,39 @@ func TestSaveKeepsTheRightPage(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 	if s := other(Saving{Moved: true}); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+}
+
+// A new page that got everything may be changed before the next save, which
+// asks nothing. After a later save from elsewhere it does.
+func TestSaveAfterARestore(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	save(t, all(t, library()), top, Saving{Visibility: "private"}, 5)
+	commit(t, top)
+	if r := restore(t, top, all(t, library())); !strings.Contains(r.Text, "save を実行") {
+		t.Errorf("%+v", r)
+	}
+	changed := library()
+	changed["goals"] = strings.Replace(changed["goals"], "読みたい本", "新しい本", 1)
+	next := func(at int64) Saved {
+		s, err := all(t, changed).Save(top, "https://claude.ai/"+"artifact/New", Saving{}, time.UnixMilli(at))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	run(t, top, "checkout", "-q", "-b", "work")
+	other := library()
+	other["goals"] = strings.Replace(other["goals"], "読みたい本", "古い本", 1)
+	save(t, all(t, other), top, Saving{}, 7)
+	commit(t, top)
+	run(t, top, "checkout", "-q", "main")
+	if s := next(8); !strings.Contains(s.Refused, "goals/product") {
+		t.Errorf("%+v", s)
+	}
+	run(t, top, "branch", "-q", "-D", "work")
+	if s := next(9); s.Refused != "" {
 		t.Errorf("%+v", s)
 	}
 }

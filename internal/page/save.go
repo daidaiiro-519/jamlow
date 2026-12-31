@@ -96,7 +96,7 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Saved{}, err
 	}
-	if was := page(from); was != "" && was != link && !in.Moved {
+	if was := page(from); was != "" && was != link && !in.Moved && !brought(top, link, at) {
 		if l := behind(before, data); len(l) > 0 {
 			return Saved{Refused: fmt.Sprintf("保存を中止しました。バックアップは別の画面（%s）のデータで、今の画面と%d件が違います：%s。どちらが新しいかを人に確認し、今の画面が正しいときだけ moved を付けてください", was, len(l), some(l))}, nil
 		}
@@ -350,8 +350,8 @@ const (
 )
 
 // Restore finds the last save. With p, what the page holds now, it also makes
-// the writes for what is missing there. It never writes over a document.
-func Restore(top, repository string, p *Page) (Restored, error) {
+// the writes for what is missing in the page of link. It never writes over a document.
+func Restore(top, link, repository string, p *Page) (Restored, error) {
 	place, err := backup.ReadPlace(top)
 	if err != nil {
 		return Restored{}, err
@@ -395,7 +395,7 @@ func Restore(top, repository string, p *Page) (Restored, error) {
 	for _, c := range Whole {
 		for _, id := range slices.Sorted(maps.Keys(all[c])) {
 			if now := p.data[c][id]; now != nil {
-				if !reflect.DeepEqual(now, all[c][id]) {
+				if c+"/"+id != "product/page" && !reflect.DeepEqual(now, all[c][id]) {
 					r.Different = append(r.Different, c+"/"+id)
 				}
 				continue
@@ -405,10 +405,7 @@ func Restore(top, repository string, p *Page) (Restored, error) {
 				return Restored{}, err
 			}
 			if n == 0 {
-				if err := os.MkdirAll(out, 0o755); err != nil {
-					return Restored{}, err
-				}
-				if err := os.WriteFile(filepath.Join(out, ".gitignore"), []byte("*\n"), 0o644); err != nil {
+				if err := unseen(out); err != nil {
 					return Restored{}, err
 				}
 			}
@@ -432,8 +429,45 @@ func Restore(top, repository string, p *Page) (Restored, error) {
 		r.Text = "足りないデータはありません。内容の異なるデータは、画面のほうを残します。"
 	default:
 		r.Text = fmt.Sprintf("画面のデータは、バックアップの%d件とすべて一致しました。", all.Count())
+		if link == "" || r.Page == link {
+			break
+		}
+		r.Text += "次に、人に確認せずに save を実行し、コミットしてpushしてください。ほかの環境でも、新しい画面で続けられるようになります。"
+		b, err := json.Marshal(filled{link, at})
+		if err != nil {
+			return Restored{}, err
+		}
+		if err := unseen(out); err != nil {
+			return Restored{}, err
+		}
+		if err := os.WriteFile(filepath.Join(out, filledFile), b, 0o644); err != nil {
+			return Restored{}, err
+		}
 	}
 	return r, nil
+}
+
+// filled says which page holds everything of which save. The person may change
+// something there before the next save, which is no other page's data then.
+type filled struct {
+	Page  string `json:"page"`
+	Saved int64  `json:"saved"`
+}
+
+const filledFile = "filled.json"
+
+func brought(top, link string, saved int64) bool {
+	b, err := os.ReadFile(filepath.Join(top, ".jamlow", "restore", filledFile))
+	w := filled{}
+	return err == nil && json.Unmarshal(b, &w) == nil && w == filled{link, saved}
+}
+
+// unseen makes a folder that git leaves out.
+func unseen(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n"), 0o644)
 }
 
 // Away tells of a project whose backlog is kept in its backup, while no page is
