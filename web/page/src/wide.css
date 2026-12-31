@@ -121,4 +121,4 @@ html.wide ul.accept summary span i{display:inline-block;font-style:normal;max-wi
 /* Texts longer than a line. */
 html.wide :is(.goals .folds p,.goals .why,.cond ul,.ro small,p.said,blockquote>span){max-width:44em}
 /* A line of the goal ends within 44 characters, and what is tapped is 44px high, from a tablet up. The part of a map grows upwards only, as the map measures what reaches below it. */
-@media(min-width:744px){.goal>b{max-width:44em}.strip{--dino:66px!important}.scenes .next button{min-height:44px}.src>summary{min-height:44px!important}form textarea{box-sizing:border-box;min-height:44px}.map button.part:after{content:"";position:absolute;inset:-8px 0 0}}
+@media(min-width:744px){.goal>b{max-width:44em}.strip{--dino:66px!important}.strip>.voice{margin-bottom:5px!important}.scenes .next button{min-height:44px}.src>summary{min-height:44px!important}form textarea{box-sizing:border-box;min-height:44px}.map button.part:after{content:"";position:absolute;inset:-8px 0 0}}
