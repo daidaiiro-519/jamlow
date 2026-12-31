@@ -338,3 +338,40 @@ func TestAnItemThatWasNotAdoptedHasNothingToTakeBack(t *testing.T) {
 		refused(t, load(t, two).Step("A", what, "別の案", now), "まだ採用していません")
 	}
 }
+
+func TestAWishAboutAResultLeavesTheResult(t *testing.T) {
+	s := compared(load(t, two))
+	checked(s, "B", 0, 1)
+	s.Sent["B"] = &Status{Answer: "一覧", At: now - 9, State: "check", Step: 2, DoneAt: now - 5}
+	refused(t, work(s, "B", "finish", now), "実装中ではない")
+	s.Wishes = []*Wish{{ID: "W-1", Of: "B", Said: "色を変えてほしい"}}
+	done(t, s, work(s, "B", "begin", now))
+	if s.Sent["B"].State != "check" {
+		t.Error(s.Sent["B"].State)
+	}
+	done(t, s, work(s, "B", "end", now+1))
+	s.Wishes = nil
+	status(t, s, "B", "受け入れ待ち")
+}
+
+func TestARequestForANewPlanStandsUntilTheWorkOnIt(t *testing.T) {
+	s := compared(load(t, two))
+	s.Sent["A"] = &Status{Answer: "即時", At: now - 9, State: "working", Step: 1}
+	done(t, s, s.Step("A", "redo", "別の案", now))
+	if w := s.Planned("A"); len(w) > 0 {
+		t.Errorf("%+v", w)
+	}
+}
+
+func TestWorkBegunAgainLeavesTheVerification(t *testing.T) {
+	s := compared(load(t, two))
+	s.Sent["B"] = &Status{Answer: "一覧", At: now - 9, State: "working", Step: 2, DoneAt: now - 5}
+	done(t, s, work(s, "B", "begin", now))
+	if s.Sent["B"].Step != 1 || s.Doing["B"].At != now-5 {
+		t.Errorf("%+v %+v", s.Sent["B"], s.Doing["B"])
+	}
+	done(t, s, work(s, "B", "begin", now+1, "検証"))
+	if s.Sent["B"].Step != 2 {
+		t.Error(s.Sent["B"].Step)
+	}
+}
