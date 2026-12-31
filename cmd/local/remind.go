@@ -101,7 +101,8 @@ func note(v any, all map[string]going, now int64) {
 				_ = json.Unmarshal(b, &data)
 			}
 			w := going{Beat: now, Waits: op != "set" && all[id].Waits}
-			if wait, there := data["wait"].(map[string]any); there {
+			if v, there := data["wait"]; there {
+				wait, _ := v.(map[string]any)
 				w.Waits = wait["text"] != nil
 			}
 			all[id] = w

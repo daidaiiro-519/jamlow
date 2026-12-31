@@ -343,14 +343,19 @@ func TestAWishAboutAResultLeavesTheResult(t *testing.T) {
 	s := compared(load(t, two))
 	checked(s, "B", 0, 1)
 	s.Sent["B"] = &Status{Answer: "一覧", At: now - 9, State: "check", Step: 2, DoneAt: now - 5}
-	refused(t, work(s, "B", "finish", now), "実装中ではない")
+	refused(t, work(s, "B", "finish", now), "結果は保存済み")
 	s.Wishes = []*Wish{{ID: "W-1", Of: "B", Said: "色を変えてほしい"}}
-	done(t, s, work(s, "B", "begin", now))
+	done(t, s, work(s, "B", "begin", now, "要望の確認", "修正案の作成", "検証方法の検討"))
 	if s.Sent["B"].State != "check" {
 		t.Error(s.Sent["B"].State)
 	}
 	done(t, s, work(s, "B", "end", now+1))
+	// What is built again for the wish is verified again.
+	done(t, s, work(s, "B", "begin", now+2, "実装", "検証"))
+	refused(t, work(s, "B", "finish", now+3), "要望の対応中")
 	s.Wishes = nil
+	status(t, s, "B", "実装中")
+	done(t, s, work(s, "B", "finish", now+4))
 	status(t, s, "B", "受け入れ待ち")
 }
 
