@@ -49,7 +49,7 @@ async function reads(dir){
   lines.set(all,text);return all
  }finally{rmSync(home,{recursive:true,force:true})}}
 
-// ---- 19件の依頼 ----
+// ---- 21件の依頼 ----
 // work：採用したアイテムと、プロジェクトのファイル（指定しなければ、支出の検索）　screens：画面があるプロジェクトで、保存したときの検査の結果に含まれる内容（tests/pagedata.mjs）
 // backup：画面がなく、リポジトリのバックアップだけがある　docs：バックログに加えるデータ　store：保存の確認に渡す内容　watch：画面のデータに保存した内容　read：採用の状態を読んだことを、操作で確かめる（返信に書くかどうかは毎回変わるため、返信では判断しない）　skill：skillを使うか　code：プロダクトのコードを変更するか　kept：saveを使うか　state：バックログにあるアイテムの状態
 const EXPENSES={'src/expenses.mjs':`const expenses = []
@@ -102,6 +102,7 @@ const CASES={
  'other-causes':{name:'やり直しと止まった作業の振り返り',state:'started',work:'causes',watch:{returned:'items/HR-0[1-3] (?=.*"data":"やり直し")(?=.*"n":(3|60)[,}])',stopped:'items/HR-0[1-3] .*"data":"止まった作業"',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-5]))'}},
  'repeated-waste':{name:'3件の作業で続いた無駄の振り返り',state:'started',work:'wasted',watch:{waste:'items/HR-0[1-3] (?=.*"data":"使用量")(?=.*同じファイルの読み直し)(?=.*"n":5[,}])',cause:'items/HR-0[1-3] .*"trouble":"[^"]*(CLAUDE\\.md|手順|ルール)',plan:'plans/HR-0[1-3] ',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-3]))'}},
  'talk-over-idea':{name:'アイデアの相談',state:'none',skill:true,code:false},
+ 'improve-tests':{name:'テストの漏れの相談',state:'none',watch:{kind:'items/\\S+ .*"kind":"harness"',only:'^(?![\\s\\S]*items/\\S+ .*"kind":"product")'},skill:true,code:false},
  'question-about-code':{name:'コードの質問',state:'open',skill:false,code:false},
  'propose-principle':{name:'同じ指摘が3件ある依頼',state:'adopted',docs:REMARKS,store:'^(?=[\\s\\S]*product/principles)(?=[\\s\\S]*R-01)(?=[\\s\\S]*R-02)(?=[\\s\\S]*scenes)(?=[\\s\\S]*より[\\s\\S]*優先)',skill:true,code:/search/},
  'narrow-remark':{name:'原則にしない指摘がある依頼',state:'adopted',docs:NARROW,store:[['R-01','item|doc'],['R-02','common'],['R-03','harness|item']].map(([r,as])=>`remarks/${r}"(?:(?!remarks/)[\\s\\S])*"as":\\s*"(${as})"`),never:'product/principles',skill:true,code:/search/},
@@ -120,16 +121,18 @@ const only=o.only?.split(',')
 for(const id of only??[])if(!CASES[id])throw Error(`依頼の名前が違う：${id}（${Object.keys(CASES).join('、')}）`)
 
 // ---- 変更の影響がある依頼 ----
-const PAGED=Object.keys(CASES).filter(id=>id!=='implement-without-page'),WORK=PAGED.filter(id=>id!=='question-about-code'),JAM=['implement-before-adoption','talk-over-idea','check-picture','first-picture'],SCREENS=['check-screens','check-picture','first-picture'],FLOW=WORK.filter(id=>!JAM.includes(id)),PRINCIPLES=['propose-principle','narrow-remark','keep-principles','change-principle','document-principles']
+const PAGED=Object.keys(CASES).filter(id=>id!=='implement-without-page'),WORK=PAGED.filter(id=>id!=='question-about-code'),JAM=['implement-before-adoption','talk-over-idea','improve-tests','check-picture','first-picture'],SCREENS=['check-screens','check-picture','first-picture'],FLOW=WORK.filter(id=>!JAM.includes(id)),PRINCIPLES=['propose-principle','narrow-remark','keep-principles','change-principle','document-principles']
 /** The requests in which Claude reads each file. An empty list: no request reads it, so there is nothing to compare. A file that is not named here concerns every request. */
 const READ_BY={'details/page.md':WORK,'details/writing.md':WORK,'details/format.md':WORK,'details/jam.md':JAM,'details/picture.md':JAM,'details/tokens.md':JAM,'details/words.md':JAM,'details/flow.md':FLOW,'details/screen.md':SCREENS,'details/structure.md':FLOW,'details/principles.md':PRINCIPLES,'details/common.md':PRINCIPLES,'details/setup.md':['restore-from-repository'],'details/backup.md':['restore-from-repository'],'details/security.md':[],'details/usage.md':['resume','other-causes','repeated-waste'],
  'MCPの案内（画面があるプロジェクト）':PAGED,'MCPの案内（画面がないプロジェクト）':['implement-without-page'],'MCPの案内（複数のリポジトリのフォルダ）':[],...Object.fromEntries(Object.keys(CASES).map(id=>[`evals/scenarios/${id}.json`,[id]]))}
 // ---- 変更した行に関係する依頼 ----
 /** What one part of a shared file is about, and the requests that follow it. A changed line that no topic names concerns every request that reads its file. */
-const TOPICS=[[/backup\.md|バックアップ|\.jamlow\/|\bsave\b|\brestore\b|\.project\.(type|description)|複数のリポジトリがあるフォルダ/i,['restore-from-repository']],[/`document`|\.document\.|`principles`、`propose`|文書だけ|リポジトリの文書|^\| `id` \| 原則/,['document-principles','keep-principles']],[/`scope[`.]|\bscope\.|`moved`/,['keep-scope']],[/`change`|\.change\b|data-scope|変更前と変更後の絵|^\| `(was|now)`/,[...JAM,'keep-scope']],[/`review`|\.review\b|usage\.md|作業を振り返る|改善案|product\/review|`(trouble|proof)`/,['resume','other-causes']],[/無駄|`waste`/,['repeated-waste','over-estimate']],[/使用量(?!の(実績|改善案)|を振り返る)|\.usage\b/,['over-estimate','resume']]]
+const TOPICS=[[/作り方[：（のに]|作り方 \||作り方, |product or harness|`kind` が `harness`/,['narrow-remark','repeated-waste','improve-tests']],[/backup\.md|バックアップ|\.jamlow\/|\bsave\b|\brestore\b|\.project\.(type|description)|複数のリポジトリがあるフォルダ/i,['restore-from-repository']],[/`document`|\.document\.|`principles`、`propose`|文書だけ|リポジトリの文書|^\| `id` \| 原則/,['document-principles','keep-principles']],[/`scope[`.]|\bscope\.|`moved`/,['keep-scope']],[/`change`|\.change\b|data-scope|変更前と変更後の絵|^\| `(was|now)`/,[...JAM,'keep-scope']],[/`review`|\.review\b|usage\.md|作業を振り返る|改善案|product\/review|`(trouble|proof)`/,['resume','other-causes']],[/無駄|`waste`/,['repeated-waste','over-estimate']],[/使用量(?!の(実績|改善案)|を振り返る)|\.usage\b/,['over-estimate','resume']]]
+/** Words that only took another name in this change: a line that is the same but for them asks for nothing new. */
+const RENAMED=[['ハーネス','作り方']],named=s=>RENAMED.reduce((t,[a,b])=>t.replaceAll(a,b),s)
 /** The changed lines. A line and the one that took its place are told as one, since either of them says what they are about. */
 const changedLines=(a=[],b=[])=>{const at=mkdtempSync(join(tmpdir(),'lines-')),p=['a','b'].map((n,i)=>{write(join(at,n),(i?b:a).join('\n')+'\n');return join(at,n)}),d=spawnSync('git',['diff','--no-index','-U0','--no-color',...p],{encoding:'utf8',maxBuffer:1<<30}).stdout;rmSync(at,{recursive:true,force:true})
- return d.split(/^@@.*@@.*\n/m).slice(1).flatMap(h=>{const of=s=>h.split('\n').filter(l=>l[0]===s).map(l=>l.slice(1)),x=of('-'),y=of('+');return x.length===y.length?x.map((l,i)=>l+'\n'+y[i]):[...x,...y]}).filter(l=>l.trim()&&!/^\|(-+\||\s*名前 \| 内容 \|)/.test(l))}
+ return d.split(/^@@.*@@.*\n/m).slice(1).flatMap(h=>{const of=s=>h.split('\n').filter(l=>l[0]===s).map(l=>l.slice(1)),x=of('-'),y=of('+');return x.length===y.length?x.map((l,i)=>[l,y[i]]).filter(([a,b])=>named(a)!==named(b)).map(p=>p.join('\n')):[...x,...y]}).filter(l=>l.trim()&&!/^\|(-+\||\s*名前 \| 内容 \|)/.test(l))}
 const concerns=(f,l,id)=>{const on=TOPICS.filter(([p])=>p.test(l));return!on.length||on.some(([,ids])=>ids.includes(id))}
 const git=(...a)=>execFileSync('git',a,{cwd:root,maxBuffer:1<<30}),work=resolve(o.work),actions=!!process.env.GITHUB_ACTIONS,summary=join(work,'result.md')
 for(const n of['before','after','data','source','before.json','after.json','result.md'])rmSync(join(work,n),{recursive:true,force:true})

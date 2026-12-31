@@ -145,7 +145,7 @@ export interface Remark {
    */
   to?: {
     /**
-     * 種類。common：共通の原則にある　item：アイテムにした　doc：設計の文書に書いた　harness：ハーネスのアイテムにした
+     * 種類。common：共通の原則にある　item：アイテムにした　doc：設計の文書に書いた　harness：作り方のアイテムにした
      */
     as: 'common' | 'item' | 'doc' | 'harness'
     /**

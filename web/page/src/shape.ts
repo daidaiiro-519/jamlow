@@ -4,7 +4,7 @@ import {yoursToMove} from './statuses'
 export type Look={title:string;art:number;state:string}
 export type Shaped=Wish&{target:string;title:string;items:(Look&{id:string})[];state:string;became:string}
 /** The conversations and wishes that belong to no item, one for each backlog. */
-export const wholes=[{id:'product',title:'プロダクト全体',art:8},{id:'harness',title:'ハーネス全体',art:6}]
+export const wholes=[{id:'product',title:'プロダクト全体',art:8},{id:'harness',title:'作り方全体',art:6}]
 export const wholeName=(id?:string)=>wholes.find(w=>w.id===id)?.title??''
 const over=['取り込み済み','取り下げ','無効']
 export function shape(w:Wish,entries:Entry[],looks:{[id:string]:Look}):Shaped{

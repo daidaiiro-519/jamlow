@@ -13,7 +13,7 @@
 
 ## ハーネスの構成
 
-目的は、Claudeの作業を支えるSkill、MCP、CLI、Agent、Hookの役割と要否を、人が画面で確認でき、同じ役割の重複を見付けられること。ハーネスのアイテムで構成を変えたときと、`list` の `harness.gaps` に不一致があるときに、`product/harness` を更新する。
+目的は、Claudeの作業を支えるSkill、MCP、CLI、Agent、Hookの役割と要否を、人が画面で確認でき、同じ役割の重複を見付けられること。作り方のアイテムで構成を変えたときと、`list` の `harness.gaps` に不一致があるときに、`product/harness` を更新する。
 
 1. `harness.writes` があれば、先に保存する。画面に、使用中の版と不一致の件数が表示される。
 2. 使用中のプラグインのSkill、Agent、Hook、MCPを読み、`parts` と `made` を、今ある物だけにする。

@@ -352,7 +352,7 @@
                   },
                   "kind": {
                     "type": "string",
-                    "description": "product or harness"
+                    "description": "product for a change that reaches the people who use the product; harness for 作り方, a change that improves how it is developed: settings of the AI, tests, order in the design, ways of working"
                   },
                   "trouble": {
                     "type": "string",

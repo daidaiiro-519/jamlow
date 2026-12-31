@@ -13,7 +13,7 @@ export type {Survey,Cond,Draft,Goal,Old}
 export type Press='adopt'|'decline'|'done'|'lack'|'undo'
 export const usable=(g?:Goal):g is Goal=>draftOf(g).usable
 export type Of='product'|'harness'
-export const goalName=(k:Of)=>k==='product'?'プロダクトゴール':'ハーネスのゴール'
+export const goalName=(k:Of)=>k==='product'?'プロダクトゴール':'作り方のゴール'
 const without=(a:Cond[],b:Cond[])=>a.filter(c=>!b.some(o=>o.name===c.name))
 export const added=(g:Goal)=>(g.next?.conds??[]).filter(c=>draftOf(g).added.includes(c.name))
 export const removed=(g:Goal)=>g.conds.filter(c=>draftOf(g).removed.includes(c.name))

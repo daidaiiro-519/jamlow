@@ -90,7 +90,7 @@
    "x-name": "優先順位"
   },
   "goals": {
-   "description": "ゴール。productはプロダクトゴール、harnessはハーネスのゴール。達成状況はアイテムのステータスから求めるため、保存しない",
+   "description": "ゴール。productはプロダクトゴール、harnessは作り方のゴール。達成状況はアイテムのステータスから求めるため、保存しない",
    "type": "object",
    "additionalProperties": false,
    "properties": {
@@ -100,7 +100,7 @@
     },
     "harness": {
      "$ref": "#/$defs/goal",
-     "x-name": "ハーネスのゴール"
+     "x-name": "作り方のゴール"
     }
    },
    "x-name": "ゴール"
@@ -403,7 +403,7 @@
       "harness"
      ],
      "x-name": "対象",
-     "description": "利用者に届ける製品は product、AIエージェントを動かす仕組みは harness",
+     "description": "使う人に届く変更は product、作り方（AIの設定、テスト、設計の整理、進め方）の改善は harness",
      "examples": [
       "product"
      ]
@@ -896,7 +896,7 @@
         "harness"
        ],
        "x-name": "種類",
-       "description": "common：共通の原則にある　item：アイテムにした　doc：設計の文書に書いた　harness：ハーネスのアイテムにした"
+       "description": "common：共通の原則にある　item：アイテムにした　doc：設計の文書に書いた　harness：作り方のアイテムにした"
       },
       "name": {
        "type": "string",
@@ -2846,7 +2846,7 @@
    },
    "x-output": "goal",
    "title": "ゴールの案",
-   "description": "プロダクトかハーネスのゴールの案。採用は人が画面で行う",
+   "description": "プロダクトか作り方のゴールの案。採用は人が画面で行う",
    "examples": [
     {
      "text": "毎月の支出を、1分で把握できる。",

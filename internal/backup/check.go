@@ -153,7 +153,7 @@ func (d Data) Faults() ([]string, error) {
 			stale = stale || str(sub(m, "marks"), i) != s.Mark(i)
 		}
 		if len(kinds) > 1 {
-			say(at, "プロダクトとハーネスのアイテムが混ざっている")
+			say(at, "プロダクトと作り方のアイテムが混ざっている")
 		}
 		if str(m, "kind") == "same" && !slices.Contains(ids, str(m, "into")) {
 			say(at, "統合先が、組み合わせにない")
