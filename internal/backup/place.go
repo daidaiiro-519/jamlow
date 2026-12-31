@@ -41,11 +41,15 @@ const marks = "saved"
 
 func placeFile(top string) string { return filepath.Join(top, ".jamlow", "backup.json") }
 
-// ReadPlace is nil where the product has no place yet.
+// ReadPlace is nil where the product has no place yet. The first save may stand
+// on a branch that is not merged yet, so all branches that were fetched count.
 func ReadPlace(top string) (*Place, error) {
 	b, err := os.ReadFile(placeFile(top))
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		if b = placeElsewhere(top); b == nil {
+			return nil, nil
+		}
+		err = nil
 	}
 	if err != nil {
 		return nil, err
@@ -59,6 +63,35 @@ func ReadPlace(top string) (*Place, error) {
 		return nil, fmt.Errorf("バックアップの保存先の設定を読み取れません: %s", placeFile(top))
 	}
 	return p, nil
+}
+
+// placeElsewhere is the place on the branch that was changed last among those that have one.
+func placeElsewhere(top string) []byte {
+	refs, err := git(top, "for-each-ref", "--sort=-committerdate", "--format=%(refname):./.jamlow/backup.json", "refs/heads", "refs/remotes")
+	if err != nil || refs == "" {
+		return nil
+	}
+	c := exec.Command("git", "-C", top, "cat-file", "--batch-check=%(objectname)")
+	c.Stdin = strings.NewReader(refs + "\n")
+	b, err := c.Output()
+	if err != nil {
+		return nil
+	}
+	for id := range strings.SplitSeq(strings.TrimSpace(string(b)), "\n") {
+		if strings.HasSuffix(id, " missing") {
+			continue
+		}
+		if b, err := exec.Command("git", "-C", top, "cat-file", "blob", id).Output(); err == nil {
+			return b
+		}
+	}
+	return nil
+}
+
+// Here tells whether this branch already names the place.
+func Here(top string) bool {
+	_, err := os.Stat(placeFile(top))
+	return err == nil
 }
 
 // Keep writes the place, and keeps out of git what must not be in a public repository.

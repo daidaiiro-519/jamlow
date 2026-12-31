@@ -45,6 +45,9 @@ type Saved struct {
 // Save writes everything that was read to the backup, and makes the documents
 // of the product again from it. Written twice, nothing changes.
 func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
+	if p.partly {
+		return Saved{Refused: "保存を中止しました。形式に誤りのあるデータがあります。先に、list の faults に従って直してください：" + some(p.bad)}, nil
+	}
 	place, err := backup.ReadPlace(top)
 	if err != nil {
 		return Saved{}, err
@@ -156,7 +159,8 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 			return Saved{}, err
 		}
 	}
-	if first {
+	named := !backup.Here(top)
+	if first || named {
 		if err := place.Keep(top); err != nil {
 			return Saved{}, err
 		}
@@ -179,7 +183,7 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 			return Saved{}, err
 		}
 	}
-	if place.Repository == "" || first || len(s.Documents) > 0 {
+	if place.Repository == "" || first || named || len(s.Documents) > 0 {
 		s.Commit = append(s.Commit, top)
 	}
 	if place.Repository != "" {

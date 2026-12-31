@@ -234,6 +234,35 @@ func TestTheNewestBranch(t *testing.T) {
 	}
 }
 
+// The first save may stand on a branch only: whoever has the default branch
+// finds it, is not asked for a place again, and names it here too.
+func TestTheFirstSaveOnABranch(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	run(t, top, "checkout", "-q", "-b", "work")
+	save(t, all(t, library()), top, Saving{Visibility: "private"}, 5)
+	commit(t, top)
+	run(t, top, "checkout", "-q", "main")
+	if s := Start(top, ""); !strings.Contains(s, "読みたい本が見つかる") {
+		t.Error(s)
+	}
+	if r := restore(t, top, all(t, nil)); r.Branch != "work" || r.Left != all(t, library()).data.Count() {
+		t.Errorf("%+v", r)
+	}
+	if s := save(t, all(t, library()), top, Saving{}, 6); s.Refused != "" || !backup.Here(top) {
+		t.Errorf("%+v", s)
+	}
+}
+
+// Damaged data is never kept.
+func TestSaveRefusesDamagedData(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	with := library()
+	with["product"] = `{"id":"principles","version":1,"data":{"list":[{"text":["a"]}]}}`
+	if s := save(t, all(t, with), top, Saving{Visibility: "private"}, 5); !strings.Contains(s.Refused, "faults") || backup.Here(top) {
+		t.Errorf("%+v", s)
+	}
+}
+
 // A public product keeps its data elsewhere, and nothing that was wished is in
 // what everybody can read.
 func TestSavePublic(t *testing.T) {
