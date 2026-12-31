@@ -3,6 +3,7 @@ package page
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -253,6 +254,12 @@ func TestAWorkThatUsedFarMoreThanUsualIsLookedAtOnce(t *testing.T) {
 		if p := proof(cause, Took{Total: 3e6, Each: 201000}, Took{Total: 9e6, Each: 6e5, Checks: 39360000}); fmt.Sprint(p) != want {
 			t.Errorf("%s: %v", cause, p)
 		}
+	}
+	// An item done in the same work may have no status: it was never sent, or was put back.
+	d := works(`,"with":["P-90"]`, one("P-90", "機能", ""))
+	d["items"] = strings.NewReplacer(`"used":2600`, `"used":9000`, `"build":20`, `"build":60`).Replace(d["items"])
+	if r := read(t, d).Listed().Review; r == nil || len(r.Heavy) != 1 || !slices.Contains(r.Heavy[0].Items, "P-90") {
+		t.Errorf("without a status: %+v", r)
 	}
 	for name, d := range map[string]map[string]string{
 		"it was needed":        works(`,"needed":"移行の対象が多かったため"`, ""),

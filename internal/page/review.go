@@ -260,7 +260,11 @@ func (p *Page) heavy() (l []Heavy) {
 			}
 		}
 		for _, id := range w.Items {
-			for _, x := range p.rules.Sent[id].Log {
+			st := p.rules.Sent[id]
+			if st == nil {
+				continue
+			}
+			for _, x := range st.Log {
 				if x.Said == "差し戻し" {
 					h.Returned++
 				}
