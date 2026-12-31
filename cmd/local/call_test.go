@@ -144,6 +144,7 @@ func TestArguments(t *testing.T) {
 		{[]string{"list", "--files", "items"}, "<種類>=<パス>"},
 		{[]string{"propose", "--item", "{"}, "JSONとして読み取れません"},
 		{[]string{"propose", "--item", "{}", "{}"}, "値を1つ"},
+		{[]string{"save", "--moved", "true"}, "値を付けない"},
 		{[]string{"history"}, "コマンドはありません"},
 	} {
 		err := call(context.Background(), x.args[0], x.args[1:], nil, new(bytes.Buffer))

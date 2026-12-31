@@ -77,6 +77,8 @@ func holds(name string, s *jsonschema.Schema) string {
 		return "<JSONか、JSONのファイルのパス。- なら標準入力>"
 	case isList(s):
 		return "<値> …"
+	case s.Type == "boolean":
+		return ""
 	}
 	return "<値>"
 }
@@ -164,6 +166,13 @@ func arguments(s *jsonschema.Schema, args []string, stdin io.Reader) (map[string
 		object := p.Type == "object" || isList(p) && p.Items != nil && p.Items.Type == "object"
 		if isList(p) && !object {
 			out[name] = values
+			continue
+		}
+		if p.Type == "boolean" {
+			if len(values) > 0 {
+				return nil, fmt.Errorf("--%s には、値を付けないでください", name)
+			}
+			out[name] = true
 			continue
 		}
 		if len(values) != 1 {
