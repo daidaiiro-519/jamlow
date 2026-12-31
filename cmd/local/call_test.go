@@ -30,7 +30,7 @@ func TestSameAsTool(t *testing.T) {
 	}
 	defer c.Close()
 	files, list := []any{}, []string{"--files"}
-	for _, name := range []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes", "product", "remarks", "doing", "imports", "shots", "talk"} {
+	for _, name := range []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes", "product", "remarks", "doing", "imports", "shots", "screens", "talk"} {
 		path := filepath.Join(dir, name)
 		if err := os.WriteFile(path, nil, 0o600); err != nil {
 			t.Fatal(err)

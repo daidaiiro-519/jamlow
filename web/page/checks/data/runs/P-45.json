@@ -6,12 +6,14 @@
      [
       {
        "name": "読み込み画面",
-       "new": true
+       "new": true,
+       "screen": "search"
       }
      ],
      [
       {
-       "name": "最新の内容"
+       "name": "最新の内容",
+       "screen": "loans"
       }
      ]
     ],

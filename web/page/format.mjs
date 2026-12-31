@@ -19,7 +19,7 @@ const uses=t=>blocks.filter(b=>b.name!==t.name&&new RegExp(`\\b${b.name}\\b`).te
 const reach=(names,seen=new Set())=>{for(const n of names)if(!seen.has(n)){seen.add(n);reach(uses(blocks.find(b=>b.name===n)).map(b=>b.name),seen)}return seen}
 const main=reach(['Plan','Item','Wish','Taken','Doing']),home=new Map()
 for(const n of reach(['Run','Remark','Principles','Security','Update','Device']))if(!main.has(n))home.set(n,'format-run')
-for(const n of reach(['Goal','Structure','Survey','Mix']))if(!main.has(n)&&!home.has(n))home.set(n,'format-goal')
+for(const n of reach(['Goal','Structure','Survey','Mix','Scenes','Shown']))if(!main.has(n)&&!home.has(n))home.set(n,'format-goal')
 const at=n=>home.get(n)??'format'
 for(const name of['format','format-goal','format-run']){const list=blocks.filter(b=>at(b.name)===name),need=Object.groupBy(new Set(list.flatMap(b=>uses(b).map(u=>u.name)).filter(n=>at(n)!==name)),at)
  writeFileSync(join(root,`web/page/src/${name}.ts`),[`// ${NOTE}`,...Object.entries(need).map(([from,names])=>`import type {${names.join(',')}} from './${from}'`),'',...list.map(b=>b.text.trim()),...name==='format'?["export type * from './format-goal'","export type * from './format-run'"]:[],''].join('\n'))}
@@ -34,7 +34,7 @@ const named=Object.fromEntries(Object.entries(D).filter(([,n])=>n.properties).ma
 writeFileSync(join(root,'web/page/src/format-forms.ts'),`// ${NOTE}\nimport type {Form} from './readable'\nexport const forms:{[collection:string]:Form|{by:{[id:string]:Form}}}=${JSON.stringify(forms)}\nexport const named:{[name:string]:Form}=${JSON.stringify(named)}\n`)
 
 // The description. Only what Claude writes itself is told; the rest comes ready from the app.
-const WRITES=['plans','runs','answers','doing','wishes','remarks','goals','product/structure','product/security','product/principles'],real=n=>n.$ref?{...D[n.$ref.split('/').pop()],...n,ref:n.$ref.split('/').pop()}:n.anyOf&&!n.properties?{...real(n.anyOf[0]),...n}:n
+const WRITES=['plans','runs','answers','doing','wishes','remarks','goals','product/structure','product/scenes','product/security','product/principles'],real=n=>n.$ref?{...D[n.$ref.split('/').pop()],...n,ref:n.$ref.split('/').pop()}:n.anyOf&&!n.properties?{...real(n.anyOf[0]),...n}:n
 const KIND={string:'文字',integer:'整数',number:'数値',boolean:'true / false',object:'まとまり'}
 const form=n=>{n=real(n);if(n.enum)return n.enum.map(v=>`\`${v}\``).join(' / ');if(n.ref==='ms')return'日時（ミリ秒）'
  if(n.type==='array'){const i=n.prefixItems?.[0]??n.items??{},w=form(i),m=[n.minItems&&`${n.minItems}件以上`,n.maxItems&&`${n.maxItems}件以内`].filter(Boolean).join('、');return`${w}のリスト${m?`（${m}）`:''}`}

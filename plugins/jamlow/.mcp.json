@@ -22,7 +22,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -106,7 +106,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -148,7 +148,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -203,7 +203,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -330,7 +330,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -425,7 +425,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -459,7 +459,7 @@
         },
         {
           "name": "save",
-          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs items, plans, answers, runs, mixes, order, goals and wishes, and of product, remarks, shots, talk and imports those that changed since the last save; the first save needs all. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
+          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs items, plans, answers, runs, mixes, order, goals and wishes, and of product, remarks, shots, screens, talk and imports those that changed since the last save; the first save needs all. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -473,7 +473,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -536,7 +536,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",

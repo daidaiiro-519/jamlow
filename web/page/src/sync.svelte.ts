@@ -1,4 +1,4 @@
-import type {Update,Remark,Security,Principles} from './format'
+import type {Update,Remark,Security,Principles,Scenes} from './format'
 import {tick,untrack} from 'svelte'
 import {doingOk,type Doing} from './doing'
 import {usable,goalName,type Goal,type Of} from './goal'
@@ -28,7 +28,7 @@ export function listen(){
  watch<Status>('answers',all=>elsewhere(()=>app.sent={...app.sent,...all}))
  watch<Wish>('wishes',all=>elsewhere(()=>app.wishes=Object.entries(all).map(([id,w])=>({...w,id})).sort((a,b)=>b.at-a.at)))
  watch<Entry>('items',all=>elsewhere(()=>app.entries=Object.entries(all).map(([id,e])=>({...e,id}))))
- watch<Structure>('product',all=>{const u=all.update as unknown as Update|undefined;app.update=u?.version&&Array.isArray(u.list)?u:undefined;app.security=(all.security as unknown as Security|undefined)?.asked?all.security as unknown as Security:undefined;app.principles=all.principles as unknown as Principles|undefined;app.structures={product:drawn(all.structure)?all.structure:undefined,harness:drawn(all.harness)?all.harness:undefined}})
+ watch<Structure>('product',all=>{const u=all.update as unknown as Update|undefined;app.update=u?.version&&Array.isArray(u.list)?u:undefined;app.security=(all.security as unknown as Security|undefined)?.asked?all.security as unknown as Security:undefined;app.scenes=all.scenes as unknown as Scenes|undefined;app.principles=all.principles as unknown as Principles|undefined;app.structures={product:drawn(all.structure)?all.structure:undefined,harness:drawn(all.harness)?all.harness:undefined}})
  watch<{list:RunOf[];inside?:Inside}>('runs',all=>elsewhere(()=>app.runs=all))
  $effect(()=>{const id=app.open;if(app.runs[id]?.inside&&!untrack(()=>app.shots[id]))stored<{[name:string]:string}>('shots/'+id).then(s=>app.shots={...app.shots,[id]:s??{}})})
  formalAt.then(u=>{app.formal=u;if(u)watch<Device>('device',all=>app.devices=all)})

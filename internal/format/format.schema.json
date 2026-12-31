@@ -167,7 +167,7 @@
    "x-name": "原則"
   },
   "product": {
-   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果",
+   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。scenesは、できることを使う場面で分けた「今のプロダクト」",
    "type": "object",
    "additionalProperties": false,
    "properties": {
@@ -215,6 +215,10 @@
     "review": {
      "$ref": "#/$defs/review",
      "x-name": "改善案"
+    },
+    "scenes": {
+     "$ref": "#/$defs/scenes",
+     "x-name": "場面"
     }
    },
    "x-name": "構成"
@@ -242,6 +246,17 @@
     }
    },
    "x-name": "画面の画像"
+  },
+  "screens": {
+   "description": "プロダクトの今の画面。画像1件に1つで、idはアイテムのIDと画面の名前（例：P-12-search）。最も新しく受け入れたアイテムの画像を「今のプロダクト」に表示する",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[A-Z]{1,4}-[0-9]{2,}-[a-z][a-z0-9-]*$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/shown"
+   },
+   "x-name": "今の画面"
   },
   "imports": {
    "description": "PC用アプリが、画面との統合の前に保存していたデータ。1行ずつそのまま保存し、変更しない。idは連番",
@@ -843,6 +858,11 @@
      "$ref": "#/$defs/ms",
      "description": "要望を取り消した時刻",
      "x-name": "取り消した日時"
+    },
+    "place": {
+     "$ref": "#/$defs/place",
+     "description": "「今のプロダクト」の画像を押して送った要望だけにある",
+     "x-name": "画面の場所"
     }
    }
   },
@@ -2547,6 +2567,12 @@
     "new": {
      "type": "boolean",
      "x-name": "追加した物"
+    },
+    "screen": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]*$",
+     "description": "この段階で表示される画面。screens の画面の名前。画面のないプロダクトでは書かない",
+     "x-name": "画面"
     }
    }
   },
@@ -4014,6 +4040,145 @@
      "type": "number",
      "minimum": 0,
      "x-name": "値"
+    }
+   }
+  },
+  "shown": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "screen",
+    "at"
+   ],
+   "properties": {
+    "screen": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]*$",
+     "description": "screens の画面の名前",
+     "x-name": "画面"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "撮影した日時"
+    },
+    "mobile": {
+     "type": "string",
+     "pattern": "^data:image/webp;base64,",
+     "x-name": "モバイルの画面"
+    },
+    "pc": {
+     "type": "string",
+     "pattern": "^data:image/webp;base64,",
+     "x-name": "PCの画面"
+    }
+   }
+  },
+  "scenes": {
+   "type": "object",
+   "description": "受け入れたプロダクトのアイテムを、利用者が使う場面で分けたもの。「構成」の一番上の「今のプロダクト」に表示する。書き方は structure.md",
+   "additionalProperties": false,
+   "required": [
+    "list"
+   ],
+   "properties": {
+    "url": {
+     "type": "string",
+     "pattern": "^https://",
+     "description": "プロダクトを開くURL。「プロダクトを開く」のリンクになる",
+     "x-name": "URL"
+    },
+    "list": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/scene"
+     },
+     "maxItems": 9,
+     "description": "使う順。「今のプロダクト」を表示しないプロダクトでは、空にする",
+     "x-name": "場面"
+    }
+   }
+  },
+  "scene": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "art",
+    "items"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "maxLength": 8,
+     "description": "利用者がプロダクトを使う場面",
+     "x-name": "名前"
+    },
+    "art": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 11,
+     "x-name": "絵の番号"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Z]{1,4}-[0-9]{2,}$"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "アイテムのID。1件のアイテムは、1つの場面だけに書く",
+     "x-name": "アイテム"
+    }
+   }
+  },
+  "place": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "item",
+    "step",
+    "screen",
+    "view",
+    "x",
+    "y"
+   ],
+   "properties": {
+    "item": {
+     "type": "string",
+     "pattern": "^[A-Z]{1,4}-[0-9]{2,}$",
+     "x-name": "アイテム"
+    },
+    "step": {
+     "$ref": "#/$defs/text",
+     "x-name": "段階"
+    },
+    "screen": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]*$",
+     "description": "画面の名前",
+     "x-name": "画面"
+    },
+    "view": {
+     "enum": [
+      "mobile",
+      "pc"
+     ],
+     "x-name": "モバイルかPC"
+    },
+    "x": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100,
+     "description": "左からの位置（%）",
+     "x-name": "左から"
+    },
+    "y": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100,
+     "description": "上からの位置（%）",
+     "x-name": "上から"
     }
    }
   }

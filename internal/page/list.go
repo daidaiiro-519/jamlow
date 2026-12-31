@@ -58,6 +58,8 @@ type Listed struct {
 	Propose *Often `json:"propose,omitempty" jsonschema:"said several times and dealt with nowhere yet, or again after its principle was added: at a break of the work, decide as principles.md describes whether it becomes a principle of the product, and store the proposal or where else it was dealt with"`
 	// Review is the data of the work since the last look, when it is time to look for ways to work better.
 	Review *Review `json:"review,omitempty" jsonschema:"the data of the work since the last look: after the work that was asked for, look for what to improve and what came of the improvements before, and propose items for it, as usage.md describes"`
+	// Unplaced are accepted items of the product that no scene names yet.
+	Unplaced []string `json:"unplaced,omitempty" jsonschema:"accepted items that the picture of the product does not show yet: after the work that was asked for, add them to product/scenes as structure.md describes"`
 	// Harness is where the picture of the harness differs from the plugins in use.
 	Harness *Harness `json:"harness,omitempty"`
 	// Principles written by a person in the repository, not in the data.
@@ -199,6 +201,7 @@ func (p *Page) Listed(ids ...string) Listed {
 	l := Listed{Items: p.List(ids...), Faults: p.bad}
 	l.Principles, l.Propose = p.principles()
 	l.Review = p.review()
+	l.Unplaced = p.unplaced()
 	if p.data["product"] == nil || p.data["remarks"] == nil || p.data["doing"] == nil {
 		l.Note = "作業の前に原則と止まった作業を確認するため、product、remarks、doing も読み取り、もう一度 list を実行してください。"
 	}
@@ -214,6 +217,31 @@ func (p *Page) Listed(ids ...string) Listed {
 		}
 	}
 	slices.SortStableFunc(l.Returned, func(a, b Returned) int { return cmp.Compare(b.At, a.At) })
+	return l
+}
+
+// unplaced are the accepted items of the product in no scene. An empty list of
+// scenes means that the product is not shown.
+func (p *Page) unplaced() (l []string) {
+	scenes, there := p.data["product"]["scenes"]
+	if p.data["product"] == nil || there && len(array(scenes, "list")) == 0 {
+		return nil
+	}
+	placed := map[string]bool{}
+	for _, s := range array(scenes, "list") {
+		ids, _ := s["items"].([]any)
+		for _, id := range ids {
+			if id, ok := id.(string); ok {
+				placed[id] = true
+			}
+		}
+	}
+	facts := p.rules.Facts()
+	for _, e := range p.rules.Entries {
+		if field(p.data["items"][e.ID], "kind") != "harness" && !placed[e.ID] && p.status(e, facts) == "完了" {
+			l = append(l, e.ID)
+		}
+	}
 	return l
 }
 

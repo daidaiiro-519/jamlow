@@ -2,6 +2,7 @@ package page
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -372,6 +373,7 @@ func TestSaveOnlyWhatWasReadAgain(t *testing.T) {
 	with["runs"] = `{"id":"P-90","version":1,"data":{"at":1}}`
 	with["answers"] = `{"id":"P-90","version":1,"data":{"answer":"a","at":1,"state":"done"}}`
 	with["shots"] = `{"id":"P-90","version":1,"data":{"0":"a"}}`
+	with["screens"] = `{"id":"P-90-home","version":1,"data":{"screen":"home","at":1}}` + "\n" + `{"id":"P-90-book","version":1,"data":{"screen":"book","at":1}}`
 	part := func(with map[string]string) *Page {
 		dir, l := t.TempDir(), []File{}
 		for _, c := range Needs {
@@ -397,6 +399,7 @@ func TestSaveOnlyWhatWasReadAgain(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 	get(t, top, ".jamlow/data/shots/P-90.json")
+	get(t, top, ".jamlow/data/screens/P-90-home.json")
 	get(t, top, ".jamlow/data/product/principles.json")
 	gone := library()
 	gone["answers"], gone["runs"] = with["answers"], ""
@@ -410,6 +413,40 @@ func TestSaveOnlyWhatWasReadAgain(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(top, ".jamlow/data/shots/P-90.json")); err == nil {
 		t.Error("the picture of a result that is gone")
 	}
+}
+
+// Only one screen was read, and it was accepted twice more: the others stay, and
+// of this one the two newest.
+func TestSaveScreens(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	with := library()
+	with["screens"] = `{"id":"P-90-home","version":1,"data":{"screen":"home","at":1}}` + "\n" + `{"id":"P-90-book","version":1,"data":{"screen":"book","at":1}}`
+	save(t, all(t, with), top, Saving{Visibility: "private"}, 6)
+	some := maps.Clone(with)
+	for _, id := range []string{"P-91", "P-92"} {
+		for _, c := range []string{"items", "plans"} {
+			some[c] += "\n" + strings.ReplaceAll(with[c], "P-90", id)
+		}
+	}
+	some["screens"] = `{"id":"P-91-home","version":1,"data":{"screen":"home","at":2}}` + "\n" + `{"id":"P-92-home","version":1,"data":{"screen":"home","at":3}}`
+	answer := func(id, at string) string {
+		return `{"id":"` + id + `","version":1,"data":{"answer":"一覧","at":1,"state":"done","doneAt":` + at + `}}`
+	}
+	some["answers"] = answer("P-90", "2") + "\n" + answer("P-91", "3")
+	if s := save(t, all(t, some), top, Saving{}, 7); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+	get(t, top, ".jamlow/data/screens/P-90-home.json")
+	get(t, top, ".jamlow/data/screens/P-90-book.json")
+	some["answers"] += "\n" + answer("P-92", "4")
+	if s := save(t, all(t, some), top, Saving{}, 7); s.Refused != "" {
+		t.Errorf("%+v", s)
+	}
+	if _, err := os.Stat(filepath.Join(top, ".jamlow/data/screens/P-90-home.json")); err == nil {
+		t.Error("a screen that was replaced twice is still in the backup")
+	}
+	get(t, top, ".jamlow/data/screens/P-90-book.json")
+	get(t, top, ".jamlow/data/screens/P-92-home.json")
 }
 
 // A sentence is the same with other spaces, and wherever the person said it.

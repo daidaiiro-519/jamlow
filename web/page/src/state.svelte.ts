@@ -1,4 +1,4 @@
-import type {Update,Remark,Security,Principles} from './format'
+import type {Update,Remark,Security,Principles,Scenes,Shown} from './format'
 import {later,used} from './commit'
 import {wholeName} from './shape'
 import {view,stateOf,type Kind} from './query'
@@ -63,6 +63,10 @@ export class App{
  structure=$derived(this.structures[this.kind])
  // Cuts of the real screens are large, so they are fetched with the item that is opened, not at the start.
  shots=$state.raw<{[id:string]:{[name:string]:string}}>({})
+ // What the product can do, by the scene of use, and its screens as they are now, each read when it is looked at.
+ scenes=$state.raw<Scenes>()
+ screens=$state.raw<{[name:string]:{[item:string]:Shown}}>({})
+ unread=$state.raw<string[]>([])
  // The 検証環境 and the 正式版 run this same file. Only the 検証環境 has place.json beside it, which names the 正式版.
  formal=$state('')
  // On a phone, the 検証環境 measures each screen the person opens, once it has settled, and keeps what it saw. The 正式版 does not.
@@ -88,7 +92,7 @@ export class App{
  remarks=$state.raw<{[id:string]:Remark}>({})
  wishDoing=$derived(Object.fromEntries(this.wishes.flatMap(x=>{const d=wishWork(x,this.doing);return d?[[x.id,lineOf(d,this.clock)]]:[]})))
  drafting=$derived(draftWork(this.kind,this.goal,this.doing))
- v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))
+ v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))
  old=$derived(this.v.back.filter(i=>!this.fresh.includes(i.id)))
  allNews=$state(false)
  shown=$derived(this.draft?this.draft.map(id=>this.v.list.find(i=>i.id===id)!).filter(Boolean):[])
@@ -98,6 +102,8 @@ export class App{
  it=$derived(this.v.item(this.open))
  w=$derived(this.words[this.open]&&{...this.words[this.open],accept:this.v.acceptOf(this.open)})
  st=$derived(this.it?.st)
+ // Whether the screen of the structure begins with what the product can do.
+ product=$derived(this.kind==='product'&&this.v.scenes.length>0)
  ended=$derived(!!this.it&&['out','void'].includes(this.it.stage))
  // A wish about this item that Claude is still working on, and the newest one it has answered.
  holding=$derived(this.v.heldBy(this.open))

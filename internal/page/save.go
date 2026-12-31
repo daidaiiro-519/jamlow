@@ -19,7 +19,7 @@ import (
 
 // Whole are all collections of a page that are worth keeping. What is only of
 // the moment (doing), of one device, or of an older version is left out.
-var Whole = append(slices.Clone(Needs), "product", "remarks", "shots", "talk", "imports")
+var Whole = append(slices.Clone(Needs), "product", "remarks", "shots", "screens", "talk", "imports")
 
 // Saving is where the data of a page goes. Only the first time the place is told.
 type Saving struct {
@@ -121,6 +121,22 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 			data["shots"][id] = d
 		} else if data["runs"][id] == nil && before["runs"][id] != nil {
 			delete(data["shots"], id)
+		}
+	}
+	// The screens too, but those that two later acceptances replaced: the page
+	// removes them.
+	data["screens"] = maps.Clone(data["screens"])
+	if data["screens"] == nil {
+		data["screens"] = map[string]backup.Doc{}
+	}
+	for id, d := range before["screens"] {
+		if data["screens"][id] == nil {
+			data["screens"][id] = d
+		}
+	}
+	for id := range before["screens"] {
+		if later(data, id) > 1 {
+			delete(data["screens"], id)
 		}
 	}
 	papers, err := backup.Documents(data)
@@ -491,4 +507,24 @@ func Away(top string) string {
 // Disconnected is what the operations answer there.
 func Disconnected(where string) string {
 	return "このプロジェクトのバックログは、バックアップ（" + where + "）にあります。画面には、まだ接続していません。作業の前に、details/backup.md の「続きを始める」に従って restore を実行し、画面に接続してください。"
+}
+
+// later is how many pictures of the same screen belong to items accepted after
+// the one of this picture.
+func later(data map[string]map[string]backup.Doc, id string) (n int) {
+	accepted := func(id string) int64 {
+		item := strings.TrimSuffix(id, "-"+field(data["screens"][id], "screen"))
+		if a := data["answers"][item]; field(a, "state") == "done" {
+			at, _ := number(a, "doneAt")
+			return at
+		}
+		return 0
+	}
+	at := accepted(id)
+	for other, d := range data["screens"] {
+		if at > 0 && field(d, "screen") == field(data["screens"][id], "screen") && accepted(other) > at {
+			n++
+		}
+	}
+	return n
 }
