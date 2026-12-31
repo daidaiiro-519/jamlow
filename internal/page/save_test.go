@@ -545,8 +545,39 @@ func TestNoBackupIsAskedOnce(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 	place(t, top, ".jamlow/backup.json", "<<<<<<< HEAD\n")
-	if Away(top) == "" || Start(top, "") == "" {
+	if Away(top) != ".jamlow/backup.json" || Start(top, "") == "" {
 		t.Error("a damaged place is taken for none")
+	}
+}
+
+// Another person's branch may hold the last save: a start repeats no long text of it.
+func TestStartIsShort(t *testing.T) {
+	if s := brief("一行目\n" + strings.Repeat("長", 500)); len([]rune(s)) != startText+1 || strings.Contains(s, "\n") {
+		t.Error(s)
+	}
+	if s := brief("本を、すぐに借りられる。"); s != "本を、すぐに借りられる。" {
+		t.Error(s)
+	}
+}
+
+// The path of this computer stays out of a public repository, also where
+// somebody else wrote the rules, and their rules stay.
+func TestTheLocalPathIsLeftOut(t *testing.T) {
+	dir := t.TempDir()
+	top, far := repo(t, filepath.Join(dir, "app"), "app"), repo(t, filepath.Join(dir, "far", "notes"), "notes")
+	place(t, top, ".jamlow/.gitignore", "page.json\n*.tmp")
+	p := &backup.Place{Repository: backup.Origin(far), Folder: "jamlow/app", Public: true}
+	if err := p.Remember(top, far); err != nil {
+		t.Fatal(err)
+	}
+	if got := backup.Ignored(top, ".jamlow/local.json", ".jamlow/a.tmp"); len(got) != 2 {
+		t.Error(got)
+	}
+	if err := p.Keep(top); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(top, ".jamlow", ".gitignore")); string(b) != "page.json\n*.tmp\nlocal.json\nrestore/\n" {
+		t.Errorf("%q", b)
 	}
 }
 

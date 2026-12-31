@@ -104,11 +104,34 @@ func (p *Place) Keep(top string) error {
 		return err
 	}
 	if p.Public {
-		if err := os.WriteFile(filepath.Join(top, ".jamlow", ".gitignore"), []byte("page.json\nlocal.json\nrestore/\n"), 0o644); err != nil {
+		if err := leaveOut(top, "page.json", "local.json", "restore/"); err != nil {
 			return err
 		}
 	}
 	return os.WriteFile(placeFile(top), b, 0o644)
+}
+
+// leaveOut adds the rules that .jamlow/.gitignore does not have yet, and keeps
+// those that somebody else wrote.
+func leaveOut(top string, rules ...string) error {
+	file := filepath.Join(top, ".jamlow", ".gitignore")
+	b, err := os.ReadFile(file)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	s, has := string(b), strings.Fields(string(b))
+	if s != "" && !strings.HasSuffix(s, "\n") {
+		s += "\n"
+	}
+	for _, r := range rules {
+		if !slices.Contains(has, r) {
+			s += r + "\n"
+		}
+	}
+	if s == string(b) {
+		return nil
+	}
+	return os.WriteFile(file, []byte(s), 0o644)
 }
 
 // local holds where the other repository stands on this computer. It is never
@@ -127,6 +150,11 @@ func (p *Place) Remember(top, repository string) error {
 	}
 	b, err := Encode(local{Root(repository)})
 	if err != nil {
+		return err
+	}
+	// The path of somebody's computer never goes to the repository, whoever
+	// wrote its rules.
+	if err := leaveOut(top, "local.json"); err != nil {
 		return err
 	}
 	return os.WriteFile(localFile(top), b, 0o644)

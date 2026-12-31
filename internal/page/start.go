@@ -12,6 +12,18 @@ import (
 // startItems is how many items a start names. The list names all of them.
 const startItems = 12
 
+// startText is how much of one text a start repeats. Another person's branch may
+// hold the last save, and nothing there needs more to be recognised.
+const startText = 120
+
+func brief(s string) string {
+	r := []rune(strings.Join(strings.Fields(s), " "))
+	if len(r) > startText {
+		return string(r[:startText]) + "…"
+	}
+	return string(r)
+}
+
 // moving are the items that wait for somebody: the rest is done or gone.
 var moving = []string{"案の作成待ち", "採用待ち", "実装待ち", "実装中", "受け入れ待ち"}
 
@@ -69,15 +81,15 @@ func lastSave(top string, place *backup.Place) string {
 		fmt.Fprintf(&b, "\n保存した時刻：%s\n", time.UnixMilli(at).Format("2006-01-02 15:04 MST"))
 	}
 	if g := field(p.data["goals"]["product"], "text"); g != "" {
-		fmt.Fprintf(&b, "\nゴール：%s\n", g)
+		fmt.Fprintf(&b, "\nゴール：%s\n", brief(g))
 	}
 	if l, _ := p.principles(); len(l) > 0 {
 		b.WriteString("\nプロダクトの原則（すべての案と実装で守る）：\n")
 		for _, x := range l {
-			fmt.Fprintf(&b, "- %s %s", x.ID, x.Name)
+			fmt.Fprintf(&b, "- %s %s", brief(x.ID), brief(x.Name))
 			for _, s := range [][2]string{{"", x.Text}, {"優先：", x.First}, {"避けること：", x.Never}} {
 				if s[1] != "" {
-					b.WriteString("。" + s[0] + strings.TrimSuffix(s[1], "。"))
+					b.WriteString("。" + s[0] + strings.TrimSuffix(brief(s[1]), "。"))
 				}
 			}
 			b.WriteString("\n")
@@ -91,7 +103,7 @@ func lastSave(top string, place *backup.Place) string {
 				fmt.Fprintf(&b, "- ほか%d件\n", len(open)-n)
 				break
 			}
-			fmt.Fprintf(&b, "- %s %s（%s）\n", i.ID, i.Title, i.Status)
+			fmt.Fprintf(&b, "- %s %s（%s）\n", brief(i.ID), brief(i.Title), i.Status)
 		}
 	}
 	return b.String()

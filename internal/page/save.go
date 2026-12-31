@@ -475,7 +475,8 @@ func unseen(dir string) error {
 func Away(top string) string {
 	place, err := backup.ReadPlace(top)
 	if err != nil {
-		return err.Error()
+		// There is a backup, and restore says what is wrong with its place.
+		return ".jamlow/backup.json"
 	}
 	if place == nil || place.None {
 		return ""

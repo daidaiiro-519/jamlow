@@ -15,4 +15,5 @@ __pycache__/
 /web/page/src/rules.wasm.gz
 /web/page/src/wasm_exec.js
 /.jamlow/page.json
+/.jamlow/local.json
 /.jamlow/restore/
