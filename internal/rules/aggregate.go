@@ -299,9 +299,6 @@ func (i *Item) step(what, words string, t int64) Command {
 	}
 	switch what {
 	case "redo":
-		if st == "" {
-			st = "done"
-		}
 		return with("の新しい案を依頼します。\nフィードバック："+say, "新しい案を依頼", say, Doc{"state": "redo", "was": st, "miss": say, "note": ""})
 	case "undone":
 		return with("の新しい案の依頼を取り消します。", "新しい案の依頼を取り消し", "", Doc{"state": i.before(), "was": nil, "miss": i.sentBack()})

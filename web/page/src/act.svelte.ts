@@ -23,14 +23,20 @@ export async function perform(what:string,c:Command|Refused,el:Element,then=()=>
   app.stuck=undefined
   if(refused(c)){app.sending='';app.problem=c.refused;return false}
   app.sending=what;app.problem=''
-  const o=await begin(c.text,c.writes)
-  if(!o){app.stuck={stage:'unsaved',what,o:{text:c.text,writes:c.writes,left:c.writes,was:{}},then};app.sending='';return false}
+  // What the press was decided on. The screen may take in newer things while the documents are read.
+  const s=base(),seen=Object.fromEntries(c.writes.map(w=>[w.path,onScreen(s,w.path)])),o=await begin(c.text,c.writes)
+  if(!o){app.stuck={stage:'unsaved',what,o:{text:c.text,writes:c.writes,left:c.writes,was:{}},then,seen};app.sending='';return false}
   // Another device, a thread or the app on a PC may have changed a document since it was shown. What it wrote must not be lost: the screen takes it in, and the person presses again.
   // How far the work is changes all the time and is only ended here, so it is no news.
-  const now=(path:string)=>o.was[path]&&readable(...path.split('/') as [string,string],o.was[path])
-  const news=await stores()?Object.keys(o.was).filter(p=>!p.startsWith('doing/')&&!alike(now(p),onScreen(base(),p))):[]
-  if(news.length){adopt(news.map(p=>({path:p,data:now(p)})));app.sending='';return false}
+  if(await outdated(o,seen))return false
   return follow(what,o,el,then)
+ }
+const shown=(path:string,d:any)=>d&&readable(...path.split('/') as [string,string],d)
+/** Whether somebody has changed what the press was decided on. Then the screen takes it in instead. */
+async function outdated(o:Operation,seen:{[path:string]:any}):Promise<boolean>{
+  const news=await stores()?Object.keys(o.was).filter(p=>!p.startsWith('doing/')&&!alike(shown(p,o.was[p]),seen[p])):[]
+  if(news.length){adopt(news.map(p=>({path:p,data:shown(p,o.was[p])})));app.sending=''}
+  return news.length>0
  }
 /** Takes in what somebody else has written meanwhile. */
 function adopt(news:{path:string;data:any}[]){take(after(base(),news.filter(w=>w.data).map(w=>({op:'set' as const,...w}))));app.lacking=false;app.stuck=undefined;app.problem=nameOf(news[0].path)+ELSEWHERE+'最新の内容を表示したので、確認してください。'}
@@ -53,10 +59,11 @@ export async function again(ev:Event){
   const s=app.stuck,el=ev.currentTarget as Element;if(app.sending||!s||s.stage==='back')return
   app.sending=s.what
   // Nothing could be read the last time.
-  const o=Object.keys(s.o.was).length||!s.o.writes.length?s.o:await begin(s.o.text,s.o.writes)
+  const o=s.seen?await begin(s.o.text,s.o.writes):s.o
   if(!o){app.stuck={...s};app.sending='';return}
+  if(s.seen&&await outdated(o,s.seen))return
   const news=await stores()?await moved(o):[]
-  if(news.length&&s.stage==='unsaved'){const l=await Promise.all(news.map(async path=>({path,data:readable(...path.split('/') as [string,string],await raw(path))})));adopt(l);app.sending='';return}
+  if(news.length&&s.stage==='unsaved'){const l=await Promise.all(news.map(async path=>({path,data:shown(path,await raw(path))})));adopt(l);app.sending='';return}
   if(news.length){app.stuck={...s,why:nameOf(news[0])+ELSEWHERE+'「元に戻す」を押してください。'};app.sending='';return}
   await follow(s.what,o,el,s.then)
  }

@@ -32,7 +32,8 @@ export const stands=()=>new Map(app.v.list.filter(i=>i.kind===app.kind).map(i=>[
 // A wide screen lies on its side and is at least 1024px wide: a tablet turned sideways, a PC. Every other screen is one column, as on a phone. Its look is in wide.css.
 export const WIDE=matchMedia('(orientation:landscape) and (min-width:1024px)')
 /** `unsaved`: nothing was kept. `part`: some documents were. `back`: those were taken back. */
-export type Stuck={stage:'unsaved'|'part'|'back';what:string;o:Operation;then:()=>void;why?:string}
+/** `seen` is what the screen showed when a press was made that could not even be read for: only then it is not known yet whether somebody else has changed it. */
+export type Stuck={seen?:{[path:string]:any};stage:'unsaved'|'part'|'back';what:string;o:Operation;then:()=>void;why?:string}
 export class App{
  wide=$state(WIDE.matches)
  open=$state('')

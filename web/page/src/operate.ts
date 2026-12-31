@@ -12,11 +12,16 @@ const within=<T>(p:Promise<T>,late:T)=>Promise.race([p,rest(WAIT).then(()=>late)
 const read=(path:string)=>within(raw(path),undefined)
 const applied=(d:any,w:Write)=>w.op==='delete'?null:w.op==='set'?w.data:{...d,...w.data}
 const holds=(d:any,w:Write)=>w.op==='update'?!!d&&Object.entries(w.data).every(([k,v])=>alike(d[k],v)):alike(d,w.op==='delete'?null:w.data)
+/** Writes that have not been answered yet: one that took too long may still arrive. */
+const open=new Map<Promise<boolean>,string>()
+const send=(w:Write)=>{const p=once(w);open.set(p,w.path);p.finally(()=>open.delete(p));return p}
+/** Whether nothing can arrive any more at these places. */
+const quiet=(paths:string[])=>within(Promise.all([...open].filter(([,at])=>paths.includes(at)).map(([p])=>p)).then(()=>true),false)
 /** One document, tried three times. What was refused may still have arrived, so that the document itself is looked at. */
 async function sure(w:Write):Promise<boolean>{
  for(const ms of TRIES){
   if(ms)await rest(ms)
-  if(await within(once(w),false))return true
+  if(await within(send(w),false))return true
   const d=await read(w.path)
   if(d!==undefined&&holds(d,w))return true
  }
@@ -42,14 +47,16 @@ export async function moved(o:Operation):Promise<string[]>{
  const paths=[...new Set(o.left.map(w=>w.path))].filter(p=>!p.startsWith('doing/')&&!o.writes.slice(0,o.writes.length-o.left.length).some(w=>w.path===p)),now=await Promise.all(paths.map(read))
  return paths.filter((p,n)=>now[n]!==undefined&&!alike(now[n],o.was[p])&&!o.left.some(w=>w.path===p&&holds(now[n],w)))
 }
-/** Takes back what has been kept, the last one first. A document that somebody has changed since stays as it is. `ok` is false where one could not be taken back, and `kept` names those that were changed. */
+/** Takes back what has been kept, the last one first, and with it what counted as not kept but has arrived after all. A document that somebody has changed since stays as it is. `ok` is false where one could not be taken back, and `kept` names those that were changed. */
 export async function back(o:Operation):Promise<{ok:boolean;kept:string[]}>{
- const done=o.writes.slice(0,o.writes.length-o.left.length),kept:string[]=[]
- for(const path of [...new Set(done.map(w=>w.path))].reverse()){
+ const kept:string[]=[],n=o.writes.length-o.left.length,paths=[...new Set(o.writes.slice(0,n+1).map(w=>w.path))]
+ if(!await quiet(paths))return{ok:false,kept}
+ const after=(path:string,upTo:number)=>o.writes.slice(0,upTo).filter(w=>w.path===path).reduce(applied,o.was[path])
+ for(const path of paths.reverse()){
   const was=o.was[path],now=await read(path)
   if(now===undefined)return{ok:false,kept}
   if(alike(now,was))continue
-  if(!path.startsWith('doing/')&&!alike(now,done.filter(w=>w.path===path).reduce(applied,was))){kept.push(path);continue}
+  if(!path.startsWith('doing/')&&!alike(now,after(path,n))&&!alike(now,after(path,n+1))){kept.push(path);continue}
   if(!await sure(was?{op:'set',path,data:was}:{op:'delete',path}))return{ok:false,kept}
  }
  return{ok:true,kept}
