@@ -277,6 +277,16 @@ type Stopped struct {
 	Asked   bool   `json:"asked,omitempty" jsonschema:"the person pressed 再開を依頼 and nobody went on yet"`
 }
 
+// wished is the wish about an item that is being worked on.
+func (p *Page) wished(id string) string {
+	for _, w := range p.rules.Wishes {
+		if w.Of == id && !w.Done && w.Off == 0 && w.Answered == 0 && p.data["doing"][w.ID] != nil {
+			return w.ID
+		}
+	}
+	return ""
+}
+
 // Stopped are the works that wait for the person, and those without a word for
 // longer than rules.Quiet. It is asked with the time, since only that tells.
 func (p *Page) Stopped(now int64) (l []Stopped) {
@@ -287,10 +297,13 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 	for _, e := range p.rules.Entries {
 		st, d := p.rules.Sent[e.ID], p.data["doing"][e.ID]
 		status := facts.Items[e.ID].Status
-		if status != "実装中" && (status != "案の作成待ち" || d == nil) {
+		if status != "実装中" && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
 			continue
 		}
 		s := Stopped{ID: e.ID, Title: field(p.data["items"][e.ID], "title")}
+		if w := p.wished(e.ID); d == nil && w != "" {
+			s.ID, d = w, p.data["doing"][w]
+		}
 		asked, _ := number(p.data["items"][e.ID], "asked")
 		last, waits := int64(0), false
 		if st != nil {

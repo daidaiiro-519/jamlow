@@ -251,7 +251,7 @@ func (i *Item) planned() []Write {
 		return nil
 	}
 	l := i.rested()
-	if i.state() == "redo" {
+	if i.state() == "redo" && i.work != nil {
 		l = append(l, update("answers/"+i.ID, Doc{"state": "open", "was": nil}))
 	}
 	return l
@@ -447,10 +447,16 @@ func (s *State) Work(o Operation) Command {
 		} else if i.state() == "working" && i.status.Step > 0 {
 			// It had begun already, and a request that was taken back only interrupted it.
 			_, w.At = i.verdict()
+			w.At = max(w.At, i.status.DoneAt)
 		}
 		all := []Write{set(path, w)}
-		if st := i.state(); st == "working" && i.status.Step == 0 || st == "check" || st == "stopped" {
-			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "step": 1, "note": ""}))
+		step := 1
+		if strings.Contains(steps[0], "検証") {
+			step = 2
+		}
+		// A result that only a wish holds up stays: it waits for its acceptance again once the wish is answered.
+		if st := i.state(); st == "working" && i.status.Step != step || st == "check" && i.unproven() != "" || st == "stopped" {
+			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "step": step, "note": ""}))
 		}
 		return done("の作業を開始します："+steps[0], all...)
 	}
@@ -458,7 +464,9 @@ func (s *State) Work(o Operation) Command {
 		switch {
 		case !is:
 			return no("アイテムが見つかりません。")
-		case !slices.Contains([]string{"working", "check", "stopped"}, i.state()):
+		case i.state() == "check" && i.Stage() == Making:
+			return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
+		case i.state() != "working" && i.state() != "stopped":
 			return no("「" + i.title + "」は実装中ではないため、受け入れ待ちにできません。")
 		case i.held:
 			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れ待ちにできます。")

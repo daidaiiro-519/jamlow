@@ -188,6 +188,20 @@ func TestWorkThatNoLongerMovesIsNamed(t *testing.T) {
 	}
 }
 
+// The work on a wish about an item goes under the id of the wish.
+func TestAStoppedWishIsNamedByItsOwnID(t *testing.T) {
+	p := read(t, map[string]string{
+		"items":   one("P-90", "検索", fmt.Sprintf(`,"asked":%d`, t0+20*60000)),
+		"plans":   planned("P-90"),
+		"answers": adopted("P-90", "check", ""),
+		"wishes":  fmt.Sprintf(`{"id":"W-1","version":1,"data":{"said":"色を変えてほしい","at":%d,"of":"P-90"}}`, t0),
+		"doing":   fmt.Sprintf(`{"id":"W-1","version":1,"data":{"steps":["要望の確認","案の作成"],"step":0,"at":%d,"beat":%d}}`, t0, t0+6*60000),
+	})
+	if l := p.Stopped(t0 + 30*60000); len(l) != 1 || l[0].ID != "W-1" || l[0].Title != "検索" || l[0].Stage != "要望の確認" || l[0].Minutes != 24 || !l[0].Asked {
+		t.Errorf("%+v", l)
+	}
+}
+
 func said(t *testing.T, s string) (d backup.Doc) {
 	t.Helper()
 	dec := json.NewDecoder(strings.NewReader(s))
