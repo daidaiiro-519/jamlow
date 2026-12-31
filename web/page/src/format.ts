@@ -451,6 +451,47 @@ export interface Usage {
    */
   with?: Ref[]
   /**
+   * 会話ごとの内訳。応答の回数と使用量。storeとsaveが操作ログから計算して加えるので、自分では書かない
+   */
+  talks?: {
+    /**
+     * 会話の印
+     */
+    id: string
+    /**
+     * 案の作成の回数
+     */
+    plan: number
+    /**
+     * 実装と検証の回数
+     */
+    build: number
+    /**
+     * 受け入れの後の回数
+     */
+    after: number
+    /**
+     * 使用量
+     */
+    used?: number
+    /**
+     * 会話の読み直し
+     */
+    reread?: number
+    /**
+     * GitHubでの検証
+     */
+    checks?: number
+    /**
+     * GitHubでの検証の回数
+     */
+    runs?: number
+  }[]
+  /**
+   * 必要と判断した理由。いつもの2倍以上でも、減らせる原因がなかったときの理由。書き方は usage.md
+   */
+  needed?: string
+  /**
    * 超過の理由。実績が見込みを超えた理由
    */
   why?: string
@@ -486,6 +527,10 @@ export interface Improve {
    */
   proof: Proof
   /**
+   * 使用量が多い作業。listのreviewのheavyから作成した改善案だけに書く。根拠にした作業のアイテムのID
+   */
+  of?: Ref
+  /**
    * 変更を使い始めた日時。この後に5件が完了すると、効果を確認する
    */
   since?: Ms
@@ -497,7 +542,7 @@ export interface Proof {
   /**
    * 単位
    */
-  unit: '%' | '件' | '万トークン'
+  unit: '%' | '件' | '回' | '万トークン'
   /**
    * 数値。対策の前後を比べるときだけ、2行にする
    */

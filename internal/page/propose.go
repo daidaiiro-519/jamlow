@@ -21,7 +21,7 @@ type Proposal struct {
 	Rank    string     `json:"rank" jsonschema:"why it stands where it does in the order"`
 	Scope   backup.Doc `json:"scope,omitempty" jsonschema:"with a plan: change (what it changes) and keep (what is close to it and stays as it is), each 1 to 5 short names of up to 24 characters"`
 	Like    []string   `json:"like,omitempty" jsonschema:"ids of finished items of similar content and size that list shows with usage.used: the page estimates the tokens from them. Leave it out where there is none"`
-	Improve backup.Doc `json:"improve,omitempty" jsonschema:"only for what the review of the work found, as usage.md describes: data (which data) and proof (unit, rows and rest, the figures it rests on). It needs a scope and a plan"`
+	Improve backup.Doc `json:"improve,omitempty" jsonschema:"only for what the review of the work found, as usage.md describes: data (which data), proof (unit, rows and rest, the figures it rests on), and of (the work of review.heavy it comes from). It needs a scope and a plan"`
 	Plan    backup.Doc `json:"plan,omitempty" jsonschema:"accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), and with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change)"`
 }
 

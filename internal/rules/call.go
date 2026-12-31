@@ -76,6 +76,8 @@ type Facts struct {
 	Held map[string][]string `json:"held"`
 	// Estimates tells what the work on an item is expected to use, where similar finished items tell it.
 	Estimates map[string]Estimated `json:"estimates"`
+	// Usual compares the finished works with each other.
+	Usual Usual `json:"usual"`
 	// Items tells where every item stands.
 	Items map[string]Standing `json:"items"`
 }
@@ -105,7 +107,8 @@ type Progress struct {
 }
 
 func (s *State) Facts() Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, map[string]Standing{}}
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}}
+	f.Usual.Amount, f.Usual.Works = s.Loads()
 	for _, w := range s.Wishes {
 		if w.Of != "" && f.Held[w.Of] == nil {
 			for _, h := range s.waiting(w.Of) {
