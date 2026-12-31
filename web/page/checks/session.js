@@ -38,5 +38,7 @@ await change(()=>{D.answers={'P-91':D.answers['P-91'],'P-94':D.answers['P-94']};
 await change(()=>{D.doing={'P-91':{...D.doing['P-91'],step:2,beat:Date.now()}}});ok('taken over: '+await moves(),await moves()==='live'&&await p.locator('.session').count()===1&&(await text('[data-who=flow]')).length>0);await shot('live');
 await w(11*M);ok('stopped: '+await moves(),await moves()===''&&(await rows())['P-91'].includes('更新がありません'));
 await change(()=>{D.answers={'P-91':{...D.answers['P-91'],state:'done',doneAt:Date.now()},'P-94':D.answers['P-94']};D.doing={}});ok('nothing left',await looks()==='rest,rest,rest,rest,rest,rest'&&(await text('.none1'))==='作業はありません');await shot('none');
-await p.click('.back');await w();ok('home says so: '+await text('.door em'),(await text('.door em')).trim()==='作業なし');console.log('session',W)}catch(e){bad++;console.log('FAIL session',W,e.message.slice(0,500))}
+await p.click('.back');await w();ok('home says so: '+await text('.door em'),(await text('.door em')).trim()==='作業なし');
+for(const[t,want]of[['Jamlow','Jamlow'],['Jamlowの検証環境','Jamlow'],['図書館アプリのJamlow','図書館アプリ'],['図書館アプリのJamlow（検証環境）','図書館アプリ'],['','Jamlow']]){await p.evaluate(t=>document.title=t,t);await p.click('.door button');await w();const h=(await text('h1')).replace(/\s/g,'');ok(`name of ${t}: ${h}`,h===want+'のセッション');await p.click('.back');await w()}
+console.log('session',W)}catch(e){bad++;console.log('FAIL session',W,e.message.slice(0,500))}
 await p.close()}));await b.close();process.exit(bad?1:0)})

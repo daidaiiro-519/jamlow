@@ -54,4 +54,4 @@ export const lookOf=(l:Work[]):Look=>l.some(w=>w.state==='play')?'play':l.length
 /** What stands above a character that does not move: the person's turn first. */
 export const signOf=(l:Work[])=>l.some(w=>w.state==='you')?'you' as const:l.some(w=>w.state==='play')?undefined:(['stop','wait'] as const).find(s=>l.some(w=>w.state===s))
 /** The page's title is the name of the product, or 「Jamlow」 until somebody gives it another one. */
-export const sessionName=()=>document.title.replace(/[（(]?検証環境[）)]?/,'').replace(/(.)の?\s*Jamlow\s*$/,'$1').trim()||'Jamlow'
+export const sessionName=()=>document.title.replace(/の?\s*[（(]?検証環境[）)]?/,'').replace(/(.)の?\s*Jamlow\s*$/,'$1').trim()||'Jamlow'
