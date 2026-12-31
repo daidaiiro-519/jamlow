@@ -19,10 +19,10 @@ const steps=(flow:{name:string;sub?:string;screen?:string}[][]):Step[]=>{let las
  return l.map(s=>({...s,screen:s.screen??first}))}
 /** The newest of everything. */
 export const newestOf=(l:Scene[])=>l.flatMap(s=>s.list).reduce<Able|undefined>((a,b)=>a&&a.at>=b.at?a:b,undefined)
-/** The picture of a screen as it is now: the one of the item accepted last, whenever it was taken. `old` are those it replaced. One that waits to be accepted is neither. */
+/** The picture of a screen as it is now: the one of the item accepted last, whenever it was taken. `old` are those no longer needed. The one just before stays, so that there is a picture where the newest acceptance is taken back, and one that waits to be accepted stays too. */
 export function currentOf(all:{[item:string]:Shown},accepted:(item:string)=>number|undefined){
  const l=Object.keys(all).flatMap(id=>{const at=accepted(id);return at===undefined?[]:[{id,at}]}).sort((a,b)=>b.at-a.at)
- return{now:l.length?all[l[0].id]:undefined,old:l.slice(1).map(a=>a.id)}
+ return{now:l.length?all[l[0].id]:undefined,old:l.slice(2).map(a=>a.id)}
 }
 export const viewName=(v:string)=>v==='pc'?'PC':'モバイル'
 /** Where on the screen a wish points, in words. */

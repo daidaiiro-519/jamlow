@@ -32,5 +32,8 @@ await claudeBoth({state:'check',step:2,doneAt:7,note:'',miss:''});
 await p.click('.fixed .half .go');store(press({do:'step',id:'P-91',what:'accept'}));await same('受け入れ');
 // The app decided on what it had read before; the page was faster.
 await claudeBoth({state:'check'});const late=press({do:'step',id:'P-91',what:'accept'});claude({state:'redo',miss:'画面での変更'});if(store(late)||D.answers['P-91'].miss!=='画面での変更')console.log('FAIL both a late write replaced an earlier one');
+// What counts as done with the product: with every item in one scene the page shows as many as the app misses with none of them in a scene.
+const scene=items=>({scenes:{list:[{name:'すべて',art:1,items}]}}),f=path.join(T,'product');fs.writeFileSync(f,JSON.stringify({id:'scenes',version:1,data:scene(['P-9999']).scenes}));const missed=ask('list','--files',...files(),'product='+f).unplaced??[];
+await p.evaluate(([d,s])=>{Object.assign(D,d);D.product=s;claudeWrites('P-91',{})},[D,scene(Object.keys(D.items))]);await w();if(await p.locator('.back').count())await p.locator('.back').first().click();await p.locator('.map1').click();await w();const shows=parseInt((await p.locator('.scenes h2 small').innerText()).replace(/\D+/,''));if(!missed.length||shows!==missed.length)console.log('FAIL both scenes',shows,missed.length);done.push('できること：'+shows);
 }catch(e){console.log('FAIL both',e.message.split('\n').slice(0,3).join(' '))}
 fs.rmSync(T,{recursive:true,force:true});console.log('both done',done.join('、'));process.exit()})

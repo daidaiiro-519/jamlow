@@ -18,7 +18,7 @@ async function read(name:string){
  for(const wait of[0,1500,3000]){if(wait)await new Promise(r=>setTimeout(r,wait));all=await among<Shown>('screens','screen',name);if(all)break}
  if(!all){app.unread=[...app.unread,name];return}
  const of=Object.fromEntries(Object.entries(all).map(([id,d])=>[id.slice(0,-name.length-1),d]));app.screens={...app.screens,[name]:of}
- // Only the screens of today are kept: what a newly accepted picture replaced goes.
+ // Old screens are not kept: what two later acceptances replaced goes.
  for(const id of currentOf(of,acceptedAt).old)await drop(`screens/${id}-${name}`)
 }
 /** A wish about the part of a screen that was pressed. `bad` is why it could not be sent, `note` what is missing though it was. */
