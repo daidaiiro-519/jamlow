@@ -2,7 +2,8 @@
 import {untrack} from 'svelte'
 import {app} from './state.svelte'
 import {currentOf,placeName,type Place,type Shown} from './scenes'
-import {among,ask,drop} from './send'
+import {among,drop} from './send'
+import {ask} from './operate'
 const asked=new Set<string>()
 /** Each opening looks again, since an acceptance may have brought newer ones. What is there already stays in sight meanwhile. */
 export const lookAgain=()=>{asked.clear();app.unread=[]}
@@ -22,4 +23,9 @@ async function read(name:string){
  for(const id of currentOf(of,acceptedAt).old)await drop(`screens/${id}-${name}`)
 }
 /** A wish about the part of a screen that was pressed. `bad` is why it could not be sent, `note` what is missing though it was. */
-export const wish=(said:string,place:Place,says:string,el:Element)=>ask(`${placeName(place,says)}の、左から${place.x}%、上から${place.y}%の部分への要望を、アイテムに整理してください：${said}`,{said,at:Date.now(),of:'product',place},el)
+/** Sends a wish about a place on a screen. One that was kept and not told to Claude stands with the others that wait to be sent again. */
+export async function wish(said:string,place:Place,says:string,el:Element){
+ const text=`${placeName(place,says)}の、左から${place.x}%、上から${place.y}%の部分への要望を、アイテムに整理してください：${said}`,r=await ask(text,{said,at:Date.now(),of:'product',place},el)
+ if(r.unsent)app.unsent={why:r.unsent,texts:[...app.unsent?.texts??[],text]}
+ return r
+}
