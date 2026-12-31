@@ -1,25 +1,42 @@
 /* A wide screen (state.svelte.ts, WIDE). The ground is plain and the landscape stays inside the cards, exactly as in one column: only the places of the parts differ. */
-html.wide{--aside:0px;--edge:max(24px,(100vw - 1680px)/2);--side:var(--edge)}
-html.wide.chat{--aside:388px}
+/* Side by side stands only what is compared or used together; every list, and the goal's own screen, runs in one column. The content is never wider than on the largest tablet, so that a row's end stays near its start and a line of text stays readable. An upright window of a PC is no wider than an upright tablet. */
+@media(min-width:1025px){html:not(.wide){--side:max(24px,(100vw - 976px)/2)}}
+html.wide{--aside:0px;--edge:max(24px,(100vw - 1360px)/2);--side:var(--edge);--gut:24px}
+html.wide.chat{--aside:388px;--edge:max(24px,(100vw - 1748px)/2)}
 html.wide article{box-sizing:border-box;padding-right:calc(var(--side) + var(--aside))}
 html.wide article .body{container-type:normal}
 html.wide :is(.topline,.bar){margin-right:calc(-1*var(--side) - var(--aside));padding-right:var(--side)}
-/* Home: the goal and the next item at the left, the backlog at the right. The backlog's picture has the height of the goal's (`--tall`), and its road runs on in one line (`--road`, both from Home.svelte). */
-html.wide .halves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:40px;align-items:start}
+/* Home: the goal and the backlog are two pictures of one landscape, equally high and with one road, and everything else follows below across both. The backlog takes the height of the goal's picture (`--tall`) and the place of its road (`--road`) from Home.svelte. */
+html.wide .halves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--gut);align-items:start}
 html.wide .halves>*{grid-column:1;margin-top:0}
 html.wide .halves>.whose{grid-row:1;margin:16px 2px 8px}
-html.wide .halves>header{grid-row:2}
-html.wide .halves>header.withgoal{display:flex;flex-direction:column;justify-content:flex-end;min-height:243px}
-html.wide .halves>.first{grid-row:3;margin-top:12px}
 html.wide .halves>.backlog{grid-column:2}
+html.wide .halves>header{grid-row:2}
+html.wide .halves>header.withgoal{display:flex;flex-direction:column;min-height:243px}
+html.wide .halves>header>.goal{box-sizing:border-box;display:flex;flex-direction:column;flex:1;height:100%}
+html.wide .halves>header>.goal>.land{margin-top:auto}
+html.wide .backlog~.rest{display:contents}
+html.wide .backlog~.rest>*{grid-column:1/-1;min-width:0}
+html.wide .backlog~.rest>:is(.strip,.only){grid-column:2;grid-row:2;box-sizing:border-box;margin-top:0}
+html.wide .backlog~.rest>.only{height:var(--tall,243px)}
+html.wide .backlog~.rest>.work.none{margin-top:16px}
+html.wide .strip{--foot:calc(var(--road,66px) - 55px);min-height:var(--tall,243px);padding-bottom:var(--foot);align-content:space-between;background:linear-gradient(var(--hill),var(--hill)) bottom/100% calc(var(--road,66px) - 11px) no-repeat,var(--cream)}
+html.wide .strip:after{bottom:calc(var(--foot) + 51px)}
+html.wide .strip>button>span{min-height:30px}
+/* Its hills are those of the goal's picture: as wide as the card, standing on the road. */
+html.wide .strip .hill{height:calc(150px*var(--scale,1.25));bottom:var(--road,66px);transform:translateY(41.33%);clip-path:inset(0 0 11%)}
+html.wide .strip .hill path:nth-child(2){transform:translateY(-14px)}
+html.wide .strip .hill path:first-child{clip-path:inset(0 0 25px)}
+/* The next item is one long card with its button at the end. */
+html.wide .halves>.first{grid-column:1/-1;grid-row:3;margin-top:16px;display:grid;grid-template-columns:60px minmax(0,1fr) auto minmax(220px,30%);gap:2px 14px;padding:12px 16px!important}
+html.wide .first>.tag{grid-area:1/2}
+html.wide .first>svg:not(.dino){grid-area:1/1/3/2;align-self:center}
+html.wide .first>span{grid-area:2/2;padding:0!important;align-self:start}
+html.wide .first>.dino{position:static;grid-area:1/3/3/4;align-self:center}
+html.wide .first>strong{grid-area:1/4/3/5;align-self:center}
+/* Before the first item, and while the order is edited, there is no second picture: what is done then stands beside the goal. */
 html.wide .halves>.rest{grid-column:2;grid-row:1/4}
-html.wide .halves>.backlog~.rest{grid-row:2/4}
 html.wide .rest>:first-child{margin-top:0}html.wide .rest>.whose:first-child{margin-top:16px}
-html.wide .backlog~.rest .strip{--foot:calc(var(--road,66px) - 55px);box-sizing:border-box;min-height:var(--tall,243px);padding-bottom:var(--foot);align-content:space-between}
-html.wide .backlog~.rest .strip:after{bottom:calc(var(--foot) + 51px)}
-html.wide .backlog~.rest .strip>button>span{min-height:30px}
-html.wide .backlog~.rest .strip .hill{height:calc(var(--road,66px)*2.27)}
-html.wide .halves .goal ol.many{grid-template-columns:repeat(var(--n),1fr);padding:1px 0 14px;text-align:center}html.wide .halves .goal .many li{padding:0 4px}
 /* The buttons of the order end the rows beside the goal, not the screen. */
 html.wide .halves .deck{margin:12px 0 0;padding:0;background:none;border:0;box-shadow:none}
 /* An item: the plans stand at the left of the picture, and the chosen one says what it does. */
@@ -45,36 +62,63 @@ html.wide .fixed>h2:nth-of-type(1){position:static;isolation:auto;min-height:0;m
 html.wide .fixed>h2:nth-of-type(1) .land{bottom:auto;top:0;height:170px}
 html.wide .fixed>h2:before{content:'';position:absolute;z-index:-2;inset:0 0 auto;height:170px;background:var(--cream)}
 html.wide .fixed>h2 .dino{left:auto;right:auto;left:20px;top:58px;bottom:auto;margin:0;z-index:1}
-html.wide ul.accept{position:relative;display:flex;min-height:112px;padding:14px 78px 0 72px;align-items:flex-start}
+html.wide ul.accept{position:relative;display:flex;align-items:flex-start;box-sizing:border-box;min-height:122px;margin:0 -20px;padding:14px 92px 16px;background:linear-gradient(transparent 100px,var(--hill) 100px)}
 html.wide ul.accept li{flex:1 1 0;min-width:0}
 html.wide ul.accept li:not(.flagged):before{left:50%;right:-50%;top:19px;bottom:auto;height:7px;border:0;background:var(--white)}
 html.wide ul.accept li:nth-last-child(2):before{right:-58px}
-html.wide ul.accept:before{content:'';position:absolute;left:10px;width:200px;top:33px;height:7px;background:var(--white);border-radius:4px}
-html.wide ul.accept summary{position:relative;flex-direction:column;gap:5px;min-height:0;padding:4px 2px;border-radius:14px;text-align:center}
+html.wide ul.accept:before{content:'';position:absolute;left:30px;width:200px;top:33px;height:7px;background:var(--white);border-radius:4px}
+html.wide ul.accept summary{position:relative;flex-direction:column;gap:7px;min-height:0;padding:4px;border-radius:14px;text-align:center}
 html.wide ul.accept summary:after{display:none}
 html.wide ul.accept summary u{width:36px;height:36px;margin:0;font-size:var(--size-head)}
 html.wide ul.accept .on summary u{outline:3px solid var(--notice);outline-offset:2px}
-html.wide ul.accept summary span{flex:none;padding:0;font-size:var(--size-text);line-height:1.35}
+html.wide ul.accept summary span{flex:none;box-sizing:border-box;width:100%;padding:7px 6px 8px;border-radius:10px;background:var(--glass);font-size:var(--size-text);line-height:1.45;text-wrap:balance}
 html.wide ul.accept summary em:not(.ng){position:absolute;left:calc(50% + 12px);top:-3px;width:20px;height:20px;border-radius:50%;background:var(--white);font-size:var(--size-small);line-height:20px;box-shadow:0 0 0 1px var(--outline)}
-html.wide ul.accept .flagged{position:absolute;right:8px;top:-3px;flex:none;width:34px;height:40px}
+html.wide ul.accept .flagged{position:absolute;right:28px;top:-3px;flex:none;width:34px;height:40px}
 html.wide .flagged svg{left:0;top:0;width:34px;background:none}
 html.wide .opened{margin:12px 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px 20px;align-items:start}
 html.wide .opened :is(dl,.res){margin:0}
 html.wide .fixed>.result{max-width:640px;margin:14px auto 4px}
 html.wide .fixed>:is(.go,.wide){display:block;width:min(420px,100%);margin:14px auto 0}
+/* The names of 8 conditions or more, or of 5 beside the conversation on a tablet, have no room in one row: the road goes on in the next one. */
+html.wide ul.accept:has(li:nth-child(9)){flex-wrap:wrap;row-gap:12px;padding-inline:72px 48px}
+html.wide ul.accept:has(li:nth-child(9)) li:not(.flagged){flex-basis:20%;flex-grow:0}
+html.wide ul.accept:has(li:nth-child(9)) :is(.flagged,li:nth-last-child(2):before){display:none}
+html.wide ul.accept:has(li:nth-child(9)) li:nth-child(5n):not(:nth-last-child(2)):before{right:-60px}
+html.wide ul.accept:has(li:nth-child(9)) li:nth-child(5n+6):not(.flagged):after{content:"";position:absolute;left:-70px;right:50%;top:19px;height:7px;background:var(--white)}
+@media(max-width:1399px){
+ html.wide.chat ul.accept:has(li:nth-child(6)){flex-wrap:wrap;row-gap:12px;padding-inline:72px 48px}
+ html.wide.chat ul.accept:has(li:nth-child(6)) li:not(.flagged){flex-basis:33.3333%;flex-grow:0}
+ html.wide.chat ul.accept:has(li:nth-child(6)) :is(.flagged,li:nth-last-child(2):before){display:none}
+ html.wide.chat ul.accept:has(li:nth-child(6)) li:nth-child(3n):not(:nth-last-child(2)):before{right:-60px}
+ html.wide.chat ul.accept:has(li:nth-child(6)) li:nth-child(3n+4):not(.flagged):after{content:"";position:absolute;left:-70px;right:50%;top:19px;height:7px;background:var(--white)}
+}
 /* What changed: before and after side by side. */
 html.wide .inside .diff{display:grid;grid-template-columns:1fr 1fr;margin:0}
 html.wide .pasts svg{height:110px}
 /* The points of 振り返り stand two by two. */
-html.wide .points{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}
+html.wide .points{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gut)}
 /* Beside the conversation, a tablet has room for one column of home and for narrower plans. */
-@media(max-width:1179px){html.wide.chat .halves{display:block}html.wide.chat .halves>.backlog{margin-top:22px}html.wide.chat .backlog~.rest .strip{min-height:0}
- html.wide.chat ul.accept{padding:14px 48px 0 60px}html.wide.chat ul.accept summary span{font-size:var(--size-small)}
+@media(max-width:1179px){html.wide.chat .halves{display:block}html.wide.chat .halves>.backlog{margin-top:22px}html.wide.chat .backlog~.rest .strip{min-height:0;margin-top:12px}
+ html.wide.chat .halves>.first{grid-template-columns:60px minmax(0,1fr) auto;margin-top:0}html.wide.chat .first>strong{grid-area:3/1/4/4;margin-top:8px}
+ html.wide.chat ul.accept{padding:14px 48px 0 60px}html.wide ul.accept summary span{font-size:var(--size-small)}
 }
 @media(max-width:1399px){html.wide.chat .beside{grid-template-columns:210px minmax(0,1fr);gap:0 14px}}
-/* The goal: how far it has got at the left, its conditions at the right. */
-html.wide:not(.chat) .goals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(9,auto) 1fr;column-gap:40px;align-items:start}
-html.wide:not(.chat) .goals>*{grid-column:1}
-html.wide:not(.chat) .goals>:is(.conds,.latest){grid-column:2;grid-row:1/11;margin-top:12px}html.wide:not(.chat) .goals>.latest h2{margin-top:0}
 /* The mascot of the result stands above the buttons, which stay in line with the text. */
 html.wide .walk .mid2{display:flow-root}
+/* The inside of an item: how it works and what was made stand side by side. */
+html.wide .named{position:relative;display:block}html.wide .named .dino{position:absolute;right:10px;top:-14px;margin:0}
+html.wide .work+.wide{display:block;width:min(420px,100%);margin:14px auto 0}
+html.wide .inside:has(>.trail:not(.done)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+html.wide .inside:has(>.trail:not(.done))>*{grid-column:1/-1;min-width:0}
+html.wide .inside>.trail:not(.done){grid-column:1!important;grid-row:3;margin:12px 0 0 -4px}
+html.wide .inside:has(>.trail:not(.done))>.yard{grid-column:2!important;grid-row:3;margin:12px -4px 0 0}
+html.wide .inside:has(>.trail:not(.done))>h2{grid-row:1}html.wide .inside:has(>.trail:not(.done))>h2+*{grid-row:2}
+@media(max-width:1399px){html.wide.chat .fixed>h2:nth-of-type(1) .land,html.wide.chat .fixed>h2:before{height:214px}}
+/* The goal's own screen: the talk about the goal starts from its picture, in the same corner at every width. */
+html.wide .goals>header{position:relative;min-height:auto}html.wide .talk>.dino{position:relative}html.wide .goals>header:has(>.review) .name{min-height:44px;margin-right:220px}html.wide .goals>header:has(>.review) .goal{padding-top:12px!important}
+/* The names of a road's stops: a label right under each circle, as on the backlog, broken between phrases. The same on home, on the goal and on the conditions of an item. */
+html.wide ul.accept summary span i{display:inline-block;font-style:normal;max-width:100%;overflow-wrap:anywhere}
+/* Texts longer than a line. */
+html.wide :is(.goals .folds p,.goals .why,.cond ul,.ro small,p.said,blockquote>span){max-width:44em}
+/* A line of the goal ends within 44 characters, and what is tapped is 44px high, from a tablet up. The part of a map grows upwards only, as the map measures what reaches below it. */
+@media(min-width:744px){.goal>b{max-width:44em}.strip{--dino:66px!important}.scenes .next button{min-height:44px}.src>summary{min-height:44px!important}form textarea{box-sizing:border-box;min-height:44px}.map button.part:after{content:"";position:absolute;inset:-8px 0 0}}

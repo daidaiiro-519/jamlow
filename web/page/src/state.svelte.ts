@@ -29,13 +29,14 @@ export const clockOf=(t?:number)=>t?new Date(t).toLocaleString('ja-JP',{month:'n
 export const doingOf=(i:{id:string;stage:string;st?:Status})=>itemWork(i,app.doing)
 export const whole=(w:Words)=>!!w?.ask&&!!w.trouble&&w.accept?.length>0&&w.answers?.length>0&&w.answers.every(a=>a.name&&a.out&&a.said&&a.picture)&&(w.answers.length===1||w.answers.some(a=>a.name===w.pick?.name))
 export const stands=()=>new Map(app.v.list.filter(i=>i.kind===app.kind).map(i=>[i.id,i.stage]))
-// A wide screen lies on its side and is at least 1024px wide: a tablet turned sideways, a PC. Every other screen is one column, as on a phone. Its look is in wide.css.
-export const WIDE=matchMedia('(orientation:landscape) and (min-width:1024px)')
+// A wide screen lies on its side and is at least 1024px wide: a tablet turned sideways, a PC. No tablet held upright reaches 1100px, so from there on the width alone decides. Every other screen is one column, as on a phone. Its look is in wide.css.
+// The window's own size is asked, whenever it changes: a real iPad on its side once kept the one column, as the notice of a media query had not come.
+export const isWide=()=>innerWidth>=1100||innerWidth>=1024&&innerWidth>innerHeight
 /** `unsaved`: nothing was kept. `part`: some documents were. `back`: those were taken back. */
 /** `seen` is what the screen showed when a press was made that could not even be read for: only then it is not known yet whether somebody else has changed it. */
 export type Stuck={seen?:{[path:string]:any};stage:'unsaved'|'part'|'back';what:string;o:Operation;then:()=>void;why?:string}
 export class App{
- wide=$state(WIDE.matches)
+ wide=$state(isWide())
  open=$state('')
  copied=$state('')
  sent=$state<{[id:string]:Status}>({})
