@@ -379,7 +379,7 @@
                   },
                   "improve": {
                     "type": "object",
-                    "description": "only for what the review of the work found, as usage.md describes: data (which data) and proof (unit, rows and rest, the figures it rests on). It needs a scope and a plan",
+                    "description": "only for what the review of the work found, as usage.md describes: data (which data), proof (unit, rows and rest, the figures it rests on), and of (the work of review.heavy it comes from). It needs a scope and a plan",
                     "additionalProperties": true
                   },
                   "plan": {

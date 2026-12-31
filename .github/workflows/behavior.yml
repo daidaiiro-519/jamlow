@@ -50,5 +50,7 @@ jobs:
         run: |
           mark='<!-- 動作の評価 -->'; { echo "$mark"; cat out/behavior/result.md; echo; echo "[実行のログ]($RUN)"; } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$mark\"))) | .id][0] // empty")
+          # 前の実行の使用量の印を残す。印の数値の合計が、このPRの使用量になる。
+          if [ -n "$id" ]; then { gh api "repos/$REPO/issues/comments/$id" --jq .body | grep -o '<!-- jamlow:usage [^>]* -->' || true; } >> "$RUNNER_TEMP/comment.md"; fi
           if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" --silent; else gh api "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" --silent; fi
         env: {GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}', PR: '${{ github.event.pull_request.number }}', RUN: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'}

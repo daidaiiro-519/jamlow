@@ -215,3 +215,36 @@ func TestWasteThatComesBackInThreeWorksIsLookedAt(t *testing.T) {
 		}
 	}
 }
+
+func TestAWorkThatUsedFarMoreThanUsualIsLookedAtOnce(t *testing.T) {
+	works := func(heavy, more string) map[string]string {
+		d := map[string]string{"product": reviewed(t0 + 100), "goals": "", "wishes": `{"id":"W-1","version":1,"data":{"said":"s","at":1,"of":"P-15"}}`}
+		for i := range 6 {
+			id, used, build := fmt.Sprintf("P-%d", 10+i), 1000, 8
+			usage := ""
+			if i == 5 {
+				used, build, usage = 2600, 20, heavy
+			}
+			d["items"] += one(id, "機能", fmt.Sprintf(`,"usage":{"used":%d%s,"talks":[{"id":"aaaaaaaaaaaa","plan":2,"build":%d,"after":0,"checks":7,"runs":1}]}`, used, usage, build))
+			d["plans"] += planned(id)
+			d["answers"] += adopted(id, "done", fmt.Sprintf(`,"doneAt":%d`, t0+int64(i)))
+		}
+		d["items"] += more
+		return d
+	}
+	r := read(t, works("", "")).Listed().Review
+	if r == nil || len(r.Heavy) != 1 {
+		t.Fatalf("%+v", r)
+	}
+	if h := r.Heavy[0]; h.Items[0] != "P-15" || h.Times != 2.59 || h.Cause != "requests" || h.Now != (Took{2607, 2600, 22, 118, 2, 20, 0, 7, 1}) || h.Usual.Requests != 10 || h.Wishes != 1 {
+		t.Errorf("%+v", h)
+	}
+	for name, d := range map[string]map[string]string{
+		"it was needed":        works(`,"needed":"移行の対象が多かったため"`, ""),
+		"something came of it": works("", found("H-10", "改善", `,"of":"P-15"`)),
+	} {
+		if r := read(t, d).Listed().Review; r != nil {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+}

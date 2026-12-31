@@ -21,7 +21,7 @@ export const goes=(id:string,a:any)=>a.works?'実装中':'実装待ち'
 export const PAST=['要望','採用','差し戻し','統合・取り下げ']
 export const LISTS:{[k:string]:string}={home:'ホーム',session:'セッション',history:'履歴',review:'振り返り'}
 // Behind each point of 振り返り stands the table it was taken from, a screen of its own.
-export const REVIEW:{[k:string]:string}={'review-week':'判断とやり直し','review-same':'同じ指摘','review-usage':'使用量','review-next':'次の改善'}
+export const REVIEW:{[k:string]:string}={'review-week':'判断とやり直し','review-same':'同じ指摘','review-usage':'使用量','review-cause':'使用量の原因','review-next':'次の改善'}
 Object.assign(LISTS,REVIEW)
 export const tabOf=(s:string)=>['実装待ち','実装中'].includes(s)?'実装中':['受け入れ待ち','完了','案の作成待ち'].includes(s)?s:'採用待ち'
 export const clockOf=(t?:number)=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''
@@ -33,6 +33,8 @@ export const WIDE=matchMedia('(orientation:landscape) and (min-width:1024px)')
 export class App{
  wide=$state(WIDE.matches)
  open=$state('')
+ // The work whose usage is explained. After loading again it is the newest one that stands out.
+ cause=$state('')
  copied=$state('')
  sent=$state<{[id:string]:Status}>({})
  moved=$state<string[]>([])

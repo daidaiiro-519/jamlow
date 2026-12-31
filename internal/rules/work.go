@@ -22,6 +22,26 @@ type Usage struct {
 	With  []string `json:"with,omitempty"`
 	Why   string   `json:"why,omitempty"`
 	Over  *Excess  `json:"over,omitempty"`
+	// Talks are the conversations that worked on it, with how often Claude was asked in each.
+	Talks []Talk `json:"talks,omitempty"`
+	// Needed is why it had to use far more than other work, where nothing is to be improved.
+	Needed string `json:"needed,omitempty"`
+}
+
+// Talk is what one conversation did for an item: the requests by phase, and the
+// tokens where they are known.
+type Talk struct {
+	// ID is a mark, so that a conversation that goes on is not counted twice.
+	ID     string `json:"id"`
+	Plan   int64  `json:"plan"`
+	Build  int64  `json:"build"`
+	After  int64  `json:"after"`
+	Used   int64  `json:"used,omitempty"`
+	Reread int64  `json:"reread,omitempty"`
+	// Checks is what checks outside the conversation used, such as those on GitHub.
+	Checks int64 `json:"checks,omitempty"`
+	// Runs is how many of them there were.
+	Runs int64 `json:"runs,omitempty"`
 }
 
 // Waste is what was read for nothing, in tokens and by kind.

@@ -18,7 +18,7 @@ flowchart LR
 | データの形式 | すべてのデータの名前と書き方の、ただ1つの定義 | `internal/format/` | JSON Schema |
 | アプリ | データを読み、変更の内容を決めて返す | `cmd/local/`、`internal/page/`、`internal/transport/` | Go、MCP |
 | skill | 段階（Jam、Flow）ごとの、Claudeの手順 | `plugins/jamlow/skills/jamlow/` | Agent Skills |
-| 操作ログ | 操作ごとに、出力の量、種類、失敗の有無を保存し、無駄な使用量を集計する | `plugins/jamlow/hooks/`、`cmd/local/hook.go`、`internal/waste/` | Claude Codeのhook、Go |
+| 操作ログ | 操作ごとに、出力の量、種類、失敗の有無を保存する。アイテムの段階の始まりと、会話全体の合計の数値も保存し、無駄な使用量と、段階ごとの応答の回数を集計する | `plugins/jamlow/hooks/`、`cmd/local/hook.go`、`internal/waste/` | Claude Codeのhook、Go |
 | バックアップ | データをリポジトリに保存し、原則と構成の文書を作成する。画面がなくなったら、保存したデータから復元する | `internal/backup/`、`internal/page/save.go`、`cmd/backup/` | Go、Git |
 | 以前の版のデータの読み取り | 以前の版でPCに保存したデータを、画面に統合するために読み取る。変更はしない | `internal/sqlite/` | Go、SQLite |
 

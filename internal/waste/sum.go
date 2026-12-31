@@ -52,6 +52,7 @@ func Of(sessions []string, since int64) (w rules.Waste, noted bool) {
 }
 
 func sum(l []operation, since int64, w *rules.Waste) (noted bool) {
+	l = slices.DeleteFunc(l, operation.point)
 	// Those that ran at the same time are noted in the order they ended.
 	slices.SortStableFunc(l, func(a, b operation) int { return int(a.End - b.End) })
 	talks, costs, at, changes, turn := map[string]*talk{}, make([]cost, len(l)), make([]int64, len(l)), 0, ""

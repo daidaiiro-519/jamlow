@@ -29,7 +29,36 @@ type Data struct {
 	Remarks  []Repeated `json:"remarks,omitempty" jsonschema:"remarks that came again although something was done about them"`
 	Returned []Returned `json:"returned,omitempty" jsonschema:"what the person sent back, or withdrew after adopting it"`
 	Stopped  []Halted   `json:"stopped,omitempty" jsonschema:"items whose work had stopped, so that the person had to ask for it to go on"`
-	Waste    []Wasted   `json:"waste,omitempty" jsonschema:"kinds of waste that each of the last three works had: propose an item that removes the cause"`
+	// Heavy are the works that used far more than usual, and that nothing came of yet.
+	Heavy []Heavy  `json:"heavy,omitempty" jsonschema:"works that used at least twice as much as usual: find out why, and propose an item that removes the cause, or store in usage.needed why it could not be done with less"`
+	Waste []Wasted `json:"waste,omitempty" jsonschema:"kinds of waste that each of the last three works had: propose an item that removes the cause"`
+}
+
+// Heavy is a work that used far more than the last ones usually did.
+type Heavy struct {
+	Items []string `json:"items"`
+	Title string   `json:"title"`
+	Times float64  `json:"times" jsonschema:"how many times the usual amount"`
+	By    string   `json:"by" jsonschema:"what was compared: used (tokens), or requests where the tokens are not known"`
+	Cause string   `json:"cause,omitempty" jsonschema:"what there was more of: requests (応答の回数), each (1回あたりの量), or checks (GitHubでの検証)"`
+	Now   Took     `json:"now"`
+	Usual Took     `json:"usual" jsonschema:"the median of the last ten finished items"`
+	// Wishes and Returned are where more requests often come from.
+	Wishes   int `json:"wishes,omitempty" jsonschema:"what the person asked for about it"`
+	Returned int `json:"returned,omitempty" jsonschema:"how often the person sent it back"`
+}
+
+// Took is what one item took: the requests in all and by phase, and tokens.
+type Took struct {
+	Total    int64 `json:"total,omitempty" jsonschema:"tokens in all: used and checks"`
+	Used     int64 `json:"used,omitempty" jsonschema:"tokens of the conversations"`
+	Requests int64 `json:"requests,omitempty"`
+	Each     int64 `json:"each,omitempty" jsonschema:"tokens of one request"`
+	Plan     int64 `json:"plan,omitempty" jsonschema:"requests up to the adoption"`
+	Build    int64 `json:"build,omitempty" jsonschema:"requests while it was made and checked"`
+	After    int64 `json:"after,omitempty" jsonschema:"requests once it waited for acceptance"`
+	Checks   int64 `json:"checks,omitempty" jsonschema:"tokens of checks on GitHub"`
+	Runs     int64 `json:"runs,omitempty" jsonschema:"how many of these checks there were"`
 }
 
 // Wasted is a kind of waste that came back in work after work.
@@ -51,6 +80,7 @@ type Work struct {
 	Items    []string `json:"items"`
 	Used     int64    `json:"used" jsonschema:"tokens of all of these items together"`
 	Reread   int64    `json:"reread,omitempty" jsonschema:"the part of used that only read the same conversation again"`
+	Requests int64    `json:"requests,omitempty" jsonschema:"how often Claude was asked for all of these items together"`
 	Estimate int64    `json:"estimate,omitempty"`
 	Why      string   `json:"why,omitempty" jsonschema:"why it used more than estimated"`
 	// Waste tells what came of an improvement too, when a kind hardly occurs any more.
@@ -121,12 +151,13 @@ func (p *Page) review() *Review {
 		}
 	}
 	d := p.told(since)
-	if d.Items >= after || len(d.Waste) > 0 || d.Items > 0 && p.achieved(since) {
+	d.Heavy = p.heavy()
+	if d.Items >= after || len(d.Waste)+len(d.Heavy) > 0 || d.Items > 0 && p.achieved(since) {
 		r.Data = d
 	} else {
 		r.Room = 0
 	}
-	if nothing := len(d.Works)+len(d.Remarks)+len(d.Returned)+len(d.Stopped)+len(d.Waste) == 0; len(r.Effects) == 0 && (r.Room == 0 || nothing) {
+	if nothing := len(d.Works)+len(d.Remarks)+len(d.Returned)+len(d.Stopped)+len(d.Waste)+len(d.Heavy) == 0; len(r.Effects) == 0 && (r.Room == 0 || nothing) {
 		return nil
 	}
 	return &r
@@ -164,7 +195,7 @@ func (p *Page) told(since int64) (d Data) {
 		if key := strings.Join(ids, " "); !known[key] {
 			known[key] = true
 			n, _ := p.rules.Estimate(e.ID)
-			d.Works = append(d.Works, Work{ids, e.Usage.Used, e.Usage.Reread, n, e.Usage.Why, e.Usage.Waste})
+			d.Works = append(d.Works, Work{ids, e.Usage.Used, e.Usage.Reread, asked(e.Usage), n, e.Usage.Why, e.Usage.Waste})
 			if e.Usage.Waste != nil {
 				at, _ := number(p.data["answers"][e.ID], "doneAt")
 				ends = append(ends, ended{at, ids, e.Usage})
@@ -194,6 +225,46 @@ func (p *Page) told(since int64) (d Data) {
 		}
 	}
 	return d
+}
+
+// asked is how often Claude was asked in all conversations of a work.
+func asked(u *rules.Usage) (n int64) {
+	for _, t := range u.Talks {
+		n += t.Plan + t.Build + t.After
+	}
+	return n
+}
+
+// heavy are the works that stand out and that neither a proposal nor a reason
+// was stored for.
+func (p *Page) heavy() (l []Heavy) {
+	usual, works := p.rules.Loads()
+	took := func(a rules.Amount, runs float64) Took {
+		n := func(v float64) int64 { return int64(math.Round(v)) }
+		return Took{n(a.Total), n(a.Used), n(a.Requests), n(a.Each), n(a.Plan), n(a.Build), n(a.After), n(a.Checks), n(runs)}
+	}
+	for _, w := range works {
+		if !w.Heavy || slices.ContainsFunc(p.rules.Entries, func(e *rules.Entry) bool {
+			return slices.Contains(w.Items, e.ID) && e.Usage != nil && e.Usage.Needed != "" || e.Improve != nil && slices.Contains(w.Items, e.Improve.Of)
+		}) {
+			continue
+		}
+		h := Heavy{Items: w.Items, Title: field(p.data["items"][w.Items[0]], "title"), Times: w.Times, By: w.By, Cause: w.Cause, Now: took(w.Amount, w.Runs), Usual: took(usual, 0)}
+		for _, x := range p.rules.Wishes {
+			if slices.Contains(w.Items, x.Of) && x.Off == 0 {
+				h.Wishes++
+			}
+		}
+		for _, id := range w.Items {
+			for _, x := range p.rules.Sent[id].Log {
+				if x.Said == "差し戻し" {
+					h.Returned++
+				}
+			}
+		}
+		l = append(l, h)
+	}
+	return l
 }
 
 // ended is a work whose waste is known.

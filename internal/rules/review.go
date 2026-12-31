@@ -12,6 +12,8 @@ type Improve struct {
 	Proof Proof  `json:"proof"`
 	// Since is when the change came into use, from which on its effect is counted.
 	Since int64 `json:"since,omitempty"`
+	// Of is the work that used far more than usual, where the proposal comes from one.
+	Of string `json:"of,omitempty"`
 }
 
 // Proof are the figures a proposal rests on, the last of them the one to change.

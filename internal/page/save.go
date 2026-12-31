@@ -40,11 +40,33 @@ type Saved struct {
 	// Ignored would be lost with this computer.
 	Ignored []string `json:"ignored,omitempty" jsonschema:"git ignores these files: change the rule in .gitignore, so that the backup can be pushed"`
 	Commit  []string `json:"commit,omitempty" jsonschema:"commit what changed in these repositories and push it"`
+	Writes  []Write  `json:"writes,omitempty" jsonschema:"what the work has used by now: send these in one call to the page, unchanged"`
 }
 
-// Save writes everything that was read to the backup, and makes the documents
-// of the product again from it. Written twice, nothing changes.
+// Save writes everything that was read to the backup, together with what the
+// work has used by now, which the page is told too.
 func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
+	all := []Write{}
+	if !p.partly {
+		all = p.Recounted()
+	}
+	for _, w := range all {
+		id := strings.TrimPrefix(w.Path, "items/")
+		if p.folder {
+			id = w.ID
+		}
+		p.data["items"][id] = merged(p.data["items"][id], w.Data.(backup.Doc))
+	}
+	s, err := p.save(top, link, in, now)
+	if s.Refused == "" {
+		s.Writes = all
+	}
+	return s, err
+}
+
+// save makes the documents of the product again from the data as well. Written
+// twice, nothing changes.
+func (p *Page) save(top, link string, in Saving, now time.Time) (Saved, error) {
 	if p.partly {
 		return Saved{Refused: "保存を中止しました。形式に誤りのあるデータがあります。先に、list の faults に従って直してください：" + some(p.bad)}, nil
 	}

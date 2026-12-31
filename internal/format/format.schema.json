@@ -3875,6 +3875,72 @@
      "x-name": "一緒に実装したアイテム",
      "description": "実績に含まれる、ほかのアイテムのID"
     },
+    "talks": {
+     "type": "array",
+     "maxItems": 100,
+     "x-name": "会話ごとの内訳",
+     "description": "応答の回数と使用量。storeとsaveが操作ログから計算して加えるので、自分では書かない",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "plan",
+       "build",
+       "after"
+      ],
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "x-name": "会話の印"
+       },
+       "plan": {
+        "type": "integer",
+        "minimum": 0,
+        "x-name": "案の作成の回数"
+       },
+       "build": {
+        "type": "integer",
+        "minimum": 0,
+        "x-name": "実装と検証の回数"
+       },
+       "after": {
+        "type": "integer",
+        "minimum": 0,
+        "x-name": "受け入れの後の回数"
+       },
+       "used": {
+        "type": "integer",
+        "minimum": 1,
+        "x-name": "使用量"
+       },
+       "reread": {
+        "type": "integer",
+        "minimum": 0,
+        "x-name": "会話の読み直し"
+       },
+       "checks": {
+        "type": "integer",
+        "minimum": 1,
+        "x-name": "GitHubでの検証"
+       },
+       "runs": {
+        "type": "integer",
+        "minimum": 1,
+        "x-name": "GitHubでの検証の回数"
+       }
+      }
+     }
+    },
+    "needed": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "x-name": "必要と判断した理由",
+     "description": "いつもの2倍以上でも、減らせる原因がなかったときの理由。書き方は usage.md"
+    },
     "why": {
      "type": "string",
      "minLength": 1,
@@ -3977,6 +4043,11 @@
     "proof": {
      "$ref": "#/$defs/proof",
      "x-name": "根拠の数値"
+    },
+    "of": {
+     "$ref": "#/$defs/ref",
+     "x-name": "使用量が多い作業",
+     "description": "listのreviewのheavyから作成した改善案だけに書く。根拠にした作業のアイテムのID"
     },
     "since": {
      "$ref": "#/$defs/ms",
