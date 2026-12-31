@@ -279,13 +279,14 @@ func (p *Page) Compared(id string, with []string) (Result, error) {
 		}
 		marks[o] = p.rules.Mark(id) + "-" + p.rules.Mark(o)
 	}
-	if len(left) == 0 {
-		return Result{Text: "照合は済んでいます。", Writes: []Write{}}, nil
-	}
-	all := []Write{{Op: "update", Path: "items/" + id, Data: rules.Doc{"compared": marks}}}
 	// The comparison is the last step of a plan: then it waits for the person.
-	if p.data["doing"][id] != nil && p.rules.Words[id] != nil {
-		all = append(all, Write{Op: "delete", Path: "doing/" + id})
+	all := []Write{}
+	for _, w := range p.rules.Planned(id) {
+		all = append(all, Write{Op: w.Op, Path: w.Path, Data: w.Data})
 	}
+	if len(left) == 0 {
+		return Result{Text: "照合は済んでいます。", Writes: p.writes(all...)}, nil
+	}
+	all = append([]Write{{Op: "update", Path: "items/" + id, Data: rules.Doc{"compared": marks}}}, all...)
 	return Result{Text: "重複と矛盾の照合を保存します。", Writes: p.writes(all...)}, nil
 }

@@ -1,6 +1,9 @@
 package rules
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"slices"
+)
 
 // Press is one operation as a screen or a tool sends it.
 type Press struct {
@@ -132,6 +135,18 @@ func (s *State) Facts() Facts {
 	for id := range s.Runs {
 		if l := s.Left(id); len(l) > 0 {
 			f.Left[id] = l
+		}
+	}
+	// A result handed over with a condition nobody checked: that one is left too.
+	for id, st := range s.Sent {
+		if st.State != "check" || s.find(id) == nil {
+			continue
+		}
+		i := s.item(id)
+		for n, c := range i.conditions {
+			if !slices.ContainsFunc(i.runs, func(r Run) bool { return r.Accept == n }) {
+				f.Left[id] = append(f.Left[id], Run{Accept: n, Rest: "「" + c + "」の検証"})
+			}
 		}
 	}
 	for _, m := range s.Mixes {

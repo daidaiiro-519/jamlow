@@ -25,7 +25,9 @@ export const waitOf=(i:Working,all:All):{text:string;at:number}|undefined=>{if(!
 /** Work without a word for too long: where it stopped, and whether the person has already asked for it to go on. */
 export const stopOf=(i:Working,all:All,now:number):{stage:string;at:number;asked:boolean}|undefined=>{if(waitOf(i,all))return
  const d=itemWork(i,all),at=d?d.beat:i.stage==='making'&&!i.st?.note?i.st?.at??0:now
- return now-at>QUIET?{stage:d?.steps[d.step]??'',at,asked:(i.e?.asked??0)>at&&now-i.e!.asked!<=QUIET}:undefined}
+ return now-at>QUIET?{stage:d?.steps[d.step]??'',at,asked:askedOf(i,at,now)}:undefined}
+/** Whether the person has asked for work that stopped at `at` to go on, not long ago. */
+export const askedOf=(i:Working,at:number,now:number)=>(i.e?.asked??0)>at&&now-i.e!.asked!<=QUIET
 type All={[id:string]:Doing}
 /** Only an item Claude has to move on can be worked on. */
 export const itemWork=(i:{id:string;stage:string;st?:{at?:number}},all:All)=>['wait','making','decided'].includes(i.stage)?since(all[i.id],i.st?.at??0):undefined

@@ -46,6 +46,10 @@ ok('the more',(await tags()).mix==='読書の記録/採用待ち/ほか1件'||(a
 for(const[id,sel,want]of[['P-91','h1','本の検索'],['P-94','h1','棚の地図'],['P-96','h1','読書の記録'],['product','.goals','読み続けられる']]){await p.click(`[data-work="${id}"] button`);await w();ok(`${id} opens ${(await text(sel)).slice(0,60)}`,(await text(sel)).includes(want));await p.click('.back');await w();if(!await p.locator('.session').count()){await p.click('.door button');await w()}}
 await p.click('[data-work="P-92"] button');await w();ok('asked to go on',(await p.evaluate(()=>sentTexts.at(-1))).includes('「予約の順番」の作業を再開してください')&&/再開を依頼済み/.test((await rows())['P-92']));
 await change(()=>{D.goals={}});
+// A wish about an item that waits for acceptance: its work stopped, and the press to go on is noted there too.
+await change(()=>{D.wishes={'W-9':{said:'色を変えてほしい',at:Date.now()-20*60000,of:'P-94'}};D.doing={...D.doing,'W-9':{steps:['要望の確認','案の作成'],step:0,at:Date.now()-19*60000,beat:Date.now()-18*60000}}});
+{const before=(await rows())['P-94'];ok('wish stopped: '+before,/再開を依頼$/.test(before));await p.click('[data-work="P-94"] button');await w();const after=(await rows())['P-94'];ok('wish asked: '+after+(await p.locator('.problem').count()?await text('.problem'):''),/再開を依頼済み$/.test(after))}
+await change(()=>{D.wishes={};const{'W-9':_,...d}=D.doing;D.doing=d});
 // 4. One work alone: the next one takes over without a press, and it stops when no word comes.
 await change(()=>{D.answers={'P-91':D.answers['P-91'],'P-94':D.answers['P-94']};D.items={'P-91':D.items['P-91']};D.wishes={};D.doing={'P-91':{steps:['設計','実装','検証'],step:1,at:Date.now()-60000,beat:Date.now()}}});ok('one: '+await moves(),await moves()==='flow');
 await change(()=>{D.doing={'P-91':{...D.doing['P-91'],step:2,beat:Date.now()}}});ok('taken over: '+await moves(),await moves()==='live'&&await p.locator('.session').count()===1&&(await text('[data-who=flow]')).length>0);await shot('live');
