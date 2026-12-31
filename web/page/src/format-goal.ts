@@ -475,7 +475,7 @@ export interface Role {
   }[]
 }
 /**
- * プロダクトかハーネスのゴールの案。採用は人が画面で行う
+ * プロダクトか作り方のゴールの案。採用は人が画面で行う
  */
 export interface Draft {
   /**

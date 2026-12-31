@@ -1,7 +1,7 @@
 // P-30: one conversation per item. talks.js [width] : with the real data, 「検索の結果」を開く of an item leads to that item's own conversation and nowhere else.
 const{chromium}=require('playwright');const fs=require('fs');const W=+(process.argv[2]||390),R=require('./at').OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8');const K=require('./at').DATA,D={};for(const c of fs.readdirSync(K)){D[c]={};for(const f of fs.readdirSync(K+c))D[c][f.slice(0,-5)]=JSON.parse(fs.readFileSync(K+c+'/'+f))}
 for(const i of['P-29','P-30','P-31'])delete D.answers[i];delete D.mixes; // still in 採用待ち here
-D.talk.m1={about:'視聴覚の資料の並べ替え',said:'ハーネスのアイテムの話',at:Date.now()-9e4,reply:'届いた返信',replyAt:Date.now()-8e4};
+D.talk.m1={about:'視聴覚の資料の並べ替え',said:'作り方のアイテムの話',at:Date.now()-9e4,reply:'届いた返信',replyAt:Date.now()-8e4};
 const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${JSON.stringify(D)});window.D=D;`).replace("k]={...d}","k]=JSON.parse(JSON.stringify(d))").replace("}}}}:null","}}}}:n==='sample'?Object.assign(async(i,o)=>{asked.push(i);const r=window.next;o.onText({text:r});return{text:r}},{}):null").replace('window.sentTexts=[]','window.sentTexts=[];window.asked=[]');
 require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(9000+W,async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:W,height:760}});p.setDefaultTimeout(15000);require('./at').tabs(p);p.on('pageerror',e=>console.log('ERR',e.message));await p.addInitScript('('+stub+')(false)');let n=0;
 const s=async()=>{await p.waitForTimeout(350);if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))console.log('WIDE',n);await p.screenshot({path:`/tmp/tk${W}-${n++}.png`})},ok=(l,v)=>console.log(v?'ok':'FAIL',l),T=x=>p.locator(x).first().innerText();
@@ -11,8 +11,8 @@ try{await item('シリーズの続きとイベントの案内の表示');await p
 await say('この内容はWindowsだけ？','REQUEST｜対象の環境を追加\n対象の環境を追加する要望と理解しました。');await s();let l=await last();ok('kept with its item',l.of==='P-29'&&l.about==='シリーズの続きとイベントの案内の表示');
 const q=await p.evaluate(()=>asked[0]);ok('Claude is told the item',q[0].content.includes('【この会話の対象】シリーズの続きとイベントの案内の表示')&&q.length===2);
 await p.click('.pass');await p.waitForTimeout(400);const sent=await p.evaluate(()=>sentTexts.at(-1));ok('thread is told the item',String(sent).includes('シリーズの続きとイベントの案内の表示」への要望'));
-await p.click('.target');await s();ok('others listed',(await T('.targets')).includes('プロダクト全体')&&(await T('.targets')).includes('ハーネス全体'));
-await p.locator('.targets button:has-text("ハーネス全体")').click();await s();ok('whole harness is empty',!(await T('.talk .list')).includes('Windows'));await say('新しいルールの話','ANSWER\nはい。');ok('whole harness',(await last()).of==='harness');
+await p.click('.target');await s();ok('others listed',(await T('.targets')).includes('プロダクト全体')&&(await T('.targets')).includes('作り方全体'));
+await p.locator('.targets button:has-text("作り方全体")').click();await s();ok('whole harness is empty',!(await T('.talk .list')).includes('Windows'));await say('新しいルールの話','ANSWER\nはい。');ok('whole harness',(await last()).of==='harness');
 await p.click('.talk .head button');await p.click('.back');await p.waitForTimeout(300);await p.click('.voice button');await p.waitForTimeout(400);await s();ok('list of wishes says what it is about',(await p.locator('.body').innerText()).includes('対象：シリーズの続きとイベントの案内の表示'));
 await item('検索の結果の案内の自動化');await p.click('.ask,.dinob');await s();ok('another item has its own',await p.locator('.talk .row').count()===1&&(await T('.target')).includes('検索の結果の案内の自動化'));
 await p.goto(`http://localhost:${9000+W}/`);await p.waitForSelector('.ask');await p.click('.ask');await s();ok('home leads to its own reply',(await T('.target')).includes('プロダクト全体'));

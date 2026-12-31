@@ -12,7 +12,7 @@ const look=async(name,sel,whom,shot=true)=>{try{await p.waitForFunction(()=>![..
 const home=async()=>{await p.evaluate(()=>scrollTo(0,0));if(await p.locator('.back').count())await p.locator('.back').first().click();await p.waitForTimeout(250)};
 const item=async(id)=>{const t=D.plans[id]?.ask??D.items[id].title;if(D.items[id].kind==='harness')await p.click('.kinds button:nth-child(2)');await require('./at').show(p,`.body button:has-text("${t}")`);const l=p.locator(`.body button:has-text("${t}")`);await l.first().click();await p.waitForTimeout(400);return t};
 await look('home','.ask','プロダクト全体');await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(150);await pic();ok('home: says whom',(await p.locator('.ask').innerText()).includes('プロダクト全体への要望')||(await p.locator('.ask').innerText()).includes('返信'));
-await p.click('.kinds button:nth-child(2)');await p.waitForTimeout(200);await look('harness','.ask','ハーネス全体');await p.click('.kinds button:nth-child(1)');
+await p.click('.kinds button:nth-child(2)');await p.waitForTimeout(200);await look('harness','.ask','作り方全体');await p.click('.kinds button:nth-child(1)');
 await p.locator('header button').first().click();await p.waitForTimeout(300);await look('goal','.ask','プロダクト全体');await home();
 await p.click('.hist1');await p.waitForTimeout(300);await look('history','.ask','プロダクト全体');await home();
 if(await p.locator('.offer').count()){await p.locator('.offer').first().click();await p.waitForTimeout(300);await look('mix','.ask','プロダクト全体');await home();}else console.log('--   no proposal to put items together in the data now');

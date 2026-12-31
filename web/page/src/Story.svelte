@@ -10,7 +10,7 @@
  let {e,id,wishes,sibs,took=[],log=[],built=0,ready,sending,ask,go}:{e?:Entry;id:string;wishes:Wish[];sibs:Beside[];took?:{title:string;what:string}[];log?:Past[];built?:number;ready:boolean;sending:boolean;ask?:(text:string,ev:Event)=>void;go:(id:string)=>void}=$props()
  let text=$state(''), open=$state(false)
  let from=$derived((e?.from??[]).map(f=>({...f,w:wishes.find(w=>w.id===f.wish)})).filter(f=>f.w).sort((a,b)=>a.w!.at-b.w!.at))
- let ways=$derived(e?[from.length>1&&'要望ごとに分ける',sibs.length>1&&'分割せず、1つのアイテムにする',e.added&&'Claudeの補足を削除',e.kind==='harness'?'プロダクトのバックログに移動':'ハーネスのバックログに移動','このアイテムを削除'].filter(Boolean) as string[]:[])
+ let ways=$derived(e?[from.length>1&&'要望ごとに分ける',sibs.length>1&&'分割せず、1つのアイテムにする',e.added&&'Claudeの補足を削除',e.kind==='harness'?'プロダクトのバックログに移動':'作り方のバックログに移動','このアイテムを削除'].filter(Boolean) as string[]:[])
  // The words this item was taken from, marked inside the whole statement.
  const cut=(said:string,part?:string)=>{const i=part?said.indexOf(part):-1;return i<0?['','',said]:[said.slice(0,i),part!,said.slice(i+part!.length)]}
  // Everything in the order it happened: a wish that was added later stands after the sorting it was added to.

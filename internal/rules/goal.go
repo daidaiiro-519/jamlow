@@ -179,7 +179,7 @@ func (s *State) Judge(of, what, words string, t int64) Command {
 	if g == nil || !g.Usable() {
 		return no("ゴールが見つかりません。")
 	}
-	kind, title, more, text := g.Sort(), "ハーネスのゴール", "", str(g.next(), "text")
+	kind, title, more, text := g.Sort(), "作り方のゴール", "", str(g.next(), "text")
 	if of == "product" {
 		title = "プロダクトゴール"
 	}

@@ -16,7 +16,7 @@ import (
 // Proposal is a new item. Without a plan it waits for one.
 type Proposal struct {
 	Title   string     `json:"title"`
-	Kind    string     `json:"kind" jsonschema:"product or harness"`
+	Kind    string     `json:"kind" jsonschema:"product for a change that reaches the people who use the product; harness for 作り方, a change that improves how it is developed: settings of the AI, tests, order in the design, ways of working"`
 	Trouble string     `json:"trouble" jsonschema:"what the person is troubled by"`
 	Rank    string     `json:"rank" jsonschema:"why it stands where it does in the order"`
 	Scope   backup.Doc `json:"scope,omitempty" jsonschema:"with a plan: change (what it changes) and keep (what is close to it and stays as it is), each 1 to 5 short names of up to 24 characters"`

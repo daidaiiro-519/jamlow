@@ -69,7 +69,7 @@ export interface Data {
     now?: Order
   }
   /**
-   * ゴール。productはプロダクトゴール、harnessはハーネスのゴール。達成状況はアイテムのステータスから求めるため、保存しない
+   * ゴール。productはプロダクトゴール、harnessは作り方のゴール。達成状況はアイテムのステータスから求めるため、保存しない
    */
   goals?: {
     /**
@@ -77,7 +77,7 @@ export interface Data {
      */
     product?: Goal
     /**
-     * ハーネスのゴール
+     * 作り方のゴール
      */
     harness?: Goal
   }
@@ -228,7 +228,7 @@ export interface Data {
  */
 export interface Item {
   /**
-   * 対象。利用者に届ける製品は product、AIエージェントを動かす仕組みは harness
+   * 対象。使う人に届く変更は product、作り方（AIの設定、テスト、設計の整理、進め方）の改善は harness
    */
   kind: 'product' | 'harness'
   /**

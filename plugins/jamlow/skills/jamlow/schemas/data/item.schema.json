@@ -33,7 +33,7 @@
     "product",
     "harness"
    ],
-   "description": "利用者に届ける製品は product、AIエージェントを動かす仕組みは harness",
+   "description": "使う人に届く変更は product、作り方（AIの設定、テスト、設計の整理、進め方）の改善は harness",
    "examples": [
     "product"
    ],
