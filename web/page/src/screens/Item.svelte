@@ -36,9 +36,9 @@
  {#if it.e?.scope&&w.change&&!app.ended&&['wait','choose','decided','making'].includes(it.stage)}{#key it.id+w.change.now}<Scope s={it.e.scope} c={w.change}/>{/key}{/if}
  <section class="fixed" id="conds" class:wait={!app.fixed||app.ended}><h2><svg class="land" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62Q80 40 180 54T360 44V96H0Z" fill="var(--sand)"/><path d="M0 80Q90 66 190 76T360 70V96H0Z" fill="var(--hill)"/></svg><b>受け入れ条件<small>{w.accept.length}件</small></b><i class={it.stage==='done'?'ok':yoursToMove(stateOf(it))?'you':''}><StatusIcon name={stateOf(it)}/> {stateOf(it)}</i>{#if !app.ended&&!app.wished&&!app.fixed}<Dino s={0}/>{/if}</h2>
   {#if app.stop?.own&&app.walk!.id===app.open}{#key app.stop.i}<Result shots={app.shots[app.open]} run={app.v.runOf(app.open,app.stop.i)} how={app.stop.how} see={app.stop.see} framed/>{/key}{:else}{#key app.open}<Accept accept={w.accept}/>{/key}{/if}
-  {#if doingOf(it)&&!waits}<div class="now2"><DoingView title={it.stage==='wait'?'案を作成中':stateOf(it)} d={doingOf(it)!} now={app.clock}/></div>{/if}
-  {#if (app.wished||!doingOf(it)&&!waits)&&(app.fixed||app.wished)&&!['check','done','void'].includes(it.stage)}<div class="stage" aria-live="polite">
-  {#if app.wished}<Dino s={workOf(it)<0?0:workOf(it)}/><p><b>{stateOf(it)}</b>要望に対応しています。完了後に通知します<small class="wish">要望：{app.wished.said}</small>{#if app.holding.length>1}<small>ほか{app.holding.length-1}件</small>{/if}</p>
+  {#if doingOf(it)&&!waits}<div class="now2"><DoingView title={app.wished?'要望に対応中':it.stage==='wait'?'案を作成中':stateOf(it)} d={doingOf(it)!} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>{/if}
+  {#if !doingOf(it)&&!waits&&(app.fixed||app.wished)&&!['check','done','void'].includes(it.stage)}<div class="stage" aria-live="polite">
+  {#if app.wished}<Dino s={workOf(it)<0?0:workOf(it)}/><p><b>要望に対応中</b>完了後に通知します<small class="wish">要望：{app.wished.said}</small>{#if app.holding.length>1}<small>ほか{app.holding.length-1}件</small>{/if}</p>
   {:else if it.stage==='wait'}<Dino s={0}/><p><b>案の作成待ち</b>Claudeが新しい案を作成しています。完了後に通知します<small>フィードバック：{app.st?.miss}</small></p>
   {:else if app.v.testing.includes(it.id)}<Dino s={2}/><p><b>実装中</b>{it.a!.works}返信が届くと「受け入れ待ち」になります。</p>
   {:else if it.stage==='making'}<Dino s={workOf(it)}/><p><b>実装中</b>{app.st?.note||(app.v.leftOf(app.open).length&&`残りの検証：${app.v.leftOf(app.open).join('、')}`)||(stops?'10分以上、更新がありません':app.st?.step?'Claudeが実装しています':'Claudeに依頼しました')}{#if app.st?.miss}<small>フィードバック：{app.st.miss}</small>{/if}</p>
