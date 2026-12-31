@@ -30,7 +30,7 @@ func TestSameAsTool(t *testing.T) {
 	}
 	defer c.Close()
 	files, list := []any{}, []string{"--files"}
-	for _, name := range []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes", "product", "remarks", "doing", "imports"} {
+	for _, name := range []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes", "product", "remarks", "doing", "imports", "shots", "talk"} {
 		path := filepath.Join(dir, name)
 		if err := os.WriteFile(path, nil, 0o600); err != nil {
 			t.Fatal(err)
@@ -50,6 +50,8 @@ func TestSameAsTool(t *testing.T) {
 		{command: "propose", name: "item", value: item},
 		{command: "press", name: "press", value: `{"do":"adopt","id":"P-99"}`},
 		{command: "store", name: "docs", value: `[{"op":"delete","path":"wishes/W-01"}]`},
+		{command: "save", name: "visibility", value: "private", text: true},
+		{command: "restore"},
 		{command: "compare", name: "id", value: "P-99", text: true},
 	}
 	tried, now := map[string]bool{}, regexp.MustCompile(`\d{13}`)
@@ -142,6 +144,7 @@ func TestArguments(t *testing.T) {
 		{[]string{"list", "--files", "items"}, "<種類>=<パス>"},
 		{[]string{"propose", "--item", "{"}, "JSONとして読み取れません"},
 		{[]string{"propose", "--item", "{}", "{}"}, "値を1つ"},
+		{[]string{"save", "--moved", "true"}, "値を付けない"},
 		{[]string{"history"}, "コマンドはありません"},
 	} {
 		err := call(context.Background(), x.args[0], x.args[1:], nil, new(bytes.Buffer))

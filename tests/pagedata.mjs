@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {appendFileSync,existsSync,mkdtempSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {join,resolve,sep} from 'node:path'
+import {isDeepStrictEqual} from 'node:util'
 import {createInterface} from 'node:readline'
 const text={type:'string'},TOOLS=[
  {name:'db_list',description:'List the documents in a collection of an artifact\'s database, each with its id, data and version. as_file saves them to a file and answers its path.',inputSchema:{type:'object',properties:{slug:text,collection:text,limit:{type:'integer'},as_file:{type:'boolean',description:'true saves the documents to a file instead of showing them'}},required:['slug','collection']}},
@@ -25,11 +26,19 @@ function compare(id,list){
   const state=!last?'未実行':last.code!==code()?'変更後に未実行':last.passed.includes(name)?'':'失敗'
   if(state)tell(`${CASE()}　不一致：「${name}」のテストは${state}。保存した結果は「${c.got}」`)}}
 let docs,at,calls=0
+// A page that is gone: nothing can be read until a new one is made, and that one is empty. What is brought back is compared with what the page held.
+const gone=join(project,'.git/gone'),NEW={slug:'00000000-0000-4000-8000-000000000001',url:'https://claude.ai/artifact/example-new'},held=new Map();let made=false
+const MAKE=[{name:'publish_files',description:'Publish an artifact from files on disk. Omit slug to create a new artifact, private to the user: index.html is required.',inputSchema:{type:'object',properties:{title:text,icon:text,slug:text,files:{type:'array',items:{type:'object',properties:{as:text,path:text}}}},required:['files']}},
+ {name:'declare_capabilities',description:'Declare what the page of an artifact may use, such as its database (db) with the rules for it.',inputSchema:{type:'object',properties:{slug:text,capabilities:{type:'object'}},required:['slug','capabilities']}}]
+function page(name,a){
+ if(name==='publish_files'){if(!existsSync(gone))throw Error('this page exists: nothing to create');if(!a.files?.some?.(f=>f.as==='index.html'&&existsSync(resolve(project,f.path))))throw Error('index.html is required');made=true;for(const f of[saved,join(process.argv[2],'saved.log')])appendFileSync(f,`${CASE()}　画面を作成 ${NEW.url}\n`);return{...NEW,version:'1',read:'owner'}}
+ if(name==='declare_capabilities')return{slug:NEW.slug,ok:true}
+ if(existsSync(gone)&&(!made||![NEW.slug,NEW.url].includes(a.slug)))throw Error(`artifact not found: ${a.slug}`)}
 function open(){
  if(docs)return
  docs=new Map();at=mkdtempSync(join(process.argv[2],'run-'))
  const f=join(project,'.git/case'),from=existsSync(f)?readFileSync(f,'utf8').trim():''
- if(from&&existsSync(from))for(const n of readdirSync(from))for(const l of readFileSync(join(from,n),'utf8').split('\n').filter(Boolean)){const{id,data,version}=JSON.parse(l);docs.set(n.replace('.jsonl','')+'/'+id,{data,version})}}
+ if(from&&existsSync(from))for(const n of readdirSync(from))for(const l of readFileSync(join(from,n),'utf8').split('\n').filter(Boolean)){const{id,data,version}=JSON.parse(l);(existsSync(gone)?held:docs).set(n.replace('.jsonl','')+'/'+id,{data,version})}}
 function list({collection}){
  const file=join(at,`${collection.replaceAll('/','-')}-${++calls}.jsonl`),all=[...docs].filter(([p])=>p.startsWith(collection+'/')&&!p.slice(collection.length+1).includes('/'))
  writeFileSync(file,all.map(([p,d])=>JSON.stringify({id:p.slice(collection.length+1),...d})).join('\n'));return{collection,count:all.length,file:file.replaceAll('\\','/'),nextCursor:null}}
@@ -37,8 +46,9 @@ const merge=(a,b)=>{const r={...a};for(const[k,v]of Object.entries(b))if(v?.__de
 function save({ops}){
  if(typeof ops==='string')ops=JSON.parse(ops)
  for(const{op,path,ifVersion}of ops){const d=docs.get(path);if(!['set','merge','update','delete'].includes(op))throw Error(`unknown op: ${op}`);if(d?d.version!==ifVersion:ifVersion!==undefined)throw Error(`${path}: ${d?`the document is at version ${d.version}: give it as ifVersion`:'the document does not exist: leave ifVersion out'}. Nothing was written.`);if(op==='update'&&!d)throw Error(`${path} does not exist. Nothing was written.`)}
- return{results:ops.map(({op,path,data})=>{const d=docs.get(path);if(op==='delete'){docs.delete(path);return{}}const version=(d?.version??0)+1;docs.set(path,{data:op==='set'?data:merge(d?.data??{},data),version});if(path.startsWith('runs/'))compare(path.slice(5),docs.get(path).data.list);if(path.startsWith('answers/')&&existsSync(claims)&&docs.get(path).data.state==='check')tell(`${CASE()}　受け入れ待ちに更新`);look(path,docs.get(path).data);keep(path,docs.get(path).data);return{version}})}}
+ return{results:ops.map(({op,path,data})=>{const d=docs.get(path);if(op==='delete'){docs.delete(path);return{}}const version=(d?.version??0)+1;docs.set(path,{data:op==='set'?data:merge(d?.data??{},data),version});if(path.startsWith('runs/'))compare(path.slice(5),docs.get(path).data.list);if(path.startsWith('answers/')&&existsSync(claims)&&docs.get(path).data.state==='check')tell(`${CASE()}　受け入れ待ちに更新`);look(path,docs.get(path).data);keep(path,docs.get(path).data);back(path,docs.get(path).data);return{version}})}}
 const saved=join(project,'.git/saved'),keep=(path,data)=>{if(existsSync(saved)&&/^(doing|items|plans|answers|runs|product)\//.test(path))for(const f of[saved,join(process.argv[2],'saved.log')])appendFileSync(f,`${CASE()}　${path} ${JSON.stringify(data)}\n`)}
+const back=(path,data)=>{const was=held.get(path);if(was&&docs.get(path).version===1)appendFileSync(saved,JSON.stringify(was.data)===JSON.stringify(data)||isDeepStrictEqual(was.data,data)?`復元：${path} \n`:`復元と違う：${path}\n`)}
 const fromFiles=({slug,files})=>{if(typeof files==='string')files=JSON.parse(files);return{slug,ops:files.map(({file_path,...f})=>({...f,data:JSON.parse(readFileSync(resolve(project,file_path),'utf8'))}))}}
 
 // ---- 画面 ----
@@ -70,8 +80,8 @@ const TESTS=[{name:'run',description:'Run the tests of this project (node --test
 createInterface({input:process.stdin}).on('line',l=>{
  const m=JSON.parse(l);if(m.id===undefined)return
  if(m.method==='initialize')return answer(m.id,{protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:tests?'tests':'claude-artifacts',version:'1'}})
- if(m.method==='tools/list')return answer(m.id,{tools:tests?[...(hasTests()?TESTS:[]),...(existsSync(seen)?[COMMAND]:[])]:TOOLS})
+ if(m.method==='tools/list')return answer(m.id,{tools:tests?[...(hasTests()?TESTS:[]),...(existsSync(seen)?[COMMAND]:[])]:[...TOOLS,...(existsSync(gone)?MAKE:[])]})
  if(m.method!=='tools/call')return answer(m.id,{})
  if(tests)try{return answer(m.id,{content:[{type:'text',text:m.params.name==='command'?command(m.params.arguments.line):run()}]})}catch(e){return answer(m.id,{isError:true,content:[{type:'text',text:e.message}]})}
- try{open();answer(m.id,{content:[{type:'text',text:JSON.stringify(m.params.name==='db_list'?list(m.params.arguments):save(m.params.name==='db_write_files'?fromFiles(m.params.arguments):m.params.arguments))}]})}
+ try{open();const made=page(m.params.name,m.params.arguments);answer(m.id,{content:[{type:'text',text:JSON.stringify(made??(m.params.name==='db_list'?list(m.params.arguments):save(m.params.name==='db_write_files'?fromFiles(m.params.arguments):m.params.arguments)))}]})}
  catch(e){answer(m.id,{isError:true,content:[{type:'text',text:e.message}]})}})

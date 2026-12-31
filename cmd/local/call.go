@@ -36,7 +36,7 @@ func tools(ctx context.Context) (*mcp.ClientSession, []*mcp.Tool, error) {
 		}
 		return link, repos, err
 	}
-	s, err := transport.Page(transport.Project{Find: find, Connect: connect, Kept: kept})
+	s, err := transport.Page(transport.Project{Find: find, Connect: connect, Top: folder, Link: linkOf, Kept: kept})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -77,6 +77,8 @@ func holds(name string, s *jsonschema.Schema) string {
 		return "<JSONか、JSONのファイルのパス。- なら標準入力>"
 	case isList(s):
 		return "<値> …"
+	case s.Type == "boolean":
+		return ""
 	}
 	return "<値>"
 }
@@ -164,6 +166,13 @@ func arguments(s *jsonschema.Schema, args []string, stdin io.Reader) (map[string
 		object := p.Type == "object" || isList(p) && p.Items != nil && p.Items.Type == "object"
 		if isList(p) && !object {
 			out[name] = values
+			continue
+		}
+		if p.Type == "boolean" {
+			if len(values) > 0 {
+				return nil, fmt.Errorf("--%s には、値を付けないでください", name)
+			}
+			out[name] = true
 			continue
 		}
 		if len(values) != 1 {
@@ -258,7 +267,7 @@ func call(ctx context.Context, command string, args []string, stdin io.Reader, w
 
 // serve starts the MCP server of the page.
 func serve(ctx context.Context) error {
-	s, err := transport.Page(transport.Project{Find: findPage, Connect: connect, Kept: kept})
+	s, err := transport.Page(transport.Project{Find: findPage, Connect: connect, Top: folder, Link: linkOf, Kept: kept})
 	if err != nil {
 		return err
 	}

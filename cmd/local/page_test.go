@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -38,7 +39,7 @@ func TestConnectionPerProject(t *testing.T) {
 	}
 	a, b := folder("a"), folder("b")
 	t.Setenv("CLAUDE_PROJECT_DIR", a)
-	if _, err := connect(mine); err != nil {
+	if _, err := connect("", mine); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(a, "deep", "er"), 0o755); err != nil {
@@ -84,17 +85,60 @@ func TestOperationsAreNotedOnlyWhereThereIsAPage(t *testing.T) {
 		return len(l)
 	}
 	one := `{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"Bash"}`
-	hook(strings.NewReader(one))
+	hook(strings.NewReader(one), io.Discard)
 	if notes() != 0 {
 		t.Error("noted without a page")
 	}
-	if _, err := connect("https://claude.ai/artifact/abc"); err != nil {
+	if _, err := connect("", "https://claude.ai/artifact/abc"); err != nil {
 		t.Fatal(err)
 	}
-	hook(strings.NewReader("broken"))
-	hook(strings.NewReader(one))
+	hook(strings.NewReader("broken"), io.Discard)
+	hook(strings.NewReader(one), io.Discard)
 	if notes() != 1 {
 		t.Error("not noted")
+	}
+}
+
+// Claude has gone on without reading the backlog: at the moment it takes up the
+// skill, and only then, the hook brings what the repository holds.
+func TestHookStartsWithTheLastSave(t *testing.T) {
+	for _, k := range []string{"XDG_CACHE_HOME", "HOME", "USERPROFILE", "LocalAppData"} {
+		t.Setenv(k, t.TempDir())
+	}
+	dir := t.TempDir()
+	t.Setenv("CLAUDE_PROJECT_DIR", dir)
+	put := func(name, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	say := func(tool, skill string) string {
+		var b strings.Builder
+		hook(strings.NewReader(`{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"`+tool+`","tool_input":{"skill":"`+skill+`"}}`), &b)
+		return b.String()
+	}
+	put(".git/HEAD", "")
+	if s := say("Skill", "jamlow:jamlow"); s != "" {
+		t.Errorf("a project without Jamlow: %s", s)
+	}
+	put(".jamlow/backup.json", `{"folder":".jamlow/data"}`)
+	put(".jamlow/data/items/P-01.json", `{"title":"本の検索","kind":"product","trouble":"本が見つからない。","rank":"毎日使うため","at":1767225600000}`)
+	put(".jamlow/data/product/principles.json", `{"list":[{"id":"PR-01","name":"文字は14px以上にする","short":"文字","text":"本文も注記も14px以上にする。","at":1767000000001,"added":1767000000002}]}`)
+	for _, want := range []string{"続きを始める", "P-01 本の検索（案の作成待ち）", "PR-01 文字は14px以上にする", "additionalContext"} {
+		if s := say("Skill", "jamlow:jamlow"); !strings.Contains(s, want) {
+			t.Errorf("%s is missing: %s", want, s)
+		}
+	}
+	if s := say("Skill", "other") + say("Read", "jamlow"); s != "" {
+		t.Errorf("spoke at another operation: %s", s)
+	}
+	put(".jamlow/page.json", `{"page":"https://claude.ai/artifact/abc"}`)
+	if s := say("Skill", "jamlow"); !strings.Contains(s, "手順1の list") || !strings.Contains(s, "PR-01") {
+		t.Error(s)
 	}
 }
 

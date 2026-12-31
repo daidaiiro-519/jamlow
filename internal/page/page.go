@@ -87,7 +87,7 @@ type Result struct {
 // File is one saved page of a collection, one document a line, or a folder with
 // one file per document.
 type File struct {
-	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product"`
+	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, talk and imports"`
 	Path       string `json:"path" jsonschema:"absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"`
 }
 

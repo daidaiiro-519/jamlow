@@ -182,6 +182,11 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 				bad = append(bad, fmt.Sprintf("plans/%s：change.now に、変更する範囲の「%s」（data-scope）がない。範囲と絵を一緒に直す", id, n))
 			}
 		}
+		if c == "plans" {
+			if why := alone(then[c][id]); why != "" && !reflect.DeepEqual(then[c][id], p.data[c][id]) {
+				bad = append(bad, fmt.Sprintf("plans/%s：%s", id, why))
+			}
+		}
 		// The person sees what changes only in the pictures.
 		if st := field(then["answers"][id], "state"); c == "plans" && object(then[c][id], "change") == nil && object(then["items"][id], "scope") != nil && (st == "" || st == "open") {
 			bad = append(bad, fmt.Sprintf("plans/%s：変更する範囲（scope）があるアイテムの案に、変更前と変更後の絵（change）がない", id))
@@ -211,8 +216,14 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 			return "", fmt.Errorf("product の一覧も files に指定してください。変更の中身に、プロダクトの原則ごとの対応を書くためです")
 		}
 		said := map[string]bool{}
-		for _, k := range array(inside, "principles") {
-			said[field(k, "id")] = true
+		for i, k := range array(inside, "principles") {
+			switch id, name := field(k, "id"), field(k, "name"); {
+			case id != "" && name == "":
+				said[id] = true
+			// One that stands only in a document of the repository has no id.
+			case id != "" || name == "":
+				bad = append(bad, fmt.Sprintf("%s：inside.principles の%d件目に、画面の原則は id だけを、文書だけにある原則は name だけを書く", w.Path, i+1))
+			}
 		}
 		for _, x := range p.rules.Principles.Active() {
 			if !said[x.ID] {

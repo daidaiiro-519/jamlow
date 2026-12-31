@@ -652,6 +652,12 @@
         "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
         "said": "ホームに検索欄を常に表示する",
         "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+       },
+       {
+        "name": "検索の画面を追加",
+        "out": "ホームのボタンから検索の画面を開き、支出を探す",
+        "said": "検索の画面を追加する",
+        "picture": "<button>支出を検索</button>"
        }
       ]
      ]
@@ -689,6 +695,12 @@
        "out": "ホームに検索欄を常に表示し、入力すると支出を絞り込む",
        "said": "ホームに検索欄を常に表示する",
        "picture": "<style>input{font-size:16px}</style><input placeholder=\"店の名前\">"
+      },
+      {
+       "name": "検索の画面を追加",
+       "out": "ホームのボタンから検索の画面を開き、支出を探す",
+       "said": "検索の画面を追加する",
+       "picture": "<button>支出を検索</button>"
       }
      ],
      "ask": "支出の検索機能の追加",
@@ -3628,14 +3640,21 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
-    "id",
     "how"
    ],
    "properties": {
     "id": {
      "type": "string",
      "pattern": "^PR-[0-9]{2,}$",
-     "x-name": "原則"
+     "x-name": "原則",
+     "description": "画面の原則の番号。文書だけにある原則では書かない"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 24,
+     "x-name": "文書だけの原則",
+     "description": "リポジトリの文書だけにある原則の名前。長ければ、意味を変えずに短くする"
     },
     "how": {
      "type": "string",
