@@ -18,14 +18,14 @@ export const members:Record<Member,Person>={
  tune:{name:'チュン',role:'Tune',part:'作り方',means:'作り方を見直す',plays:'サックス',is:'ズレに気づく、耳のいい人',says:'ズレてる？'}}
 export const ids=Object.keys(members) as Member[]
 export const signs:Record<Exclude<State,'play'>,string>={you:'操作待ち',stop:'更新なし',wait:'待機中'}
-/** Who takes a stage, by the name Claude gave it; `usual` where the name says nothing. */
-const ofStep=(name:string,usual:Member):Member=>/要望|調査/.test(name)?'dig':/比較/.test(name)?'mix':/案/.test(name)?'jam':/検証|検査|テスト|受け入れ/.test(name)?'live':/設計|実装|修正|変更/.test(name)?'flow':usual
+/** Who takes a stage, by the name Claude gave it; `usual` where the name says nothing. 「実装案の検証」 is a check, so what is done comes before what it is done to. */
+const ofStep=(name:string,usual:Member):Member=>/要望|調査/.test(name)?'dig':/検証|検査|テスト|受け入れ/.test(name)?'live':/比較/.test(name)?'mix':/設計|実装|修正/.test(name)?'flow':/案/.test(name)?'jam':/変更/.test(name)?'flow':usual
 type Goals={[k in Kind]?:Goal}
 type From={list:Item[];shaped:Shaped[];goals:Goals;doing:{[id:string]:Doing};leftOf:(id:string)=>string[];testing:string[];heldBy:(id:string)=>{id:string}[];planned:(id:string)=>boolean}
 /** Every work that is not finished, the newest first within each state. */
 export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:From,now:number):Work[]{
  const out:Work[]=[],told=(d:Doing)=>({state:(late(d,now)?'stop':'play') as State,line:lineOf(d,now),at:d.beat}),step=(d:Doing)=>d.steps[d.step]
- const held=new Set<string>()
+ const held=new Set<string>(),begun=(id:string)=>testing.includes(id)?'検証':'実装'
  for(const i of list){
   if(!['wait','choose','making','check','decided'].includes(i.stage))continue
   const add=(who:Member,w:Pick<Work,'state'|'line'|'at'>)=>out.push({id:i.id,title:i.title,...w,who:i.kind==='harness'?'tune':who})
@@ -37,8 +37,8 @@ export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:
   else if(d)add(who,told(d))
   else if(wishes.length)add('dig',{state:'wait',line:'要望の確認は未開始',at:i.at})
   else if(i.stage==='wait')add(planned(i.id)?'mix':'jam',{state:'wait',line:planned(i.id)?'案の比較は未開始':'案の作成は未開始',at:i.at})
-  else if(stop)add(who,{state:'stop',line:`実装・${ago({steps:[],step:0,at:stop.at,beat:stop.at},now)}`,at:stop.at})
-  else add(who,{state:'wait',line:i.a?.later||i.st?.note||leftOf(i.id)[0]||`${testing.includes(i.id)?'検証':'実装'}は未開始`,at:i.at})
+  else if(stop)add(who,{state:'stop',line:`${begun(i.id)}・${ago({steps:[],step:0,at:stop.at,beat:stop.at},now)}`,at:stop.at})
+  else add(who,{state:'wait',line:i.a?.later||i.st?.note||leftOf(i.id)[0]||`${begun(i.id)}は未開始`,at:i.at})
  }
  for(const w of shaped){
   if(held.has(w.id))continue
