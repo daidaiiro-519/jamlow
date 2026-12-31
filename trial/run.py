@@ -1,7 +1,7 @@
 """JP-80の受け入れ条件1と2を、実際の会話で1回ずつ検証する。架空の図書館アプリだけを使う。検証の後に、このフォルダを削除する。
 python3 trial/run.py restore|public [--prepare]"""
 import json,os,pathlib,shutil,subprocess,sys,time
-case=sys.argv[1];root=pathlib.Path('/home/user/jamlow');W=pathlib.Path('/tmp/trial')/case;shutil.rmtree(W,ignore_errors=True)
+case=sys.argv[1];root=pathlib.Path(__file__).resolve().parents[1];W=pathlib.Path('/tmp/trial')/case;shutil.rmtree(W,ignore_errors=True)
 CAP={'restore':1500000,'public':1900000,'plan':900000}[case];plugin=root/'plugins/jamlow';cli=str(plugin/'skills/jamlow/scripts/jamlow')
 app=W/'work/app';data=W/'data';remote=W/'remote/example-library';home=W/'home';binr=W/'bin'
 for d in (app,data/'case',remote,home,binr):d.mkdir(parents=True)
