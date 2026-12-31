@@ -55,7 +55,7 @@ func (d Data) State() (*rules.State, error) {
 			*k.to = append(*k.to, e)
 		}
 	}
-	b, err := json.Marshal(Doc{"review": d["product"]["review"], "words": d["plans"], "sent": d["answers"], "runs": d["runs"], "order": d["order"]["now"], "goals": d["goals"], "entries": entries, "mixes": mixes, "wishes": wishes, "principles": d["product"]["principles"]})
+	b, err := json.Marshal(Doc{"review": d["product"]["review"], "words": d["plans"], "sent": d["answers"], "runs": d["runs"], "order": d["order"]["now"], "goals": d["goals"], "entries": entries, "mixes": mixes, "wishes": wishes, "doing": d["doing"], "principles": d["product"]["principles"]})
 	if err != nil {
 		return nil, err
 	}

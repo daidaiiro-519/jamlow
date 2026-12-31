@@ -136,6 +136,8 @@ func TestAWishHoldsUpItsItemUntilItIsAnswered(t *testing.T) {
 		t.Fatalf("%+v", c)
 	}
 	s.Wishes[0].Off, s.Wishes[1].Answered = now, now
+	refused(t, s.Step("A", "accept", "", now), "検証結果がない条件があります：届く")
+	checked(s, "A", 0)
 	if c = s.Step("A", "accept", "", now); c.Refused != "" {
 		t.Error(c.Refused)
 	}
@@ -161,12 +163,12 @@ func TestAScreenAsksTheRulesInsteadOfKnowingThem(t *testing.T) {
 "runs":{"B":{"list":[{"accept":0,"want":"出る","got":"出る"},{"accept":0,"want":"出る","got":"出ない"}]}},
 "goals":{"product":{"text":"届く","at":1,"conds":[{"name":"通知","items":["A"]},{"name":"一覧","items":["B"]}]}},
 "entries":[{"id":"A","title":"通知","at":1},{"id":"B","title":"一覧","at":1,"against":[{"id":"A","plan":"地図"}]},{"id":"C","title":"通知音","at":1,"over":[{"by":"B","kind":"in"}]}]}}`,
-		`{"uncompared":{},"left":{"B":[{"accept":0,"want":"出る","got":"出ない","rest":""}]},"clash":{"B":{"地図":["A"],"表":[]}},"folds":{"B":["C"]},"mixes":{},"goals":{"product":{"met":[true,false],"ripe":false}},"held":{},"estimates":{}}`)
+		`{"uncompared":{},"left":{"B":[{"accept":0,"want":"出る","got":"出ない","rest":""}]},"clash":{"B":{"地図":["A"],"表":[]}},"folds":{"B":["C"]},"mixes":{},"goals":{"product":{"met":[true,false],"ripe":false}},"held":{},"estimates":{},"items":{"A":{"stage":"done","status":"完了"},"B":{"stage":"choose","status":"採用待ち"},"C":{"stage":"choose","status":"採用待ち"}}}`)
 	// A condition without items is met when a survey found it good and nothing is left.
 	called(t, `{"state":{"goals":{
 "product":{"text":"g","at":1,"conds":[{"name":"a","items":[],"now":{"level":"good","left":[]}}]},
 "harness":{"text":"h","at":1,"conds":[{"name":"a","items":[],"now":{"level":"good","left":[{"text":"x"}]}},{"name":"b","items":[],"now":{"level":"part","left":[]}},{"name":"c","items":[]}]}}}}`,
-		`{"uncompared":{},"left":{},"clash":{},"folds":{},"mixes":{},"goals":{"harness":{"met":[false,false,false],"ripe":false},"product":{"met":[true],"ripe":true}},"held":{},"estimates":{}}`)
+		`{"uncompared":{},"left":{},"clash":{},"folds":{},"mixes":{},"goals":{"harness":{"met":[false,false,false],"ripe":false},"product":{"met":[true],"ripe":true}},"held":{},"estimates":{},"items":{}}`)
 	called(t, `{"goal":{"text":"届く","why":"見落とさない","at":1,"conds":[{"name":"通知","items":[]},{"name":"音","items":[]}],"next":{"text":"届く","conds":[{"name":"通知","items":[]},{"name":"一覧","items":[]}]}}}`,
 		`{"usable":true,"sort":"change","added":["一覧"],"removed":["音"]}`)
 	called(t, `{"run":{"want":"出る","got":"出る"}}`, `true`)

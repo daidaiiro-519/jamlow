@@ -166,7 +166,19 @@ func Page(project Project) (*mcp.Server, error) {
 		r, err := p.Told(func() (page.Result, error) { return p.Propose(in.Item, now()) })
 		return nil, r, err
 	})
-	mcp.AddTool(s, tool("store", "Check what you wrote yourself before it is stored: results (runs), progress (answers, doing), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. Needs doing too, and finish with inside needs product. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+		files
+		Work   rules.Operation `json:"work"`
+		Result map[string]any  `json:"result,omitempty" jsonschema:"for finish: the whole document runs/<id>; left out where it is stored already"`
+	}) (*mcp.CallToolResult, page.Result, error) {
+		p, err := read(in.Files, "doing")
+		if err != nil {
+			return nil, page.Result{}, err
+		}
+		r, err := p.Told(func() (page.Result, error) { return p.Work(in.Work, in.Result, now()) })
+		return nil, r, err
+	})
+	mcp.AddTool(s, tool("store", "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Docs []page.Change `json:"docs"`
 	}) (*mcp.CallToolResult, page.Result, error) {

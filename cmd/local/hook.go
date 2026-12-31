@@ -14,17 +14,20 @@ import (
 
 // hook notes one operation of Claude, where the project has a page. Claude Code
 // starts it after every operation, and it stops nothing: what could not be noted
-// is only missing in the sum. It speaks once, when the skill was taken up: then
-// the last save and the principles are in the conversation without being asked for.
+// is only missing in the sum. It speaks when the skill was taken up, so that the
+// last save and the principles are in the conversation without being asked for,
+// and once when a work on the page was not updated for some time.
 func hook(stdin io.Reader, stdout io.Writer) {
 	b, err := io.ReadAll(stdin)
 	if err != nil {
 		return
 	}
+	late := ""
 	if c, err := readConnection(); err == nil && c != nil && (c.Page != "" || len(c.Among) > 0) {
 		_ = waste.Record(bytes.NewReader(b), time.Now())
+		late = remind(b, time.Now())
 	}
-	if said := start(b); said != "" {
+	if said := strings.TrimSpace(start(b) + "\n\n" + late); said != "" {
 		out := map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": "PostToolUse", "additionalContext": said}}
 		_ = json.NewEncoder(stdout).Encode(out)
 	}

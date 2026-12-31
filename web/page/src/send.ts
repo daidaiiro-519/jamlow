@@ -4,6 +4,7 @@
 import type {Answer,Item,Mix as StoredMix,Said as StoredSaid,Wish as StoredWish} from './format'
 import type {Past,Taken,Over,Run,Order} from './format'
 import {readable} from './readable'
+import type {Write} from './rules'
 export type {Past,Taken,Over,Run,Order}
 export type Status=Answer
 // A wish is kept word for word. An entry is an item Claude made from wishes; `rank` is why it sits where it does in the order,
@@ -60,10 +61,14 @@ async function say(text:string,el:Element):Promise<string>{
  catch(e:any){return why[e?.code]??'送信を確認できませんでした。プロジェクトのチャットで連絡してください。'}
 }
 /** One press: tell Claude, then keep what the command says. Claude starts only after the comment, so nothing is written unless it went out. `bad` is why it did not, `lost` the documents that could not be kept. */
-export async function carry(text:string,el:Element,writes:{op:'set'|'update';path:string;data:object}[]):Promise<{bad:string;lost:string[]}>{
- const bad=await say(text,el),lost:string[]=[]; if(bad) return{bad,lost}
- const d=await db; if(d)for(const w of writes)try{await d.doc(w.path)[w.op](w.data)}catch{lost.push(w.path)}
- return{bad:'',lost}
+export async function carry(text:string,el:Element,writes:Write[]):Promise<{bad:string;lost:string[]}>{
+ const bad=await say(text,el); if(bad) return{bad,lost:[]}
+ return{bad:'',lost:await keep(writes)}
+}
+/** Keeps what a command says, and tells what could not be kept. */
+export async function keep(writes:Write[]):Promise<string[]>{
+ const d=await db,lost:string[]=[]; if(d)for(const w of writes)try{await(w.op==='delete'?d.doc(w.path).delete():d.doc(w.path)[w.op](w.data))}catch{lost.push(w.path)}
+ return lost
 }
 /** What follows from a press that has already been sent. A document someone made meanwhile is only added to, never replaced. */
 export async function put(path:string,save:object){try{await (await db)?.doc(path).update(save);return true}catch{return false}}
@@ -78,8 +83,6 @@ export async function ask(text:string,w:Omit<Wish,'id'>,el:Element):Promise<{bad
  const {bad,lost}=await carry(text,el,[{op:'set',path:'wishes/m'+w.at,data:w}])
  return{bad,note:lost.length?'送信しましたが、この画面に保存できませんでした。返信はプロジェクトのチャットで確認してください。':''}
 }
-/** What the page itself has seen work. */
-export async function finish(id:string,save:object){try{await (await db)?.doc('answers/'+id).update(save)}catch{}}
 /** The person has looked at what came back. */
 export async function saw(id:string,where='answers'){try{await (await db)?.doc(where+'/'+id).update({seen:Date.now()})}catch{}}
 

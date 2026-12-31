@@ -522,7 +522,7 @@
         },
         {
           "name": "store",
-          "description": "Check what you wrote yourself before it is stored: results (runs), progress (answers, doing), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet.",
+          "description": "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -582,6 +582,90 @@
             "required": [
               "files",
               "docs"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "work",
+          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. Needs doing too, and finish with inside needs product. Refuses what does not fit the status. Nothing is stored yet.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"
+                    }
+                  },
+                  "required": [
+                    "collection",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "work": {
+                "type": "object",
+                "properties": {
+                  "do": {
+                    "type": "string",
+                    "description": "begin (steps), next (the next of the steps), beat (the same step goes on, or the person has done what was waited for), wait (text), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"
+                  },
+                  "id": {
+                    "type": "string",
+                    "description": "of the item or the wish; product or harness for a goal's next draft"
+                  },
+                  "steps": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "for begin: 2 to 4 names of at most 6 letters; left out, the usual ones"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "for wait: what the person has to do and where, in one sentence"
+                  },
+                  "t": {
+                    "type": "integer",
+                    "description": "leave out"
+                  }
+                },
+                "required": [
+                  "do",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "result": {
+                "type": "object",
+                "description": "for finish: the whole document runs/<id>; left out where it is stored already",
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "files",
+              "work"
             ],
             "additionalProperties": false
           },

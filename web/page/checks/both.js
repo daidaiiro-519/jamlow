@@ -1,8 +1,8 @@
 // The same presses on the page and in the app for the PC, on the same data: what is stored, the history and the status shown must be the same (P-40).
 const{chromium}=require('playwright'),{execFileSync:run}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');const at=require('./at'),R=at.OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8');
-const T=fs.mkdtempSync(path.join(os.tmpdir(),'both-')),app=path.join(T,'jamlow'+(process.platform==='win32'?'.exe':'')),C=['items','plans','answers','runs','mixes','order','goals','wishes'];
+const T=fs.mkdtempSync(path.join(os.tmpdir(),'both-')),app=path.join(T,'jamlow'+(process.platform==='win32'?'.exe':'')),C=['items','plans','answers','runs','mixes','order','goals','wishes','doing'];
 run('go',['build','-o',app,'./cmd/local'],{cwd:path.join(__dirname,'../../..')});
-const env={...process.env,HOME:T,USERPROFILE:T,CLAUDE_PROJECT_DIR:path.join(T,'project')};fs.mkdirSync(env.CLAUDE_PROJECT_DIR);run(app,['connect','--page','https://claude.ai/artifact/test'],{env});
+const env={...process.env,HOME:T,USERPROFILE:T,CLAUDE_PROJECT_DIR:path.join(T,'project'),CLAUDE_CODE_SESSION_ID:''};fs.mkdirSync(env.CLAUDE_PROJECT_DIR);run(app,['connect','--page','https://claude.ai/artifact/test'],{env});
 const D={};for(const c of C){D[c]={};const d=path.join(at.DATA,c);if(fs.existsSync(d))for(const f of fs.readdirSync(d))if(f.endsWith('.json'))D[c][f.slice(0,-5)]=JSON.parse(fs.readFileSync(path.join(d,f),'utf8'))}
 const plan={ask:'両方で操作するアイテム',trouble:'x',art:9,accept:[{name:'表示する',given:'a',do:'b',see:'c'}],answers:[{name:'案A',out:'o',said:'案Aにする',picture:'<p>A</p>'}]};
 D.plans['P-91']=plan;D.items['P-91']={title:plan.ask,kind:'product',trouble:'x',rank:'r',art:9,at:9,madeAt:9,seen:10,from:[]};
@@ -10,8 +10,9 @@ const v={};for(const c of C)for(const id in D[c])v[c+'/'+id]=1;
 const files=()=>C.map(c=>{const f=path.join(T,c);fs.writeFileSync(f,Object.entries(D[c]).map(([id,data])=>JSON.stringify({id,data,version:v[c+'/'+id]})).join('\n'));return c+'='+f});
 const ask=(...a)=>JSON.parse(run(app,a,{env,maxBuffer:1e8}));
 // The database: a document that exists is only written on the version that was read.
-const store=ws=>{for(const w of ws)if((v[w.path]??0)!==(w.ifVersion??0))return false;for(const w of ws){const[c,id]=w.path.split('/');D[c][id]=w.op==='set'?w.data:{...D[c][id],...w.data};v[w.path]=(v[w.path]??0)+1}return true};
-const press=p=>{const f=path.join(T,'press.json');fs.writeFileSync(f,JSON.stringify(p));const r=ask('press','--press',f,'--files',...files());if(r.refused)console.log('FAIL both refused',p.what??p.do,r.refused);return r.writes};
+const store=ws=>{for(const w of ws)if((v[w.path]??0)!==(w.ifVersion??0))return false;for(const w of ws){const[c,id]=w.path.split('/');if(w.op==='delete'){delete D[c][id];delete v[w.path];continue}D[c][id]=w.op==='set'?w.data:{...D[c][id],...w.data};v[w.path]=(v[w.path]??0)+1}return true};
+const file=(n,x)=>{const f=path.join(T,n+'.json');fs.writeFileSync(f,JSON.stringify(x));return f};
+const press=p=>{const r=ask('press','--press',file('press',p),'--files',...files());if(r.refused)console.log('FAIL both refused',p.what??p.do,r.refused);return r.writes};
 const claude=x=>store([{op:'update',path:'answers/P-91',ifVersion:v['answers/P-91'],data:x}]);
 const flat=(o,t)=>JSON.stringify(o,(k,v)=>['at','t','seen','build','doneAt','madeAt'].includes(k)?undefined:v===null?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
 require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8329,async()=>{const b=await chromium.launch(),given=JSON.stringify(D),done=[];
@@ -23,13 +24,17 @@ const same=async name=>{await w();const there=await p.evaluate(()=>({answers:D.a
  if(status!==i.status)console.log('FAIL both',name,'status',status,i.status);
  if(there.answers['P-91'].log.length!==i.log.length)console.log('FAIL both',name,'history');
  done.push(name+'：'+i.status)};
-const claudeBoth=async x=>{claude(x);await p.evaluate(x=>claudeWrites('P-91',x),x);await w()};
+const claudeBoth=async x=>{claude(x);await p.evaluate(x=>claudeWrites('P-91',x),x);if(x.state==='check')D.runs['P-91']=await p.evaluate(()=>D.runs['P-91']);await w()};
+// One operation of Claude for each step is all there is: what it wrote is shown to the page as it is.
+const work=async(want,x,result)=>{const r=ask('work','--work',file('work',x),...(result?['--result',file('result',result)]:[]),'--files',...files());if(r.refused||!store(r.writes))console.log('FAIL both work',x.do,r.refused);await p.evaluate(([d,a,r,i])=>{D.doing=d;D.runs=r;D.items=i;claudeWrites('P-91',{...a,log:D.answers['P-91'].log})},[D.doing,D.answers['P-91'],D.runs,D.items]);await same(want);
+ const shown=(await p.locator('.doing li.cur').first().innerText().catch(()=>'')).trim();if(shown!==want)console.log('FAIL both work',want,shown)};
 try{await p.goto('http://localhost:8329/');await p.waitForSelector('.ask');await p.click('button.item:has-text("両方で操作するアイテム")');await w();
 await p.locator('.deck .go').last().click();await w(200);await p.locator('.sheet .go').last().click();store(press({do:'adopt',id:'P-91',name:'案A'}));await same('採用');
+await work('設計',{do:'begin',id:'P-91'});await work('実装',{do:'next',id:'P-91'});await work('検証',{do:'next',id:'P-91'});await work('',{do:'finish',id:'P-91'},{list:[{accept:0,label:'操作',act:'開く',want:'c',got:'c',at:1800000000000,by:'確認'}]});
 await claudeBoth({state:'check',step:2,doneAt:6,note:''});
-await p.click('.fixed .half button >> nth=0');await w(200);await p.fill('.sheet textarea','文字が小さい');await p.locator('.sheet .go').last().click();store(press({do:'step',id:'P-91',what:'refuse',text:'文字が小さい'}));await same('差し戻し');
+await p.click('button:has-text("確認を始める")');await w(250);await p.click('.walk .acts .sub');await w(200);await p.fill('.walk textarea','文字が小さい');await p.click('.walk .acts .sub');store(press({do:'step',id:'P-91',what:'refuse',text:'条件1「表示する」を満たしていない。\n要望：文字が小さい'}));await same('差し戻し');
 await claudeBoth({state:'check',step:2,doneAt:7,note:'',miss:''});
-await p.click('.fixed .half .go');store(press({do:'step',id:'P-91',what:'accept'}));await same('受け入れ');
+await at.walk(p);await p.click('.walk .acts .main');store(press({do:'step',id:'P-91',what:'accept'}));await same('受け入れ');
 // The app decided on what it had read before; the page was faster.
 await claudeBoth({state:'check'});const late=press({do:'step',id:'P-91',what:'accept'});claude({state:'redo',miss:'画面での変更'});if(store(late)||D.answers['P-91'].miss!=='画面での変更')console.log('FAIL both a late write replaced an earlier one');
 // What counts as done with the product: with every item in one scene the page shows as many as the app misses with none of them in a scene.

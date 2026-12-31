@@ -238,7 +238,7 @@ func (p *Page) unplaced() (l []string) {
 	}
 	facts := p.rules.Facts()
 	for _, e := range p.rules.Entries {
-		if field(p.data["items"][e.ID], "kind") != "harness" && !placed[e.ID] && p.status(e, facts) == "完了" {
+		if field(p.data["items"][e.ID], "kind") != "harness" && !placed[e.ID] && facts.Items[e.ID].Status == "完了" {
 			l = append(l, e.ID)
 		}
 	}
@@ -346,7 +346,7 @@ func (p *Page) List(ids ...string) []Item {
 			continue
 		}
 		doc, w, st := p.data["items"][e.ID], p.rules.Words[e.ID], p.rules.Sent[e.ID]
-		i := Item{ID: e.ID, Kind: field(doc, "kind"), Title: field(doc, "title"), Status: p.status(e, facts)}
+		i := Item{ID: e.ID, Kind: field(doc, "kind"), Title: field(doc, "title"), Status: facts.Items[e.ID].Status}
 		if w != nil {
 			for _, a := range w.Answers {
 				i.Plans = append(i.Plans, a.Name)
@@ -382,36 +382,4 @@ func (p *Page) List(ids ...string) []Item {
 		l = append(l, i)
 	}
 	return l
-}
-
-func (p *Page) status(e *rules.Entry, facts rules.Facts) string {
-	st, w, held := p.rules.Sent[e.ID], p.rules.Words[e.ID], len(facts.Held[e.ID]) > 0
-	switch {
-	case e.Merged != nil && e.Merged.Kind == "in":
-		return "取り込み済み"
-	case e.Merged != nil:
-		return "取り下げ"
-	case w == nil:
-		return "案の作成待ち"
-	case st != nil && st.State == "void":
-		return "無効"
-	case st != nil && st.State == "redo":
-		return "案の作成待ち"
-	case st == nil || st.Answer == "" || st.State == "open":
-		if held || len(facts.Uncompared[e.ID]) > 0 {
-			return "案の作成待ち"
-		}
-		return "採用待ち"
-	case st.State == "check" && held:
-		return "実装中"
-	case st.State == "check" && len(facts.Left[e.ID]) == 0:
-		return "受け入れ待ち"
-	case st.State == "done":
-		return "完了"
-	}
-	step, _ := number(p.data["answers"][e.ID], "step")
-	if step == 0 && field(p.data["answers"][e.ID], "miss") == "" {
-		return "実装待ち"
-	}
-	return "実装中"
 }

@@ -130,7 +130,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	}
 	kept := `,"inside":{"parts":["page"],"how":[{"name":"a"}],"tech":[],"made":[{"name":"a","art":1}],"keeps":[{"name":"貸出の画面","note":"変更の前後の画像を比べ、差がない"}]}`
 	r := give(kept, Change{Op: "merge", Path: "items/P-90", Data: backup.Doc{"usage": map[string]any{"why": "条件の追加"}}})
-	if r.Refused != "" || len(r.Writes) != 3 {
+	if r.Refused != "" || len(r.Writes) != 4 || r.Writes[3].Op != "delete" || r.Writes[3].Path != "doing/P-90" {
 		t.Fatalf("%+v", r)
 	}
 	if u := r.Writes[2].Data.(backup.Doc)["usage"].(map[string]any); r.Writes[2].Path != "items/P-90" || u["used"] != int64(3001000) || u["why"] != "条件の追加" {
@@ -138,7 +138,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	}
 	// Without a log nothing is guessed: the item says that nothing was measured.
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
-	if r = give(kept); r.Refused != "" || len(r.Writes) != 2 {
+	if r = give(kept); r.Refused != "" || len(r.Writes) != 3 {
 		t.Errorf("%+v", r)
 	}
 	// What Claude read elsewhere is kept as it is.

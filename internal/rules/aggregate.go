@@ -1,0 +1,469 @@
+package rules
+
+import (
+	"slices"
+	"strings"
+)
+
+// Item is the aggregate of an item: its plans and conditions, what became of it,
+// the results and the work going on. Whatever has to agree among these is
+// decided here and nowhere else, and what one operation changes is written in
+// one go. What concerns several items, such as two adoptions that contradict
+// each other, is decided by the operations on State that use it.
+type Item struct {
+	ID     string
+	title  string
+	entry  *Entry
+	words  *Words
+	status *Status
+	work   *Work
+	runs   []Run
+	// conditions are the names of all of them, also those taken in from other items.
+	conditions []string
+	// held tells that a wish about it is not answered yet, alone that it was not compared with the others.
+	held, alone bool
+}
+
+// Work is how far the work on an item, a wish or a goal's next draft is.
+type Work struct {
+	Steps []string `json:"steps"`
+	Step  int      `json:"step"`
+	At    int64    `json:"at"`
+	Beat  int64    `json:"beat"`
+	Wait  *Wait    `json:"wait,omitempty"`
+}
+
+// Wait is what only the person can do.
+type Wait struct {
+	Text string `json:"text"`
+	At   int64  `json:"at"`
+}
+
+// Quiet is how long a work may go without a word, in milliseconds, before it counts as stopped.
+const Quiet = int64(10 * 60000)
+
+// The stages. Every item is in exactly one of them at any time.
+const (
+	Planning = "wait"    // its plans are being made
+	Choosing = "choose"  // a plan waits to be adopted
+	Decided  = "decided" // adopted, not begun
+	Making   = "making"
+	Checking = "check" // the result waits to be accepted
+	Finished = "done"
+	Out      = "out"  // merged into another one, or withdrawn
+	Replaced = "void" // the adoption was replaced by another one
+)
+
+var statuses = map[string]string{Planning: "案の作成待ち", Choosing: "採用待ち", Decided: "実装待ち", Making: "実装中", Checking: "受け入れ待ち", Finished: "完了", Out: "取り下げ", Replaced: "無効"}
+
+func (s *State) item(id string) *Item {
+	e := s.find(id)
+	i := &Item{ID: id, title: s.title(id), entry: e, words: s.Words[id], status: s.Sent[id], work: s.Doing[id], runs: s.Runs[id].List, held: len(s.waiting(id)) > 0}
+	if i.words == nil {
+		return i
+	}
+	i.alone = !s.stands(id) && len(s.Uncompared(id)) > 0
+	for _, c := range i.words.Accept {
+		i.conditions = append(i.conditions, c.Name)
+	}
+	if e != nil {
+		for _, k := range e.Took {
+			for _, n := range k.Accept {
+				if w := s.Words[k.ID]; w != nil && n >= 0 && n < len(w.Accept) {
+					i.conditions = append(i.conditions, w.Accept[n].Name)
+				}
+			}
+		}
+	}
+	return i
+}
+
+func (i *Item) state() string {
+	if i.status == nil {
+		return ""
+	}
+	return i.status.State
+}
+
+// plan finds a plan by its present or its former name.
+func (i *Item) plan(name string) *Plan {
+	if i.words == nil || name == "" {
+		return nil
+	}
+	n := slices.IndexFunc(i.words.Answers, func(p Plan) bool { return p.Name == name })
+	if n < 0 {
+		return nil
+	}
+	return &i.words.Answers[n]
+}
+
+// Stage is worked out from everything else and stored nowhere.
+func (i *Item) Stage() string {
+	st := i.state()
+	switch {
+	case i.entry != nil && i.entry.Merged != nil:
+		return Out
+	case i.words == nil:
+		return Planning
+	case st == "void":
+		return Replaced
+	case st == "redo":
+		return Planning
+	case i.status == nil || st == "open" || i.plan(i.status.Answer) == nil:
+		if i.alone || i.held {
+			return Planning
+		}
+		return Choosing
+	case st == "done":
+		return Finished
+	case st == "check":
+		if i.held || len(i.left()) > 0 || len(i.missing()) > 0 {
+			return Making
+		}
+		return Checking
+	case i.status.Step == 0 && i.status.Miss == "":
+		return Decided
+	}
+	return Making
+}
+
+// Status is the stage in the words of the person.
+func (i *Item) Status() string {
+	if i.entry != nil && i.entry.Merged != nil && i.entry.Merged.Kind == "in" {
+		return "取り込み済み"
+	}
+	return statuses[i.Stage()]
+}
+
+// left is what the last check of each condition left open.
+func (i *Item) left() []Run {
+	last, order := map[int]Run{}, []int{}
+	for _, r := range i.runs {
+		if _, seen := last[r.Accept]; !seen {
+			order = append(order, r.Accept)
+		}
+		last[r.Accept] = r
+	}
+	l := []Run{}
+	for _, n := range order {
+		if r := last[n]; r.Rest != "" || !r.Matches() {
+			l = append(l, r)
+		}
+	}
+	return l
+}
+
+// missing are the conditions that nobody has checked yet.
+func (i *Item) missing() (l []string) {
+	for n, c := range i.conditions {
+		if !slices.ContainsFunc(i.runs, func(r Run) bool { return r.Accept == n }) {
+			l = append(l, c)
+		}
+	}
+	return l
+}
+
+// unproven tells why the results do not stand for the whole item yet.
+func (i *Item) unproven() string {
+	if l := i.missing(); len(l) > 0 {
+		return "検証結果がない条件があります：" + strings.Join(l, "、") + "。"
+	}
+	if len(i.left()) > 0 {
+		return "検証が終わっていない条件があります。"
+	}
+	return ""
+}
+
+// logged is every decision so far and one more. An adoption stored before there
+// was a log stands for itself.
+func (i *Item) logged(t int64, said, reason string) []Past {
+	log := []Past{}
+	if st := i.status; st != nil {
+		if st.Log != nil {
+			log = append(log, st.Log...)
+		} else if p := i.plan(st.Answer); p != nil {
+			was := ""
+			if st.Reason != nil {
+				was = *st.Reason
+			}
+			log = append(log, Past{st.At, p.Said, &was})
+		}
+	}
+	return append(log, Past{t, said, &reason})
+}
+
+// decided writes a decision of the person. The work that went on until then was
+// for the decision before it, so that it ends with it.
+func (i *Item) decided(w Write) []Write { return append([]Write{w}, i.rested()...) }
+
+func (i *Item) rested() []Write {
+	if i.work == nil {
+		return nil
+	}
+	return []Write{{Op: "delete", Path: "doing/" + i.ID}}
+}
+
+// adopt makes a plan the one to build.
+func (i *Item) adopt(p *Plan, reason string, t int64) []Write {
+	return i.decided(set("answers/"+i.ID, Doc{"answer": p.Name, "at": t, "note": "", "reason": reason, "log": i.logged(t, p.Said, reason), "state": "working", "step": 0}))
+}
+
+// replaced takes the force from an adoption, because another one contradicts it.
+func (i *Item) replaced(by, title string, t int64) []Write {
+	was := i.state()
+	if was == "" {
+		was = "done"
+	}
+	return i.decided(update("answers/"+i.ID, Doc{"state": "void", "was": was, "by": by, "log": i.logged(t, "「"+title+"」の採用により無効", "")}))
+}
+
+// before is the state an adoption had when a new plan was asked for. Where that
+// was not noted yet, the results tell it.
+func (i *Item) before() string {
+	switch {
+	case i.status.Was != "":
+		return i.status.Was
+	case i.status.DoneAt > 0 && i.unproven() == "":
+		return "done"
+	}
+	return "working"
+}
+
+// sentBack is what the person said when they last sent the result back.
+func (i *Item) sentBack() string {
+	for _, p := range slices.Backward(i.status.Log) {
+		if p.Said == "差し戻し" && p.At >= i.status.At && p.Reason != nil {
+			return *p.Reason
+		}
+	}
+	return ""
+}
+
+// step is what the person can do about an adoption: redo and its undone, reopen,
+// why, refuse and accept.
+func (i *Item) step(what, words string, t int64) Command {
+	st, say := i.state(), trim(words)
+	if i.words == nil || i.entry != nil && i.entry.Merged != nil || st == "void" {
+		return no("このアイテムは終了しています。")
+	}
+	if (what == "accept" || what == "refuse") && st != "check" {
+		return no("このアイテムは、受け入れ待ちではありません。")
+	}
+	if what == "accept" && i.held {
+		return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れできます。")
+	}
+	if (what == "redo" || what == "refuse" || what == "why") && say == "" {
+		return Command{Refused: "内容を入力してください。"}
+	}
+	if what == "undone" && st != "redo" || what != "undone" && (st == "redo" || st == "open") {
+		return no(elsewhere)
+	}
+	with := func(tail, said, reason string, d Doc) Command {
+		d["log"] = i.logged(t, said, reason)
+		c := Command{Text: "「" + text(i.words.Ask) + "」" + tail, Writes: []Write{update("answers/"+i.ID, d)}}
+		if what != "why" {
+			c.Writes = append(c.Writes, i.rested()...)
+		}
+		return c
+	}
+	switch what {
+	case "redo":
+		if st == "" {
+			st = "done"
+		}
+		return with("の新しい案を依頼します。\nフィードバック："+say, "新しい案を依頼", say, Doc{"state": "redo", "was": st, "miss": say, "note": ""})
+	case "undone":
+		return with("の新しい案の依頼を取り消します。", "新しい案の依頼を取り消し", "", Doc{"state": i.before(), "was": nil, "miss": i.sentBack()})
+	case "reopen":
+		tail := "の採用を取り消し、採用待ちに戻します。"
+		if say != "" {
+			tail += "\n理由：" + say
+		}
+		return with(tail, "採用待ちに戻す", say, Doc{"state": "open"})
+	case "why":
+		return with("の採用理由："+say, "採用理由を更新", say, Doc{"reason": say})
+	case "refuse":
+		return with("を差し戻します。\nフィードバック："+say, "差し戻し", say, Doc{"state": "working", "step": 0, "miss": say, "note": ""})
+	case "accept":
+		if why := i.unproven(); why != "" {
+			return no(why)
+		}
+		return with("を受け入れます。", "受け入れ", "", Doc{"state": "done", "doneAt": t, "seen": t, "note": ""})
+	}
+	return no("この操作はありません。")
+}
+
+// workable tells why there can be no such work on the item now.
+func (i *Item) workable(steps []string) string {
+	switch i.Stage() {
+	case Choosing:
+		return "「" + i.title + "」は採用待ちのため、作業を開始できません。"
+	case Checking:
+		return "「" + i.title + "」は受け入れ待ちのため、作業を開始できません。"
+	case Finished:
+		return "「" + i.title + "」は完了しているため、作業を開始できません。"
+	case Out, Replaced:
+		return "「" + i.title + "」は終了しているため、作業を開始できません。"
+	case Planning:
+		if slices.ContainsFunc(steps, func(s string) bool { return strings.Contains(strings.ReplaceAll(s, "実装案", ""), "実装") }) {
+			return "「" + i.title + "」は案を採用していないため、実装を開始できません。"
+		}
+	}
+	return ""
+}
+
+// usual are the steps of a work that names none.
+func (i *Item) usual() []string {
+	switch {
+	case i.held:
+		return []string{"要望の確認", "案の作成", "案の比較"}
+	case i.Stage() == Planning:
+		return []string{"案の作成", "案の比較"}
+	}
+	return []string{"設計", "実装", "検証"}
+}
+
+// moves are the changes of the status that Claude makes by itself. Every other
+// one is a decision of the person.
+var moves = map[[2]string]bool{{"working", "check"}: true, {"check", "working"}: true, {"redo", "open"}: true, {"stopped", "working"}: true, {"working", "stopped"}: true}
+
+// Broken tells what a write of Claude's own would break: next is the data as it
+// would stand after it, changed names the documents that are written.
+func (s *State) Broken(next *State, changed []string) (bad []string) {
+	for _, path := range changed {
+		kind, id, _ := strings.Cut(path, "/")
+		say := func(why string) { bad = append(bad, path+"："+why) }
+		switch kind {
+		case "doing":
+			if w := next.Doing[id]; w != nil {
+				if w.Step < 0 || w.Step >= len(w.Steps) {
+					say("今の段階（step）が、段階（steps）の数を超えています。")
+				}
+				if why := next.workable(id, w.Steps); why != "" {
+					say(why)
+				}
+			}
+		case "answers":
+			was, now := s.Sent[id], next.Sent[id]
+			switch {
+			case now == nil:
+			case was == nil || was.Answer != now.Answer:
+				say("採用は、人の操作（press の adopt）だけで保存できます。")
+			case was.State == now.State:
+			case !moves[[2]string{was.State, now.State}]:
+				say("「" + was.State + "」から「" + now.State + "」への変更は、人の操作（press）だけで保存できます。")
+			case now.State == "check":
+				if why := next.item(id).unproven(); why != "" {
+					say(why + "未検証が残っているため、受け入れ待ちにできません。")
+				}
+			}
+		}
+	}
+	return bad
+}
+
+// workable tells why there can be no such work on an item, a wish or a goal.
+func (s *State) workable(id string, steps []string) string {
+	if id == "product" || id == "harness" {
+		return ""
+	}
+	if s.find(id) != nil {
+		return s.item(id).workable(steps)
+	}
+	for _, w := range s.Wishes {
+		if w.ID == id {
+			if w.Done || w.Off > 0 || w.Answered > 0 {
+				return "この要望は対応済みのため、作業を開始できません。"
+			}
+			return ""
+		}
+	}
+	return id + " のアイテムも要望もありません。"
+}
+
+// Operation is what Claude does in the course of the work on an item, a wish or
+// a goal's next draft. A person's operation is a Press.
+type Operation struct {
+	Do    string   `json:"do" jsonschema:"begin (steps), next (the next of the steps), beat (the same step goes on, or the person has done what was waited for), wait (text), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"`
+	ID    string   `json:"id" jsonschema:"of the item or the wish; product or harness for a goal's next draft"`
+	Steps []string `json:"steps,omitempty" jsonschema:"for begin: 2 to 4 names of at most 6 letters; left out, the usual ones"`
+	Text  string   `json:"text,omitempty" jsonschema:"for wait: what the person has to do and where, in one sentence"`
+	T     int64    `json:"t,omitempty" jsonschema:"leave out"`
+}
+
+// Work moves the work on. The status of the item and the work itself are
+// written together, so that neither can be ahead of the other.
+func (s *State) Work(o Operation) Command {
+	i, now := s.item(o.ID), s.Doing[o.ID]
+	is := s.find(o.ID) != nil
+	path := "doing/" + o.ID
+	done := func(text string, w ...Write) Command { return Command{Text: "「" + i.title + "」" + text, Writes: w} }
+	if o.Do == "begin" {
+		steps := o.Steps
+		if len(steps) == 0 {
+			steps = []string{"要望の確認", "案の作成"}
+			if is {
+				steps = i.usual()
+			}
+		}
+		if why := s.workable(o.ID, steps); why != "" {
+			return no(why)
+		}
+		w := Work{Steps: steps, At: o.T, Beat: o.T}
+		// The same work under other steps: what it used is counted from its first day.
+		if now != nil && (i.status == nil || now.At >= i.status.At) {
+			w.At = now.At
+		}
+		all := []Write{set(path, w)}
+		if i.state() == "working" && i.status.Step == 0 {
+			all = append(all, update("answers/"+o.ID, Doc{"step": 1, "note": ""}))
+		}
+		return done("の作業を開始します："+steps[0], all...)
+	}
+	if o.Do == "finish" {
+		switch {
+		case !is:
+			return no("アイテムが見つかりません。")
+		case i.state() != "working":
+			return no("「" + i.title + "」は実装中ではないため、受け入れ待ちにできません。")
+		case i.held:
+			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れ待ちにできます。")
+		}
+		if why := i.unproven(); why != "" {
+			return no(why)
+		}
+		return done("を受け入れ待ちにします。", append([]Write{update("answers/"+o.ID, Doc{"state": "check", "step": 2, "doneAt": o.T, "note": ""})}, i.rested()...)...)
+	}
+	if now == nil || now.Step < 0 || now.Step >= len(now.Steps) {
+		return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
+	}
+	w := *now
+	w.Beat, w.Wait = o.T, nil
+	switch o.Do {
+	case "end":
+		if is && (i.Stage() == Decided || i.Stage() == Making) && i.state() == "working" {
+			return no("「" + i.title + "」は実装中です。検証結果を保存して、finish で受け入れ待ちにしてください。")
+		}
+		return done("の作業を終了します。", Write{Op: "delete", Path: path})
+	case "next":
+		if w.Step++; w.Step >= len(w.Steps) {
+			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")
+		}
+	case "beat":
+	case "wait":
+		if w.Wait = (&Wait{trim(o.Text), o.T}); w.Wait.Text == "" {
+			return Command{Refused: "必要な操作（text）を入力してください。"}
+		}
+	default:
+		return no("この操作はありません。")
+	}
+	if is {
+		if why := i.workable(w.Steps); why != "" {
+			return no(why)
+		}
+	}
+	if w.Wait != nil {
+		return done("は操作待ちです："+w.Wait.Text, set(path, w))
+	}
+	return done("の作業中："+w.Steps[w.Step], set(path, w))
+}
