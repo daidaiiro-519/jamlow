@@ -14,8 +14,8 @@ ok('押した後の画面の、横スクロールを見つけない',wide.code==
 ok('崩れのない画面を、崩れと判定した',fine.code===0&&(fine.s.match(/崩れ0件/g)??[]).length===2,fine)
 ok('ほかの画面と並べた画像がない',existsSync(sheet)&&/^data:image\/webp;base64,/.test(JSON.parse(readFileSync(sheet.replace(/webp$/,'json'),'utf8')).beside),fine)
 ok('ない画面を、検査済みにした',none.code===2&&!/崩れ0件/.test(none.s),none)
-const shown=n=>{const f=join(out,'画像',n+'.json');return existsSync(f)?JSON.parse(readFileSync(f,'utf8'))['P-12']:{}},webp=/^data:image\/webp;base64,/
-ok('今の画面の画像を、モバイルとPCの大きさで保存しない',now.code===0&&['search','ask'].every(n=>shown(n).at>0&&webp.test(shown(n).mobile)&&webp.test(shown(n).pc)),now)
+const shown=n=>{const f=join(out,'画像','P-12-'+n+'.json');return existsSync(f)?JSON.parse(readFileSync(f,'utf8')):{}},webp=/^data:image\/webp;base64,/
+ok('今の画面の画像を、モバイルとPCの大きさで保存しない',now.code===0&&['search','ask'].every(n=>shown(n).at>0&&shown(n).screen===n&&webp.test(shown(n).mobile)&&webp.test(shown(n).pc)),now)
 ok('保存できない名前の画面を撮った',odd.code===2,odd)
 if(process.argv[2]!=='--keep')rmSync(out,{recursive:true});else console.log(out)
 if(bad.length){console.log(bad.join('\n'));process.exit(1)}console.log('合格')

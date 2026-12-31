@@ -65,7 +65,8 @@ export class App{
  shots=$state.raw<{[id:string]:{[name:string]:string}}>({})
  // What the product can do, by the scene of use, and its screens as they are now, each read when it is looked at.
  scenes=$state.raw<Scenes>()
- screens=$state.raw<{[name:string]:{[id:string]:Shown}}>({})
+ screens=$state.raw<{[name:string]:{[item:string]:Shown}}>({})
+ unread=$state.raw<string[]>([])
  // The 検証環境 and the 正式版 run this same file. Only the 検証環境 has place.json beside it, which names the 正式版.
  formal=$state('')
  // On a phone, the 検証環境 measures each screen the person opens, once it has settled, and keeps what it saw. The 正式版 does not.

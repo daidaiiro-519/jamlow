@@ -248,20 +248,13 @@
    "x-name": "画面の画像"
   },
   "screens": {
-   "description": "プロダクトの今の画面。idは画面の名前（英小文字）で、中はアイテムのIDごとの画像。受け入れたアイテムのうち、最も新しい画像を「今のプロダクト」に表示する",
+   "description": "プロダクトの今の画面。画像1件に1つで、idはアイテムのIDと画面の名前（例：P-12-search）。最も新しく受け入れたアイテムの画像を「今のプロダクト」に表示する",
    "type": "object",
    "propertyNames": {
-    "pattern": "^[a-z][a-z0-9-]*$"
+    "pattern": "^[A-Z]{1,4}-[0-9]{2,}-[a-z][a-z0-9-]*$"
    },
    "additionalProperties": {
-    "type": "object",
-    "minProperties": 1,
-    "propertyNames": {
-     "pattern": "^[A-Z]{1,4}-[0-9]{2,}$"
-    },
-    "additionalProperties": {
-     "$ref": "#/$defs/shown"
-    }
+    "$ref": "#/$defs/shown"
    },
    "x-name": "今の画面"
   },
@@ -4054,9 +4047,16 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
+    "screen",
     "at"
    ],
    "properties": {
+    "screen": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]*$",
+     "description": "screens の画面の名前",
+     "x-name": "画面"
+    },
     "at": {
      "$ref": "#/$defs/ms",
      "x-name": "撮影した日時"
@@ -4156,7 +4156,7 @@
     "screen": {
      "type": "string",
      "pattern": "^[a-z][a-z0-9-]*$",
-     "description": "screens の画面の名前",
+     "description": "画面の名前",
      "x-name": "画面"
     },
     "view": {

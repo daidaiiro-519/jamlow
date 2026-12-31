@@ -37,7 +37,7 @@ node scripts/screen.mjs --now 'search=http://localhost:3000/' --now 'reserved=ht
 ```
 
 - 名前は、画面を表す英小文字。`--id` は、検証したアイテムのID。個人の情報や秘密の値が写らないデータで撮る。
-- できた `画像/search.json` を、`screens/search` に `merge` で保存する。内容は会話に書かず、ファイルのまま渡す（下の「結果を保存する」と同じ）。
+- できた `画像/P-12-search.json` を、`screens/P-12-search` に `set` で保存する。内容は会話に書かず、ファイルのまま渡す（下の「結果を保存する」と同じ）。
 - 撮れない環境では、`screen` だけを書き、最後の返信に「今の画面の画像は未保存」と書く。
 
 ## 3. 結果を保存する

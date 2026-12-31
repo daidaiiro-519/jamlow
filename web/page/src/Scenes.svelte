@@ -1,6 +1,7 @@
 <script lang="ts">
  // 今のプロダクト: what can be done with the product today. The scenes of use stand on the hills; a press shows what can be done there, step by step, on the screens as they are now.
  // The screens are pictures: the real thing is one press away. A press on a part of a picture asks for a change of that part.
+ import {untrack} from 'svelte'
  import Art from './Art.svelte'
  import Dino from './Dino.svelte'
  import Seg from './Seg.svelte'
@@ -9,32 +10,35 @@
  import {newestOf,placeName,spotsOf,type Able,type Place,type Scene,type View} from './scenes'
  let {scenes,url=''}:{scenes:Scene[];url?:string}=$props()
  const newest=$derived(newestOf(scenes)),total=$derived(scenes.reduce((n,s)=>n+s.list.length,0)),land=$derived(spotsOf(scenes.length))
- lookAgain()
+ untrack(lookAgain)
  // The newest is shown first.
  let id=$state(''),step=$state(0),view=$state<View>(app.wide?'pc':'mobile'),play=$state(true)
- let pin=$state<{x:number;y:number}>(),text=$state(''),busy=$state(false),problem=$state(''),sent=$state<{said:string;place:Place}[]>([]),told=$state(false)
+ let pin=$state<Place>(),text=$state(''),busy=$state(false),problem=$state(''),sent=$state<{said:string;place:Place}[]>([]),told=$state<string>()
  const all=$derived(scenes.flatMap(s=>s.list)),able=$derived(all.find(a=>a.id===id)??newest!),g=$derived(scenes.findIndex(s=>s.list.includes(able))),list=$derived(scenes[g].list),n=$derived(list.indexOf(able))
- const at=$derived(able.steps[Math.min(step,able.steps.length-1)]),withScreens=$derived(able.steps.some(s=>s.screen)),shown=$derived(at?.screen?screenAt(at.screen):undefined),has=$derived((['mobile','pc'] as View[]).filter(v=>shown?.[v])),v=$derived(has.includes(view)?view:has[0]),src=$derived(v&&shown![v])
+ const at=$derived(able.steps[Math.min(step,able.steps.length-1)]),withScreens=$derived(able.steps.some(s=>s.screen)),read=$derived(at?.screen?screenAt(at.screen):undefined),shown=$derived(read==='unread'?undefined:read),has=$derived((['mobile','pc'] as View[]).filter(v=>shown?.[v])),v=$derived(has.includes(view)?view:has[0]),src=$derived(v&&shown![v])
  const pins=$derived([...sent.filter(s=>s.place.screen===at?.screen&&s.place.view===v).map(s=>s.place),...(pin?[pin]:[])])
- const clear=()=>{pin=undefined;text='';problem='';told=false}
+ const clear=()=>{pin=undefined;text='';problem='';told=undefined}
  const open=(a:Able)=>{id=a.id;step=0;play=true;clear()}
  const goto=(i:number)=>{play=false;step=i;clear()}
  // The steps go by once. Where the device asks for less motion they all stand there at once.
  $effect(()=>{const a=able;if(!play||calm()||step>=a.steps.length-1)return;const t=setTimeout(()=>step++,withScreens?1800:900);return()=>clearTimeout(t)})
- function press(e:MouseEvent){const b=(e.currentTarget as HTMLElement).getBoundingClientRect(),part=(p:number,from:number,size:number)=>Math.round(Math.max(0,Math.min(1,(p-from)/size))*100);play=false;told=false;problem=''
+ function press(e:MouseEvent){const b=(e.currentTarget as HTMLElement).getBoundingClientRect(),part=(p:number,from:number,size:number)=>Math.round(Math.max(0,Math.min(1,(p-from)/size))*100);play=false;told=undefined;problem=''
+  // The wish stays with what was pressed, whatever is accepted meanwhile.
+  id=able.id
   // A press on a key has no place of its own.
-  pin=e.detail?{x:part(e.clientX,b.left,b.width),y:part(e.clientY,b.top,b.height)}:{x:50,y:50}}
+  pin={item:able.id,step:at.name,screen:at.screen!,view:v!,...(e.detail?{x:part(e.clientX,b.left,b.width),y:part(e.clientY,b.top,b.height)}:{x:50,y:50})}}
  const focus=(e:HTMLTextAreaElement)=>{e.focus({preventScroll:true});e.closest('.form')!.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'})}
- async function send(e:MouseEvent){const said=text.trim();if(!said||!pin||busy)return;const place:Place={item:able.id,step:at.name,screen:at.screen!,view:v!,...pin};busy=true;problem=await wish(said,place,able.says,e.currentTarget as Element);busy=false;if(problem)return;sent.push({said,place});clear();told=true}
+ async function send(e:MouseEvent){const said=text.trim();if(!said||!pin||busy)return;const place=pin;busy=true;const r=await wish(said,place,able.says,e.currentTarget as Element);busy=false;if(problem=r.bad)return;sent.push({said,place});clear();told=r.note||'Claudeが案を作り、バックログに追加します'}
 </script>
-<section class="scenes"><h2>今のプロダクト <small>できること {total}件</small></h2>
+<!-- Nothing else can be pressed while a wish is on its way, so that what was typed is still there if it fails. -->
+<section class="scenes" inert={busy}><h2>今のプロダクト <small>できること {total}件</small></h2>
 <div class="land" style:height="{land.height}px"><svg viewBox="0 0 360 {land.height}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 {land.height*.36}Q80 {land.height*.24} 180 {land.height*.33}T360 {land.height*.28}V{land.height}H0Z" fill="var(--sand)"/><path d="M0 {land.height*.72}Q90 {land.height*.6} 190 {land.height*.69}T360 {land.height*.64}V{land.height}H0Z" fill="var(--hill)"/><path class="road" d={land.road} vector-effect="non-scaling-stroke"/></svg>
- {#each scenes as s,i (s.name)}{@const p=land.spots[i]}<button class="spot" class:new={!!newest&&s.list.includes(newest)} aria-pressed={i===g} style:left="{p.x}%" style:top="{p.y}px" onclick={()=>{if(i!==g)open(s.list[0])}}><i><Art kind={s.art}/><em>{s.list.length}<span class="sr">件</span></em></i><span>{s.name}</span></button>{/each}
+ {#each scenes as s,i}{@const p=land.spots[i]}<button class="spot" class:new={!!newest&&s.list.includes(newest)} aria-pressed={i===g} style:left="{p.x}%" style:top="{p.y}px" onclick={()=>{if(i!==g)open(s.list[0])}}><i><Art kind={s.art}/><em>{s.list.length}<span class="sr">件</span></em></i><span>{s.name}</span></button>{/each}
  <div class="walk" style:left="calc({land.spots[g].x}% + {land.spots[g].side} * min(56px,16.5%))" style:top="{land.spots[g].y+12}px"><Dino s={3}/></div></div>
 <div class="able" data-able={able.id}>{#if able===newest}<b class="mark">最新</b>{/if}<h3>{able.says}</h3>
  <div class="both">{#if withScreens}<div>{#if has.length>1}<div class="turn"><Seg name="devices" label="画面の種類の切り替え" items={['モバイル','PC']} at={v==='pc'?1:0} turn={i=>{view=i?'pc':'mobile';clear()}}/></div>{/if}
-  <div class="device" class:pc={(v??view)==='pc'}><p aria-hidden="true"><i></i><i></i><i></i></p>{#if src}<button class="screen" onclick={press}><img {src} alt="「{at.name}」の画面。気になる部分を押すと、要望を送れます"/>{#each pins as p}<i class="pin" style:left="{p.x}%" style:top="{p.y}%"></i>{/each}</button>{:else}<div class="none" role="status">{#if shown===undefined}<Dino s={0}/>読み込み中{:else}この画面の画像は、次の検証で保存されます{/if}</div>{/if}</div>
-  <div class="tell" aria-live="polite">{#if pin}<div class="form"><label for="scene-wish">この部分への要望</label><textarea id="scene-wish" rows="2" bind:value={text} {@attach focus} disabled={busy}></textarea>{#if problem}<p class="bad" role="alert">{problem}</p>{/if}<div><button onclick={clear} disabled={busy}>取り消す</button><button class="main" onclick={send} disabled={busy||!text.trim()}>{busy?'送信中':'送信'}</button></div></div>{:else if told}<div class="got"><b>要望を受け付けました</b><p>{sent.at(-1)!.said}</p><small>{placeName(sent.at(-1)!.place,able.says)}</small><p>Claudeが案を作り、バックログに追加します</p></div>{:else if src}<p class="hint">画面の気になる部分を押すと、要望を送れます</p>{/if}</div></div>{/if}
+  <div class="device" class:pc={(v??view)==='pc'}><p aria-hidden="true"><i></i><i></i><i></i></p>{#if src}<button class="screen" onclick={press}><img {src} alt="「{at.name}」の画面。気になる部分を押すと、要望を送れます"/>{#each pins as p}<i class="pin" style:left="{p.x}%" style:top="{p.y}%"></i>{/each}</button>{:else}<div class="none" role="status">{#if read==='unread'}画像を読み込めませんでした<button onclick={lookAgain}>もう一度読み込む</button>{:else if shown===undefined}<Dino s={0}/>読み込み中{:else}この画面の画像は、次の検証で保存されます{/if}</div>{/if}</div>
+  <div class="tell" aria-live="polite">{#if pin}<div class="form"><label for="scene-wish">この部分への要望</label><textarea id="scene-wish" rows="2" bind:value={text} {@attach focus} disabled={busy}></textarea>{#if problem}<p class="bad" role="alert">{problem}</p>{/if}<div><button onclick={clear} disabled={busy}>取り消す</button><button class="main" onclick={send} disabled={busy||!text.trim()}>{busy?'送信中':'送信'}</button></div></div>{:else if told!==undefined}<div class="got"><b>要望を受け付けました</b><p>{sent.at(-1)!.said}</p><small>{placeName(sent.at(-1)!.place,able.says)}</small><p>{told}</p></div>{:else if src}<p class="hint">画面の気になる部分を押すと、要望を送れます</p>{/if}</div></div>{/if}
  {#if able.steps.length}<ol>{#each able.steps as s,i}<li class:on={withScreens?i===step:i<=step||calm()}>{#if withScreens}<button aria-current={i===step?'step':undefined} onclick={()=>goto(i)}><b>{s.name}</b>{#if s.sub}<small>{s.sub}</small>{/if}</button>{:else}<div><b>{s.name}</b>{#if s.sub}<small>{s.sub}</small>{/if}</div>{/if}</li>{/each}</ol>{:else}<div class="art"><Art kind={able.art}/></div>{/if}</div>
  {#if list.length>1}<div class="next"><button onclick={()=>open(list[(n-1+list.length)%list.length])}>前へ</button><span>{n+1} / {list.length}</span><button onclick={()=>open(list[(n+1)%list.length])}>次へ</button></div>{/if}</div>
 {#if /^https:\/\//.test(url)}<a class="real" href={url} target="_blank" rel="noopener">プロダクトを開く</a>{/if}</section>

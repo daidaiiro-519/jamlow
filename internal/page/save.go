@@ -123,13 +123,6 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 			delete(data["shots"], id)
 		}
 	}
-	// Of the screens too, only the changed ones may have been read.
-	data["screens"] = maps.Clone(data["screens"])
-	for id, d := range before["screens"] {
-		if data["screens"][id] == nil {
-			data["screens"][id] = d
-		}
-	}
 	papers, err := backup.Documents(data)
 	if err != nil {
 		return Saved{}, err

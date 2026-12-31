@@ -1,6 +1,6 @@
 // プロダクトの画面を、3つの幅で実際に表示し、文字のはみ出し、ボタンの間隔、横スクロールを検査する。使い方は details/screen.md。
 //   node screen.mjs '本の検索=http://localhost:3000/' '予約の完了=http://localhost:3000/book/1 >> button.reserve'
-//   node screen.mjs --now 'search=http://localhost:3000/' --id P-12 --into 画像   今の画面を、モバイルとPCの大きさで撮り、画像/search.json を作る
+//   node screen.mjs --now 'search=http://localhost:3000/' --id P-12 --into 画像   今の画面を、モバイルとPCの大きさで撮り、画像/P-12-search.json を作る
 // 終了コード：0 崩れなし、1 崩れあり、2 検査できない
 import {execFileSync} from 'node:child_process'
 import {existsSync,mkdirSync,writeFileSync} from 'node:fs'
@@ -58,7 +58,7 @@ for(const{s,bad}of found){console.log(`${s.name}：幅${wide.join('、')}pxで�
 const small=(p,src,w,h,most,from=.85)=>p.evaluate(async([src,w,h,most,from])=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);let d='';for(const q of[.85,.7,.55,.4,.25].filter(q=>q<=from)){d=c.toDataURL('image/webp',q);if(d.length<most)break}return d},[src,w,h,most,from])
 if(now.length){// 今の画面。モバイルは390×844、PCは1280×800で、最初に見える範囲を写す
  try{mkdirSync(o.into,{recursive:true});for(const s of now){const shot=async(w,h,to,most)=>{const p=await open(s,w,h),b=await p.screenshot();await p.close();const q=await browser.newPage(),d=await small(q,'data:image/png;base64,'+b.toString('base64'),to,Math.round(h*to/w),most,.7);await q.close();return d}
-   const[mobile,pc]=await Promise.all([shot(390,844,390,40000),shot(1280,800,960,60000)]),f=join(o.into,s.name+'.json');writeFileSync(f,JSON.stringify({[o.id]:{at:Date.now(),mobile,pc}}));console.log(`今の画面：${f} を、内容を会話に書かずに screens/${s.name} へ merge で保存する`)}}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
+   const[mobile,pc]=await Promise.all([shot(390,844,390,40000),shot(1280,800,960,60000)]),n=`${o.id}-${s.name}`,f=join(o.into,n+'.json');writeFileSync(f,JSON.stringify({screen:s.name,at:Date.now(),mobile,pc}));console.log(`今の画面：${f} を、内容を会話に書かずに screens/${n} へ set で保存する`)}}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
 
 if(o.sheet){// ほかの画面と1枚に並べた画像。検査した画面には、オレンジの枠を付ける
  try{const cuts=await Promise.all([...screens,...others].map(async s=>{const p=await open(s,390),h=Math.ceil(Math.max(560,Math.min(1100,await p.evaluate(()=>Math.max(...[...document.body.children].map(e=>e.getBoundingClientRect().bottom),0)+16))));await p.setViewportSize({width:390,height:h});/* 下に固定した部品を、画像の途中に写さない */await p.waitForTimeout(200);const b=await p.screenshot();await p.close();return{...s,src:'data:image/png;base64,'+b.toString('base64')}}))

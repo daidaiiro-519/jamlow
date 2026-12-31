@@ -639,6 +639,10 @@ export interface Mix {
 }
 export interface Shown {
   /**
+   * screens の画面の名前
+   */
+  screen: string
+  /**
    * 撮影した日時
    */
   at: Ms
