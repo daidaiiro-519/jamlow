@@ -127,6 +127,28 @@ export type Point1 =
        */
       line: number
     }
+export interface Line {
+  /**
+   * 話す担当
+   */
+  who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * 相手。利用者に話すときは省く
+   */
+  to?: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * セリフ
+   */
+  say: string
+  /**
+   * 様子。sad は失敗、差し戻し、分からないことがあるとき。joy はすべて終わったとき
+   */
+  look?: 'sad' | 'joy'
+  /**
+   * 話した日時
+   */
+  at: Ms
+}
 export interface Remark {
   /**
    * 指摘の内容を表す短い名前（例：文字の小ささ）
@@ -473,6 +495,28 @@ export interface Principle {
    * 統合された原則の、統合先のID
    */
   into?: string
+}
+export interface Me {
+  /**
+   * セッションに表示する名前。なければ「あなた」
+   */
+  name?: string
+  /**
+   * 表示するアイコン。github はGitHubのアイコン、photo は選んだ写真、drawing はイラスト
+   */
+  use: 'github' | 'photo' | 'drawing'
+  /**
+   * GitHubのアイコン。透明な部分を残すため、受け取った形式のまま保存する
+   */
+  github?: string
+  /**
+   * 選んだ写真
+   */
+  photo?: string
+  /**
+   * 日時
+   */
+  at: Ms
 }
 export interface Device {
   /**

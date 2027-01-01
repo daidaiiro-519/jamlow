@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Update,Security,Principles,Device,Run,View} from './format-run'
+import type {Remark,Update,Security,Principles,Me,Device,Line,Run,View} from './format-run'
 import type {Goal,Structure,Scenes,Mix,Shown,Row,Made} from './format-goal'
 
 export type Text = string
@@ -587,28 +587,6 @@ export interface Figure {
    * 値
    */
   n: number
-}
-export interface Line {
-  /**
-   * 話す担当
-   */
-  who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
-  /**
-   * 相手。利用者に話すときは省く
-   */
-  to?: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
-  /**
-   * セリフ
-   */
-  say: string
-  /**
-   * 様子。sad は失敗、差し戻し、分からないことがあるとき。joy はすべて終わったとき
-   */
-  look?: 'sad' | 'joy'
-  /**
-   * 話した日時
-   */
-  at: Ms
 }
 /**
  * 採用の前に、人が比較する案、受け入れ条件、推奨する案
@@ -1209,28 +1187,6 @@ export interface Doing {
    * 6体のセリフ。作業で起きた出来事の会話。work の talk が書く
    */
   lines?: Line[]
-}
-export interface Me {
-  /**
-   * セッションに表示する名前。なければ「あなた」
-   */
-  name?: string
-  /**
-   * 表示するアイコン。github はGitHubのアイコン、photo は選んだ写真、drawing はイラスト
-   */
-  use: 'github' | 'photo' | 'drawing'
-  /**
-   * GitHubのアイコン。透明な部分を残すため、受け取った形式のまま保存する
-   */
-  github?: string
-  /**
-   * 選んだ写真
-   */
-  photo?: string
-  /**
-   * 日時
-   */
-  at: Ms
 }
 export type * from './format-goal'
 export type * from './format-run'
