@@ -1,4 +1,4 @@
-// Jamlowのウィジェット。セッションの画面のステージに、操作待ちと作業中のアイテムを1件ずつ表示し、押すと、そのアイテムの画面が開く。データ（data.json）はClaudeが公開する。
+// Jamlowのウィジェット。セッションの画面のステージに、操作待ちと作業中のアイテムを1件ずつ表示し、チケットを押すと、そのアイテムの画面が開く。データ（data.json）はClaudeが公開する。
 const ART = "https://raw.githubusercontent.com/daidaiiro-519/jamlow/bbe080e2d017b2b07b640a8868e1ec6ac496769a/plugins/jamlow/skills/jamlow/assets/widget/";
 // 色は画面のステージと同じ（internal/format/tokens.json）。画面に暗い外観はないので、iPhoneが暗い外観でも同じ色で表示する。
 const INK = "#173537", SUB = "#425E5B", HOT = "#96380B", SKY = "#FFF3DA", FAR = "#FBD896", NEAR = "#8FC7AB", PEACH = "#FFE2B8", BLANK = "#FFFAF1", WOOD = "#B96B35", BOARD = "#5B3A2B", GOLD = "#F9B84A", DESK = "#E2C58C", MAIN = "#07594F", OLD = "#90B2A7", COOL = "#D5E6F6", COOL_INK = "#2F6392";
