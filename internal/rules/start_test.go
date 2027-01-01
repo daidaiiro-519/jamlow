@@ -127,6 +127,20 @@ func TestItemsThatWaitForEachOtherAreFound(t *testing.T) {
 	}
 }
 
+func TestACircleThroughWhatAnItemTookInIsFound(t *testing.T) {
+	s := load(t, waitingFor)
+	// D waits for A, because of B that it took in, and A waits for D.
+	s.find("B").Merged = &Merged{Into: "D", Kind: "in", At: 50}
+	if l := s.Circle("D"); l != nil {
+		t.Error(l)
+	}
+	s.find("A").After = []string{"D"}
+	began(t, s, "D", 1, "", 40)
+	if l := s.Circle("D"); strings.Join(l, " ") != "D A" {
+		t.Error(l)
+	}
+}
+
 func TestAWishAboutWaitingWorkKeepsItWaiting(t *testing.T) {
 	s := load(t, waitingFor)
 	s.Wishes = []*Wish{{ID: "W", Of: "B", Said: "赤にしてほしい"}}
