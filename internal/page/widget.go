@@ -39,7 +39,7 @@ type feed struct {
 	You    []rules.Moving `json:"you"`
 	Play   []rules.Moving `json:"play"`
 	Others []Sibling      `json:"others,omitempty"`
-	Off    []string       `json:"off,omitempty"`
+	Off    []Sibling      `json:"off,omitempty"`
 }
 
 // shown is how many works of each kind the widget can turn through, and told how
@@ -68,7 +68,11 @@ func (p *Page) Widget(t int64) *Widget {
 		names = append(names, o.Name)
 	}
 	if len(others) > 0 {
-		now = append(now, strings.Join(append([]string{name}, names...), "｜"))
+		key := name + " " + bare(field(doc, "page"))
+		for _, o := range others {
+			key += "｜" + o.Name + " " + bare(o.Page)
+		}
+		now = append(now, key)
 	}
 	if alike(now, was) && doc["at"] != nil {
 		return nil

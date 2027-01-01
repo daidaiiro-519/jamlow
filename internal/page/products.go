@@ -87,13 +87,21 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 		}
 		seen[o.Name] = true
 	}
-	// A page that was restored has a new link: the product is then known by its name.
-	many := len(own.Others) > 0
+	// A page that was restored has a new link: the product is then known by its
+	// name, but never one whose link is that of a product with another name now.
+	current := append([]Sibling{{own.Name, own.Page}}, own.Others...)
+	taken := func(page string) bool {
+		return slices.ContainsFunc(current, func(o Sibling) bool { return bare(o.Page) == bare(page) })
+	}
 	known := func(name, page string) int {
-		if i := slices.IndexFunc(all, func(f feed) bool { return bare(f.Page) == bare(page) }); i >= 0 || !many {
+		if i := slices.IndexFunc(all, func(f feed) bool { return bare(f.Page) == bare(page) }); i >= 0 || len(current) == 1 {
 			return i
 		}
-		return slices.IndexFunc(all, func(f feed) bool { return f.Name == name })
+		return slices.IndexFunc(all, func(f feed) bool { return f.Name == name && !taken(f.Page) })
+	}
+	// Alone it was shown without a name: with an unknown link it is this one's old page.
+	if len(all) == 1 && all[0].Name == "" && !taken(all[0].Page) {
+		all[0].Name = own.Name
 	}
 	// The one that had the widget first stays first: it is what a new widget shows.
 	off, others := now.Off, own.Others
@@ -101,24 +109,28 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 	switch i := known(own.Name, own.Page); {
 	case stop:
 		if i >= 0 {
+			own.Name = all[i].Name
 			all = slices.Delete(all, i, i+1)
 		}
-		off = append(off, own.Page)
+		off = append(off, Sibling{own.Name, own.Page})
 	case i >= 0:
 		own.Off, all[i] = all[i].Off, own
 	default:
 		all = append(all, own)
 	}
 	if !stop {
-		off = slices.DeleteFunc(off, func(page string) bool {
-			return bare(page) == bare(own.Page) || !slices.ContainsFunc(others, func(o Sibling) bool { return bare(o.Page) == bare(page) })
+		off = slices.DeleteFunc(off, func(x Sibling) bool {
+			return x.same(Sibling{own.Name, own.Page}) || !slices.ContainsFunc(others, x.same)
 		})
 		for _, o := range others {
 			if i := slices.IndexFunc(all, func(f feed) bool { return bare(f.Page) == bare(o.Page) }); i >= 0 {
 				all[i].Name = o.Name
 			} else if i = known(o.Name, o.Page); i >= 0 {
-				all[i].Page = o.Page
-			} else if !slices.ContainsFunc(off, func(page string) bool { return bare(page) == bare(o.Page) }) {
+				// What it published itself is newer than what this product knows of it.
+				if all[i].At == "" {
+					all[i].Page = o.Page
+				}
+			} else if !slices.ContainsFunc(off, o.same) {
 				all = append(all, feed{Name: o.Name, Page: o.Page, You: []rules.Moving{}, Play: []rules.Moving{}})
 			}
 		}
@@ -169,12 +181,17 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 	return out, os.WriteFile(out[1].Path, bytes.Replace(js, []byte(named), []byte("const PRODUCTS = "+string(list)+";"), 1), 0o644)
 }
 
-// several is data.json where several products share the widget. Off are the pages
-// of those that stopped using it: the others still name them, and must not bring them back.
+// several is data.json where several products share the widget. Off are
+// those that stopped using it: the others still name them, and must not bring them back.
 type several struct {
-	At       string   `json:"at"`
-	Products []feed   `json:"products"`
-	Off      []string `json:"off,omitempty"`
+	At       string    `json:"at"`
+	Products []feed    `json:"products"`
+	Off      []Sibling `json:"off,omitempty"`
+}
+
+// same holds for a product that got a new link or a new name too.
+func (s Sibling) same(o Sibling) bool {
+	return bare(s.Page) == bare(o.Page) || s.Name != "" && s.Name == o.Name
 }
 
 // bare is the link without what may follow it.
@@ -191,12 +208,12 @@ func alikeNames(name string) error {
 
 // fit writes the products in 16 KB: the one with the most works gives up its
 // last ones first. How many wait is told all the same.
-func fit(all []feed, off []string, at string) ([]byte, error) {
+func fit(all []feed, off []Sibling, at string) ([]byte, error) {
 	for {
 		var b []byte
 		var err error
 		if len(all) == 1 {
-			all[0].Name, all[0].Off = "", off
+			all[0].Off = off
 			b, err = json.Marshal(all[0])
 		} else {
 			b, err = json.Marshal(several{at, all, off})

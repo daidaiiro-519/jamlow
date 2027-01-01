@@ -89,13 +89,13 @@ widget = {
   },
   timeline(ctx) {
     const out = new Set();
-    for (const { at } of list(ctx.state.all)) {
+    for (const { at } of MANY && chosen(ctx) === EVERY ? list(ctx.state.all) : [seen(ctx)]) {
       const age = ctx.now - at;
       if (!at) continue;
       for (const m of [10, 20, 30, 40, 50, 60, 120, 180]) if (m * MIN > age && m * MIN - age < 3 * HOUR) out.add(at + m * MIN);
       for (let h = Math.max(4, Math.floor(age / HOUR) + 1); h * HOUR - age < 3 * HOUR; h++) out.add(at + h * HOUR);
     }
-    return [...out].sort((a, b) => a - b).slice(0, 8).map(at => ({ at, state: {} }));
+    return [...out].sort((a, b) => a - b).slice(0, 24).map(at => ({ at, state: {} }));
   },
   render(ctx) {
     const { name: called, at, page, wait, you, play } = seen(ctx), every = MANY && called === EVERY, f = ctx.family, small = f === "small", medium = f === "medium", big = !small && !medium, H = ctx.height, W = ctx.width - 32, xl = H > 450;
@@ -121,7 +121,7 @@ widget = {
       return out.map(l => HStack({ spacing: 8, height: 32, ...LEFT }, ...l));
     };
     const more = !none && all.length > 1, total = none || !wait ? sign([gold(word, 15)]) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)]);
-    const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? sign([gold(wait + "件", 17)]) : small ? sign([t(called, 13, "bold", { color: SKY, minScale: 0.7 }), at ? null : t("未更新", 13, "bold", { color: GOLD, fixedSize: true })]) : board({ name: called, page, wait, at }, 15, "件", { height: 32 });
+    const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? sign([gold(wait + "件", 17)]) : small ? sign([at ? t(called, 13, "bold", { color: SKY, minScale: 0.7 }) : gold(word, 15)]) : board({ name: called, page, wait, at }, 15, "件", { height: 32 });
     const head = HStack({ spacing: 6, height: 32, width: W }, lead, every && medium ? null : Spacer({ minLength: 0 }), small || (MANY && medium) ? null : ago(every && !none ? { when: i.at } : {}),
       more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次のアイテム" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
@@ -139,10 +139,10 @@ widget = {
     } else if (small && !none) show = tall(i, W, body - 4);
     else {
       // 中は、話している1体とセリフ、チケット1枚。操作待ちがないときは、休憩中の2体（小は1体）。
-      const now = i.talk.at(-1), h = body - 4, w = Math.floor(h / TALL), room = none ? W : W - 138, one = small ? now?.to || "live" : now?.who || i.who || "live", two = none && !small && now?.to;
+      const blank = MANY && small && !at, now = i.talk.at(-1), h = body - (blank ? 24 : 4), w = Math.floor(h / TALL), room = none ? W : W - 138, one = small ? now?.to || "live" : now?.who || i.who || "live", two = none && !small && now?.to;
       const cast = two ? [figure(one, look(one).replace("-l", ""), w), beside(now, 120, false), figure(two, look(two), w)] : [figure(one, look(one).replace("-l", ""), w), now && !small ? beside(now, room - w + 2, false) : null];
       const stage = ZStack({ align: "bottom", width: room, height: h }, VStack({ spacing: 0, width: room, height: h, frameAlign: "bottom", padding: { bottom: Math.round(h * 0.2) } }, Rectangle({ fill: DESK, width: room, height: Math.round(h * 0.09) }), Rectangle({ fill: WOOD, width: room, height: 3 })), HStack({ spacing: -2, height: h }, ...cast));
-      show = none ? open(null, stage) : HStack({ spacing: 8, width: W, height: h }, open(i, stage), tall(i, 130, h));
+      show = blank ? open(null, VStack({ spacing: 4, width: W }, t(called, 13, "semibold", { minScale: 0.7, width: W, height: 16 }), stage)) : none ? open(null, stage) : HStack({ spacing: 8, width: W, height: h }, open(i, stage), tall(i, 130, h));
     }
     return ZStack({ containerBackground: { linear: [SKY, SKY] }, tint: MAIN, color: INK, fullBleed: true, padding: 0, ...FULL }, hills(H * 0.66, H * 0.4), VStack({ ...FULL, spacing: 4, padding: { horizontal: 16, top: 14, bottom: 14 } }, head, show));
   },

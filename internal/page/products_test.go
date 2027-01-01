@@ -22,9 +22,9 @@ func laid(t *testing.T, name, text string) string {
 }
 
 type shownAll struct {
-	At       string   `json:"at"`
-	Products []feed   `json:"products"`
-	Off      []string `json:"off"`
+	At       string    `json:"at"`
+	Products []feed    `json:"products"`
+	Off      []Sibling `json:"off"`
 	feed
 }
 
@@ -72,7 +72,7 @@ func TestTheOtherProductsStay(t *testing.T) {
 	}
 	// The one that stops is left out, and a single one is shown as before.
 	d, js = together(t, `{"name":"美術館","page":"`+arts+`"}`, `{"at":"x","products":[{"name":"図書館","page":"`+books+`","you":[],"play":[]},{"name":"美術館","page":"`+arts+`","you":[],"play":[]}]}`, true)
-	if d.Products != nil || d.Page != books || d.Name != "" || !strings.Contains(js, named) {
+	if d.Products != nil || d.Page != books || d.Name != "図書館" || !strings.Contains(js, named) {
 		t.Errorf("%+v %s", d, js)
 	}
 }
@@ -85,7 +85,8 @@ func TestAPageWithANewLink(t *testing.T) {
 		t.Errorf("%+v %s", d, js)
 	}
 	d, js = together2(t, `{"name":"図書館","page":"`+books+`","wait":3,"you":[],"play":[],"others":[{"name":"美術館","page":"`+arts+`2"}]}`, live)
-	if len(d.Products) != 2 || js != "" || d.Products[1].Page != arts+"2" || d.Products[1].Wait != 2 {
+	// What the product published itself counts, until it publishes again.
+	if len(d.Products) != 2 || js != "" || d.Products[1].Page != arts || d.Products[1].Wait != 2 {
 		t.Errorf("%+v %s", d, js)
 	}
 }
@@ -97,7 +98,7 @@ func TestTheOneThatStoppedStaysAway(t *testing.T) {
 	d, _ := together(t, `{"page":"`+arts+`"}`, live, true)
 	for range 2 {
 		b, _ := json.Marshal(d.feed)
-		b = []byte(strings.Replace(string(b), `{`, `{"off":["`+arts+`"],`, 1))
+		b = []byte(strings.Replace(string(b), `{`, `{"off":[{"name":"美術館","page":"`+arts+`"}],`, 1))
 		if len(d.Off) != 1 {
 			t.Fatalf("%+v", d)
 		}
@@ -106,9 +107,29 @@ func TestTheOneThatStoppedStaysAway(t *testing.T) {
 			t.Fatalf("%+v %s", d, js)
 		}
 	}
-	d, js := together(t, `{"name":"美術館","page":"`+arts+`","you":[],"play":[],"others":[{"name":"図書館","page":"`+books+`"}]}`, `{"page":"`+books+`","you":[],"play":[],"off":["`+arts+`"]}`, false)
+	d, js := together(t, `{"name":"美術館","page":"`+arts+`","you":[],"play":[],"others":[{"name":"図書館","page":"`+books+`"}]}`, `{"page":"`+books+`","you":[],"play":[],"off":[{"name":"美術館","page":"`+arts+`"}]}`, false)
 	if len(d.Products) != 2 || d.Off != nil || !strings.Contains(js, "美術館") {
 		t.Errorf("%+v %s", d, js)
+	}
+}
+
+// A new link neither brings back one that stopped nor leaves the old page behind,
+// and a name that another product had before is not that product's place.
+func TestNewLinksAndOldNames(t *testing.T) {
+	first := func(name, page, other, link string) string {
+		return `{"name":"` + name + `","at":"y","page":"` + page + `","wait":3,"you":[],"play":[],"others":[{"name":"` + other + `","page":"` + link + `"}]}`
+	}
+	if d, js := together2(t, first("図書館", books, "美術館", arts+"2"), `{"name":"図書館","at":"x","page":"`+books+`","you":[],"play":[],"off":[{"name":"美術館","page":"`+arts+`"}]}`); d.Products != nil || len(d.Off) != 1 || js != "" {
+		t.Errorf("stopped: %+v %s", d, js)
+	}
+	for _, name := range []string{"", "図書館"} {
+		if d, _ := together2(t, first("図書館", books+"2", "美術館", arts), `{"name":"`+name+`","at":"x","page":"`+books+`","you":[],"play":[]}`); len(d.Products) != 2 || d.Products[0].Page != books+"2" || d.Products[1].Page != arts {
+			t.Errorf("alone %q: %+v", name, d)
+		}
+	}
+	d, _ := together2(t, first("図書館", books+"2", "旧図書館", books), `{"at":"x","products":[{"name":"図書館","at":"x","page":"`+books+`","wait":7,"you":[],"play":[]},{"name":"美術館","at":"x","page":"`+arts+`","you":[],"play":[]}]}`)
+	if len(d.Products) != 3 || d.Products[0].Name != "旧図書館" || d.Products[0].Wait != 7 || d.Products[2].Page != books+"2" {
+		t.Errorf("name used again: %+v", d)
 	}
 }
 
@@ -175,5 +196,13 @@ func TestTheWidgetKnowsTheOthers(t *testing.T) {
 	w := p.Widget(now + 1)
 	if w == nil || len(w.Others) != 1 || w.feed.Name != "図書館" || w.feed.Others[0].Page != arts {
 		t.Fatalf("%+v", w)
+	}
+	// So is a new link of another.
+	if p, err = p.with(w.Writes); err != nil || p.Widget(now+2) != nil {
+		t.Fatal(err)
+	}
+	p.data["product"]["products"] = map[string]any{"name": "図書館", "others": []any{map[string]any{"name": "美術館", "page": arts + "2"}}}
+	if p.Widget(now+2) == nil {
+		t.Error("a new link")
 	}
 }
