@@ -143,7 +143,8 @@ func (s *State) held(id string) *Wait {
 // or to begin where it has not, whatever it waited for.
 func (s *State) Resume(id, stage string, t int64) Command {
 	// Handed over, it is in the works again while a wish about it or a check of a condition is left.
-	if !s.open(id) && !(s.state(id) == "check" && s.item(id).Stage() != Checking) {
+	merging := s.state(id) == "done" && s.Doing[id] != nil && merges(s.Doing[id].Steps)
+	if !merging && !s.open(id) && !(s.state(id) == "check" && s.item(id).Stage() != Checking) {
 		return no("このアイテムは、作業中ではありません。")
 	}
 	say := "「" + s.title(id) + "」の作業を再開してください。"

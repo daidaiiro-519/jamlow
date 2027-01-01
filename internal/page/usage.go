@@ -319,7 +319,9 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 		if waiting && (len(start.On) > 0 || start.Ask == "" && len(facts.Held[e.ID]) > 0 && p.wished(e.ID) == "") {
 			continue
 		}
-		if status != "実装中" && !waiting && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
+		// What was accepted can still be on its way into the product.
+		merging := status == "完了" && p.rules.Doing[e.ID] != nil
+		if status != "実装中" && !merging && !waiting && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
 			continue
 		}
 		s := Stopped{ID: e.ID, Title: field(p.data["items"][e.ID], "title")}
@@ -331,17 +333,14 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 		if st != nil {
 			last = st.At
 		}
-		if at, _ := number(d, "at"); d != nil && at >= last-60000 {
-			last, _ = number(d, "beat")
-			steps := values(d, "steps")
-			if n, _ := number(d, "step"); int(n) < len(steps) {
-				s.Stage, _ = steps[n].(string)
+		if w := p.rules.Doing[s.ID]; d != nil && w != nil && w.At >= last-60000 {
+			last = w.Due()
+			if w.Step >= 0 && w.Step < len(w.Steps) {
+				s.Stage = w.Steps[w.Step]
 			}
 			// Once the person says that it is done, the work waits for Claude again.
-			if w := object(d, "wait"); w != nil {
-				if at, _ := number(w, "at"); asked <= at {
-					s.Wait, waits, last = field(w, "text"), true, at
-				}
+			if is := w.Stands(now, asked); is.State == rules.Yours {
+				s.Wait, waits, last = w.Wait.Text, true, is.Since
 			}
 		} else if field(p.data["answers"][e.ID], "note") != "" {
 			continue

@@ -34,6 +34,8 @@ type Work struct {
 	At    int64    `json:"at"`
 	Beat  int64    `json:"beat"`
 	Wait  *Wait    `json:"wait,omitempty"`
+	// Until is when the next word is announced for, while the work itself takes longer than usual.
+	Until int64 `json:"until,omitempty"`
 	// Lines are what the six said since the work began. They move to the item when it ends.
 	Lines []Line `json:"lines,omitempty"`
 	// Roles are whose documents the step rests on, for a conversation that lost them.
@@ -43,10 +45,12 @@ type Work struct {
 	Given *Given `json:"given,omitempty"`
 }
 
-// Wait is what only the person can do.
+// Wait is what only the person can do, or with Until something else that the
+// work waits for, and when Claude looks at it again.
 type Wait struct {
-	Text string `json:"text"`
-	At   int64  `json:"at"`
+	Text  string `json:"text"`
+	At    int64  `json:"at"`
+	Until int64  `json:"until,omitempty"`
 }
 
 // Line is one thing that one of the six says to another about what has just
@@ -476,6 +480,9 @@ func (i *Item) workable(steps []string) string {
 	case Checking:
 		return "「" + i.title + "」は受け入れ待ちのため、作業を開始できません。"
 	case Finished:
+		if merges(steps) {
+			return ""
+		}
 		return "「" + i.title + "」は完了しているため、作業を開始できません。"
 	case Out, Replaced:
 		return "「" + i.title + "」は終了しているため、作業を開始できません。"
@@ -531,11 +538,13 @@ func (s *State) Planned(id string) []Write { return s.item(id).planned(nil, nil)
 // Operation is what Claude does in the course of the work on an item, a wish or
 // a goal's next draft. A person's operation is a Press.
 type Operation struct {
-	Do    string   `json:"do" jsonschema:"begin (steps), next (the next of the steps), beat (the same step goes on, or the person has done what was waited for), wait (text), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"`
+	Do    string   `json:"do" jsonschema:"begin (steps), next (the next of the steps), beat (the same step goes on, or what was waited for is done), wait (text, and minutes where it is not for the person), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"`
 	ID    string   `json:"id" jsonschema:"of the item or the wish; product or harness for a goal's next draft"`
-	Steps []string `json:"steps,omitempty" jsonschema:"for begin: 2 to 4 names of at most 6 letters; left out, the usual ones"`
-	Text  string   `json:"text,omitempty" jsonschema:"for wait: what the person has to do and where, in one sentence"`
-	Talk  []Line   `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what has just happened, as the skill describes. Only what is true: after a failed check or a 差し戻し, one of them is sad"`
+	Steps []string `json:"steps,omitempty" jsonschema:"for begin: 2 to 4 names of at most 6 letters; left out, the usual ones. Only マージ for an accepted item whose change is not merged yet"`
+	Text  string   `json:"text,omitempty" jsonschema:"for wait: what the person has to do and where, in one sentence. With minutes: the name of what is waited for, such as GitHubの検査"`
+	// Minutes is until when nothing will be written: the page shows the time, and tells of no stop before it.
+	Minutes int64  `json:"minutes,omitempty" jsonschema:"1 to 60, where no word can come for a while: with wait, when to look again at what is not for the person to do (a check on GitHub, another merge); with begin, next or beat, how long an operation of more than 5 minutes takes (another conversation, a long test), with some to spare. Update again when the time has come"`
+	Talk    []Line `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what has just happened, as the skill describes. Only what is true: after a failed check or a 差し戻し, one of them is sad"`
 	// Felt and Playback are what the six make of the work, at the end of a stage and once a day.
 	Felt     []Felt  `json:"felt,omitempty" jsonschema:"with next, finish and end, and with beat before compare: what whoever took the stage that ends makes of it, as playback.md describes. Every failed check is told here, as bad with result and accept"`
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
@@ -574,6 +583,10 @@ func (s *State) Work(o Operation) Command {
 	if o.Do != "finish" && o.Do != "end" && slices.ContainsFunc(talk, func(l Line) bool { return l.Look == "joy" }) {
 		return no("look の joy は、作業を終えるとき（finish、end）だけです。")
 	}
+	until, bad := o.announced()
+	if bad != "" {
+		return no(bad)
+	}
 	if o.Do == "begin" {
 		steps := o.Steps
 		if len(steps) == 0 {
@@ -585,7 +598,7 @@ func (s *State) Work(o Operation) Command {
 		if why := s.workable(o.ID, steps); why != "" {
 			return no(why)
 		}
-		w := Work{Steps: steps, At: o.T, Beat: o.T}
+		w := Work{Steps: steps, At: o.T, Beat: o.T, Until: until}
 		if now != nil {
 			w.Lines, w.Felt, w.Given = now.Lines, now.Felt, now.Given
 		}
@@ -652,7 +665,7 @@ func (s *State) Work(o Operation) Command {
 		return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
 	}
 	w := *now
-	w.Beat, w.Wait, w.Lines = o.T, nil, latest(append(slices.Clone(now.Lines), talk...))
+	w.Beat, w.Wait, w.Until, w.Lines = o.T, nil, until, latest(append(slices.Clone(now.Lines), talk...))
 	w.Felt = kept(w.Felt, felt)
 	handed := ""
 	switch o.Do {
@@ -671,9 +684,10 @@ func (s *State) Work(o Operation) Command {
 		w.Roles, handed = s.roles(o.ID, w, Work.Reads, true), s.hand(o.ID, &w, s.Playback, false)
 	case "beat":
 	case "wait":
-		if w.Wait = (&Wait{trim(o.Text), o.T}); w.Wait.Text == "" {
-			return Command{Refused: "必要な操作（text）を入力してください。"}
+		if w.Wait, bad = o.waits(until); bad != "" {
+			return no(bad)
 		}
+		w.Until = 0
 	default:
 		return no("この操作はありません。")
 	}
@@ -681,6 +695,9 @@ func (s *State) Work(o Operation) Command {
 		if why := i.workable(w.Steps); why != "" {
 			return no(why)
 		}
+	}
+	if w.Wait != nil && w.Wait.Until > 0 {
+		return done(fmt.Sprintf("は待機中です：%s待ち（%d分後に状況を確認し、beat か wait で更新してください）", w.Wait.Text, o.Minutes), set(path, w))
 	}
 	if w.Wait != nil {
 		return done("は操作待ちです："+w.Wait.Text, set(path, w))

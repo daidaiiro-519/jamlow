@@ -33,14 +33,14 @@ export const markOf=(w:Ticket,l:Event[])=>w.state==='wait'?l.at(-1)?.what==='差
 /** The tickets: first what waits for the person, then what goes badly, then the newest. Work that has not begun has one only where it was sent back, or where the person said something a moment ago. */
 export function ticketsOf(works:Work[],from:From,now:number):Ticket[]{
  const rank=(w:Ticket)=>w.state==='you'?0:w.state==='stop'||badly(eventsOf(w.id,from))?1:2
- const done:Ticket[]=from.entries.flatMap(e=>{const s=from.sent[e.id],p=s?.log?.at(-1);return s?.state==='done'&&p?.said==='受け入れ'&&now-p.at<RECENT?[{id:e.id,who:'jam',state:'done',title:e.title,task:'完了',line:'',at:p.at,kind:e.kind} as Ticket]:[]})
+ const done:Ticket[]=from.entries.flatMap(e=>{const s=from.sent[e.id],p=s?.log?.at(-1);return s?.state==='done'&&!works.some(w=>w.id===e.id)&&p?.said==='受け入れ'&&now-p.at<RECENT?[{id:e.id,who:'jam',state:'done',title:e.title,task:'完了',line:'',at:p.at,kind:e.kind} as Ticket]:[]})
  return[...works.filter(w=>{if(w.state!=='wait'&&!w.begin)return true;const x=eventsOf(w.id,from).at(-1);return!!x&&(x.what==='差し戻し'||now-x.at<RECENT)}),...done].map(w=>({w,r:rank(w)})).sort((a,b)=>a.r-b.r||b.w.at-a.w.at).map(x=>x.w)}
 /** The work on the stage at first: the one that moved last. */
 export const firstOf=(l:Ticket[])=>[...l].sort((a,b)=>+(b.state==='play'||b.state==='done')-+(a.state==='play'||a.state==='done')||b.at-a.at)[0]
 /** The works the stage shows in turn: those that go on or have stopped. What waits for the person has its own button, and comes in only where nothing else is there. */
 export const roundOf=(l:Ticket[])=>{const r=l.filter(w=>w.state!=='you');return r.length?r:l}
 /** What the sign over the stage says of a work: who works on it and when word came last, or why nobody does. */
-export const stateOf=(w:Ticket,l:Event[],now:number)=>w.state==='play'?`${members[w.who].name}が作業中（${now-w.at<60000?'たった今更新':`${since(w.at,now)}に更新`}）`:w.state==='stop'?w.line.replace(`${w.task}・`,''):w.state==='you'?'あなたの操作待ち':w.state==='done'?'完了':markOf(w,l)
+export const stateOf=(w:Ticket,l:Event[],now:number)=>w.state==='play'?`${members[w.who].name}が作業中（${w.line.replace(`${w.task}・`,'')}）`:w.state==='stop'?w.line.replace(`${w.task}・`,''):w.state==='hold'?w.line:w.state==='you'?'あなたの操作待ち':w.state==='done'?'完了':markOf(w,l)
 /** While nothing goes on the six take a break. These words were written beforehand and speak of no work. */
 export const BREAK:Event[]=([['jam','dig','次の曲、何がいいかな？'],['dig','jam','弦を替えてからね'],['mix','jam','お茶でも、いかがですか？'],['flow','live','バチ、いい音だ'],['live','flow','マイクも、ピカピカ！'],['tune','live','音、合ってるね']] as [Member,Member,string][]).map(([who,to,say])=>({who,to,say,at:0}))
 export const since=(at:number,now:number)=>{const m=Math.max(0,Math.floor((now-at)/60000));return m<1?'たった今':m<60?`${m}分前`:m<1440?`${Math.floor(m/60)}時間前`:`${Math.floor(m/1440)}日前`}

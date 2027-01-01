@@ -81,8 +81,12 @@ export function factsOf({words,sent,entries,runs,goals,mixes,wishes}:Pick<Stored
 export type Draft={usable:boolean;sort:'fresh'|'add'|'change'|'';added:string[];removed:string[]}
 const drafts=new WeakMap<object,Draft>()
 export const draftOf=(g:Goal|undefined|null):Draft=>{if(!g)return{usable:false,sort:'',added:[],removed:[]};let d=drafts.get(g);if(!d)drafts.set(g,d=ask({goal:{text:g.text,conds:g.conds?.map(c=>({name:c.name,items:c.items})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(c=>({name:c.name,items:c.items}))}}}) as Draft);return d}
-/** Whether what came out of a check is what was expected. */
 const told=new Map<string,string[]>()
 /** Who takes each step of a work, and so whose document Claude works by. `on` says what the work is about. */
 export const takersOf=(steps:string[],on:'wish'|'goal'|'plan'|'build'):string[]=>{const k=JSON.stringify([on,steps]);let l=told.get(k);if(!l)told.set(k,l=ask({takes:{steps,on}}) as string[]);return l}
+/** How a work is at `now`, and since when: `until` is the time its next word is announced for, and a silent one is `asked` where the person wants it to go on. `asked` in the question is when they last let it go on. */
+export type Stands={state:'you'|'hold'|'play'|'stop';since:number;until?:number;asked?:boolean}
+let then=0;const stood=new Map<string,Stands>()
+export const standsOf=({at,beat,until,wait}:Pick<Doing,'at'|'beat'|'until'|'wait'>,now:number,asked=0):Stands=>{const q={at,beat,until,wait,now,asked},k=JSON.stringify(q);if(now!==then){stood.clear();then=now}let x=stood.get(k);if(!x)stood.set(k,x=ask({stands:q}) as Stands);return x}
+/** Whether what came out of a check is what was expected. */
 export const matches=({want,got}:{want:string;got:string}):boolean=>ask({run:{want,got}})

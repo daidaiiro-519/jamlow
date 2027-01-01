@@ -93,7 +93,7 @@ func (s *State) Moving() (you, play []Moving) {
 		if m.Title == "" {
 			m.Title = w.Said
 		}
-		if d.Wait != nil {
+		if d.asks() != nil {
 			m.Status = Act
 			you = append(you, m)
 		} else {
@@ -121,7 +121,7 @@ func (s *State) Moving() (you, play []Moving) {
 			if !isSet(g, "done") {
 				m.Title = "達成条件の追加案"
 			}
-			if d != nil && d.Wait != nil {
+			if d.asks() != nil {
 				m.Status = Act
 				you = append(you, m)
 			} else {

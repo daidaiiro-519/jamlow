@@ -210,7 +210,7 @@ type Draft struct {
 
 // Call takes {"state":…,"press":…}, or an operation of Claude's as "work", and
 // answers with the command, or without a press with the facts. {"goal":…} asks about a goal alone, {"run":…} whether a
-// check came out as expected. Everything that crosses into another language
+// check came out as expected, {"stands":…} where a work is at a moment. Everything that crosses into another language
 // does so here, as JSON.
 func Call(in []byte) ([]byte, error) {
 	var q struct {
@@ -223,6 +223,11 @@ func Call(in []byte) ([]byte, error) {
 			Work
 			On string `json:"on"`
 		} `json:"takes"`
+		Stands *struct {
+			Work
+			Now   int64 `json:"now"`
+			Asked int64 `json:"asked"`
+		} `json:"stands"`
 	}
 	if err := json.Unmarshal(in, &q); err != nil {
 		return nil, err
@@ -238,6 +243,8 @@ func Call(in []byte) ([]byte, error) {
 		return json.Marshal(q.Run.Matches())
 	case q.Takes != nil:
 		return json.Marshal(q.Takes.Takers(q.Takes.On))
+	case q.Stands != nil:
+		return json.Marshal(q.Stands.Stands(q.Stands.Now, q.Stands.Asked))
 	}
 	return json.Marshal(q.State.Facts())
 }

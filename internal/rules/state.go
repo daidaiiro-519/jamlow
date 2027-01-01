@@ -172,7 +172,7 @@ type Entry struct {
 }
 
 // holds tells whether the work waits for what only the person can do.
-func (e *Entry) holds(w *Work) bool { return w != nil && w.Wait != nil && e.Asked <= w.Wait.At }
+func (e *Entry) holds(w *Work) bool { return w.asks() != nil && e.Asked <= w.Wait.At }
 
 // Mix is a set of items that are better decided together. Near ones stay apart
 // and are adopted in one press, the same ones become one item (Into).

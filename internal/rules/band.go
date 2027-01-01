@@ -40,7 +40,7 @@ var takes = []struct {
 	{mix, []string{"比較"}},
 	{flow, []string{"設計", "実装", "修正"}},
 	{jam, []string{"案"}},
-	{flow, []string{"変更"}},
+	{flow, []string{"変更", Merging}},
 }
 
 // Takers are who takes each step, and the session on the page shows the same
