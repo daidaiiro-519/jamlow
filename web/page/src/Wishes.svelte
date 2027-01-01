@@ -41,6 +41,6 @@
  em{flex:none;font:700 var(--size-note)/1.6 sans-serif;border-radius:10px;padding:2px 9px;background:var(--canvas);color:var(--ink)}em.you{background:var(--notice);color:var(--white)}small{font-size:var(--size-small);color:var(--sub)}summary small,.to small{flex:none}
  b .for{display:block;font-weight:400}.said{margin:0 14px;background:var(--cream);border-radius:4px 16px 16px 16px;padding:10px 14px}q{quotes:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;font-size:var(--size-text);line-height:1.6;overflow-wrap:anywhere;color:var(--ink)}q.whole{display:block;white-space:pre-wrap}.said button{display:block;margin:8px 0}.said small{display:block}
  p{margin:10px 14px 0;font-size:var(--size-text);line-height:1.55}
- .org{display:block;margin:10px 14px 0}.act{display:grid;gap:8px;margin:14px 14px 0;text-align:center}
+ .org{display:block;margin:10px 14px 0}.act{display:grid;gap:8px;margin:14px 14px 0;text-align:center}.act button{width:100%;text-align:center}
  .item{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);margin:8px 14px 0;text-align:left;min-height:50px;padding:6px 12px 6px 7px!important;border-radius:14px!important;background:var(--white);color:var(--main)}.item span{flex:1;min-width:0;font-size:var(--size-text)}
 </style>

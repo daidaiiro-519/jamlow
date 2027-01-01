@@ -11,7 +11,7 @@ func asked() *State {
 		Words:   map[string]*Words{"LB-03": {}},
 		Wishes: []*Wish{
 			{ID: "W-01", Said: "自分の要望"},
-			{ID: "W-02", Name: "ダークモード", Art: 2, Said: "Please add a dark mode.", Issue: &Issue{URL: "https://github.com/a/b/issues/3", Ja: "ダークモードを追加してほしいです。", Lang: "英語"}},
+			{ID: "W-02", Name: "ダークモード", Art: 2, Said: "Please add a dark mode.", Issue: &Issue{URL: "https://github.com/a/b/issues/3", Trouble: "夜に画面が明るすぎる。", Ja: "ダークモードを追加してほしいです。", Lang: "英語"}},
 		},
 	}
 }
@@ -23,7 +23,7 @@ func TestAWishFromGitHubGoesIntoTheBacklogOnlyByThePerson(t *testing.T) {
 		t.Fatalf("%+v", c)
 	}
 	d := c.Writes[1].Data.(Doc)
-	if d["title"] != "ダークモード" || d["trouble"] != "ダークモードを追加してほしいです。" || d["from"].([]Origin)[0].Wish != "W-02" {
+	if d["title"] != "ダークモード" || d["trouble"] != "夜に画面が明るすぎる。" || d["from"].([]Origin)[0].Wish != "W-02" {
 		t.Errorf("%+v", d)
 	}
 	if is := c.Writes[0].Data.(Doc)["issue"].(Issue); is.What != "add" || is.At != 9 || is.Ja == "" {
@@ -37,6 +37,18 @@ func TestAWishFromGitHubGoesIntoTheBacklogOnlyByThePerson(t *testing.T) {
 		if c = s.Do(Press{Do: "triage", ID: id, What: "add", T: 9}); c.Refused == "" {
 			t.Errorf("%s: %+v", id, c)
 		}
+	}
+}
+
+// The usual prefix gives way only to one that more items have.
+func TestANewItemKeepsTheSeriesMostItemsHave(t *testing.T) {
+	s := &State{Entries: []*Entry{{ID: "P-01", Kind: "product"}, {ID: "LB-01", Kind: "product"}}}
+	if id := s.NextID("product"); id != "P-02" {
+		t.Error(id)
+	}
+	s.Entries = append(s.Entries, &Entry{ID: "LB-02", Kind: "product"})
+	if id := s.NextID("product"); id != "LB-03" {
+		t.Error(id)
 	}
 }
 

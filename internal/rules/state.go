@@ -94,12 +94,13 @@ type Wish struct {
 // Issue is where a wish of somebody else came from. The person decides (What)
 // whether it goes into the backlog, and Claude tells them on GitHub (Told).
 type Issue struct {
-	URL  string `json:"url"`
-	Ja   string `json:"ja,omitempty"`
-	Lang string `json:"lang,omitempty"`
-	What string `json:"what,omitempty"`
-	At   int64  `json:"at,omitempty"`
-	Told int64  `json:"told,omitempty"`
+	URL     string `json:"url"`
+	Trouble string `json:"trouble"`
+	Ja      string `json:"ja,omitempty"`
+	Lang    string `json:"lang,omitempty"`
+	What    string `json:"what,omitempty"`
+	At      int64  `json:"at,omitempty"`
+	Told    int64  `json:"told,omitempty"`
 }
 
 // Origin is the wish an item came from.

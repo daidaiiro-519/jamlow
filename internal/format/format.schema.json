@@ -4213,13 +4213,19 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
-    "url"
+    "url",
+    "trouble"
    ],
    "properties": {
     "url": {
      "type": "string",
      "pattern": "^https://github\\.com/[^/]+/[^/]+/issues/[0-9]+$",
      "x-name": "リンク"
+    },
+    "trouble": {
+     "$ref": "#/$defs/text",
+     "description": "困りごとを、Claudeが日本語の1文で書く。追加したアイテムの困りごとになる",
+     "x-name": "困りごと"
     },
     "ja": {
      "$ref": "#/$defs/text",

@@ -2,6 +2,7 @@ package rules
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -26,8 +27,8 @@ func (s *State) NextID(kind string) string {
 		ids = append(ids, id)
 	}
 	best := prefixes[kind]
-	for pre, n := range seen {
-		if n > seen[best] || n == seen[best] && pre < best {
+	for _, pre := range slices.Sorted(maps.Keys(seen)) {
+		if seen[pre] > seen[best] {
 			best = pre
 		}
 	}
@@ -63,24 +64,13 @@ func (s *State) Triage(id, what string, t int64) Command {
 	case "decline":
 		return Command{Text: "「" + w.Name + "」には対応しません。\n結果の返信先：" + is.URL, Writes: []Write{kept}}
 	case "add":
-		said := is.Ja
-		if said == "" {
-			said = w.Said
-		}
-		item := Doc{"title": w.Name, "kind": "product", "trouble": short(said, 60), "rank": "GitHubで届いた要望のため", "at": t, "from": []Origin{{Wish: id}}}
+		item := Doc{"title": w.Name, "kind": "product", "trouble": is.Trouble, "rank": "GitHubで届いた要望のため", "at": t, "from": []Origin{{Wish: id}}}
 		if w.Art > 0 {
 			item["art"] = w.Art
 		}
 		return Command{Text: "「" + w.Name + "」をバックログに追加します。\n結果の返信先：" + is.URL, Writes: []Write{kept, set("items/"+s.NextID("product"), item)}}
 	}
 	return no("この操作はありません。")
-}
-
-func short(t string, n int) string {
-	if r := []rune(t); len(r) > n {
-		return string(r[:n-1]) + "…"
-	}
-	return t
 }
 
 // misjudged tells what a write of Claude's own would decide for the person, or

@@ -846,6 +846,10 @@ export interface Issue {
    */
   url: string
   /**
+   * 困りごとを、Claudeが日本語の1文で書く。追加したアイテムの困りごとになる
+   */
+  trouble: Text
+  /**
    * 原文が日本語でないときの日本語訳
    */
   ja?: Text
