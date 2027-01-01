@@ -339,11 +339,11 @@ func (p *Page) Unsaved(top string) string {
 	if err != nil {
 		return err.Error()
 	}
-	n, unseen := 0, func(d backup.Doc) backup.Doc {
+	n, unseen := 0, func(at string, d backup.Doc) backup.Doc {
 		d = maps.Clone(d)
 		delete(d, "seen")
 		// What the widget shows right now is no reason to save: a restore leaves it out.
-		if _, is := d["shown"]; is {
+		if at == "product/widget" {
 			delete(d, "shown")
 			delete(d, "at")
 		}
@@ -354,7 +354,7 @@ func (p *Page) Unsaved(top string) string {
 			continue
 		}
 		for id, d := range docs {
-			if !reflect.DeepEqual(unseen(d), unseen(old[c][id])) {
+			if !reflect.DeepEqual(unseen(c+"/"+id, d), unseen(c+"/"+id, old[c][id])) {
 				n++
 			}
 		}

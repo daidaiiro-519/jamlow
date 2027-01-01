@@ -78,7 +78,8 @@ func (s *State) Moving() (you, play []Moving) {
 	}
 	for _, w := range s.Wishes {
 		d := current(s.Doing[w.ID], w.At)
-		if d == nil || held[w.ID] || w.Done || w.Off > 0 {
+		// Without the time of the wish, nothing tells whether the work is of a session long gone.
+		if d == nil || w.At == 0 || held[w.ID] || w.Done || w.Off > 0 {
 			continue
 		}
 		m := Moving{w.ID, w.Name, "要望の確認中", "dig", "session", s.lately(w.ID, nil)}
