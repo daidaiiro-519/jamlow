@@ -22,7 +22,11 @@ type Change struct {
 
 // Store checks what Claude wrote before it goes to the database: the form of
 // each document, and that the backlog has no fault it did not have before.
-func (p *Page) Store(all []Change) (Result, error) {
+func (p *Page) Store(all []Change) (Result, error) { return p.store(all, nil) }
+
+// store takes, beside what Claude wrote, what an operation has already decided:
+// own names these documents.
+func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 	if len(all) == 0 {
 		return Result{}, fmt.Errorf("docs に、保存するデータを指定してください")
 	}
@@ -30,7 +34,8 @@ func (p *Page) Store(all []Change) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	then, writes, whole := backup.Data{}, []Write{}, []Write{}
+	all = p.named(all)
+	then, writes, whole, gone := backup.Data{}, []Write{}, []Write{}, []Write{}
 	fresh := []string{} // merges into data that the lists do not hold
 	for c, docs := range p.data {
 		then[c] = maps.Clone(docs)
@@ -54,7 +59,7 @@ func (p *Page) Store(all []Change) (Result, error) {
 			doc = merged(doc, w.Data)
 		case "delete":
 			delete(then[c], id)
-			writes = append(writes, Write{Op: "delete", Path: w.Path})
+			writes, gone = append(writes, Write{Op: "delete", Path: w.Path}), append(gone, Write{Op: "delete", Path: w.Path})
 			continue
 		default:
 			return Result{}, fmt.Errorf("op は set、merge、delete のどれかを指定してください: %q", w.Op)
@@ -83,7 +88,7 @@ func (p *Page) Store(all []Change) (Result, error) {
 	if added := slices.DeleteFunc(after, func(s string) bool { return slices.Contains(before, s) }); len(added) > 0 {
 		return Result{Refused: "保存を中止しました。\n" + strings.Join(added, "\n"), Writes: []Write{}}, nil
 	}
-	if bad, err := p.broken(whole, then); err != nil || bad != "" {
+	if bad, err := p.broken(slices.DeleteFunc(slices.Concat(whole, gone), func(w Write) bool { return own[w.Path] }), then); err != nil || bad != "" {
 		return Result{Refused: bad, Writes: []Write{}}, err
 	}
 	writes = p.counted(p.ended(writes, then), then)
@@ -292,7 +297,7 @@ func unmarked(w Write, before []backup.Doc) (bad []string) {
 			}
 			continue
 		}
-		if len(points) == 0 && !slices.ContainsFunc(before, func(o backup.Doc) bool { return reflect.DeepEqual(o, r) }) {
+		if len(points) == 0 && !slices.ContainsFunc(before, func(o backup.Doc) bool { return sameRun(o, r) }) {
 			say("絵のどこで何を確認できたかを、points に書く")
 		}
 		panes := array(view, "panes")
