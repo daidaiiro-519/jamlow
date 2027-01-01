@@ -151,6 +151,7 @@ type Entry struct {
 	Usage    *Usage            `json:"usage,omitempty"`
 	Improve  *Improve          `json:"improve,omitempty"`
 	Compared map[string]string `json:"compared"`
+	Lines    []Line            `json:"lines,omitempty"`
 }
 
 // Mix is a set of items that are better decided together. Near ones stay apart

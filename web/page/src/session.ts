@@ -4,21 +4,22 @@ import type {Shaped} from './shape'
 import {ago,askedOf,late,lineOf,stopOf,waitOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
 import {goalName,sortOf,usable,type Goal} from './goal'
 export type Member='dig'|'jam'|'mix'|'flow'|'live'|'tune'
-export type Look='play'|'hold'|'rest'
+/** `watch` stands without the instrument and looks at the one who speaks. */
+export type Look='play'|'hold'|'watch'|'rest'|'sad'
 /** play 作業中, you あなたの操作待ち, stop 更新なし, wait 開始前: nobody takes it yet. */
 export type State='play'|'you'|'stop'|'wait'
 /** What the person has to do. */
 export type Turn='採用'|'受け入れ'|'操作'
 /** `task` is the step in one word, `line` the same with what is known of it. `turn` and `to` stand where the person has to act: what kind it is, and the screen it is done on. `asked` tells whether a stopped work was asked to go on, and is absent where nobody can ask. */
 export type Work={id:string;who:Member;state:State;title:string;task:string;line:string;at:number;turn?:Turn;to?:string;kind:Kind;asked?:boolean}
-export type Person={name:string;role:string;part:string;means:string;plays:string;is:string;says:string}
+export type Person={name:string;role:string;part:string;means:string;plays:string;is:string;stuck:string}
 export const members:Record<Member,Person>={
- dig:{name:'ディゴ',role:'Dig',part:'要望の確認',means:'課題と中身を深く知る',plays:'ウッドベース',is:'「なんで？」と聞きたがる、聞き上手',says:'なんで？'},
- jam:{name:'ジャム',role:'Jam',part:'案の作成',means:'仲間とAIで、即興で創る',plays:'ギター',is:'ひらめき担当',says:'ひらめいた！'},
- mix:{name:'ミック',role:'Mix',part:'案の比較',means:'案を比べて整理し、決める',plays:'ピアノ',is:'落ち着いたまとめ役',says:'まとめるね'},
- flow:{name:'フロウ',role:'Flow',part:'実装',means:'夢中になれる時間',plays:'ドラム',is:'夢中になると止まらない、リズムの要',says:'いい感じ！'},
- live:{name:'リブ',role:'Live',part:'検証',means:'届けて、反応を見る',plays:'ボーカル',is:'使う人の反応をよく見る、本番に強い人',says:'どうだった？'},
- tune:{name:'チュン',role:'Tune',part:'作り方',means:'作り方を見直す',plays:'サックス',is:'ズレに気づく、耳のいい人',says:'ズレてる？'}}
+ dig:{name:'ディゴ',role:'Dig',part:'要望の確認',means:'課題と中身を深く知る',plays:'ウッドベース',is:'おっとりした聞き上手。質問で話す',stuck:'黙って、もう一度調べる'},
+ jam:{name:'ジャム',role:'Jam',part:'案の作成',means:'仲間とAIで、即興で創る',plays:'ギター',is:'思いつきを、すぐ口にする',stuck:'別の案を、もう1つ出す'},
+ mix:{name:'ミック',role:'Mix',part:'案の比較',means:'案を比べて整理し、決める',plays:'ピアノ',is:'丁寧で、いつも落ち着いている',stuck:'表に並べて、整理し直す'},
+ flow:{name:'フロウ',role:'Flow',part:'実装',means:'夢中になれる時間',plays:'ドラム',is:'言葉は短い。夢中になると止まらない',stuck:'小さく動かして、確かめる'},
+ live:{name:'リブ',role:'Live',part:'検証',means:'届けて、反応を見る',plays:'ボーカル',is:'世話焼きで、使う人の味方',stuck:'最初から、使い直してみる'},
+ tune:{name:'チュン',role:'Tune',part:'作り方',means:'作り方を見直す',plays:'サックス',is:'物静かで、細かいズレを見逃さない',stuck:'1つ前に戻って、見比べる'}}
 export const ids=Object.keys(members) as Member[]
 /** What the button of each turn says. */
 export const does:Record<Turn,string>={採用:'案を確認',受け入れ:'結果を確認',操作:'操作を確認'}
@@ -58,10 +59,6 @@ export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:
  return out.sort((a,b)=>b.at-a.at)
 }
 export const count=(l:Work[],...s:State[])=>l.filter(w=>s.includes(w.state)).length
-/** Work that has not begun is nobody's yet, so it moves no one. */
-export const lookOf=(l:Work[]):Look=>l.some(w=>w.state==='play')?'play':count(l,'you','stop')?'hold':'rest'
-/** What stands above a character: the person's turn first, then what goes on, then what stopped. */
-export const topOf=(l:Work[])=>{const on=(['you','play','stop'] as const).flatMap(s=>l.filter(w=>w.state===s));return on.length?{work:on[0],more:on.length-1}:undefined}
 export const signOf=(w:Work)=>w.state==='you'?`${w.turn}待ち`:w.state==='stop'?`${w.task}・更新なし`:w.task
 /** The page's title is the name of the product, or 「Jamlow」 until somebody gives it another one. */
 export const sessionName=()=>document.title.replace(/の?\s*[（(]?検証環境[）)]?/,'').replace(/(.)の?\s*Jamlow\s*$/,'$1').trim()||'Jamlow'

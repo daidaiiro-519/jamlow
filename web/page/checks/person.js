@@ -11,16 +11,16 @@ const q=await b.newPage(),draw=async clear=>Buffer.from((await q.evaluate(clear=
 fs.writeFileSync(files.clear,await draw(true));fs.writeFileSync(files.photo,await draw(false));fs.writeFileSync(files.none,'no picture');const github='data:image/png;base64,'+fs.readFileSync(files.clear).toString('base64');await q.close();
 await Promise.all([320,390,1180].map(async W=>{const p=await(await b.newContext({viewport:{width:W,height:820}})).newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>{bad++;console.log('ERR person',W,e.message)});await p.clock.install({time:T});await p.addInitScript('('+stub+')(false)');
 const ok=(t,v)=>{if(!v){bad++;console.log('FAIL person',W,t)}},w=async t=>{await p.clock.runFor(t??500);await p.waitForTimeout(90)},text=s=>p.locator(s).first().innerText().then(t=>t.trim()).catch(()=>''),count=s=>p.locator(s).count(),shot=async n=>{await w();ok('width '+n,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));ok('cut off '+n,await p.evaluate(()=>[...document.querySelectorAll('.front *,.myself *')].every(e=>{const r=e.getBoundingClientRect();return !r.width||e.closest('svg,.mixer,[hidden]')||r.left>=-1&&r.right<=innerWidth+1&&(e.scrollWidth<=e.clientWidth+1||getComputedStyle(e).display==='inline'||e.matches('input'))})));await p.screenshot({path:`/tmp/pe${W}-${n}.png`,fullPage:true})};
-const change=async f=>{await p.evaluate(f);await p.evaluate(()=>claudeWrites('P-91',{}));await w()},open=async()=>{await w(3000);await p.waitForSelector('.door button');await p.click('.door button');await w()};
+const change=async f=>{await p.evaluate(f);await p.evaluate(()=>claudeWrites('P-91',{}));await w(3200)},open=async()=>{await w(3000);await p.waitForSelector('.door button');await p.click('.door button');await w(6000)};
 // What the page really keeps, given back to it when it is opened again.
 const again=async()=>{await p.evaluate(()=>localStorage.kept=JSON.stringify({person:D.person,product:D.product}));await p.reload();await w(3000);if(!await count('.front'))await open()};
-const moving=()=>p.evaluate(()=>document.querySelector('.mixer').getAnimations({subtree:true}).some(a=>a.playState==='running')),who=()=>p.evaluate(()=>[...document.querySelectorAll('.six button')].filter(e=>e.querySelector('i').getAnimations({subtree:true}).some(a=>a.playState==='running')).map(e=>e.dataset.who).join());
+const moving=()=>p.evaluate(()=>document.querySelector('.mixer').getAnimations({subtree:true}).some(a=>a.playState==='running')),who=()=>p.evaluate(()=>[...document.querySelectorAll('.six button')].filter(e=>e.querySelector('.bd').getAnimations({subtree:true}).some(a=>a.playState==='running')).map(e=>e.dataset.who).join());
+// Their name stands on their sign, and over their words while these are shown.
+const named=async()=>(await text('.sign1 b,.mine small')).replace(/（.*/,'');
 const settings=async()=>{if(!await count('.myself'))await p.click('[data-me]');await w()},press=async t=>{await settings();await p.click(`.ways button:text-is("${t}")`);await w(3000)},choose=async f=>{await settings();await p.setInputFiles('.myself input[type=file]',f);await p.waitForTimeout(400);await w()};
 try{await p.goto('http://localhost:8431/'.replace('8431','8447'));await open();
 // 1. Where they stand, and their last words.
-ok('sign: '+await text('.sign1 b'),await text('.sign1 b')==='あなた'&&await count('.sign1 svg[aria-label="プロデューサー"]')===1&&await count('.self svg')===1);
-ok('name is seen '+await p.evaluate(()=>getComputedStyle(document.querySelector('.sign1 b')).color+getComputedStyle(document.querySelector('.sign1')).color),await p.evaluate(()=>getComputedStyle(document.querySelector('.sign1 b')).color===getComputedStyle(document.querySelector('.sign1')).color));
-ok('adopted: '+await text('.mine'),(await text('.mine')).replace(/\s+/g,'/')==='採用/「案A」を採用');ok('goes on',await moving()&&await who()==='flow');await shot('start');
+ok('adopted: '+await text('.mine'),(await text('.mine')).replace(/\s+/g,'/')==='あなた（採用）/「案A」を採用'&&await count('.self svg')===1);ok('goes on',await moving()&&await who()==='flow');await shot('start');
 // 2. A wish word for word; a long one in three lines, all of it on a press.
 await change(`D.wishes={...D.wishes,'W-91':{said:${JSON.stringify(LONG)},at:Date.now(),of:'P-91'}}`);
 const size=()=>p.evaluate(()=>{const e=document.querySelector('.mine p'),r=e.getBoundingClientRect(),l=parseFloat(getComputedStyle(e).lineHeight),six=document.querySelector('.six').getBoundingClientRect();return{lines:Math.round(r.height/l),text:e.textContent,apart:document.querySelector('.mine').getBoundingClientRect().top>=six.bottom-1}});
@@ -28,11 +28,14 @@ const size=()=>p.evaluate(()=>{const e=document.querySelector('.mine p'),r=e.get
 if(await count('.more2')){await p.hover('.self');await p.click('.more2');await w();const s=await size();ok('all of it '+s.lines,s.lines>3&&await p.evaluate(()=>{const e=document.querySelector('.mine p');return e.scrollHeight<=e.clientHeight+1}));await p.click('.more2');await w();ok('three again',(await size()).lines===3)}else ok('no way to all of it',(await size()).lines<3);
 // 3. Sent back: everything stops, until the work on it goes on.
 await change(()=>{D.wishes={};D.answers={'P-91':{...D.answers['P-91'],state:'working',step:0,log:[...D.answers['P-91'].log,{at:Date.now(),said:'差し戻し',reason:'並び順が違う\n新しい順にして'}]}};D.doing={}});
-ok('sent back: '+await text('.mine'),await text('.mine small')==='差し戻し'&&(await size()).text==='並び順が違う\n新しい順にして');ok('stopped',!await moving()&&await count('.front.stop')===1&&await who()==='');await shot('back');
-await change(()=>{D.doing={'P-91':{steps:['設計','実装','検証'],step:1,at:Date.now(),beat:Date.now()}}});ok('goes on again',await moving()&&await count('.front.stop')===0&&await who()==='flow'&&/実装/.test(await text('[data-who=flow] .tag1')));
+ok('sent back: '+await text('.mine'),await text('.mine small')==='あなた（差し戻し）'&&(await size()).text==='並び順が違う\n新しい順にして');ok('stopped',!await moving()&&await count('.front.stop')===1&&await count('[data-look=play]')===0);await shot('back');
+await change(()=>{D.doing={'P-91':{steps:['設計','実装','検証'],step:1,at:Date.now(),beat:Date.now()}}});ok('goes on again',await moving()&&await count('.front.stop')===0&&await who()==='flow'&&/実装/.test(await text('[data-ticket] em')));
 // 4. Accepted: all of them for ten minutes.
 await change(()=>{D.answers={'P-91':{...D.answers['P-91'],state:'done',step:3,doneAt:Date.now(),log:[...D.answers['P-91'].log,{at:Date.now()+1,said:'受け入れ',reason:''}]}};D.doing={}});await w(1000);
 ok('accepted: '+await text('.mine')+await who(),(await text('.mine')).includes('「本の検索」を受け入れ')&&await who()==='dig,jam,mix,flow,live,tune');await shot('joy');await w(11*M);ok('over: '+await who(),await who()===''&&!await moving()&&await count('.mine')===0);await shot('none');
+// With nothing to say, their name and their place stand there.
+ok('sign: '+await text('.sign1 b'),await text('.sign1 b')==='あなた'&&await count('.sign1 svg[aria-label="プロデューサー"]')===1&&await count('.self svg')===1);
+ok('name is seen '+await p.evaluate(()=>getComputedStyle(document.querySelector('.sign1 b')).color+getComputedStyle(document.querySelector('.sign1')).color),await p.evaluate(()=>getComputedStyle(document.querySelector('.sign1 b')).color===getComputedStyle(document.querySelector('.sign1')).color));
 // 5. The picture from GitHub: asked for, fetched later, kept; and the reason where there is none.
 await press('GitHubのアイコン');ok('asked: '+await text('.myself'),(await text('.myself')).includes('次の作業で取得')&&await p.evaluate(()=>!!D.product.icon.asked&&!D.person.me?.github));ok('still the drawing',await count('.self svg')===1&&await count('.self image')===0);await shot('asked');
 await change(()=>{D.product={...D.product,icon:{...D.product.icon,why:'GitHubに接続していません。'}}});ok('why: '+await text('.warn'),(await text('.warn')).includes('取得できませんでした。GitHubに接続していません。')&&await count('.self svg')===1);await shot('why');
@@ -44,8 +47,8 @@ const was=await p.locator('.self image').getAttribute('href');await choose(files
 await p.evaluate(()=>window.REFUSE='person');await p.click('.ways button:text-is("イラスト")');for(let i=0;i<6;i++)await w(2000);ok('not kept: '+await text('.warn'),(await text('.warn')).includes('保存できませんでした')&&await count('.self image')===1);await p.evaluate(()=>window.REFUSE='');
 await choose(files.clear);ok('see-through photo',await count('.self img')===1);
 // 7. The name, and back to the start.
-await p.fill('.myself input[maxlength]','とても長い名前のひとですよ');await p.locator('.myself input[maxlength]').blur();await w(3000);ok('name: '+await text('.sign1 b'),await text('.sign1 b')==='とても長い名前のひとです');await shot('name');await again();ok('name is kept',await text('.sign1 b')==='とても長い名前のひとです');
-await settings();await p.fill('.myself input[maxlength]','');await p.locator('.myself input[maxlength]').blur();await w(3000);await press('イラスト');ok('as at the start',await text('.sign1 b')==='あなた'&&await count('.self svg')===1&&await count('.self image')===0);await again();ok('start is kept',await text('.sign1 b')==='あなた'&&await count('.self image,.self img')===0);
+await p.fill('.myself input[maxlength]','とても長い名前のひとですよ');await p.locator('.myself input[maxlength]').blur();await w(3000);ok('name: '+await named(),await named()==='とても長い名前のひとです');await shot('name');await again();ok('name is kept',await named()==='とても長い名前のひとです');
+await settings();await p.fill('.myself input[maxlength]','');await p.locator('.myself input[maxlength]').blur();await w(3000);await press('イラスト');ok('as at the start',await named()==='あなた'&&await count('.self svg')===1&&await count('.self image')===0);await again();ok('start is kept',await named()==='あなた'&&await count('.self image,.self img')===0);
 await settings();await p.click('.myself .quiet');await w();ok('closed',await count('.myself')===0);
 // Nothing of it is sent to Claude.
 ok('sent nothing',await p.evaluate(()=>!sentTexts.length));

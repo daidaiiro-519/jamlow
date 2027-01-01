@@ -609,6 +609,15 @@
      "$ref": "#/$defs/improve",
      "x-name": "改善案の根拠",
      "description": "作業のデータから作成した改善案だけに書く。書き方は usage.md"
+    },
+    "lines": {
+     "type": "array",
+     "maxItems": 24,
+     "items": {
+      "$ref": "#/$defs/line"
+     },
+     "x-name": "6体のセリフ",
+     "description": "終わった作業の会話の、最後の24個。work が書く"
     }
    },
    "x-output": "item",
@@ -3130,6 +3139,67 @@
      },
      "x-name": "人の操作待ち",
      "description": "人の操作を待つ間だけ書く。操作が済んだら削除する"
+    },
+    "lines": {
+     "type": "array",
+     "maxItems": 24,
+     "items": {
+      "$ref": "#/$defs/line"
+     },
+     "x-name": "6体のセリフ",
+     "description": "作業で起きた出来事の会話。work の talk が書く"
+    }
+   }
+  },
+  "line": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "who",
+    "say",
+    "at"
+   ],
+   "properties": {
+    "who": {
+     "enum": [
+      "dig",
+      "jam",
+      "mix",
+      "flow",
+      "live",
+      "tune"
+     ],
+     "x-name": "話す担当"
+    },
+    "to": {
+     "enum": [
+      "dig",
+      "jam",
+      "mix",
+      "flow",
+      "live",
+      "tune"
+     ],
+     "x-name": "相手",
+     "description": "利用者に話すときは省く"
+    },
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 16,
+     "x-name": "セリフ"
+    },
+    "look": {
+     "enum": [
+      "sad",
+      "joy"
+     ],
+     "x-name": "様子",
+     "description": "sad は失敗、差し戻し、分からないことがあるとき。joy はすべて終わったとき"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "話した日時"
     }
    }
   },

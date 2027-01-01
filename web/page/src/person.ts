@@ -1,24 +1,5 @@
-// The person in the session: the newest words of theirs that are shown there, and the picture they chose for themselves. Nothing of the picture leaves the page's own data (person/me): it is in no backup and no document.
-import type {Entry,Status,Wish} from './send'
-import {adoptedIn} from './plan'
-import type {Work} from './session'
+// The person in the session: their name and the picture they chose for themselves. Nothing of the picture leaves the page's own data (person/me): it is in no backup and no document.
 import {keep} from './operate'
-/** What the words were: a wish, or what was done with an item. */
-export type Words={id:string;at:number;what:'要望'|'採用'|'差し戻し'|'受け入れ';text:string}
-export type Mood='stop'|'joy'|''
-const RECENT=600000
-/** The newest words of the person about a work that is not finished. Older ones are in the history. */
-export function wordsOf({wishes,sent,entries,works}:{wishes:Wish[];sent:{[id:string]:Status};entries:Entry[];works:Work[]},now:number):Words|undefined{
- const on=new Set(works.map(w=>w.id)),l:Words[]=[]
- for(const w of wishes)if(!w.off&&(now-w.at<RECENT||on.has(w.id)||on.has(w.of??'')||entries.some(e=>on.has(e.id)&&e.from?.some(f=>f.wish===w.id))))l.push({id:w.of&&on.has(w.of)?w.of:w.id,at:w.at,what:'要望',text:w.said})
- for(const e of entries)for(const p of sent[e.id]?.log??[]){
-  const text=p.said==='差し戻し'?p.reason??'':p.said==='受け入れ'?`「${e.title}」を受け入れ`:adoptedIn(p.said)?`「${sent[e.id].answer}」を採用`:''
-  if(text&&(now-p.at<RECENT||on.has(e.id)))l.push({id:e.id,at:p.at,what:p.said==='差し戻し'||p.said==='受け入れ'?p.said:'採用',text})}
- return l.sort((a,b)=>b.at-a.at)[0]
-}
-/** Everything stops when an item is sent back, until its work goes on. An acceptance is shared by all for ten minutes. */
-export const moodOf=(w:Words|undefined,works:Work[],now:number):Mood=>w?.what==='差し戻し'&&works.some(x=>x.id===w.id)&&!works.some(x=>x.id===w.id&&x.state==='play')?'stop':w?.what==='受け入れ'&&now-w.at<RECENT?'joy':''
-
 export type Use='github'|'photo'|'drawing'
 export type Me={name?:string;use:Use;github?:string;photo?:string;at:number}
 /** What the person asked of Claude: the picture of their GitHub account, and why it could not be had. */

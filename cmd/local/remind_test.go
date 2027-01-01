@@ -29,7 +29,7 @@ func TestAWorkWithoutAWordIsToldOnce(t *testing.T) {
 	is("no work", other(60), false)
 	write(60, `{"op":"update","path":"answers/P-90","data":{"step":1}},{"op":"set","path":"doing/P-90","data":{"steps":["実装"],"step":0}}`)
 	is("after 7 minutes", other(67), false)
-	if s := op(68, "Bash", `{}`); !strings.Contains(s, "P-90 の作業の状況を、8分間更新していません") {
+	if s := op(68, "Bash", `{}`); !strings.Contains(s, "P-90 の作業の状況を、8分間更新していません") || !strings.Contains(s, "talk") {
 		t.Error(s)
 	}
 	is("a second time", other(69), false)

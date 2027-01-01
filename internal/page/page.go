@@ -280,17 +280,28 @@ func (p *Page) Compared(id string, with []string) (Result, error) {
 		marks[o] = p.rules.Mark(id) + "-" + p.rules.Mark(o)
 	}
 	// The comparison is the last step of a plan: then it waits for the person.
-	all := []Write{}
+	all, lines := []Write{}, any(nil)
 	for _, w := range p.rules.Planned(id) {
+		if d, is := w.Data.(rules.Doc); is && w.Path == "items/"+id {
+			lines = d["lines"]
+			continue
+		}
 		all = append(all, Write{Op: w.Op, Path: w.Path, Data: w.Data})
 	}
 	open := ""
 	if st := p.rules.Sent[id]; st != nil && st.State == "redo" && len(all) == 0 {
 		open = "新しい案の依頼が残っています。案を作成したら、work の begin と end で「採用待ち」に戻してください。"
 	}
+	if lines != nil && len(left) == 0 {
+		all = append(all, Write{Op: "update", Path: "items/" + id, Data: rules.Doc{"lines": lines}})
+	}
 	if len(left) == 0 {
 		return Result{Text: "照合は済んでいます。" + open, Writes: p.writes(all...)}, nil
 	}
-	all = append([]Write{{Op: "update", Path: "items/" + id, Data: rules.Doc{"compared": marks}}}, all...)
+	mark := rules.Doc{"compared": marks}
+	if lines != nil {
+		mark["lines"] = lines
+	}
+	all = append([]Write{{Op: "update", Path: "items/" + id, Data: mark}}, all...)
 	return Result{Text: "重複と矛盾の照合を保存します。" + open, Writes: p.writes(all...)}, nil
 }

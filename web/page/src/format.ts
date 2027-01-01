@@ -362,6 +362,10 @@ export interface Item {
    * 改善案の根拠。作業のデータから作成した改善案だけに書く。書き方は usage.md
    */
   improve?: Improve
+  /**
+   * 6体のセリフ。終わった作業の会話の、最後の24個。work が書く
+   */
+  lines?: Line[]
   title: unknown
 }
 export interface Source {
@@ -583,6 +587,28 @@ export interface Figure {
    * 値
    */
   n: number
+}
+export interface Line {
+  /**
+   * 話す担当
+   */
+  who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * 相手。利用者に話すときは省く
+   */
+  to?: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * セリフ
+   */
+  say: string
+  /**
+   * 様子。sad は失敗、差し戻し、分からないことがあるとき。joy はすべて終わったとき
+   */
+  look?: 'sad' | 'joy'
+  /**
+   * 話した日時
+   */
+  at: Ms
 }
 /**
  * 採用の前に、人が比較する案、受け入れ条件、推奨する案
@@ -1179,6 +1205,10 @@ export interface Doing {
      */
     at: Ms
   }
+  /**
+   * 6体のセリフ。作業で起きた出来事の会話。work の talk が書く
+   */
+  lines?: Line[]
 }
 export interface Me {
   /**
