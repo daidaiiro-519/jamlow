@@ -18,9 +18,9 @@
  const id=$derived(work?.id)
  $effect.pre(()=>{id;untrack(()=>{key=first();run=true})})
  const found=$derived(heard.findIndex(x=>keyOf(x)===key)),n=$derived(found<0?heard.length-1:found),now=$derived<Event|undefined>(heard[n]),last=$derived(n>=heard.length-1)
- // The newest line stays a while, then the next work takes the stage.
+ // The newest line stays a while, then the next work takes the stage. Two works after each other of which nothing was said have the same key: the work itself counts too.
  const wait=$derived(last?4500:now?.who==='you'?Math.min(4200,2600+now.say.length*40):2600),more=$derived(!last||!!next&&!self)
- $effect(()=>{key;if(!run||!more)return;const t=setTimeout(()=>last?next?.():key=keyOf(heard[n+1]),wait);return()=>clearTimeout(t)})
+ $effect(()=>{key;id;if(!run||!more)return;const t=setTimeout(()=>last?next?.():key=keyOf(heard[n+1]),wait);return()=>clearTimeout(t)})
  const column=(m:Member)=>ids.indexOf(m)%3,line=(m:Member)=>ids.indexOf(m)<3?0:1
  const halt=$derived(stopped(heard,n,work)),joy=$derived(!!work&&joyful(now,app.clock,work)),goes=$derived(!!work&&(!last||work.state==='play'||joy)&&!halt)
  const spoke=$derived.by(()=>{const s=new Set<Member>();for(const x of heard.slice(0,n+1)){if(x.what==='差し戻し')s.clear();else if(x.who!=='you')s.add(x.who)}return s})

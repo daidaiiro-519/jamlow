@@ -17,7 +17,7 @@
  import Undo from '../Undo.svelte'
  import ItemStory from '../ItemStory.svelte'
  import Bar from '../Bar.svelte'
- import {doingOf,workOf,LISTS,app} from '../state.svelte'
+ import {doingOf,workOf,backTo,app} from '../state.svelte'
  import {goBack,go,seeing,ask,talkTo} from '../go.svelte'
  import {base,perform,change,undone,keep,accept,copy} from '../act.svelte'
  import {step1} from '../check.svelte'
@@ -27,7 +27,7 @@
  let waits=$derived(waitOf(it,app.doing)), late=$derived(stopOf(it,app.doing,app.clock)), stops=$derived(!app.wished&&late), idle=$derived(late&&!late.asked?unbegun(late.at,app.clock):'')
  let own=$derived(app.fixed&&!app.single)
 </script>
- <Bar to={app.fromMix?'まとめた案':app.fromList?LISTS[app.fromList]:'ホーム'} back={goBack}/>
+ <Bar to={app.fromMix?'まとめた案':backTo(app.fromList)} back={goBack}/>
  <div>
  {#if app.fixed&&!app.ended}<ol class="steps">{#each app.steps as t,i}<li class:past={i<app.step} class:cur={i===app.step} class:idle={i===app.step&&!app.busy} class:beat={i===app.step&&app.busy}><span>{i<app.step?'✓':i+1}</span>{t}</li>{/each}</ol>{/if}
  {#if it.stage==='check'||it.stage==='done'}<div class="named"><h1>{w.ask}</h1><Dino s={workOf(it)}/></div>{:else}<h1>{w.ask}</h1>{/if}<p class="trouble">{w.trouble}</p>

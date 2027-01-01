@@ -20,9 +20,10 @@ export async function arrive():Promise<boolean>{
 }
 // Where the person was, kept in this browser only, so that a page that is loaded again opens at the same item and place.
 type Spot={open:string;kind:string;y:number;at:number}
-const KEY='jamlow.spot',LONG=30*60000
+const KEY='jamlow.spot',HERE='jamlow.here',LONG=30*60000
 export function keepSpot(open:string,kind:string){try{localStorage.setItem(KEY,JSON.stringify({open,kind,y:Math.round(scrollY),at:Date.now()}))}catch{}}
-export function lastSpot():Spot|null{try{const s=JSON.parse(localStorage.getItem(KEY)??'null');return s&&typeof s.open==='string'&&Date.now()-s.at<LONG?s:null}catch{return null}}
+/** A backlog is only kept while the page is loaded again in the same window: opened anew, the page begins with the session. */
+export function lastSpot():Spot|null{try{const again=sessionStorage.getItem(HERE);sessionStorage.setItem(HERE,'1');const s=JSON.parse(localStorage.getItem(KEY)??'null');return s&&typeof s.open==='string'&&Date.now()-s.at<LONG&&(s.open||again)?s:null}catch{return null}}
 /** When the page appeared, in ms after it was opened. */
 export const shown={at:0}
 /** Takes the loading screen away, once the page behind it has stopped changing its height and stands where the person was. */

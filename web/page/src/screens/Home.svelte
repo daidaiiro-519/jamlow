@@ -9,7 +9,8 @@
  import Start from '../Start.svelte'
  import Art from '../Art.svelte'
  import Who from '../Who.svelte'
- import Logo from '../Logo.svelte'
+ import Tabs from '../Tabs.svelte'
+ import {fig} from '../band'
  import Dino from '../Dino.svelte'
  import SessionDoor from '../SessionDoor.svelte'
  import StatusIcon from '../StatusIcon.svelte'
@@ -17,8 +18,6 @@
  import {who,face} from '../Parts.svelte'
  import Card from '../Card.svelte'
  import Ticket from '../Ticket.svelte'
- import Book from '../Book.svelte'
- import Products from '../Products.svelte'
  import {longer} from '../land'
  import {doingOf,tabOf,calm,workOf,app} from '../state.svelte'
  import {openFrom,openSide,go,ring} from '../go.svelte'
@@ -32,9 +31,7 @@
 </script>
 {#snippet ticket(i:Item)}{@const late=lateOf(i)}<Ticket id={i.id} title={i.title} line={standing(i)} late={!!late&&!late.asked} work={app.works.find(w=>w.id===i.id)} onclick={()=>go(i.id)}/>{/snippet}
 {#snippet bellButton()}<button class="bell" bind:this={app.bell} aria-label={app.v.count?`通知 ${app.v.count}件`:'通知'} onclick={ring}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500H4.500zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{#if app.v.count}<i>{app.v.count}</i>{/if}</button>{/snippet}
- <div class="topline"><p class="brand"><Logo/></p><Book/></div>
- <Products/>
- <div class="kinds" role="group" aria-label="改善する対象">{#each [['product','プロダクト'],['harness','作り方']] as [k,t]}<button aria-pressed={app.kind===k} onclick={()=>{app.kind=k as Kind;app.draft=null;app.problem=''}}>{t}{#if app.kind!==k&&app.v.turns(k as Kind)}<i>{app.v.turns(k as Kind)}</i>{/if}</button>{/each}</div>
+ <Tabs at={app.kind}/>
  <div class="halves" bind:this={halves}>
  {#if app.goal}<h2 class="whose">{goalName(app.kind)}</h2>{/if}
  {#if app.goal}<header class="withgoal">{#if app.drafting&&app.goal.done}<DoingView title={goalWorkName(true)} d={app.drafting} now={app.clock} onclick={()=>go('goal')}/>{:else}<GoalHead goal={app.goal.text?app.goal:{...app.goal,text:app.goal.next!.text,conds:app.goal.next!.conds??[]}} met={app.goal.text?app.v.met:(app.goal.next!.conds??[]).map(()=>false)} of={goalName(app.kind)} label={app.goal.text?'':app.v.goalNews} tag={!app.goal.text?'採用待ち':app.v.goalNews&&(app.v.ripe?'達成の判断待ち':`${app.v.goalNews}あり`)} names={app.goal.text&&app.goal.conds.length?app.goal.conds.map(c=>c.now?.short??c.name):undefined} onclick={()=>go('goal')}/>{/if}{@render bellButton()}</header>
@@ -48,7 +45,7 @@
   {#if app.v.lead&&!app.draft}<button class="item first" data-id={app.v.lead.id} onclick={()=>go(app.v.lead!.id)}><small class="tag">次に対応するアイテム<i><StatusIcon name={stateOf(app.v.lead)}/> {stateOf(app.v.lead)}</i></small>{#if workOf(app.v.lead)>=0}<Dino s={workOf(app.v.lead)}/>{/if}<Art kind={app.v.lead.art}/><span><b>{app.v.lead.title}</b>{#if app.v.waits(app.v.lead)}<small>あなたの操作待ち：{app.v.waits(app.v.lead)!.text}</small>{:else if app.v.lead.stage!=='check'&&app.v.lead.rank}<small>{app.v.lead.rank}</small>{/if}</span><strong>{app.v.waits(app.v.lead)?'操作を確認する':app.v.lead.stage==='check'?'受け入れ条件を確認する':'案を比較する'}</strong></button>{/if}
   <div class="rest">
  {#if !app.v.list.some(i=>i.kind===app.kind)&&app.kind==='product'}<h2 class="whose">最初のアイテムまで</h2><Start draft={!!app.goal&&!app.goal.text} adopted={!!app.goal?.text} told={app.mine.length>0} open={()=>go('goal')}/>{:else if !app.v.list.some(i=>i.kind===app.kind)}<div class="work none"><Dino s={0}/><p>まだアイテムはありません<small>Claudeとの会話で、{app.kind==='product'?'作りたいプロダクト':'改善したいこと'}を伝えてください</small></p></div>{/if}
-  {#if (app.v.list.some(i=>i.kind===app.kind)||app.v.shaped.length)&&!app.draft}<div class="strip" role="group" aria-label="ステータス"><svg class="hill" viewBox="0 0 360 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76Q80 54 180 70T360 60V150H0Z" fill="var(--sand)"/><path d="M0 104Q90 88 190 100T360 94V150H0Z" fill="var(--hill)"/></svg><div class="voice"><svg class="sky" viewBox="0 0 334 84" aria-hidden="true"><circle cx="238" cy="18" r="10" fill="var(--sand)"/></svg><button aria-pressed={app.tab==='要望'} onclick={()=>app.tabs1={...app.tabs1,[app.kind]:'要望'}}><svg viewBox="0 0 206 78" aria-hidden="true"><path d="M30 74Q5 74 5 54Q5 37 22 34Q22 14 44 13Q53 3 70 7Q84-1 99 7Q121 1 133 15Q153 10 162 26Q182 23 188 38Q201 42 201 56Q201 74 180 74Z"/><g transform="translate(47 47) scale(1.6)">{@render face(0)}</g></svg><b>要望</b><small>対応中 {app.wants}件</small></button>{#if app.tab==='要望'}<i class="rider"><Dino s={0}/></i>{/if}</div><SessionDoor works={app.works} up={['受け入れ待ち','完了'].includes(app.tab)} open={()=>go('session')}/>{#each app.tabs as s,n (s.name)}<button aria-pressed={app.tab===s.name} aria-label={`${s.name} ${s.n}件`} class:you={yoursToMove(s.name)&&s.n>0} onclick={()=>app.tabs1={...app.tabs1,[app.kind]:s.name}}><i class="stage1">{#if app.tab===s.name}<Dino s={[0,0,1,3,4][n]}/>{/if}</i><b>{s.n}</b><span>{s.name}</span></button>{/each}</div>{:else if app.works.length&&!app.draft}<div class="only"><svg viewBox="0 0 360 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76Q80 54 180 70T360 60V150H0Z" fill="var(--sand)"/><path d="M0 104Q90 88 190 100T360 94V150H0Z" fill="var(--hill)"/></svg><SessionDoor works={app.works} up={false} open={()=>go('session')}/></div>{/if}
+  {#if (app.v.list.some(i=>i.kind===app.kind)||app.v.shaped.length)&&!app.draft}<div class="strip" role="group" aria-label="ステータス"><svg class="hill" viewBox="0 0 360 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76Q80 54 180 70T360 60V150H0Z" fill="var(--sand)"/><path d="M0 104Q90 88 190 100T360 94V150H0Z" fill="var(--hill)"/></svg><div class="voice"><svg class="sky" viewBox="0 0 334 84" aria-hidden="true"><circle cx="238" cy="18" r="10" fill="var(--sand)"/></svg><button aria-pressed={app.tab==='要望'} onclick={()=>app.tabs1={...app.tabs1,[app.kind]:'要望'}}><svg viewBox="0 0 206 78" aria-hidden="true"><path d="M30 74Q5 74 5 54Q5 37 22 34Q22 14 44 13Q53 3 70 7Q84-1 99 7Q121 1 133 15Q153 10 162 26Q182 23 188 38Q201 42 201 56Q201 74 180 74Z"/><g transform="translate(47 47) scale(1.6)">{@render face(0)}</g></svg><b>要望</b><small>対応中 {app.wants}件</small></button>{#if app.tab==='要望'}<i class="rider">{@html fig('dig','play')}</i>{/if}</div><SessionDoor works={app.works} up={['受け入れ待ち','完了'].includes(app.tab)} open={()=>go('session')}/>{#each app.tabs as s,n (s.name)}<button aria-pressed={app.tab===s.name} aria-label={`${s.name} ${s.n}件`} class:you={yoursToMove(s.name)&&s.n>0} onclick={()=>app.tabs1={...app.tabs1,[app.kind]:s.name}}><i class="stage1">{#if app.tab===s.name}{@html fig(app.kind==='harness'?'tune':(['jam','mix','flow','live','live'] as const)[n],'play')}{/if}</i><b>{s.n}</b><span>{s.name}</span></button>{/each}</div>{:else if app.works.length&&!app.draft}<div class="only"><svg viewBox="0 0 360 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76Q80 54 180 70T360 60V150H0Z" fill="var(--sand)"/><path d="M0 104Q90 88 190 100T360 94V150H0Z" fill="var(--hill)"/></svg><SessionDoor works={app.works} up={false} open={()=>go('session')}/></div>{/if}
   {#if app.reviews&&!app.draft}<h2 class="whose">振り返り</h2><Card name="今週" look="week" onclick={()=>openSide('review')}><span class="nums">{#each [{...app.v.counted.rows[2],name:'受け入れ'},app.v.counted.again,app.v.counted.back] as r (r.name)}<span class:ng={r.name==='再発'&&r.week}><b>{r.week}</b>{r.name}</span>{/each}</span></Card>{/if}
   {#if !app.draft&&app.tab==='要望'}{#if app.openWishes.length}<Wishes doing={app.wishDoing} list={app.openWishes} go={openFrom} bind:all={app.allWishes}/>{:else}<div class="work none"><Dino s={0}/><p>対応中の要望はありません</p></div>{/if}{/if}
   {#if app.draft}<div class="lead"><h2>優先順位</h2></div>
@@ -74,10 +71,6 @@
  .offer.joined{background:var(--white);border-color:var(--main)!important}.offer i{display:flex;flex:none}.offer i :global(svg){width:40px;height:40px;border-radius:11px;border:2px solid var(--white);box-sizing:border-box}
  .offer i :global(svg+svg){margin-left:-14px;margin-top:9px}.offer span{flex:1;min-width:0}.offer small{display:block;font-size:var(--size-small);color:var(--main);font-weight:700}.offer b{font-size:var(--size-head)}
  .offer em{display:block;font-size:var(--size-small);font-style:normal;font-weight:400;color:var(--ink)}.offer>svg{width:22px;flex:none;color:var(--main)}
- .kinds{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--canvas);border-radius:16px;padding:4px;margin-bottom:10px}
- .kinds button{border:0!important;background:none;border-radius:13px!important;min-height:44px;font-size:var(--size-body)!important;box-shadow:none!important}
- .kinds button[aria-pressed=true]{background:var(--main)!important;color:var(--white)}
- .kinds i{display:inline-block;min-width:21px;border-radius:11px;background:var(--white);color:var(--main);font:700 var(--size-small)/21px sans-serif;margin-left:8px}
  .nums{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:var(--size-small);color:var(--sub)}.nums b{display:block;font-size:var(--size-top);line-height:1.3;color:var(--ink)}.nums .ng b{color:var(--notice-ink)}.nums span+span{border-left:1px solid var(--line)}
  .lead{display:flex;justify-content:space-between;align-items:center;margin-top:18px;min-height:44px}.lead:has(button)+.tickets{margin-top:10px}.lead h2{margin:0}.item{gap:10px}.item :global(>svg){width:40px!important;height:40px!important}
  .item em{font:700 var(--size-title) Georgia,serif;color:var(--main);flex:none;min-width:20px;text-align:center}.row{min-height:52px;padding:6px 13px!important}.row b{font-size:var(--size-body)}div.item{box-sizing:border-box}
@@ -97,19 +90,18 @@
  .voice button svg{position:absolute;inset:0;width:206px;height:78px;overflow:visible}.voice button svg>path{fill:var(--white);stroke:var(--white);stroke-width:3;stroke-linejoin:round}
  .voice button[aria-pressed=true] svg>path{fill:var(--mint);stroke:var(--main)}.strip .voice b,.voice small{position:absolute;left:73px;display:block;width:auto;height:auto;margin:0;border:0;background:none;text-align:left}
  .strip .voice b{top:27px;font-size:var(--size-title);line-height:1.3;color:var(--main)}.voice small{top:49px;font-size:var(--size-small);line-height:1.3;font-weight:400;color:var(--ink)}.rider{position:absolute;left:146px;bottom:4px}
+ .stage1 :global(.bd){position:absolute;left:50%;bottom:-3px;width:62px;transform:translateX(-50%)}.rider :global(.bd){width:62px}
  .stage1{position:relative;display:block;width:100%;height:56px}.stage1 :global(.dino){position:absolute;left:50%;bottom:-3px;transform:translateX(-50%)}
  .strip~.lead :global(.dino),.strip~.groups .lead :global(.dino),.strip~.groups .none :global(.dino),.strip~.none :global(.dino){display:none}
  .strip b{display:grid;place-items:center;width:40px;height:40px;margin:2px;box-sizing:border-box;border-radius:50%;border:3px solid var(--outline);background:var(--white);font-size:var(--size-title);line-height:1;color:var(--main)}
  .strip .you b{border-color:var(--notice);color:var(--notice-ink)}
  .strip span{display:grid;place-items:center;min-height:36px;box-sizing:border-box;width:calc(100% - 4px);margin-top:3px;padding:1px 2px;border-radius:10px;background:var(--glass);font-size:var(--size-note);line-height:1.3;text-align:center}
  .strip span{word-break:keep-all;overflow-wrap:anywhere}.strip>button[aria-pressed=true] b{background:var(--main);border-color:var(--main);color:var(--white)}
- .strip>button[aria-pressed=true] span{background:var(--main);color:var(--white)}.topline{gap:0!important}.topline :global(.hist1){margin-left:auto}.topline :global(.book+.book){margin-left:12px}
- .topline{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5;background:var(--white);margin:0 calc(-1*var(--side)) 10px;padding:0 var(--side);border-bottom:1px solid var(--line)}
- .brand{display:flex;align-items:center;gap:8px;min-width:0;margin:0;font-size:var(--size-title);font-weight:700;line-height:1.3;color:var(--main);overflow-wrap:anywhere}
- .brand :global(svg){height:32px;width:auto;flex:none;display:block}@media(max-width:339px){.brand :global(svg){height:21px!important}}@media(max-width:374px){.brand :global(svg){height:26px}.topline :global(.hist1){margin-left:8px}.topline :global(.book){font-size:var(--size-small)}.topline :global(.book+.book){margin-left:8px}}.tag i{font:700 var(--size-note)/1.6 sans-serif;border-radius:10px;padding:2px 9px;background:var(--canvas);color:var(--ink)}.tag i{background:var(--notice);color:var(--white)}
+ .strip>button[aria-pressed=true] span{background:var(--main);color:var(--white)}
  .tag i{margin-left:9px}.group{--dino:48px}.group :global(.dino){margin:-10px 0 -4px auto}.lead :global(.dino){--dino:52px;margin:-10px 6px -2px auto}
  .first :global(.dino){position:absolute;right:8px;top:-6px;--dino:74px}.first{position:relative}.first b{text-wrap:balance}.first :global(.dino ~ span){padding-right:70px}@media(max-width:374px){.first .tag{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;box-sizing:border-box}.first .tag:has(+:global(.dino)){padding-right:64px}.first .tag i{margin-left:0;white-space:nowrap;line-height:1.45}}
  .group{display:flex;align-items:center;gap:7px;color:var(--main)}.group.you{color:var(--notice-ink)}.tickets{display:grid;gap:8px}.group small{font-size:var(--size-small);font-weight:400;color:var(--sub)}
  .begin button{width:100%;min-height:44px;margin:0}.begin p{margin:0;text-align:center;font-weight:700;font-size:var(--size-text);color:var(--main)}
  .list b i{font:700 var(--size-note)/1.6 sans-serif;color:var(--white);background:var(--cloth);border-radius:9px;padding:1px 8px;margin-left:7px;display:inline-block;white-space:nowrap}.list .mini{width:44px}.mini{width:58px;flex:none}
+ .tag i{font:700 var(--size-note)/1.6 sans-serif;border-radius:10px;padding:2px 9px;background:var(--canvas);color:var(--ink)}.tag i{background:var(--notice);color:var(--white)}
 </style>

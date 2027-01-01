@@ -16,7 +16,7 @@ await p.locator('.targets button:has-text("作り方全体")').click();await s()
 await p.click('.talk .head button');await p.click('.back');await p.waitForTimeout(300);await p.click('.voice button');await p.waitForTimeout(400);await s();ok('list of wishes says what it is about',(await p.locator('.body').innerText()).includes('対象：シリーズの続きとイベントの案内の表示'));
 await item('検索の結果の案内の自動化');await p.click('.ask,.dinob');await s();ok('another item has its own',await p.locator('.talk .row').count()===1&&(await T('.target')).includes('検索の結果の案内の自動化'));
 await p.goto(`http://localhost:${9000+W}/`);await p.waitForSelector('.ask');await p.click('.ask');await s();ok('home leads to its own reply',(await T('.target')).includes('プロダクト全体'));
-await p.click('.talk .head button');await p.waitForTimeout(300);await p.locator('.kinds button').nth(1).click();await p.click('.ask');await s();ok('home of the harness leads to the new reply',(await T('.target')).includes('視聴覚の資料の並べ替え'))
+await p.click('.talk .head button');await p.waitForTimeout(300);await p.locator('.kinds button').nth(2).click();await p.click('.ask');await s();ok('home of the harness leads to the new reply',(await T('.target')).includes('視聴覚の資料の並べ替え'))
 ;
 // a reply that was cut off because the page was left: written once when somebody comes back, and an answered or fresh one is left alone
 const r=await b.newPage({viewport:{width:W,height:760}});r.on('pageerror',e=>console.log('ERR',e.message));await r.addInitScript('('+stub+')(false);window.next="ANSWER\\n再開した返信";const n=Date.now();D.talk={x1:{said:"途中",about:"読みたい本の共有",of:"P-27",at:n-6e5,page:n-6e5},x2:{said:"作成中",of:"P-27",at:n-1e4,page:n-1e4},x3:{said:"済み",of:"P-27",at:n-7e5,page:n-7e5,reply:"元の返信",replyAt:n-6e5,shown:n}}');
