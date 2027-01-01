@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Update,Security,Principles,Me,Device,Usage,Line,Run,View} from './format-run'
+import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Line,Felt,Given,Run,View} from './format-run'
 import type {Goal,Structure,Scenes,Mix,Shown,Row,Made} from './format-goal'
 
 export type Text = string
@@ -111,7 +111,7 @@ export interface Data {
     }
   }
   /**
-   * structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。scenesは、できることを使う場面で分けた「今のプロダクト」。widgetは、iPhoneのウィジェットの場所と、表示している内容
+   * structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。playbackは、6体の振り返り。scenesは、できることを使う場面で分けた「今のプロダクト」。widgetは、iPhoneのウィジェットの場所と、表示している内容
    */
   product?: {
     /**
@@ -189,6 +189,10 @@ export interface Data {
      * 場面
      */
     scenes?: Scenes
+    /**
+     * プレイバック
+     */
+    playback?: Playback
   }
   /**
    * 採用待ちのアイテムの、まとめて検討する組み合わせ。Claudeが照合のときに見つけて追加し、人の操作はstateに保存する
@@ -395,6 +399,14 @@ export interface Item {
    * 6体のセリフ。終わった作業の会話の、最後の24個。work が書く
    */
   lines?: Line[]
+  /**
+   * 担当の感想。段階の終わりの感想。work の felt が書く
+   */
+  felt?: Felt[]
+  /**
+   * 引き継いだ内容。前の振り返りの「次に変えること」。work が書く
+   */
+  given?: Given
   title: unknown
 }
 export interface Source {
@@ -480,6 +492,10 @@ export interface Improve {
    * 変更を使い始めた日時。この後に5件が完了すると、効果を確認する
    */
   since?: Ms
+  /**
+   * 試した内容。listのprovenから作成した改善案だけに書く。値は、provenのimproveをそのまま使う
+   */
+  tried?: string
 }
 /**
  * 最後の行が、改善の前の値
@@ -717,6 +733,10 @@ export interface Answer {
    * 履歴
    */
   log?: Log
+  /**
+   * 時刻の差。受け入れた人の、世界標準時との差（分）。画面が書く。1日の区切りに使う
+   */
+  zone?: number
 }
 export interface Past {
   /**
@@ -975,93 +995,6 @@ export interface Checked {
    */
   meant?: Row[]
 }
-export interface Said {
-  /**
-   * 発言
-   */
-  said: Text
-  /**
-   * 日時
-   */
-  at: Ms
-  /**
-   * 対象
-   */
-  about?: string
-  /**
-   * 送信した日時
-   */
-  sent?: Ms
-  /**
-   * 受信した日時
-   */
-  got?: Ms
-  /**
-   * 返信
-   */
-  reply?: string
-  /**
-   * 返信した日時
-   */
-  replyAt?: Ms
-  /**
-   * 関係するアイテム
-   */
-  items?: Ref[]
-  /**
-   * 表示した日時
-   */
-  shown?: Ms
-  /**
-   * 画面が開いた日時
-   */
-  page?: Ms
-  /**
-   * 失敗の内容
-   */
-  fail?: string
-  /**
-   * 再試行。返信が届かなかった試行。開始、かかった時間、理由、画面が一時停止していたか
-   */
-  tries?: {
-    /**
-     * 日時
-     */
-    at: Ms
-    /**
-     * かかった時間
-     */
-    ms: number
-    /**
-     * 失敗の種類
-     */
-    code: string
-    /**
-     * 画面を離れた
-     */
-    paused?: boolean
-  }[]
-  /**
-   * 依頼の案
-   */
-  request?: string
-  /**
-   * 依頼した日時
-   */
-  handed?: Ms
-  /**
-   * 完了したアイテムの会話を要約した文書。要約した会話の件数。全文はバックアップの conversations/ にある
-   */
-  count?: number
-  /**
-   * 失敗の種類
-   */
-  code?: string
-  /**
-   * 会話した場所。アイテムのID、product、harness
-   */
-  of?: string
-}
 export interface Order {
   /**
    * アイテムの順序
@@ -1119,6 +1052,14 @@ export interface Doing {
    * 今の段階の担当。会話が要約された後に、文書を読み直す担当。work が書く
    */
   roles?: ('dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune')[]
+  /**
+   * 担当の感想。段階の終わりの感想。work の felt が書く
+   */
+  felt?: Felt[]
+  /**
+   * 引き継いだ内容。前の振り返りの「次に変えること」。work が書く
+   */
+  given?: Given
 }
 export type * from './format-goal'
 export type * from './format-run'

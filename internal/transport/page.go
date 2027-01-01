@@ -181,6 +181,7 @@ func Page(project Project) (*mcp.Server, error) {
 		l := p.Listed(in.IDs...)
 		l.Stopped = p.Stopped(now())
 		l.Widget = keep(p.Widget(now()))
+		l.Playback, l.Proven = p.Looked(now())
 		for k, g := range l.Going {
 			for _, m := range g.Roles {
 				l.Going[k].Files = append(l.Going[k].Files, Role(m))
@@ -193,7 +194,7 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		return nil, l, nil
 	})
-	mcp.AddTool(s, tool("press", "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), triage (id = a wish from GitHub, what = add or decline), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("press", "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), triage (id = a wish from GitHub, what = add or decline), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product), playback (what = cancel: the change that the last look back hands over; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Press rules.Press `json:"press"`
 	}) (*mcp.CallToolResult, page.Result, error) {
@@ -213,12 +214,12 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		return show(p)(p.Told(func() (page.Result, error) { return p.Propose(in.Item, now()) }))
 	})
-	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. Needs doing too, and finish with inside needs product. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Work   rules.Operation `json:"work"`
 		Result map[string]any  `json:"result,omitempty" jsonschema:"for finish: the whole document runs/<id>; left out where it is stored already"`
 	}) (*mcp.CallToolResult, page.Result, error) {
-		p, err := read(in.Files, "doing")
+		p, err := read(in.Files, "doing", "product")
 		if err != nil {
 			return nil, page.Result{}, err
 		}
