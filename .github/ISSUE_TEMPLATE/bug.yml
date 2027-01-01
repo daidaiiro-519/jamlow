@@ -1,0 +1,32 @@
+name: 不具合（Bug report）
+description: 導入できない、動かないなどの問題を知らせる
+labels: [bug]
+body:
+  - type: dropdown
+    id: when
+    attributes:
+      label: どの場面で起きましたか（When）
+      options:
+        - 導入（Setup）
+        - 使用中（In use）
+        - 更新（Update）
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 使っている環境（Environment）
+      options:
+        - クラウドのClaude Code（Claude Code on the web）
+        - Windows
+        - Linux
+        - そのほか（Other）
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと（What happened）
+      description: 操作と、表示された内容を書いてください。全員に公開されるため、個人の情報とJamlowの画面のリンクは書かないでください。（This is public. Please leave out personal information and links to your Jamlow page.）
+    validations:
+      required: true

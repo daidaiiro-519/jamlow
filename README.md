@@ -28,6 +28,8 @@ Claudeの有料プラン（Pro、Max、Ultra、Team、Enterprise）が必要で�
 
 WindowsかLinux（x64）のClaude Codeと、クラウドのClaude Codeで動作します。
 
+導入できないときや、ほしい機能があるときは、[GitHubの送信フォーム](https://github.com/daidaiiro-519/jamlow/issues/new/choose)で知らせてください。英語でも送信できます。
+
 ## もっと知る
 
 | 文書 | 内容 |
