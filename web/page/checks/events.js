@@ -15,7 +15,9 @@ const open=async(W,name,D,H=760)=>{const p=await b.newPage({viewport:{width:W,he
  if(D)await p.addInitScript(d=>{for(const k in window.D)delete window.D[k];Object.assign(window.D,d);const now=Date.now.bind(Date);Date.now=()=>now()+60000},D);
  const ok=(t,v,x='')=>{if(!v){bad++;console.log('FAIL events',W,name,t,x)}};p.on('pageerror',e=>ok('error '+e.message,false));await p.goto(at);await p.waitForSelector('.ask');
  return{p,ok,w:t=>p.waitForTimeout(t??350),data:()=>p.evaluate(()=>JSON.parse(JSON.stringify(D))),said:()=>p.evaluate(()=>sentTexts.length),press:t=>p.locator(`.unkept button:has-text("${t}")`).click(),shot:n=>p.screenshot({path:`/tmp/ev${W}-${name}${n??''}.png`})}};
-const run=(name,f,sizes=[390])=>sizes.map(async W=>{let o;try{o=await open(W,name,undefined,W>1000?900:760);await f(o,W)}catch(e){bad++;console.log('FAIL events',W,name,e.message.split('\n').slice(0,3).join(' '));await o?.shot('-error')}});
+// Four at a time: more of them only wait for each other.
+let free=4;const line=[],turn=async()=>{if(free)free--;else await new Promise(go=>line.push(go))},next=()=>line.length?line.shift()():free++;
+const run=(name,f,sizes=[390])=>sizes.map(async W=>{await turn();let o;try{o=await open(W,name,undefined,W>1000?900:760);await f(o,W)}catch(e){bad++;console.log('FAIL events',W,name,e.message.split('\n').slice(0,3).join(' '));await o?.shot('-error')}await o?.p.close();next()});
 const list=(d,i)=>Object.values(d.events?.[i]?.list??{}),fresh=d=>Object.values(d.events??{}).flatMap(x=>Object.values(x.list)).filter(x=>x.at>1.8e12||x.at>Date.now()-864e5).filter(x=>x.kind==='adopt'&&x.changes),open1=d=>Object.values(d.events??{}).some(x=>x.pending);
 const both=async o=>{await o.p.click('.offer');await o.w();await o.p.click('.go.big');await o.w()},state=(d,i)=>d.answers[i]?.state;
 /** The whole press, one document after the other, stops after n of them. */
