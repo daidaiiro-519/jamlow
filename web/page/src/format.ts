@@ -36,7 +36,7 @@ export interface Data {
     [k: string]: Answer
   }
   /**
-   * 要望の原文
+   * 要望の原文。画面から送った要望のIDは、画面が付け、m で始まる。Claudeが保存する要望のIDは、W- で始める
    */
   wishes?: {
     [k: string]: Wish
@@ -420,11 +420,11 @@ export interface Item {
    */
   improve?: Improve
   /**
-   * 6体のセリフ。終わった作業の会話の、最後の24個。work が書く
+   * 6体の会話。作業で起きたことの会話。24個を超えると、答えるセリフから先に消え、失敗は最後まで残る。work が書く
    */
   lines?: Line[]
   /**
-   * 担当の感想。段階の終わりの感想。work の felt が書く
+   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く
    */
   felt?: Felt[]
   /**
@@ -1068,7 +1068,7 @@ export interface Doing {
     at: Ms
   }
   /**
-   * 6体のセリフ。作業で起きた出来事の会話。work の talk が書く
+   * 6体の会話。作業で起きたことの会話。work の talk が書く
    */
   lines?: Line[]
   /**
@@ -1076,7 +1076,7 @@ export interface Doing {
    */
   roles?: ('dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune')[]
   /**
-   * 担当の感想。段階の終わりの感想。work の felt が書く
+   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く
    */
   felt?: Felt[]
   /**

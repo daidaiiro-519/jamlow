@@ -159,8 +159,8 @@ type Entry struct {
 	Usage    *Usage            `json:"usage,omitempty"`
 	Improve  *Improve          `json:"improve,omitempty"`
 	Compared map[string]string `json:"compared"`
-	Lines    []Line            `json:"lines,omitempty"`
-	// Felt is what the six said at the end of their stages, Given the change handed to them.
+	Lines    Conversation      `json:"lines,omitempty"`
+	// Felt is what an older version kept beside the lines, Given the change handed to them.
 	Felt  []Felt `json:"felt,omitempty"`
 	Given *Given `json:"given,omitempty"`
 	// After are the items whose completion the work waits for, once a plan is

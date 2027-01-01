@@ -114,6 +114,11 @@ func TestWhatTheSixSaidLast(t *testing.T) {
 	if want := []Line{{Who: "dig", Say: "どこが遅い？"}, {Who: "flow", To: "live", Say: "見て"}}; len(play) != 1 || !slices.Equal(play[0].Talk, want) {
 		t.Errorf("%+v", play)
 	}
+	// What happened stays, with the last answer to it.
+	s.Doing["P-01"].Lines = Conversation{{Who: "live", Say: "起きたこと", Kind: "bad", Data: &Ref{Kind: OfCheck}, At: 5}, {Who: "flow", Say: "途中", At: 6}, {Who: "flow", Say: "直した", At: 7}}
+	if _, play = s.Moving(); !slices.Equal(play[0].Talk, []Line{{Who: "live", Say: "起きたこと"}, {Who: "flow", Say: "直した"}}) {
+		t.Errorf("%+v", play[0].Talk)
+	}
 	if s.Entries[0].Lines[0].At != 1 || s.Doing["P-01"].Lines[0].At != 5 {
 		t.Error("the data is as it was")
 	}
