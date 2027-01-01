@@ -7,7 +7,7 @@ const s=async(l)=>{if(await p.evaluate(()=>document.documentElement.scrollWidth>
 const ok=(l,v)=>console.log(v?'ok':'NG',l);const say=async(t,next)=>{await p.evaluate(x=>window.next=x,next);await p.fill('.talk textarea',t);await p.click('[aria-label=送信]')};
 const last=()=>p.evaluate(()=>Object.values(D.talk).at(-1));
 await p.goto('http://localhost:8196/');await p.waitForSelector('[data-id]');await s('home');await p.click('[data-id]:has-text("シリーズの続きと新着の本の登録")');await s('making');
-await p.evaluate(()=>{checked('P-09');claudeWrites('P-09',{})});await p.waitForTimeout(100);await p.click('.go.big');await say('推奨はどれ？','ANSWER\n推奨は「本の表示」です。外出先でも続きを進められるためです。');await p.waitForTimeout(700);await s('stream');ok('first line hidden',!(await p.textContent('.list')).includes('ANSWER'));await p.waitForTimeout(900);
+await p.evaluate(()=>{checked('P-09');claudeWrites('P-09',{})});await p.waitForTimeout(100);await p.click('.nextbar .go');await say('推奨はどれ？','ANSWER\n推奨は「本の表示」です。外出先でも続きを進められるためです。');await p.waitForTimeout(700);await s('stream');ok('first line hidden',!(await p.textContent('.list')).includes('ANSWER'));await p.waitForTimeout(900);
 let l=await last();ok('reply kept',l.reply.startsWith('推奨は')&&!l.fail&&!l.request);ok('thread not woken',await p.evaluate(()=>sentTexts.length===0));ok('decision done',await p.evaluate(()=>D.answers['P-09'].state==='check'));
 const input=await p.evaluate(()=>asked[0]);ok('starts and ends on user',input[0].role==='user'&&input.at(-1).role==='user');fs.writeFileSync('/tmp/prompt.txt',input[0].content);
 await say('日付でも決定を探したい','REQUEST｜決定日による検索\n決定日を指定して、過去の決定を検索できるようにする要望と理解しました。');await p.waitForTimeout(1500);await s('request');ok('turns sent',await p.evaluate(()=>asked[1].length===4));

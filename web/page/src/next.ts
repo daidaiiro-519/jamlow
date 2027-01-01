@@ -28,9 +28,10 @@ function ofItem():Next|null{
  if(w&&over&&!over.ok)return{small:'操作待ち',text:'使用量が見込みを超えます',main:sends('続行する',goOn),also:talk()}
  if(w&&i.start?.ask)return{small:'操作待ち',text:'始めるときに押してください',main:sends('開始する',e=>resume('',e))}
  if(w)return{small:'操作待ち',text:'操作が終わったら伝えてください',main:sends('完了を伝える',e=>resume('',e)),also:talk()}
+ if(app.v.testing.includes(i.id))return{small:'操作待ち',text:'メッセージを送信すると検証できます',main:{name:'送信して検証',go:()=>talkTo(app.place)}}
  if(s&&!s.asked&&!app.wished)return{small:'更新なし',text:i.stage==='decided'?'まだ始まっていません':'作業が止まっています',main:sends((i.stage==='decided'?'開始':'再開')+'を依頼',e=>resume(s.stage,e))}
  if(i.stage==='check'){const n=app.v.stops(app.open).length;return n?{small:'受け入れ待ち',text:`受け入れ条件${n}件の検証が終わりました`,main:{name:'確認を始める',go:()=>step1(app.open,0)}}:{small:'受け入れ待ち',text:i.title,main:sends('受け入れる',accept),also:sends('差し戻す',()=>ask('back'))}}
- return app.v.testing.includes(i.id)?{small:'操作待ち',text:'メッセージを送信すると検証できます',main:{name:'送信して検証',go:()=>talkTo(app.place)}}:null}
+ return null}
 /** Nothing where the bottom already holds an adoption, a check or an order to save, and where there is nothing to do: the entry for wishes stands there then. */
 export function nextOf():Next|null{
  if(!app.asks)return null

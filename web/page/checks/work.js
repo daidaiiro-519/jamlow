@@ -37,12 +37,12 @@ await w(11*M);ok('stopped: '+await text('.when'),/^1[01]分間、更新があり
 await tap('button:has-text("再開を依頼")');await w();ok('asked: '+await told(),(await told())==='「予約の追加」の作業を再開してください。\n止まった段階：実装'&&await n('button:has-text("再開を依頼")')===0&&(await text('.asked'))==='再開を依頼しました');await shot('asked');
 await w(11*M);ok('nobody came: can be asked again',await n('button:has-text("再開を依頼")')===1);await says('P-93',{steps:['設計','実装','検証'],step:1});ok('goes on',await n('.asked')===0&&await n('button:has-text("再開を依頼")')===0&&/たった今更新/.test(await text('.when')));
 // The person is waited for: on the item, and first on the home.
-await p.evaluate(()=>{D.doing['P-93'].wait={text:'カードで、通知の方法を選択してください。',at:Date.now()-12*60000};claudeWrites('P-95',{})});await w();ok('waits: '+await text('.hold'),/あなたの操作待ち/.test(await text('.hold'))&&/通知の方法/.test(await text('.hold'))&&/12分前から/.test(await text('.hold'))&&await n('.doing')===1&&await n('.tell')===0&&await n('.hold [data-work="3"]')===1);await shot('waits');await home();
-ok('first on the home: '+await text('.item.first'),/予約の追加/.test(await text('.item.first'))&&/カードで、通知の方法を選択してください/.test(await text('.item.first'))&&/操作を確認する/.test(await text('.item.first')));await shot('home');
+await p.evaluate(()=>{D.doing['P-93'].wait={text:'カードで、通知の方法を選択してください。',at:Date.now()-10*60000};claudeWrites('P-95',{})});await w();ok('waits: '+await text('.hold'),/あなたの操作待ち/.test(await text('.hold'))&&/通知の方法/.test(await text('.hold'))&&/10分前から/.test(await text('.hold'))&&await n('.doing')===1&&await n('.tell')===0&&await n('.hold [data-work="3"]')===1);await shot('waits');await home();
+ok('first on the home: '+await text('.item.first'),/予約の追加/.test(await text('.item.first'))&&/カードで、通知の方法を選択してください/.test(await text('.item.first'))&&/操作を確認する/.test(await text('.nextbar')));await shot('home');
 await open('P-93');await says('P-93',{steps:['設計','実装','検証'],step:1,wait:undefined});await p.evaluate(()=>{const{wait,...d}=D.doing['P-93'];D.doing['P-93']=d;claudeWrites('P-95',{})});await w();
 // More than expected: the work stops until the person lets it go on.
 await entry('P-93',{usage:{from:['P-97'],over:{to:4800000,why:'要望に合わせて、検証を追加するため',at:T+20*M}}});ok('over: '+await text('.hold'),/使用量が見込みを超えます/.test(await text('.hold'))&&/約300万/.test(await text('.hold'))&&/約480万/.test(await text('.hold'))&&/検証を追加/.test(await text('.hold')));await shot('over');
-await tap('.hold .go');await w();ok('goes on: '+await told(),(await told())==='「予約の追加」を、見込みを超えて続行します。'&&await n('.hold')===0&&await n('.doing')===1);await home();
+await tap('.nextbar .go');await w();ok('goes on: '+await told(),(await told())==='「予約の追加」を、見込みを超えて続行します。'&&await n('.hold')===0&&await n('.doing')===1);await home();
 // 3. Once it is built.
 await open('P-94');ok('no usage once it is built either',!/トークン|見込み/.test(await p.innerText('.body'))&&await n('.scope')===0);ok('what stayed as it is',/貸出の画面/.test(await text('.inside'))&&(await text('.inside')).includes('変更しない範囲の確認の結果'));await shot('built');await home();
 // 4. What Claude found in the data stands in 採用待ち like every other item, and the notice opens its screen.

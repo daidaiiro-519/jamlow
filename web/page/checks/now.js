@@ -10,7 +10,7 @@ try{await p.goto('http://localhost:8338/');await p.waitForSelector('.ask,.nextba
 ok('1 every condition',JSON.stringify(await tiles())===want(next.conds)&&await p.locator('.conds .cond').count()===1);ok('names once',await p.locator('.next .goal li').count()===0);ok('3 how many',(await txt('.conds h2')).includes(`${next.conds.length}件中`));const box=await p.locator('.conds>.tiles').boundingBox();ok('1 on one screen',box.y+box.height<=760);await s();
 await panels(next.conds);await p.locator('.conds>.tiles button').nth(next.conds.length-1).click();ok('closes',await p.locator('.conds .cond').count()===0);
 // adopted: the same comes with the goal
-await p.click('.next .go');await w();ok('5 adopted',(await g()).text===next.text&&JSON.stringify(await tiles())===want(next.conds)&&await p.locator('header .goal li').count()===0);
+await p.click('.nextbar .go');await p.click('.sheet .go');await w();ok('5 adopted',(await g()).text===next.text&&JSON.stringify(await tiles())===want(next.conds)&&await p.locator('header .goal li').count()===0);
 // what remains asks nothing of the person: it shows how it stands, and leads to its item once Claude has made one
 await p.locator('.conds>.tiles button').nth(2).click();ok('4 no button',await p.locator('.cond button.ticket').count()===0&&(await txt('.cond div.ticket small'))==='未着手');
 await p.evaluate(()=>{const G=D.goals.product;D.goals.product={...G,conds:G.conds.map((c,i)=>i===2?{...c,items:[...c.items,'P-02'],now:{...c.now,left:c.now.left.map((l,n)=>n?l:{...l,item:'P-02'})}}:c)};claudeWrites('P-02',{})});await w(500);
