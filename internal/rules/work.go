@@ -26,6 +26,8 @@ type Usage struct {
 	Talks []Talk `json:"talks,omitempty"`
 	// Needed is why it had to use far more than other work, where nothing is to be improved.
 	Needed string `json:"needed,omitempty"`
+	// Unknown is why nobody can tell what it used.
+	Unknown string `json:"unknown,omitempty"`
 }
 
 // Talk is what one conversation did for an item: the requests by phase, and the

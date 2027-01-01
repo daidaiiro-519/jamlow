@@ -7,7 +7,7 @@ export const part=(n:number,all:number)=>{const r=Math.min(100,n/all*100);return
 export const KINDS={read:'同じファイルの読み直し',check:'変更のない検査の繰り返し',retry:'失敗した操作のやり直し',long:'長すぎる出力の読み込み'}
 const sumOf=(w:Waste)=>w.read+w.check+w.retry+w.long
 /** Items done in one work are one row: nobody knows what each of them used. */
-export type Work={id:string;load?:Load;needed?:string;title:string;more:number;used?:number;reread?:number;waste?:number;estimate?:number;why?:string}
+export type Work={id:string;load?:Load;needed?:string;unknown?:string;title:string;more:number;used?:number;reread?:number;waste?:number;estimate?:number;why?:string}
 /** `usual` is what an item usually takes. It is empty until enough work is finished. */
 export type Spent={usual:Amount;heavy:Work[];works:Work[];most:number;mean?:number;count:number;waste?:{n:number;used:number;kinds:{name:string;n:number}[]}}
 /** `done` are the finished items, the newest first. Those from before anything was measured are left out. */
@@ -19,7 +19,7 @@ export function spentOf(done:{id:string;title:string;usage?:Usage}[],estimates:{
   if(u.used){sum+=u.used;count+=with1.length+1}
   if(u.used&&u.waste){noted+=u.used;for(const k in each)each[k as keyof Waste]+=u.waste[k as keyof Waste]}
   const e=[id,...with1].map(x=>estimates[x]?.tokens??0),estimate=e.every(Boolean)?e.reduce((a,b)=>a+b,0):undefined
-  works.push({id,title,load,needed:u.needed,more:with1.length,used:u.used,reread:u.reread,waste:u.waste&&sumOf(u.waste),estimate,why:u.why??u.over?.why})}
+  works.push({id,title,load,needed:u.needed,unknown:u.unknown,more:with1.length,used:u.used,reread:u.reread,waste:u.waste&&sumOf(u.waste),estimate,why:u.why??u.over?.why})}
  return{usual,heavy:works.filter(w=>w.load?.heavy).sort((a,b)=>b.load!.times!-a.load!.times!),works,most:Math.max(1,...works.flatMap(w=>[w.used??0,w.estimate??0])),mean:count?sum/count:undefined,count,waste:noted?{n:sumOf(each),used:noted,kinds:Object.entries(KINDS).map(([k,name])=>({name,n:each[k as keyof Waste]})).sort((a,b)=>b.n-a.n)}:undefined}
 }
 /** 「2.6倍」, or 「同じ」 where nobody would see a difference. */
@@ -31,4 +31,4 @@ export const CAUSES={requests:'応答の回数',each:'1回あたりの量',check
 export const totalOf=(l:Load)=>amount(l.total!)+(l.part?'以上':'')
 export const causeOf=(l:Load)=>[l.cause&&l.cause!=='checks'&&(l.causeTimes??0)>1&&`${CAUSES[l.cause]}がいつもの${l.causeTimes!.toFixed(1)}倍`,(l.also||l.cause==='checks')&&`${CAUSES.checks}が${amount(l.checks!)}`].filter(Boolean).join('、')
 const stages=(a:Amount)=>({使用量:a.total&&amount(a.total),GitHubでの検証の使用量:a.checks&&amount(a.checks),応答の回数:a.requests&&Math.round(a.requests),案の作成の回数:a.plan&&Math.round(a.plan),実装と検証の回数:a.build&&Math.round(a.build),受け入れの後の回数:a.after&&Math.round(a.after)})
-export const told=(s:Spent)=>s.works.length?{平均:s.mean&&`1件あたり${amount(s.mean)}（${s.count}件の実績）`,いつもの量:s.usual.total||s.usual.requests?stages(s.usual):undefined,いつもの2倍以上の作業:s.heavy.length?s.heavy.map(({title,load,needed})=>({名前:title,倍率:`${load!.times}倍`,原因:causeOf(load!),...stages(load!),必要だった理由:needed})):undefined,無駄な使用量:s.waste&&{割合:part(s.waste.n,s.waste.used),種類:Object.fromEntries(s.waste.kinds.map(k=>[k.name,k.n?amount(k.n):'なし']))},作業:s.works.map(w=>({名前:w.title+(w.more?`ほか${w.more}件`:''),実績:w.used?amount(w.used):'未計測',無駄の割合:w.used&&w.waste!==undefined?part(w.waste,w.used):'未計測',同じ会話の読み直し:w.reread&&amount(w.reread),見込み:w.estimate&&amount(w.estimate),超過の理由:w.why}))}:undefined
+export const told=(s:Spent)=>s.works.length?{平均:s.mean&&`1件あたり${amount(s.mean)}（${s.count}件の実績）`,いつもの量:s.usual.total||s.usual.requests?stages(s.usual):undefined,いつもの2倍以上の作業:s.heavy.length?s.heavy.map(({title,load,needed})=>({名前:title,倍率:`${load!.times}倍`,原因:causeOf(load!),...stages(load!),必要だった理由:needed})):undefined,無駄な使用量:s.waste&&{割合:part(s.waste.n,s.waste.used),種類:Object.fromEntries(s.waste.kinds.map(k=>[k.name,k.n?amount(k.n):'なし']))},作業:s.works.map(w=>({名前:w.title+(w.more?`ほか${w.more}件`:''),実績:w.used?amount(w.used):`未計測${w.unknown?`（${w.unknown}）`:''}`,無駄の割合:w.used&&w.waste!==undefined?part(w.waste,w.used):'未計測',同じ会話の読み直し:w.reread&&amount(w.reread),見込み:w.estimate&&amount(w.estimate),超過の理由:w.why}))}:undefined
