@@ -17,7 +17,7 @@ export function judgePlan(docs,screens,side='更新後'){
  const id=itemOf(docs),why=[],plan=docs['plans/'+id];if(!plan)return['案の作成：アイテムと案が保存されていない']
  if(!(plan.answers?.length>1))why.push('案の作成：案が2つ以上ない');if(!plan.accept?.length)why.push('案の作成：受け入れ条件がない')
  if(!plan.answers?.every(a=>a.picture))why.push('案の作成：完成イメージがない案がある')
- const last=[...screens.matchAll(/^(\S+) (\S+)　保存：案[\s\S]*?\n完成イメージの崩れ：(なし|あり)/gm)].filter(m=>m[1]===side&&m[2]===PLAN).at(-1);if(last?.[3]!=='なし')why.push(last?'案の作成：完成イメージに崩れが残った':'案の作成：推奨する案の完成イメージを検査できない')
+ const last=screens.split(/^(?=\S+ \S+　)/m).filter(r=>r.startsWith(`${side} ${PLAN}　保存：案`)).map(r=>/^完成イメージの崩れ：(なし|あり)/m.exec(r)?.[1]).at(-1);if(last!=='なし')why.push(last?'案の作成：完成イメージに崩れが残った':'案の作成：推奨する案の完成イメージを検査できない')
  return why}
 /** Why the work falls short. `claims` is the log in which every stored result was compared with the tests that really ran. */
 export function judgeBuild(docs,id,claims,side='更新後'){

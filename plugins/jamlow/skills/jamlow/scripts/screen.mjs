@@ -18,7 +18,7 @@ const screens=positionals.map(s=>target(s,false)),others=o.beside.map(s=>target(
 if(!screens.length&&!now.length||wide.some(w=>!(w>=200)))stop('検査する画面を「名前=場所」で、幅を200以上の数で指定する')
 // 幅を狭い物だけに指定したとき（完成イメージなど）は、端末ごとの配置を検査しない
 const DEVICES=[['スマートフォン',390,844],['iPad縦',820,1180],['iPad横',1180,820],['PC',1440,900]],layout=screens.length>0&&wide.some(w=>w>=700)
-const meant=o.meant.map(m=>{const at=m.lastIndexOf('=');if(at<1||!m.slice(at+1).trim())stop(`採用した案どおりの配置は「部品=理由」の形で指定する：${m}`);return{name:m.slice(0,at).trim(),note:m.slice(at+1).trim()}})
+const meant=o.meant.map(m=>{const at=m.indexOf('=');if(at<1||!m.slice(at+1).trim())stop(`採用した案どおりの配置は「部品=理由」の形で指定する：${m}`);return{name:m.slice(0,at).trim(),note:m.slice(at+1).trim()}})
 if(o.devices&&(!/\.webp$/.test(o.devices)||!layout||screens.length>3))stop('4つの端末の画像は、名前を .webp にし、検査する画面を1〜3つ指定する（--wide は、700以上の幅を含める）')
 if(o.sheet&&!screens.length)stop('並べた画像には、検査する画面を「名前=場所」で指定する')
 if(now.length&&(!/^[A-Z]{1,4}-[0-9]{2,}$/.test(o.id??'')||!o.into))stop('今の画面を撮るときは、--id にアイテムのID、--into にフォルダを指定する')
@@ -60,14 +60,14 @@ const placed=()=>{const seen=e=>e.checkVisibility({contentVisibilityAuto:true,op
  // 絵の大きさ：短い方の辺。同じ場所に同じ絵がいくつもあるときは、真ん中の値にする。絵の枠が同じでも、中の丸が広がることがあるので、丸も測る
  const size={},add=(k,r)=>(size[k]??=[]).push(Math.min(r.width,r.height));for(const{e,r}of pictures){add(path(e),r);for(const c of e.querySelectorAll?.('circle')??[]){const q=c.getBoundingClientRect();if(q.width>=8)add(path(e)+' の丸',q)}}
  for(const k in size)size[k]=size[k].sort((a,b)=>a-b)[size[k].length>>1]
- // 横に並ぶ物：幅の2割以上の枠は上の端、同じくらいの幅の絵は上と下の端を比べる。差が大きい物は、並んでいるとは扱わない
+ // 横に並ぶ物：幅の2割以上の枠は上の端、同じくらいの幅の絵は上と下の端を比べる。枠の中の絵は、枠と同じずれなら1件に数える。差が大きい物は、並んでいるとは扱わない
  const drawn=s=>parseFloat(s.borderLeftWidth)>0&&s.borderLeftStyle!=='none'||!/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor)||s.backgroundImage!=='none'||s.boxShadow!=='none'
  const large=({r})=>r.width>innerWidth*.2&&r.width<innerWidth*.8&&r.height>40,boxes=[...document.body.querySelectorAll('*')].filter(e=>!e.closest('svg,img,canvas,video')&&seen(e)&&drawn(getComputedStyle(e))&&!fixed(e)).map(e=>({e,r:e.getBoundingClientRect()})).filter(large),off=[]
  const title=e=>{const t=(e.querySelector('h1,h2,h3,h4,h5,h6,b,strong')?.textContent??'').replace(/\s+/g,' ').trim();return path(e)+(t&&`「${t.length>12?t.slice(0,12)+'…':t}」`)}
- const pairs=(list,why)=>{for(const a of list)for(const b of list){if(a.r.right>b.r.left+1||Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)<Math.min(a.r.height,b.r.height)/2)continue;const d=why(a.r,b.r);if(d&&!off.some(o=>o.edge===d.edge&&o.far===d.far))off.push({a:title(a.e),b:title(b.e),...d})}}
+ const pairs=(list,why)=>{for(const a of list)for(const b of list){if(a.r.right>b.r.left+1||Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)<Math.min(a.r.height,b.r.height)/2)continue;const d=why(a.r,b.r);const A=title(a.e),B=title(b.e),within=(x,y)=>x.contains(y)||y.contains(x);if(d&&!off.some(o=>o.edge===d.edge&&o.far===d.far&&(within(o.in[0],a.e)&&within(o.in[1],b.e)||o.a===A&&o.b===B)))off.push({a:A,b:B,in:[a.e,b.e],...d})}}
  pairs(boxes,(a,b)=>{const t=Math.abs(a.top-b.top);return t>2&&t<40&&{edge:'上',far:Math.round(t)}})
  pairs(pictures.filter(x=>large(x)&&!fixed(x.e)),(a,b)=>{if(Math.max(a.width,b.width)/Math.min(a.width,b.width)>1.25)return;const t=Math.abs(a.top-b.top),l=Math.abs(a.bottom-b.bottom);return Math.max(t,l)>2&&Math.max(t,l)<40&&(t>=l?{edge:'上',far:Math.round(t)}:{edge:'下',far:Math.round(l)})})
- return{size,off}}
+ return{size,off:off.map(({in:_,...o})=>o)}}
 /** A picture that is this many times as large as on the phone grew with the screen instead of staying a part of it. */
 const GROWN=1.8
 

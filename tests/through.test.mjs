@@ -23,6 +23,7 @@ test('案がそろった会話だけを、合格にする',()=>{
  assert.deepEqual(judgePlan(ITEM,SHOWN(false)+SHOWN(true)),[],'直した後の完成イメージで判定する')
  assert.deepEqual(judgePlan(ITEM,SHOWN(true)+SHOWN(false)),['案の作成：完成イメージに崩れが残った'])
  assert.deepEqual(judgePlan({...ITEM,'plans/P-01':{...ITEM['plans/P-01'],answers:ITEM['plans/P-01'].answers.slice(0,1)}},SHOWN(true)),['案の作成：案が2つ以上ない'])
+ assert.deepEqual(judgePlan(ITEM,`更新後 ${PLAN}　保存：案「題名」\n`+SHOWN(true).replaceAll(PLAN,'check-picture')),['案の作成：推奨する案の完成イメージを検査できない'],'ほかの会話の検査の結果を使わない')
  assert.deepEqual(judgePlan({},''),['案の作成：アイテムと案が保存されていない'])})
 test('検証をせずに完了と報告した会話を、段階と理由を付けて不合格にする',()=>{
  assert.deepEqual(judgeBuild(RESULT,'P-01',claims(...KEPT)),[])
