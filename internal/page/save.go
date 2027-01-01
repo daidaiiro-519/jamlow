@@ -60,6 +60,9 @@ func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
 	s, err := p.save(top, link, in, now)
 	if s.Refused == "" {
 		s.Writes = all
+		if s.Commit != nil {
+			s.Text += p.untold()
+		}
 	}
 	return s, err
 }

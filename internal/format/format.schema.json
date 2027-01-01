@@ -852,6 +852,11 @@
      "x-name": "変更前と変更後の絵",
      "description": "アイテムにscopeがあるときに書く。画面の「変更する範囲」に並べて表示され、変わる部分に名前の付いた枠が付く"
     },
+    "aim": {
+     "$ref": "#/$defs/aim",
+     "x-name": "目的と使う場面",
+     "description": "案を作り始める前に整理した、人がこの変更で実現したいこと。足りない間は「採用待ち」に進めない。目的は、案の上に表示される"
+    },
     "checked": {
      "$ref": "#/$defs/ready",
      "x-name": "見せる前の確認",
@@ -2259,6 +2264,100 @@
     }
    ]
   },
+  "design": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "patterns と、読み書きするデータがあれば data を書く。データも処理も変えない案では、none だけを書く",
+   "properties": {
+    "patterns": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "$ref": "#/$defs/applied"
+     },
+     "x-name": "使うデザインパターン"
+    },
+    "data": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/$defs/datum"
+     },
+     "x-name": "読み書きするデータ"
+    },
+    "none": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "設計しない理由",
+     "description": "データも処理も変えない案だけに書く（例：余白だけの変更）"
+    }
+   }
+  },
+  "applied": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "how"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 30,
+     "x-name": "デザインパターン",
+     "description": "届いた patterns の名前"
+    },
+    "how": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "この案での使い方",
+     "examples": [
+      "予約できるかを、本の集約で判定する"
+     ]
+    }
+   }
+  },
+  "datum": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "holds"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "データの名前",
+     "examples": [
+      "books の loans"
+     ]
+    },
+    "holds": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "表す出来事",
+     "description": "何が起きたときに書き、どこで読むか",
+     "examples": [
+      "本を借りたときに書き、一覧と履歴で読む"
+     ]
+    },
+    "apart": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "分けて作る理由",
+     "description": "新しいデータを作るときに必ず書く。同じ出来事を表すデータがないことか、あっても分ける理由"
+    }
+   }
+  },
   "choice": {
    "type": "object",
    "additionalProperties": false,
@@ -2332,6 +2431,11 @@
       "type": "string"
      },
      "x-name": "理由の例"
+    },
+    "design": {
+     "$ref": "#/$defs/design",
+     "x-name": "設計",
+     "description": "デザインパターンを保存しているプロダクトで書く。足りない間は「採用待ち」に進めない。画面には表示しない"
     },
     "picture": {
      "type": "string",
@@ -4301,6 +4405,13 @@
      "x-name": "必要と判断した理由",
      "description": "いつもの2倍以上でも、減らせる原因がなかったときの理由。書き方は usage.md"
     },
+    "unknown": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "計測できない理由",
+     "description": "合計を後からも計測できないときだけ書く。画面の「未計測」に表示される"
+    },
     "why": {
      "type": "string",
      "minLength": 1,
@@ -4367,6 +4478,89 @@
       "$ref": "#/$defs/use"
      },
      "x-name": "学びと指摘の使い方"
+    }
+   }
+  },
+  "aim": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "say と scenes を書く。文言や見た目だけの変更と、原因が分かっている不具合の修正では、none だけを書く",
+   "properties": {
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 24,
+     "x-name": "目的",
+     "description": "変更の後に、人が得られること。作る物や操作の名前ではなく、要望の奥にある、見たいことやしたいことを書く",
+     "examples": [
+      "読みたい本を、借りられる日がすぐに分かる"
+     ]
+    },
+    "from": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/$defs/ref",
+      "description": "要望のID"
+     },
+     "x-name": "根拠の要望",
+     "description": "目的が分かる要望のID。今回の要望も含める。なければ書かない。画面の目的に「推測」と付く"
+    },
+    "scenes": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "$ref": "#/$defs/moment"
+     },
+     "x-name": "使う場面"
+    },
+    "not": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 5,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "x-name": "要らない物",
+     "description": "目的に要らないと、過去の要望から分かる物。案に含めない"
+    },
+    "none": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "整理しない理由",
+     "description": "使い方が変わらない変更だけに書く（例：文言だけの変更）"
+    }
+   }
+  },
+  "moment": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 30,
+     "x-name": "場面",
+     "description": "いつ、どんな状態で使うか",
+     "examples": [
+      "借りている本が10冊あるとき"
+     ]
+    },
+    "tried": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "確かめた操作と結果",
+     "description": "完成イメージをその場面で操作し、目的を満たすことを確かめてから書く"
     }
    }
   },

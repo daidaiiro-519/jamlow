@@ -119,6 +119,38 @@ func TestAnotherConversationsPartStays(t *testing.T) {
 	}
 }
 
+// Items done side by side keep one total, also once they are handed over.
+func TestItemsDoneTogetherKeepTheirTotal(t *testing.T) {
+	n := cloud(t)
+	n.wrote("doing/P-90", `{"steps":["実装"]}`)
+	n.wrote("doing/P-91", `{"steps":["実装"]}`)
+	n.looks(8)
+	n.turn = "2"
+	n.totals(2500)
+	usage := `,"usage":{"with":["P-91"]}`
+	p := read(t, map[string]string{"items": one("P-90", "検索", usage) + one("P-91", "通知", ""), "plans": planned("P-90") + planned("P-91"), "answers": adopted("P-90", "done", "") + adopted("P-91", "done", "")})
+	for _, id := range []string{"P-90", "P-91"} {
+		if got := fmt.Sprint(p.tallied(id)["used"]); got != "2750" {
+			t.Errorf("%s: %s", id, got)
+		}
+	}
+}
+
+// An item whose place in the notes holds no work is not one that used nothing.
+func TestAnItemThatWasOnlyWrittenHasNoUsage(t *testing.T) {
+	n := cloud(t)
+	n.wrote("doing/P-92", `{"steps":["実装"]}`)
+	n.looks(1)
+	n.did("mcp__pages__db_write", `{"ops":[{"op":"set","path":"items/P-90","data":{"title":"検索"}},{"op":"set","path":"items/P-91","data":{"title":"通知"}}]}`, `{}`)
+	n.looks(3)
+	n.turn = "2"
+	n.totals(900)
+	p := read(t, map[string]string{"items": one("P-90", "検索", ""), "plans": planned("P-90"), "answers": adopted("P-90", "done", "")})
+	if got := usageOf(t, p.Recounted(), "items/P-90"); strings.Contains(got, `"used":0`) {
+		t.Error(got)
+	}
+}
+
 func TestAConversationOnThePCIsMeasuredFromItsLog(t *testing.T) {
 	n := cloud(t)
 	dir := logs(t)
@@ -131,5 +163,36 @@ func TestAConversationOnThePCIsMeasuredFromItsLog(t *testing.T) {
 	p := read(t, map[string]string{"items": one("P-90", "検索", ""), "plans": planned("P-90"), "answers": adopted("P-90", "done", "")})
 	if got := usageOf(t, p.Recounted(), "items/P-90"); !strings.Contains(got, `"used":1100`) || !strings.Contains(got, `"reread":1000`) {
 		t.Error(got)
+	}
+}
+
+func TestWorksOfOneConversationAreToldApartAndTheTotalIsAskedFor(t *testing.T) {
+	n := cloud(t)
+	n.wrote("doing/P-90", `{"steps":["実装"]}`)
+	n.looks(9)
+	n.wrote("answers/P-90", `{"state":"check"}`)
+	n.turn = "2"
+	n.looks(1)
+	data := library()
+	data["items"], data["plans"] = one("P-90", "検索", ""), planned("P-90")
+	data["answers"] = adopted("P-90", "done", fmt.Sprintf(`,"doneAt":%d`, t0+9))
+	top, in := repo(t, filepath.Join(t.TempDir(), "book"), "book"), Saving{Visibility: "private"}
+	s := save(t, all(t, data), top, in, t0)
+	if !strings.Contains(s.Text, "P-90：使用量の合計を、まだ取得していません") {
+		t.Fatalf("%+v", s)
+	}
+	// Forgotten then, it is asked for again at the next save, and told once it was looked up.
+	n.wrote("doing/P-91", `{"steps":["実装"]}`)
+	n.looks(7)
+	n.turn = "3"
+	n.looks(1)
+	n.totals(2100)
+	s = save(t, all(t, data), top, in, t0+1)
+	if got := usageOf(t, s.Writes, "items/P-90"); strings.Contains(s.Text, "使用量") || !strings.Contains(got, `"used":1`) {
+		t.Errorf("%s %+v", got, s)
+	}
+	data["items"] = one("P-90", "検索", `,"usage":{"unknown":"会話の合計を取得できない環境で実装"}`)
+	if s = save(t, all(t, data), top, in, t0+2); strings.Contains(s.Text, "使用量") {
+		t.Errorf("%+v", s)
 	}
 }

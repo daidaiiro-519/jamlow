@@ -106,13 +106,33 @@ func TestTheTotalOfTheCloudIsSharedOut(t *testing.T) {
 	if s := shared(t, "P-1", nil, nil); s.Used != 1600 || s.Requests() != 16 {
 		t.Errorf("%+v", s)
 	}
-	// Where much of it went to something else, the total tells nothing about this item.
-	w.wrote("doing/P-2", "set", `{"steps":["実装"]}`)
+}
+
+func TestWorksOfOneConversationAddUpToItsTotal(t *testing.T) {
+	t.Setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "cse_abc")
+	w := start(t)
+	w.wrote("doing/P-1", "set", `{"steps":["実装"]}`)
 	w.looks(9)
+	w.turn = "2"
+	w.totals("session_abc", 1000)
+	w.totals("session_abc", 1000) // Looked up twice: nothing is counted twice.
+	w.looks(4)
+	w.wrote("doing/P-2", "set", `{"steps":["実装"]}`)
+	w.looks(11)
+	if s := shared(t, "P-2", nil, nil); s.Used != 0 || s.Untold {
+		t.Errorf("within one turn no total can tell it: %+v", s)
+	}
 	w.turn = "3"
-	w.totals("session_abc", 3000)
-	if s := shared(t, "P-2", nil, nil); s.Used != 0 {
+	w.looks(1)
+	if s := shared(t, "P-2", nil, nil); s.Used != 0 || !s.Untold {
 		t.Errorf("%+v", s)
+	}
+	w.totals("session_abc", 3000)
+	one, two := shared(t, "P-1", nil, nil), shared(t, "P-2", nil, nil)
+	// The two requests since the last total are told as much as those before them.
+	last := float64(two.Used) * float64(two.Requests()-2) / float64(two.Requests())
+	if sum := float64(one.Used) + last; sum < 2998 || sum > 3002 || one.Used <= 1000 || two.Untold {
+		t.Errorf("%v %+v %+v", sum, one, two)
 	}
 }
 
