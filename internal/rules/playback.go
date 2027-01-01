@@ -436,6 +436,10 @@ func (s *State) Due(t int64, zone int) *Due {
 		for _, n := range s.Playback.Past {
 			d.Past = append(d.Past, n.Say)
 		}
+		// What was taken back last stands in next until the look back that comes now.
+		if n := s.Playback.Next; n != nil && n.Off > 0 {
+			d.Past = append(d.Past, n.Say)
+		}
 	}
 	return d
 }

@@ -242,6 +242,23 @@ func TestTheChangeIsHandedToWhomItIsFor(t *testing.T) {
 	}
 }
 
+func TestWhatWasTakenBackIsNotHandedOverAgain(t *testing.T) {
+	s := library()
+	r := words("P-01")
+	s.Playback = &Playback{Until: hour(1, 0), Next: &Next{ID: "N-01", Who: "flow", Say: r.Next.Say, Measure: "requests", Base: 100, At: 10, Off: 20}}
+	acceptedOn(s, "P-01", hour(1, 10))
+	if d := s.Due(hour(2, 9), jst); d == nil || !slices.Contains(d.Past, r.Next.Say) {
+		t.Fatalf("not told that it was taken back: %+v", d)
+	}
+	begin := Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst, Playback: &r}
+	if c := s.Work(begin); !strings.Contains(c.Refused, "取り消された内容") {
+		t.Errorf("handed over again: %+v", c)
+	}
+	if r.Next.Say = "設計を1回で決める"; s.Work(begin).Refused != "" {
+		t.Error(s.Work(begin).Refused)
+	}
+}
+
 func TestAChangeIsTriedThreeTimes(t *testing.T) {
 	for name, x := range map[string]struct {
 		base float64
