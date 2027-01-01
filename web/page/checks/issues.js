@@ -15,6 +15,7 @@ for(const n of['起動の不具合','ダークモード','使い方の質問']){
 await row('ダークモード').locator('summary').click();const q=row('ダークモード').locator('q'),org=row('ダークモード').locator('.org');
 ok('Japanese first',(await q.innerText()).startsWith('ダークモードを追加'));ok('names the language',await org.innerText()==='原文（英語）を表示');await shot('open');await org.click();ok('original',(await q.innerText()).startsWith('Please add')&&(await q.innerText()).includes('<img src=x'));await org.click();ok('back to Japanese',(await q.innerText()).startsWith('ダークモード'));
 ok('only text',await p.evaluate(()=>!window.BAD&&!document.querySelector('q img')));ok('wide '+await wide(),await wide()<=0);
+const link=row('ダークモード').locator('.said a');ok('original on GitHub',await link.getAttribute('href')===url(2)&&(await link.evaluate(e=>e.offsetHeight))>=44);
 await row('起動の不具合').locator('summary').click();ok('no translation needed',await row('起動の不具合').locator('.org').count()===0);
 for(const h of await row('起動の不具合').locator('button').evaluateAll(e=>e.map(x=>x.offsetHeight)))ok('tall enough '+h,h>=44);
 await row('起動の不具合').locator('button:has-text("バックログに追加")').click();await p.waitForFunction(n=>Object.keys(D.items).length>n,before);
