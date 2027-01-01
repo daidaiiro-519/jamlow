@@ -16,6 +16,7 @@
  import {who,face} from '../Parts.svelte'
  import Card from '../Card.svelte'
  import Book from '../Book.svelte'
+ import Products from '../Products.svelte'
  import {longer} from '../land'
  import {doingOf,tabOf,calm,workOf,app} from '../state.svelte'
  import {openFrom,openSide,go,ring} from '../go.svelte'
@@ -26,6 +27,7 @@
 </script>
 {#snippet bellButton()}<button class="bell" bind:this={app.bell} aria-label={app.v.count?`通知 ${app.v.count}件`:'通知'} onclick={ring}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500H4.500zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{#if app.v.count}<i>{app.v.count}</i>{/if}</button>{/snippet}
  <div class="topline"><p class="brand"><Logo/></p><Book/></div>
+ <Products/>
  <div class="kinds" role="group" aria-label="改善する対象">{#each [['product','プロダクト'],['harness','作り方']] as [k,t]}<button aria-pressed={app.kind===k} onclick={()=>{app.kind=k as Kind;app.draft=null;app.problem=''}}>{t}{#if app.kind!==k&&app.v.turns(k as Kind)}<i>{app.v.turns(k as Kind)}</i>{/if}</button>{/each}</div>
  <div class="halves" bind:this={halves}>
  {#if app.goal}<h2 class="whose">{goalName(app.kind)}</h2>{/if}

@@ -1,4 +1,4 @@
-import type {Update,Remark,Security,Principles,Scenes,Shown} from './format'
+import type {Update,Remark,Security,Principles,Scenes,Shown,Data} from './format'
 import {later,used} from './commit'
 import {wholeName} from './shape'
 import {view,stateOf,type Kind} from './query'
@@ -78,6 +78,8 @@ export class App{
  structure=$derived(this.structures[this.kind])
  // Cuts of the real screens are large, so they are fetched with the item that is opened, not at the start.
  shots=$state.raw<{[id:string]:{[name:string]:string}}>({})
+ // The person's other products, each with its page, and the name of this one. Nothing where this is the only one.
+ products=$state.raw<NonNullable<Data['product']>['products']>()
  // What the product can do, by the scene of use, and its screens as they are now, each read when it is looked at.
  scenes=$state.raw<Scenes>()
  screens=$state.raw<{[name:string]:{[item:string]:Shown}}>({})

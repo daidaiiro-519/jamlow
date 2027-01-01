@@ -22,6 +22,8 @@ type Widget struct {
 	File string `json:"file" jsonschema:"absolute path of the file to publish there as data.json, and nothing else"`
 	// Writes are sent once the file is published, so that an interrupted work is told again.
 	Writes []Write `json:"writes" jsonschema:"send these after the writes of the operation are stored and the file is published; what to do when they are refused stands in widget.md"`
+	// Others are the products that the same widget shows too.
+	Others []string `json:"others,omitempty" jsonschema:"other products share this widget: never publish file itself, call widget with it first, as widget.md describes"`
 	// Page is the page of the product, by which the folder for the file is found.
 	Page string `json:"-"`
 	feed feed
@@ -29,11 +31,14 @@ type Widget struct {
 
 // feed is the file as the widget reads it, at most 16 KB.
 type feed struct {
-	At   string         `json:"at"`
-	Page string         `json:"page"`
-	Wait int            `json:"wait"`
-	You  []rules.Moving `json:"you"`
-	Play []rules.Moving `json:"play"`
+	// Name and Others are set where the person has more than one product.
+	Name   string         `json:"name,omitempty"`
+	At     string         `json:"at,omitempty"`
+	Page   string         `json:"page"`
+	Wait   int            `json:"wait"`
+	You    []rules.Moving `json:"you"`
+	Play   []rules.Moving `json:"play"`
+	Others []Sibling      `json:"others,omitempty"`
 }
 
 // shown is how many works of each kind the widget can turn through, and told how
@@ -56,6 +61,14 @@ func (p *Page) Widget(t int64) *Widget {
 	for _, m := range append(append([]rules.Moving{}, you...), play...) {
 		now = append(now, m.ID+" "+m.Status)
 	}
+	name, others := p.products()
+	names := []string{}
+	for _, o := range others {
+		names = append(names, o.Name)
+	}
+	if len(others) > 0 {
+		now = append(now, strings.Join(append([]string{name}, names...), "｜"))
+	}
 	if alike(now, was) && doc["at"] != nil {
 		return nil
 	}
@@ -70,9 +83,9 @@ func (p *Page) Widget(t int64) *Widget {
 		return out
 	}
 	return &Widget{
-		Link: field(doc, "link"), Page: field(doc, "page"),
+		Link: field(doc, "link"), Page: field(doc, "page"), Others: names,
 		Writes: p.writes(Write{Op: "merge", Path: "product/widget", Data: rules.Doc{"at": t, "shown": now}}),
-		feed:   feed{time.UnixMilli(t).UTC().Format(time.RFC3339), field(doc, "page"), len(you), short(you), short(play)},
+		feed:   feed{name, time.UnixMilli(t).UTC().Format(time.RFC3339), field(doc, "page"), len(you), short(you), short(play), others},
 	}
 }
 
@@ -111,12 +124,7 @@ func (w *Widget) Keep(top string) error {
 		return err
 	}
 	// Each has its own file: two works at once must not publish each other's.
-	old, _ := filepath.Glob(filepath.Join(dir, "data-*.json"))
-	for _, f := range old {
-		if i, err := os.Stat(f); err == nil && time.Since(i.ModTime()) > 24*time.Hour {
-			_ = os.Remove(f)
-		}
-	}
+	sweep(dir)
 	f, err := os.CreateTemp(dir, "data-*.json")
 	if err != nil {
 		return err

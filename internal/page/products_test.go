@@ -1,0 +1,129 @@
+package page
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/daidaiiro-519/jamlow/internal/rules"
+)
+
+const books, arts = "https://claude.ai/artifact/library", "https://claude.ai/artifact/museum"
+
+func laid(t *testing.T, name, text string) string {
+	t.Helper()
+	f := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(f, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+type shownAll struct {
+	At       string `json:"at"`
+	Products []feed `json:"products"`
+	feed
+}
+
+func together(t *testing.T, part, live string, stop bool) (shownAll, string) {
+	t.Helper()
+	l, err := Together(laid(t, "part.json", part), laid(t, "live.json", live), laid(t, "widget.js", "a\n"+named+"\nb"), stop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d shownAll
+	if err = readJSON(l[0].Path, &d); err != nil {
+		t.Fatal(err)
+	}
+	js := ""
+	if len(l) > 1 {
+		b, _ := os.ReadFile(l[1].Path)
+		js = string(b)
+	}
+	return d, js
+}
+
+// What one conversation publishes leaves the other products as they are.
+func TestTheOtherProductsStay(t *testing.T) {
+	other := `"others":[{"name":"図書館","page":"` + books + `"}]`
+	first := `{"at":"2027-06-01T01:00:00Z","page":"` + books + `","wait":1,"you":[{"id":"P-1","title":"検索","status":"採用待ち","who":"mix"}],"play":[]}`
+	// The second product joins: its name can be chosen, and the first stays first.
+	d, js := together(t, `{"name":"美術館","at":"2027-06-02T01:00:00Z","page":"`+arts+`","wait":0,"you":[],"play":[],`+other+`}`, first, false)
+	if len(d.Products) != 2 || d.Products[0].Name != "図書館" || d.Products[0].Wait != 1 || d.Products[1].Name != "美術館" || d.Products[1].Others != nil || d.At != "2027-06-02T01:00:00Z" {
+		t.Fatalf("%+v", d)
+	}
+	if js != "a\nconst PRODUCTS = [\"図書館\",\"美術館\"];\nb" {
+		t.Error(js)
+	}
+	// Later only the data is published, in the same order.
+	b, _ := json.Marshal(map[string]any{"at": d.At, "products": d.Products})
+	d, js = together(t, `{"name":"図書館","at":"2027-06-03T01:00:00Z","page":"`+books+`","wait":4,"you":[],"play":[],"others":[{"name":"美術館","page":"`+arts+`"}]}`, string(b), false)
+	if js != "" || d.Products[0].Wait != 4 || d.Products[1].At != "2027-06-02T01:00:00Z" {
+		t.Errorf("%+v %s", d, js)
+	}
+	// A third is there to choose before it has published anything.
+	b, _ = json.Marshal(map[string]any{"at": d.At, "products": d.Products})
+	d, js = together(t, `{"name":"図書館","at":"2027-06-03T01:00:00Z","page":"`+books+`","wait":4,"you":[],"play":[],"others":[{"name":"美術館","page":"`+arts+`"},{"name":"博物館","page":"https://claude.ai/artifact/third"}]}`, string(b), false)
+	if len(d.Products) != 3 || d.Products[2].At != "" || d.Products[2].You == nil || !strings.Contains(js, `"博物館"]`) {
+		t.Errorf("%+v %s", d, js)
+	}
+	// The one that stops is left out, and a single one is shown as before.
+	d, js = together(t, `{"name":"美術館","page":"`+arts+`"}`, `{"at":"x","products":[{"name":"図書館","page":"`+books+`","you":[],"play":[]},{"name":"美術館","page":"`+arts+`","you":[],"play":[]}]}`, true)
+	if d.Products != nil || d.Page != books || d.Name != "" || !strings.Contains(js, named) {
+		t.Errorf("%+v %s", d, js)
+	}
+}
+
+func TestProductsThatCannotBeToldApart(t *testing.T) {
+	for name, x := range map[string][2]string{
+		"same name":   {`{"name":"図書館","page":"` + arts + `"}`, `{"name":"図書館","page":"` + books + `"}`},
+		"no name":     {`{"page":"` + arts + `"}`, `{"page":"` + books + `"}`},
+		"broken data": {`{"page":"` + arts + `"}`, `{`},
+	} {
+		if l, err := Together(laid(t, "part.json", x[0]), laid(t, "live.json", x[1]), laid(t, "widget.js", named), false); err == nil {
+			t.Error(name, l)
+		}
+	}
+	// The plugin's own example is nobody's product.
+	if d, _ := together(t, `{"page":"`+arts+`","wait":2}`, `{"page":"`+example+`","wait":3}`, false); d.Page != arts || d.Wait != 2 {
+		t.Errorf("%+v", d)
+	}
+}
+
+// 16 KB hold every product, however much each has to do.
+func TestManyProductsFit(t *testing.T) {
+	all := []feed{}
+	for i := range 12 {
+		f := feed{Name: strings.Repeat("長", 19) + string(rune('a'+i)), Page: arts, Wait: 30}
+		for range shown {
+			f.You = append(f.You, rules.Moving{ID: "P-10", Title: strings.Repeat("長", told), Status: "受け入れ待ち", Who: "live"})
+			f.Play = append(f.Play, rules.Moving{ID: "P-10", Title: strings.Repeat("長", told), Status: "実装中", Who: "flow"})
+		}
+		all = append(all, f)
+	}
+	b, err := fit(all, "x")
+	if err != nil || len(b) > most {
+		t.Fatal(len(b), err)
+	}
+	for _, f := range all {
+		if f.Wait != 30 || len(f.You) == 0 {
+			t.Errorf("%s %d %d", f.Name, f.Wait, len(f.You))
+		}
+	}
+}
+
+// The others are told with the widget, and a new one is a reason to publish.
+func TestTheWidgetKnowsTheOthers(t *testing.T) {
+	data := map[string]string{"items": item, "plans": plan, "product": hung}
+	p, err := read(t, data).with(read(t, data).Widget(now).Writes)
+	if err != nil || p.Widget(now+1) != nil {
+		t.Fatal(err)
+	}
+	p.data["product"]["products"] = map[string]any{"name": "図書館", "others": []any{map[string]any{"name": "美術館", "page": arts}}}
+	w := p.Widget(now + 1)
+	if w == nil || len(w.Others) != 1 || w.feed.Name != "図書館" || w.feed.Others[0].Page != arts {
+		t.Fatalf("%+v", w)
+	}
+}

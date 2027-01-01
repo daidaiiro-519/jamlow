@@ -1,0 +1,199 @@
+package page
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/daidaiiro-519/jamlow/internal/rules"
+)
+
+// Every product has a page of its own. Where the person has several, each page
+// names the others, and one widget shows them all: the person chooses in it
+// which one. A conversation knows only its own product, so what it publishes is
+// laid into what the widget shows of the others.
+
+// Sibling is another product of the person.
+type Sibling struct {
+	Name string `json:"name"`
+	Page string `json:"page"`
+}
+
+// products is the name of this product and the others, empty where it is the only one.
+func (p *Page) products() (string, []Sibling) {
+	doc, l := p.data["product"]["products"], []Sibling{}
+	for _, x := range values(doc, "others") {
+		if o, ok := x.(map[string]any); ok {
+			l = append(l, Sibling{field(o, "name"), field(o, "page")})
+		}
+	}
+	if len(l) == 0 {
+		return "", nil
+	}
+	return field(doc, "name"), l
+}
+
+// Publish is a file to publish to the widget.
+type Publish struct {
+	As   string `json:"as"`
+	Path string `json:"path" jsonschema:"absolute path of the file"`
+}
+
+// most is what the iPhone takes of data.json.
+const most = 16 << 10
+
+// named is the line of widget.js that holds the products the person can choose.
+const named = "const PRODUCTS = [];"
+
+// example is the page of the made-up data that the plugin's data.json holds.
+const example = "https://claude.ai/artifact/example"
+
+// Together lays the file of one product (part) into the data.json that the
+// widget has now (live), and leaves the product out where it stops using it.
+// code is the widget.js of the plugin: it is published too, with the names to
+// choose from, where the products are not the same as before.
+func Together(part, live, code string, stop bool) ([]Publish, error) {
+	var own feed
+	if err := readJSON(part, &own); err != nil {
+		return nil, err
+	}
+	var now struct {
+		feed
+		Products []feed `json:"products"`
+	}
+	if err := readJSON(live, &now); err != nil {
+		return nil, err
+	}
+	all, was := now.Products, []string{}
+	for _, f := range all {
+		was = append(was, f.Name)
+	}
+	if all == nil && now.Page != "" && now.Page != example {
+		all = []feed{now.feed}
+	}
+	if own.Name == "" && len(all) > 0 && !stop && !(len(all) == 1 && all[0].Page == own.Page) {
+		return nil, errors.New("このウィジェットは、ほかのプロダクトも表示しています。product/products に、このプロダクトの名前とほかのプロダクトを保存してから、list で返る file を渡してください")
+	}
+	known := func(page string) int { return slices.IndexFunc(all, func(f feed) bool { return f.Page == page }) }
+	for _, o := range own.Others {
+		if i := known(o.Page); i >= 0 {
+			all[i].Name = o.Name
+		} else {
+			all = append(all, feed{Name: o.Name, Page: o.Page, You: []rules.Moving{}, Play: []rules.Moving{}})
+		}
+	}
+	own.Others = nil
+	switch i := known(own.Page); {
+	case stop && i >= 0:
+		all = slices.Delete(all, i, i+1)
+	case stop:
+	case i >= 0:
+		all[i] = own
+	default:
+		// The one that had the widget first stays first: it is what a new widget shows.
+		all = append(all, own)
+	}
+	if len(all) == 0 {
+		return nil, errors.New("ほかに表示しているプロダクトはありません。widget.md の「使うのをやめる」に従ってください")
+	}
+	names, seen, last := []string{}, map[string]bool{}, ""
+	for _, f := range all {
+		if len(all) > 1 && (f.Name == "" || seen[f.Name]) {
+			return nil, fmt.Errorf("ウィジェットで選べるように、プロダクトごとに違う名前を product/products に保存してください：「%s」", f.Name)
+		}
+		names, seen[f.Name], last = append(names, f.Name), true, max(last, f.At)
+	}
+	body, err := fit(all, last)
+	if err != nil {
+		return nil, err
+	}
+	dir, err := os.MkdirTemp(filepath.Dir(part), "set-")
+	if err != nil {
+		return nil, err
+	}
+	out := []Publish{{"data.json", filepath.Join(dir, "data.json")}}
+	if err = os.WriteFile(out[0].Path, body, 0o644); err != nil {
+		return nil, err
+	}
+	if len(names) == 1 {
+		names = nil
+	}
+	if slices.Equal(names, was) {
+		return out, nil
+	}
+	js, err := os.ReadFile(code)
+	if err != nil {
+		return nil, err
+	}
+	if !bytes.Contains(js, []byte(named)) {
+		return nil, fmt.Errorf("%s に「%s」がありません", code, named)
+	}
+	list := []byte("[]")
+	if names != nil {
+		if list, err = json.Marshal(names); err != nil {
+			return nil, err
+		}
+	}
+	out = append(out, Publish{"widget.js", filepath.Join(dir, "widget.js")})
+	return out, os.WriteFile(out[1].Path, bytes.Replace(js, []byte(named), []byte("const PRODUCTS = "+string(list)+";"), 1), 0o644)
+}
+
+// fit writes the products in 16 KB: the one with the most works gives up its
+// last ones first. How many wait is told all the same.
+func fit(all []feed, at string) ([]byte, error) {
+	for {
+		var b []byte
+		var err error
+		if len(all) == 1 {
+			all[0].Name = ""
+			b, err = json.Marshal(all[0])
+		} else {
+			b, err = json.Marshal(map[string]any{"at": at, "products": all})
+		}
+		if err != nil || len(b) <= most {
+			return b, err
+		}
+		i := 0
+		for k, f := range all {
+			if len(f.You)+len(f.Play) > len(all[i].You)+len(all[i].Play) {
+				i = k
+			}
+		}
+		switch f := &all[i]; {
+		case len(f.Play) > 0:
+			f.Play = f.Play[:len(f.Play)-1]
+		case len(f.You) > 0:
+			f.You = f.You[:len(f.You)-1]
+		default:
+			return nil, errors.New("プロダクトが多すぎて、ウィジェットに表示できません")
+		}
+	}
+}
+
+func readJSON(path string, v any) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if err = json.Unmarshal(b, v); err != nil {
+		return fmt.Errorf("ウィジェットのデータを読み取れません（%s）：%w", path, err)
+	}
+	return nil
+}
+
+// sweep removes what earlier works left in the folder of the widget.
+func sweep(dir string) {
+	old, _ := os.ReadDir(dir)
+	for _, f := range old {
+		i, err := f.Info()
+		if n := f.Name(); err == nil && (strings.HasPrefix(n, "data-") || strings.HasPrefix(n, "set-")) && time.Since(i.ModTime()) > 24*time.Hour {
+			_ = os.RemoveAll(filepath.Join(dir, n))
+		}
+	}
+}

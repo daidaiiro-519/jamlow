@@ -53,13 +53,14 @@ func TestSameAsTool(t *testing.T) {
 		{command: "store", name: "docs", value: `[{"op":"delete","path":"wishes/W-01"}]`},
 		{command: "save", name: "visibility", value: "private", text: true},
 		{command: "restore"},
+		{command: "widget", name: "file", value: "/none/part.json", text: true},
 		{command: "compare", name: "id", value: "P-99", text: true},
 	}
 	tried, now := map[string]bool{}, regexp.MustCompile(`\d{13}`)
 	for _, x := range cases {
 		tried[x.command] = true
 		in, args := map[string]any{}, []string{}
-		if x.command != "connect" {
+		if x.command != "connect" && x.command != "widget" {
 			in["files"], args = files, slices.Clone(list)
 		}
 		if x.name != "" {
@@ -74,6 +75,9 @@ func TestSameAsTool(t *testing.T) {
 				given = "P-01"
 			}
 			in[x.name], args = v, append(args, "--"+x.name, given)
+		}
+		if x.command == "widget" {
+			in["live"], args = "/none/data.json", append(args, "--live", "/none/data.json")
 		}
 		if x.command == "compare" {
 			in["with"], args = []string{"P-98"}, append(args, "--with", "P-98")
