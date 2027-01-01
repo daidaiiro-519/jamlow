@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/daidaiiro-519/jamlow/internal/backup"
 	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
@@ -129,5 +130,14 @@ func TestTheWidgetOpensTheRestoredPage(t *testing.T) {
 	}
 	if r = restore(t, top, p); len(r.Different) != 0 {
 		t.Error(r.Different)
+	}
+}
+
+// Saving after that restore, from another folder, asks nobody which page is newer.
+func TestTheWidgetOfARestoredPageIsNoQuestion(t *testing.T) {
+	before := backup.Data{"product": {"widget": {"link": "l", "page": "old", "at": 1.}, "scenes": {"a": "b"}}}
+	after := backup.Data{"product": {"widget": {"link": "l", "page": "new"}, "scenes": {"a": "c"}}}
+	if l := behind(before, after); len(l) != 1 || l[0] != "product/scenes" {
+		t.Error(l)
 	}
 }

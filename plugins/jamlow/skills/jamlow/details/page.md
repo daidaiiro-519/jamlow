@@ -4,9 +4,10 @@
 
 ## 読み書きの手順
 
-1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press`、`compare`、`work` では `doing`、検証結果を保存するときと、`product/widget` があるプロダクトでは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
+1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press`、`compare`、`work` では `doing`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
    - `db_list`：`as_file` と `limit` 1000で呼び、できたファイルを渡す。
    - `ArtifactData`：`db_op` は `list`、`out_dir` は毎回新しい空のフォルダにして、できた種類ごとのフォルダを渡す。一覧に表示された版は、保存に使う。
+   - ウィジェットがあるプロダクト（`product/widget` がある）では、どの操作でも、`product` と `doing` も保存して渡す。
    - 画面が見つからないためにデータを読めないときは、[backup.md](backup.md) の「続きを始める」を行う。
    - `faults` が返ったら、保存されているデータの形式に誤りがある。依頼された作業の前に、示された値を「自分で書いたデータの保存」に従って直し、もう一度読み取る。値が分からないときは、推測で書かず、元の内容を人に確認する。画面には表示されない。
 2. 変更する：人が採用、差し戻し、受け入れなどを伝えたら `press`、新しいアイテムを依頼したら `propose` を使う。アイテムの追加後は、ほかの未完了のアイテムと内容を比べ、重複も矛盾もなければ `compare` を使う。

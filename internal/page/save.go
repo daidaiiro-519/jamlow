@@ -237,7 +237,7 @@ func behind(before, data backup.Data) []string {
 	l := []string{}
 	for c, docs := range before {
 		for id, d := range docs {
-			if data[c] != nil && data[c][id] != nil && c+"/"+id != "product/page" && !reflect.DeepEqual(d, data[c][id]) {
+			if data[c] != nil && data[c][id] != nil && c+"/"+id != "product/page" && c+"/"+id != "product/widget" && !reflect.DeepEqual(d, data[c][id]) {
 				l = append(l, c+"/"+id)
 			}
 		}
