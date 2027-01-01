@@ -2,6 +2,7 @@
  // The top of home: the session, where everybody works, and the two backlogs beside it. The session comes first and is what the page opens with.
  import Logo from './Logo.svelte'
  import Book from './Book.svelte'
+ import Products from './Products.svelte'
  import {app,TABS} from './state.svelte'
  import {go} from './go.svelte'
  import type {Kind} from './query'
@@ -9,6 +10,7 @@
  const press=(k:string)=>{app.draft=null;app.problem='';if(k==='session')go('session');else{app.kind=k as Kind;if(at==='session')go('')}}
 </script>
 <div class="topline"><p class="brand"><Logo/></p><Book/></div>
+<Products/>
 <div class="kinds" role="group" aria-label="表示する内容">{#each [['session','セッション'],...Object.entries(TABS)] as [k,t]}<button aria-pressed={at===k} onclick={()=>press(k)}>{t}{#if k!=='session'&&at!=='session'&&at!==k&&app.v.turns(k as Kind)}<i>{app.v.turns(k as Kind)}</i>{/if}</button>{/each}</div>
 
 <style common>

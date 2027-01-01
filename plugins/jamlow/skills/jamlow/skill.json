@@ -131,6 +131,10 @@
       "file": "details/widget.md"
     },
     {
+      "when": "ほかのプロダクトの画面に移る方法を依頼されたとき、プロダクトを追加か除外するとき、プロダクトの名前か画面のリンクが変わったとき",
+      "file": "details/products.md"
+    },
+    {
       "when": "案、受け入れ条件、検証結果、ゴールを書くとき",
       "file": "details/writing.md"
     },

@@ -12,12 +12,14 @@
  import {openChanges,go,quiet,talkTo} from '../go.svelte'
  // A wish that became no item has no screen of its own: what was said unfolds under the notice, which counts as read once the notices are closed.
  const whoOf=(id:string):Member=>app.works.find(w=>w.id===id)?.who??'mix'
+ // An item in the notices: who takes it, or the sign of its status where nobody does. Only 完了 has the tick.
+ const faceOf=(id:string,s:string)=>s==='完了'?{}:{who:app.works.find(w=>w.id===id)?.who,over:s}
  let read=$state<string[]>([])
  $effect(()=>()=>untrack(()=>read.forEach(id=>saw(id,'wishes'))))
 </script>
-{#snippet oneBody(who:Member|undefined,what:string,title:string,at:number|undefined,act:()=>void,you=false)}<Ticket {who} {you} {title} when={`${what}　${clockOf(at)}`} onclick={act}/>{/snippet}
-{#snippet one(who:Member|undefined,what:string,title:string,at:number|undefined,act:()=>void,you=false)}<div class="one fresh">{@render oneBody(who,what,title,at,act,you)}</div>{/snippet}
-{#snippet past2(i:any,isNew:boolean)}{@const told=i.reason}{@const s=i.stage==='done'?'完了':stateOf(i)}<div class="one" class:fresh={isNew}>{@render oneBody(s==='完了'?undefined:whoOf(i.id),s,i.title,i.at,()=>go(i.id),yoursToMove(s))}
+{#snippet oneBody(who:Member|undefined,what:string,title:string,at:number|undefined,act:()=>void,you=false,over='')}<Ticket {who} {you} {over} {title} when={`${what}　${clockOf(at)}`} onclick={act}/>{/snippet}
+{#snippet one(who:Member|undefined,what:string,title:string,at:number|undefined,act:()=>void,you=false,over='')}<div class="one fresh">{@render oneBody(who,what,title,at,act,you,over)}</div>{/snippet}
+{#snippet past2(i:any,isNew:boolean)}{@const told=i.reason}{@const s=i.stage==='done'?'完了':stateOf(i)}{@const f=faceOf(i.id,s)}<div class="one" class:fresh={isNew}>{@render oneBody(f.who,s,i.title,i.at,()=>go(i.id),yoursToMove(s),f.over)}
    {#if told}<div class="because"><small>採用理由</small><p>{told}</p></div>{/if}</div>{/snippet}
  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
  <div class="veil" onclick={quiet}></div>
@@ -32,7 +34,7 @@
   {#each app.v.offered as m (m.id)}{@render one('mix','提案',`「${m.name}」の${m.items.length}件をまとめて検討`,m.at,()=>go(m.id),true)}{/each}
   {#each app.v.arrived as e (e.id)}{@render one(whoOf(e.id),yoursToMove(stateOf(app.v.list.find(i=>i.id===e.id)!))?stateOf(app.v.list.find(i=>i.id===e.id)!):'案の作成完了',app.words[e.id].ask,e.madeAt,()=>go(e.id),yoursToMove(stateOf(app.v.list.find(i=>i.id===e.id)!)))}{/each}
   {#each app.v.met1 as m (m.id)}{@const to=app.v.itemOf(m)}<div class="one fresh">{@render oneBody(m.done?undefined:'live',shape(m,[],{}).state,m.note??m.said,m.doneAt,()=>{if(to)go(to);else if(!read.includes(m.id))read=[...read,m.id]},!m.done)}{#if read.includes(m.id)}<div class="because"><small>要望</small><p>{m.said}</p></div>{/if}</div>{/each}
-  {#each app.v.sorted as i (i.id)}{@render one(undefined,'整理済み',i.title,i.e?.at,()=>go(i.id))}{/each}
+  {#each app.v.sorted as i (i.id)}{@const f=faceOf(i.id,stateOf(i))}{@render one(f.who,'整理済み',i.title,i.e?.at,()=>go(i.id),false,f.over)}{/each}
   {#each app.v.back.filter(i=>app.fresh.includes(i.id)) as i (i.id)}{@render past2(i,true)}{/each}
   {#if !app.v.back.length&&!app.v.sorted.length&&!app.v.answered.length&&!app.v.arrived.length&&!app.v.drafted.length&&!app.v.met1.length&&!app.v.offered.length&&!app.newer&&!app.v.own.proposed&&!app.v.own.set.length}<p>まだありません。</p>{/if}
   {#if app.old.length}<h3>過去の通知</h3>{#each app.allNews?app.old:app.old.slice(0,5) as i (i.id)}{@render past2(i,false)}{/each}

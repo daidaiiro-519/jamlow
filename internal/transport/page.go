@@ -214,6 +214,20 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		return show(p)(p.Told(func() (page.Result, error) { return p.Propose(in.Item, now()) }))
 	})
+	mcp.AddTool(s, tool("widget", "Only where a returned widget has others: lay the file of this product into what the widget shows of the other products. Returns the files to publish. Nothing is published yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+		File string `json:"file" jsonschema:"widget.file as the operation returned it"`
+		Live string `json:"live" jsonschema:"absolute path of the data.json that the widget has right now, saved unchanged"`
+		Stop bool   `json:"stop,omitempty" jsonschema:"only where the person stops using the widget for this product: leaves it out"`
+	}) (*mcp.CallToolResult, struct {
+		Publish []page.Publish `json:"publish" jsonschema:"publish all of them in one version, on top of the version that live was read from"`
+	}, error) {
+		out := struct {
+			Publish []page.Publish `json:"publish" jsonschema:"publish all of them in one version, on top of the version that live was read from"`
+		}{}
+		var err error
+		out.Publish, err = page.Together(in.File, in.Live, filepath.Join(filepath.Dir(Bundled()), "..", "widget", "widget.js"), in.Stop)
+		return nil, out, err
+	})
 	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Work   rules.Operation `json:"work"`

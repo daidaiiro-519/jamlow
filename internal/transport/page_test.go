@@ -42,7 +42,7 @@ func TestABacklogOnAPage(t *testing.T) {
 	for _, tool := range all.Tools {
 		names += tool.Name + " "
 	}
-	if names != "compare connect import list press propose restore save store work " {
+	if names != "compare connect import list press propose restore save store widget work " {
 		t.Error(names)
 	}
 	files := []page.File{}
