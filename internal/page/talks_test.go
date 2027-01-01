@@ -133,3 +133,34 @@ func TestAConversationOnThePCIsMeasuredFromItsLog(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestWorksOfOneConversationAreToldApartAndTheTotalIsAskedFor(t *testing.T) {
+	n := cloud(t)
+	n.wrote("doing/P-90", `{"steps":["実装"]}`)
+	n.looks(9)
+	n.wrote("answers/P-90", `{"state":"check"}`)
+	n.turn = "2"
+	n.looks(1)
+	data := library()
+	data["items"], data["plans"] = one("P-90", "検索", ""), planned("P-90")
+	data["answers"] = adopted("P-90", "done", fmt.Sprintf(`,"doneAt":%d`, t0+9))
+	top, in := repo(t, filepath.Join(t.TempDir(), "book"), "book"), Saving{Visibility: "private"}
+	s := save(t, all(t, data), top, in, t0)
+	if !strings.Contains(s.Text, "P-90：使用量の合計を、まだ取得していません") {
+		t.Fatalf("%+v", s)
+	}
+	// Forgotten then, it is asked for again at the next save, and told once it was looked up.
+	n.wrote("doing/P-91", `{"steps":["実装"]}`)
+	n.looks(7)
+	n.turn = "3"
+	n.looks(1)
+	n.totals(2100)
+	s = save(t, all(t, data), top, in, t0+1)
+	if got := usageOf(t, s.Writes, "items/P-90"); strings.Contains(s.Text, "使用量") || !strings.Contains(got, `"used":1`) {
+		t.Errorf("%s %+v", got, s)
+	}
+	data["items"] = one("P-90", "検索", `,"usage":{"unknown":"会話の合計を取得できない環境で実装"}`)
+	if s = save(t, all(t, data), top, in, t0+2); strings.Contains(s.Text, "使用量") {
+		t.Errorf("%+v", s)
+	}
+}

@@ -528,8 +528,10 @@ type Operation struct {
 	// Felt and Playback are what the six make of the work, at the end of a stage and once a day.
 	Felt     []Felt  `json:"felt,omitempty" jsonschema:"with next, finish and end, and with beat before compare: what whoever took the stage that ends makes of it, as playback.md describes. Every failed check is told here, as bad with result and accept"`
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
-	T        int64   `json:"t,omitempty" jsonschema:"leave out"`
-	Zone     int     `json:"zone,omitempty" jsonschema:"leave out"`
+	// Past are the items whose wishes the plan starts from.
+	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them. Leave it out where only words or looks change"`
+	T    int64    `json:"t,omitempty" jsonschema:"leave out"`
+	Zone int      `json:"zone,omitempty" jsonschema:"leave out"`
 }
 
 // Work moves the work on. The status of the item and the work itself are

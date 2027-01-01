@@ -2,6 +2,7 @@ package page
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -36,10 +37,11 @@ func document(t *testing.T, s string) (d backup.Doc) {
 }
 
 const looked = `"looked":{"screens":["予約"],"with":["ホーム"],"at":1811811600000,"view":{"alt":"並べた画像","shot":"beside","size":[696,900]}}`
+const aim = `"say":"予約した本が、すぐに分かる","from":["W-01"],"scenes":[{"name":"予約が1件のとき","tried":"開くと1件表示された"}]`
 const uses = `"uses":[{"id":"N-01","how":"ホームと並べた"},{"id":"R-01","how":"文字を16pxにした"}]`
 
 func checkedPlan(c string) string {
-	return plan + "\n" + strings.Replace(strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan), `"ask"`, `"checked":{`+c+`},"ask"`, 1)
+	return plan + "\n" + strings.Replace(strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan), `"ask"`, `"aim":{`+aim+`},"checked":{`+c+`},"ask"`, 1)
 }
 
 func TestAPlanIsNotShownBeforeItWasChecked(t *testing.T) {
@@ -47,7 +49,7 @@ func TestAPlanIsNotShownBeforeItWasChecked(t *testing.T) {
 		plans string
 		names []string
 	}{
-		"nothing":   {"", []string{"今の画面との比較", "N-01「並べて比べる」", "R-01「文字の小ささ」"}},
+		"nothing":   {"", []string{"目的と使う場面", "今の画面との比較", "N-01「並べて比べる」", "R-01「文字の小ささ」"}},
 		"no uses":   {checkedPlan(looked), []string{"N-01「並べて比べる」、R-01「文字の小ささ」"}},
 		"one use":   {checkedPlan(looked + `,"uses":[{"id":"N-01","how":"ホームと並べた"}]`), []string{"：R-01「文字の小ささ」"}},
 		"no screen": {checkedPlan(uses), []string{"今の画面との比較"}},
@@ -89,8 +91,18 @@ func TestEveryWayToShowAPlanIsChecked(t *testing.T) {
 		t.Errorf("%+v %v", r, err)
 	}
 	d["checked"] = map[string]any(document(t, "{"+looked+","+uses+"}"))
-	if r, err := p.Store(change); err != nil || r.Refused != "" {
-		t.Errorf("%+v %v", r, err)
+	for _, c := range []struct{ aim, lacks string }{
+		{"{}", "目的と使う場面"},
+		{`{"say":"予約した本が、すぐに分かる"}`, "目的と使う場面"},
+		{`{"say":"予約した本が、すぐに分かる","scenes":[{"name":"予約が1件のとき","tried":"開いた"},{"name":"予約がないとき"}]}`, "使う場面の確認：完成イメージをその場面で操作し、aim の scenes の tried に、操作と結果を書く：「予約がないとき」"},
+		{`{"say":"予約した本が、すぐに分かる","from":["W-77"],"scenes":[{"name":"予約が1件のとき","tried":"開いた"}]}`, "W-77 は、要望ではない"},
+		{`{"none":"文言だけの変更"}`, ""},
+		{"{" + aim + "}", ""},
+	} {
+		d["aim"] = map[string]any(document(t, c.aim))
+		if r, err := p.Store(change); err != nil || (r.Refused == "") != (c.lacks == "") || !strings.Contains(r.Refused, c.lacks) {
+			t.Errorf("%s: %+v %v", c.aim, r, err)
+		}
 	}
 	p = learned(t, map[string]string{"items": "", "plans": "", "runs": "", "product": ""})
 	in := Proposal{Title: "予約", Kind: "product", Trouble: "x", Rank: "y", Plan: backup.Doc{"accept": d["accept"], "answers": d["answers"]}}
@@ -144,5 +156,56 @@ func TestWhoMakesThePlanLearnsWhatWasLearned(t *testing.T) {
 	delete(n.data, "remarks")
 	if _, err = n.Work(rules.Operation{Do: "next", ID: "P-95"}, nil, now); err == nil || !strings.Contains(err.Error(), "remarks") {
 		t.Error("the remarks were not asked for:", err)
+	}
+}
+
+func TestThePlanStartsFromWhatThePersonWroteBefore(t *testing.T) {
+	w, _ := wishes(3)
+	for i := range 9 {
+		for k := range 3 {
+			w += fmt.Sprintf(`{"id":"W-%d%d","version":1,"data":{"said":"題名%d-%d","at":%d,"of":"P-%d"}}`+"\n", i+1, k, i+1, k, 1767100000000+i*1000000+k*1000, i+1+10)
+		}
+	}
+	items := strings.Replace(item, `"at":1`, `"at":1767000000000`, 1) + "\n" + strings.NewReplacer("P-90", "P-95", "検索", "予約", `"at":1`, `"at":1811811000000,"madeAt":1811811000000,"from":[{"wish":"W-01"}]`).Replace(item)
+	past := []string{}
+	for i := range 9 {
+		id := fmt.Sprintf("P-%d", i+11)
+		items += "\n" + strings.NewReplacer("P-90", id, "検索", "一覧"+id).Replace(item)
+		past = append(past, id)
+	}
+	p := learned(t, map[string]string{"plans": "", "wishes": w, "items": items})
+	r, err := p.Work(rules.Operation{Do: "begin", ID: "P-95", Past: past[:1]}, nil, now)
+	if err != nil || r.Refused == "" {
+		t.Errorf("before the plan is made: %+v %v", r, err)
+	}
+	r, _ = p.Work(rules.Operation{Do: "begin", ID: "P-95"}, nil, now)
+	n, err := p.with(r.Writes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(past ...string) string {
+		t.Helper()
+		r, err := n.Work(rules.Operation{Do: "next", ID: "P-95", Past: past}, nil, now)
+		if err != nil || r.Refused != "" {
+			t.Fatalf("%+v %v", r, err)
+		}
+		l := []string{}
+		for _, a := range r.Asked {
+			l = append(l, a.ID+a.Said)
+		}
+		return strings.Join(l, " ")
+	}
+	// The first and the last of each, the newest first, and its own before them in time.
+	if s := get("P-11", "P-12"); s != "W-22題名2-2 W-20題名2-0 W-12題名1-2 W-10題名1-0 W-01字が小さい" {
+		t.Error(s)
+	}
+	if s := get(past...); strings.Count(s, "題名") != 10 || !strings.HasPrefix(s, "W-92") || strings.Contains(s, "W-91") {
+		t.Error(s)
+	}
+	if s := get(); s != "W-01字が小さい" {
+		t.Error(s)
+	}
+	if r, _ := n.Work(rules.Operation{Do: "next", ID: "P-95", Past: []string{"P-11", "P-77"}}, nil, now); !strings.Contains(r.Refused, "P-77") {
+		t.Errorf("%+v", r)
 	}
 }

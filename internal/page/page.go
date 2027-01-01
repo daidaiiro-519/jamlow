@@ -92,7 +92,9 @@ type Result struct {
 	// Handed is the one thing to change that the last look back handed to this stage.
 	Handed string `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
 	// Known is what the makers have learned, for the one who makes the plan.
-	Known  []Known `json:"known,omitempty" jsonschema:"what was learned and what the person remarked three times or more: use each in the plan, and write how in checked.uses of the plan"`
+	Known []Known `json:"known,omitempty" jsonschema:"what was learned and what the person remarked three times or more: use each in the plan, and write how in checked.uses of the plan"`
+	// Asked is what the person wrote about the same screen or feature before.
+	Asked  []Asked `json:"asked,omitempty" jsonschema:"what the person wrote before about the items in past, the newest first: find what the person wants to reach by it, and write that into aim of the plan. Where they differ, the newer one holds"`
 	Writes []Write `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
 }
 
@@ -295,15 +297,25 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	}
 	// Whoever makes the plan starts from what was learned before.
 	var known []Known
+	var asked []Asked
 	if slices.Contains(c.Roles, "jam") && o.ID != "product" && o.ID != "harness" {
 		if p.data["remarks"] == nil {
 			return Result{}, errors.New("remarks の一覧も files に指定してください。案の作成に、3回以上の指摘を使うためです")
 		}
 		known = p.known()
+		var lost []string
+		if asked, lost = p.asked(o.ID, o.Past); len(lost) > 0 {
+			return Result{Refused: "past に、アイテムではないIDがあります：" + strings.Join(lost, "、"), Writes: []Write{}}, nil
+		}
+	} else if len(o.Past) > 0 {
+		return Result{Refused: "past は、案の作成を始めるときだけ指定できます。", Writes: []Write{}}, nil
 	}
 	r, err := p.Store(all)
 	if r.Refused == "" {
-		r.Roles, r.Handed, r.Known = c.Roles, c.Handed, known
+		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
+		if known != nil && o.Past == nil && len(p.data["items"]) > 1 {
+			c.Text += "（同じ画面か機能のアイテムのIDを past に付けて実行し直すと、過去の要望が asked で届きます。文言や見た目だけの変更では要りません）"
+		}
 		r.Text = c.Text + strings.TrimPrefix(r.Text, fmt.Sprintf(formed, len(all)))
 	}
 	return r, err

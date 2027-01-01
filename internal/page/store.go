@@ -87,7 +87,7 @@ func (p *Page) Store(all []Change) (Result, error) {
 		return Result{Refused: bad, Writes: []Write{}}, err
 	}
 	writes = p.counted(p.ended(writes, then), then)
-	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unmeasured(writes, then)
+	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + p.unmeasured(writes, then)
 	return p.settled(Result{Text: text, Writes: p.writes(writes...)}.spoken(writes))
 }
 
@@ -124,14 +124,22 @@ func (p *Page) ended(writes []Write, then backup.Data) []Write {
 	return writes
 }
 
-// unmeasured asks to look up later what a work used, where its waste is known but
+// unmeasured asks to look up later what a work used, where it is handed over and
 // no log tells the total. In the cloud the total is there only after the first
 // answer has ended.
-func unmeasured(writes []Write, then backup.Data) (s string) {
+func (p *Page) unmeasured(writes []Write, then backup.Data) (s string) {
 	for _, w := range writes {
 		c, id, _ := strings.Cut(w.Path, "/")
-		d, _ := w.Data.(backup.Doc)
-		if u := object(merged(then[c][id], d), "usage"); c == "items" && object(d, "usage")["waste"] != nil && u["used"] == nil {
+		if c != "answers" || field(then[c][id], "state") != "check" || field(p.data[c][id], "state") == "check" {
+			continue
+		}
+		u := object(then["items"][id], "usage")
+		for _, o := range writes {
+			if d, _ := o.Data.(backup.Doc); o.Path == "items/"+id {
+				u = object(merged(then["items"][id], d), "usage")
+			}
+		}
+		if u["used"] == nil && u["unknown"] == nil {
 			s += fmt.Sprintf("\n%s：使用量の合計は、まだ分かりません。get_session を使える環境では、受け入れの連絡を受けた後、save の前に1回呼び出してください。合計は自動で保存されるため、書き写さないでください。", id)
 		}
 	}

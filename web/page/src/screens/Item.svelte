@@ -51,6 +51,7 @@
   {:else if app.proven&&app.v.stops(app.open).length}<button class="wide" onclick={()=>step1(app.open,0)}>実際の画面で確認</button>{/if}</section>
  {#if app.inside}<InsideView shots={app.shots[app.open]} s={app.structure} inside={app.inside} principles={app.principles?.list}/>{/if}
  {#snippet plans()}
+ {#if w.aim?.say&&!app.inside}<p class="aim"><b>目的{w.aim.from?'':'（推測）'}</b>{w.aim.say}</p>{/if}
  {#if !app.single}
  {#key app.open}{#if app.inside}<details class="flow"><summary><Art kind={10}/><span>採用時の完成イメージ<small>{it.a?.name??''}</small></span></summary><Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/></details>{:else}<Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/>{/if}{/key}
   {@const a=app.v.answerOf(app.open,app.seen)??w.answers[0]}
@@ -75,6 +76,7 @@
  </div>
 
 <style common>
+ .aim{margin:12px 0 0;padding:9px 13px;border-radius:14px;background:var(--cream);font-size:var(--size-text);line-height:1.5}.aim b{display:block;font-size:var(--size-small);color:var(--main)}
  .list.end{margin:12px 0}.ended :global(.undo){flex:none}.ended p{flex:1;display:flex;align-items:center;margin:0;padding:12px 0 12px 14px;font-size:var(--size-text);line-height:1.55;color:var(--ink)}
  .ended p :global(svg){width:22px;height:22px;margin-right:9px;color:var(--main)}.flow{margin-top:18px;border:1px solid var(--line);border-radius:18px;background:var(--white);padding:0 14px}.flow[open]{padding-bottom:14px}
  .flow summary{display:flex;align-items:center;gap:11px;min-height:60px}.flow summary :global(svg){width:24px;height:24px}.flow summary span{flex:1;font-size:var(--size-body);font-weight:700;line-height:1.45}

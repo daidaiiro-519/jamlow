@@ -211,6 +211,10 @@ export interface Usage {
    */
   needed?: string
   /**
+   * 計測できない理由。合計を後からも計測できないときだけ書く。画面の「未計測」に表示される
+   */
+  unknown?: string
+  /**
    * 超過の理由。実績が見込みを超えた理由
    */
   why?: string

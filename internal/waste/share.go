@@ -12,9 +12,11 @@ type Share struct {
 	Talk string
 	// Requests are how often Claude was asked, by phase.
 	Plan, Build, After int64
-	// Used is worked out from the total of the conversation, and 0 where that isn't
-	// known, or where most of it went to something else.
+	// Used is worked out from the totals of the conversation, and 0 where they don't
+	// tell it yet.
 	Used int64
+	// Untold says that a total looked up now would tell what it used.
+	Untold bool
 	// Checks is what checks outside the conversation used for it.
 	Checks int64
 	// Runs is how many of them there were.
@@ -35,10 +37,6 @@ func (s Share) Has(at int64) bool {
 
 // Requests are all of them together.
 func (s Share) Requests() int64 { return s.Plan + s.Build + s.After }
-
-// foreign is how much of a conversation may belong to other things, in parts of
-// one, for its total still to tell what the item used.
-const foreign = 0.1
 
 // Shared counts what a conversation did for an item. from are the wishes it was
 // made from, and about those that were said about it. ok is false where the notes
@@ -63,6 +61,25 @@ func Shared(session, id string, from, about []string) (s Share, ok bool) {
 	s, ok = share(lines(session), ids, wishes)
 	s.Talk = mark(key, "talk", session)
 	return s, ok
+}
+
+// reading is a total of the conversation, and the requests that it covers: all of
+// them, and those for the item.
+type reading struct{ tokens, all, mine int64 }
+
+// split gives the item its part of the totals. What came between two of them is
+// shared out by the requests, so that the parts of all works add up to the last
+// total. The requests after it took about as much each as those before.
+func split(l []reading, mine int64) int64 {
+	used, was := 0.0, reading{}
+	for _, n := range l {
+		used += float64(n.tokens-was.tokens) / float64(n.all-was.all) * float64(n.mine-was.mine)
+		was = n
+	}
+	if was.mine == 0 {
+		return 0
+	}
+	return int64(math.Round(used / float64(was.mine) * float64(mine)))
 }
 
 // part is a stretch of a conversation that belongs to one work.
@@ -106,21 +123,25 @@ func share(l []operation, ids, wishes map[string]bool) (s Share, ok bool) {
 	if now.mine {
 		s.Spans = append(s.Spans, Span{})
 	}
-	talks, sums := map[string]int64{}, map[string]int64{}
+	talks, reports := map[string]int64{}, map[string]int64{}
 	all, mine := int64(0), int64(0) // the requests until now
 	turns := map[string][2]int64{}  // and those before each turn
-	covered := [2]int64{}           // those that the last total covers
-	whole := int64(0)
+	totals, before := []reading{}, int64(0)
 	for _, o := range l {
 		switch o.Kind {
 		case total:
-			if t, is := turns[o.Turn]; is && t[0] > 0 {
-				whole, covered = o.Tokens, t
+			t := turns[o.Turn]
+			if t[0] > 0 {
+				// Looked up again in one turn, or after the count began anew, the later one holds.
+				for len(totals) > 0 && (totals[len(totals)-1].all >= t[0] || totals[len(totals)-1].tokens > o.Tokens) {
+					totals = totals[:len(totals)-1]
+				}
+				totals = append(totals, reading{o.Tokens, t[0], t[1]})
 			}
 			continue
 		case checks:
 			if now.mine {
-				sums[o.Target] = max(sums[o.Target], o.Tokens)
+				reports[o.Target] = max(reports[o.Target], o.Tokens)
 			}
 			continue
 		case stage:
@@ -147,7 +168,7 @@ func share(l []operation, ids, wishes map[string]bool) (s Share, ok bool) {
 		end, there := talks[o.Agent]
 		talks[o.Agent] = max(end, o.End)
 		if _, is := turns[o.Turn]; !is && o.Agent == "" {
-			turns[o.Turn] = [2]int64{all, mine}
+			turns[o.Turn], before = [2]int64{all, mine}, mine
 		}
 		if there && o.Start-end < pause {
 			continue
@@ -158,13 +179,12 @@ func share(l []operation, ids, wishes map[string]bool) (s Share, ok bool) {
 			s.phases(now.phase, 1)
 		}
 	}
-	for _, n := range sums {
+	for _, n := range reports {
 		s.Checks += n
 		s.Runs++
 	}
-	if covered[0] > 0 && float64(covered[0]-covered[1]) <= foreign*float64(covered[0]) {
-		s.Used = int64(math.Round(float64(whole) / float64(covered[0]) * float64(mine)))
-	}
+	s.Used = split(totals, mine)
+	s.Untold = s.Used == 0 && before > 0
 	return s, ok
 }
 
