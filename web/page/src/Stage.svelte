@@ -15,7 +15,7 @@
  const to=(i:number)=>key=keyOf(events[i]),step=(d:number)=>{run=false;to(Math.min(events.length-1,Math.max(0,n+d)))}
  $effect(()=>{if(!run||last&&work||!now)return;const t=setTimeout(()=>to((n+1)%events.length),now.who==='you'?Math.min(4200,2600+now.say.length*40):2600);return()=>clearTimeout(t)})
  const column=(m:Member)=>ids.indexOf(m)%3,line=(m:Member)=>ids.indexOf(m)<3?0:1
- const halt=$derived(stopped(events,n,work)),joy=$derived(!!work&&joyful(now,app.clock)),goes=$derived(!!work&&(!last||work.state==='play'||joy)&&!halt)
+ const halt=$derived(stopped(events,n,work)),joy=$derived(!!work&&joyful(now,app.clock,work)),goes=$derived(!!work&&(!last||work.state==='play'||joy)&&!halt)
  const spoke=$derived.by(()=>{const s=new Set<Member>();for(const x of events.slice(0,n+1)){if(x.what==='差し戻し')s.clear();else if(x.who!=='you')s.add(x.who)}return s})
  /** What was said just before stays beside its answer. */
  const before=$derived.by(()=>{const p=events[n-1];return now&&p&&p.who!=='you'&&now.who!=='you'&&p.who!==now.who&&(p.to===now.who||now.to===p.who)?p:undefined})

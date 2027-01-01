@@ -24,7 +24,8 @@ export function eventsOf(id:string,{wishes,sent,entries,doing}:From):Event[]{
  return[...l,...lines.map(x=>({who:x.who,to:x.to,say:x.say,look:x.look,at:x.at}))].sort((a,b)=>a.at-b.at)}
 /** Everything stops when a result is sent back, until its work goes on. */
 export const stopped=(l:Event[],n:number,w?:Ticket)=>l[n]?.what==='差し戻し'&&(n<l.length-1||w?.state!=='play')
-export const joyful=(x:Event|undefined,now:number)=>!!x&&now-x.at<RECENT&&(x.what==='受け入れ'||x.look==='joy')
+/** All six share only an acceptance, never a step on the way to it. */
+export const joyful=(x:Event|undefined,now:number,w?:Ticket)=>!!x&&now-x.at<RECENT&&(x.what==='受け入れ'||x.look==='joy'&&w?.state==='done')
 /** Whether the work goes badly: the last thing said was sad, or it was sent back and nobody has answered yet. */
 export const badly=(l:Event[])=>l.at(-1)?.look==='sad'||l.at(-1)?.what==='差し戻し'
 /** What a ticket says of its work. One that was sent back says so until the work goes on. */

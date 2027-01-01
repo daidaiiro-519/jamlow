@@ -5,7 +5,7 @@ export type Me={name?:string;use:Use;github?:string;photo?:string;at:number}
 /** What the person asked of Claude: the picture of their GitHub account, and why it could not be had. */
 export type Asked={asked:number;why?:string}
 export const nameOf=(me?:Me)=>me?.name||'あなた'
-const picture=(s?:string)=>s?.startsWith('data:image/')?s:''
+const picture=(s?:string)=>s&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(s)?s:''
 export const iconOf=(me?:Me)=>me&&me.use!=='drawing'?picture(me[me.use]):''
 export const keepMe=(me:Me)=>keep([{op:'set',path:'person/me',data:me}])
 export const askIcon=(a?:Asked)=>keep([a?{op:'set',path:'product/icon',data:a}:{op:'delete',path:'product/icon'}])

@@ -9,11 +9,11 @@
  /** Shown at once, and taken back where it can't be kept. */
  async function put(change:Partial<Me>){const was=app.me,next={...$state.snapshot(now) as Me,...change,at:Date.now()};if(!next.name)delete next.name;bad='';busy=true;app.me=next;if(!await keepMe(next)){app.me=was;bad=UNKEPT}busy=false}
  async function ask(on:boolean){const was=app.asked;if(!on&&!was)return;const a=on?{asked:Date.now()}:undefined;app.asked=a;if(!await askIcon(a)){app.asked=was;bad=UNKEPT}}
- async function github(){if(now.github)await put({use:'github'});if(!bad)await ask(true)}
- async function photo(e:Event){const el=e.currentTarget as HTMLInputElement,f=el.files?.[0];el.value='';if(!f)return
+ async function github(){bad='';if(now.github)await put({use:'github'});if(!bad)await ask(true)}
+ async function photo(e:Event){bad='';const el=e.currentTarget as HTMLInputElement,f=el.files?.[0];el.value='';if(!f)return
   let s:string;try{s=await small(f)}catch{bad='画像を読めません。別の写真を選んでください。';return}
   await put({use:'photo',photo:s});if(!bad)await ask(false)}
- async function drawing(){await put({use:'drawing'});if(!bad)await ask(false)}
+ async function drawing(){bad='';await put({use:'drawing'});if(!bad)await ask(false)}
  const rename=(e:Event)=>{const name=(e.currentTarget as HTMLInputElement).value.trim().slice(0,12);if(name!==(app.me?.name??''))put({name})}
 </script>
 <section class="myself" aria-label="あなたの名前とアイコン">

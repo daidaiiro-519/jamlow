@@ -36,7 +36,8 @@ ok('accepted: '+await text('.mine')+await who(),(await text('.mine')).includes('
 // With nothing to say, their name and their place stand there.
 ok('sign: '+await text('.sign1 b'),await text('.sign1 b')==='あなた'&&await count('.sign1 svg[aria-label="プロデューサー"]')===1&&await count('.self svg')===1);
 ok('name is seen '+await p.evaluate(()=>getComputedStyle(document.querySelector('.sign1 b')).color+getComputedStyle(document.querySelector('.sign1')).color),await p.evaluate(()=>getComputedStyle(document.querySelector('.sign1 b')).color===getComputedStyle(document.querySelector('.sign1')).color));
-// 5. The picture from GitHub: asked for, fetched later, kept; and the reason where there is none.
+// 5. The picture from GitHub: asked for, also after a file that was no picture, fetched later, kept; and the reason where there is none.
+await choose(files.none);ok('a file before',(await text('.warn')).includes('画像を読めません'));
 await press('GitHubのアイコン');ok('asked: '+await text('.myself'),(await text('.myself')).includes('次の作業で取得')&&await p.evaluate(()=>!!D.product.icon.asked&&!D.person.me?.github));ok('still the drawing',await count('.self svg')===1&&await count('.self image')===0);await shot('asked');
 await change(()=>{D.product={...D.product,icon:{...D.product.icon,why:'GitHubに接続していません。'}}});ok('why: '+await text('.warn'),(await text('.warn')).includes('取得できませんでした。GitHubに接続していません。')&&await count('.self svg')===1);await shot('why');
 await change(`D.person={me:{...D.person.me,at:Date.now(),use:'github',github:${JSON.stringify(github)}}};{const{icon,...d}=D.product;D.product=d}`);await w();ok('see-through as it is',await count('.self img')===1);ok('no black ground',await p.evaluate(async()=>{const i=document.querySelector('.self img'),c=document.createElement('canvas');c.width=c.height=20;c.getContext('2d').drawImage(i,0,0,20,20);return c.getContext('2d').getImageData(0,0,1,1).data[3]===0}));await shot('github');

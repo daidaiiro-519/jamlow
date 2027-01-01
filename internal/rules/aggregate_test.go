@@ -123,6 +123,7 @@ func TestTheSixTellWhatHappened(t *testing.T) {
 		"dig、jam、mix": {{Who: "you", Say: "a"}},
 		"1〜16文字":      {{Who: "dig", Say: "この文は、十六文字よりも長い文です"}},
 		"sad か joy":   {{Who: "dig", Say: "a", Look: "angry"}},
+		"終えるとき":       {{Who: "dig", Say: "a", Look: "joy"}},
 	} {
 		refused(t, say("beat", now+2, l...), why)
 	}

@@ -517,6 +517,9 @@ func (s *State) Work(o Operation) Command {
 	if bad != "" {
 		return no(bad)
 	}
+	if o.Do != "finish" && o.Do != "end" && slices.ContainsFunc(talk, func(l Line) bool { return l.Look == "joy" }) {
+		return no("look の joy は、作業を終えるとき（finish、end）だけです。")
+	}
 	if o.Do == "begin" {
 		steps := o.Steps
 		if len(steps) == 0 {
