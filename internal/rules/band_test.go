@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -56,6 +57,13 @@ func TestTuneJoinsInWhereTheWayOfWorkingChanges(t *testing.T) {
 	}
 	if got := s.Roles("H-01"); !slices.Equal(got, []string{"tune", "dig"}) {
 		t.Errorf("taken up in a new conversation: %v", got)
+	}
+	// A plan that is tried keeps its documents through the verification, also after the conversation was summarised.
+	s.Doing["P-01"] = &Work{Steps: []string{"案の作成", "実装案の検証", "案の比較"}, At: 1, Beat: 1}
+	c := s.Work(Operation{Do: "next", ID: "P-01", T: 2})
+	kept, _ := json.Marshal(c.Writes[0].Data)
+	if !strings.Contains(string(kept), `"roles":["live"]`) {
+		t.Errorf("kept with the work: %s", kept)
 	}
 	if c := s.Work(Operation{Do: "beat", ID: "H-01", T: 2}); c.Roles != nil {
 		t.Errorf("the same step brought %v again", c.Roles)

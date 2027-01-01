@@ -40,9 +40,12 @@ func Bundled() string {
 	return filepath.Join(filepath.Dir(app), "../assets/page/index.html")
 }
 
+// App tells where this app lies. A test puts it elsewhere.
+var App = os.Executable
+
 // Role is the document of one of the six, in the skill this app belongs to.
 func Role(member string) string {
-	app, err := os.Executable()
+	app, err := App()
 	if err != nil {
 		return ""
 	}

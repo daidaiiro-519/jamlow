@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/daidaiiro-519/jamlow/internal/rules"
 	"github.com/daidaiiro-519/jamlow/internal/transport"
 )
 
@@ -27,9 +26,10 @@ type going struct {
 	Told bool `json:"told,omitempty"`
 	// Waits says that only the person can go on.
 	Waits bool `json:"waits,omitempty"`
-	// Steps and Step are where it is, for the documents it goes on with.
+	// Steps and Step are where it is, and Roles whose documents it goes on with.
 	Steps []string `json:"steps,omitempty"`
 	Step  int      `json:"step,omitempty"`
+	Roles []string `json:"roles,omitempty"`
 }
 
 var session = regexp.MustCompile(`^[0-9A-Za-z_-]+$`)
@@ -105,7 +105,7 @@ func again(b []byte, now time.Time) string {
 			continue
 		}
 		at = append(at, id+"（"+w.Steps[w.Step]+"）")
-		for _, m := range (rules.Work{Steps: w.Steps, Step: w.Step}).Reads(about(id, w.Steps)) {
+		for _, m := range w.Roles {
 			if !slices.Contains(roles, m) {
 				roles = append(roles, m)
 			}
@@ -114,7 +114,10 @@ func again(b []byte, now time.Time) string {
 	if len(at) == 0 {
 		return ""
 	}
-	said := fmt.Sprintf("Jamlow：会話が要約されました。作業中の %s は、次の担当の文書に従い、今の段階の続きから進めてください。begin はやり直しません。作り方のアイテムなら、%s も読みます。", strings.Join(at, "、"), transport.Role("tune"))
+	said := fmt.Sprintf("Jamlow：会話が要約されました。作業中の %s は、次の担当の文書に従い、今の段階の続きから進めてください。begin はやり直しません。", strings.Join(at, "、"))
+	if len(roles) == 0 {
+		said += "担当の文書は、list の going の files にあります。"
+	}
 	for _, m := range roles {
 		if text, err := os.ReadFile(transport.Role(m)); err == nil {
 			said += "\n\n" + transport.Role(m) + "\n" + string(text)
@@ -125,19 +128,6 @@ func again(b []byte, now time.Time) string {
 
 // day is how long after its last word a work still counts as the conversation's own.
 const day = 24 * time.Hour
-
-// about tells what a work is about by its name and steps alone.
-func about(id string, steps []string) string {
-	switch {
-	case id == "product" || id == "harness":
-		return rules.OnGoal
-	case strings.HasPrefix(id, "W-"):
-		return rules.OnWish
-	case slices.ContainsFunc((rules.Work{Steps: steps}).Takers(rules.OnPlan), func(m string) bool { return m == "flow" || m == "live" }):
-		return rules.OnBuild
-	}
-	return rules.OnPlan
-}
 
 // note finds the writes to doing in what a tool for the page's database was given.
 func note(v any, all map[string]going, now int64) {
@@ -170,13 +160,15 @@ func note(v any, all map[string]going, now int64) {
 			}
 			w := going{Beat: now, Waits: op != "set" && all[id].Waits}
 			if op != "set" {
-				w.Steps, w.Step = all[id].Steps, all[id].Step
+				w.Steps, w.Step, w.Roles = all[id].Steps, all[id].Step, all[id].Roles
 			}
-			if v, is := data["steps"].([]any); is {
-				w.Steps = nil
-				for _, x := range v {
-					step, _ := x.(string)
-					w.Steps = append(w.Steps, step)
+			for k, to := range map[string]*[]string{"steps": &w.Steps, "roles": &w.Roles} {
+				if v, is := data[k].([]any); is {
+					*to = nil
+					for _, x := range v {
+						name, _ := x.(string)
+						*to = append(*to, name)
+					}
 				}
 			}
 			if n, is := data["step"].(float64); is {

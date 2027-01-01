@@ -34,6 +34,8 @@ type Work struct {
 	Wait  *Wait    `json:"wait,omitempty"`
 	// Lines are what the six said since the work began. They move to the item when it ends.
 	Lines []Line `json:"lines,omitempty"`
+	// Roles are whose documents the step rests on, for a conversation that lost them.
+	Roles []string `json:"roles,omitempty"`
 }
 
 // Wait is what only the person can do.
@@ -545,6 +547,7 @@ func (s *State) Work(o Operation) Command {
 			_, w.At = i.verdict()
 			w.At = max(w.At, i.status.DoneAt)
 		}
+		w.Roles = s.roles(o.ID, w, Work.Reads, true)
 		all := []Write{set(path, w)}
 		step := 1
 		if strings.Contains(steps[0], "検証") {
@@ -597,6 +600,7 @@ func (s *State) Work(o Operation) Command {
 		if w.Step++; w.Step >= len(w.Steps) {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")
 		}
+		w.Roles = s.roles(o.ID, w, Work.Reads, true)
 	case "beat":
 	case "wait":
 		if w.Wait = (&Wait{trim(o.Text), o.T}); w.Wait.Text == "" {

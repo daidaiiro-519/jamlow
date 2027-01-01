@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/daidaiiro-519/jamlow/internal/transport"
 )
 
 func TestAWorkWithoutAWordIsToldOnce(t *testing.T) {
@@ -62,11 +64,10 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 		t.Setenv(k, t.TempDir())
 	}
 	// The documents lie beside the app.
-	app, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	details := filepath.Join(filepath.Dir(app), "../details")
+	top, app := t.TempDir(), transport.App
+	t.Cleanup(func() { transport.App = app })
+	transport.App = func() (string, error) { return filepath.Join(top, "scripts", "jamlow"), nil }
+	details := filepath.Join(top, "details")
 	if err := os.MkdirAll(details, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -85,17 +86,22 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	if s := told("compact", 0); s != "" {
 		t.Error("no work:", s)
 	}
-	write(`{"op":"set","path":"doing/P-90","data":{"steps":["設計","実装","検証"],"step":1}}`)
-	write(`{"op":"merge","path":"doing/P-90","data":{"step":2}}`)
+	write(`{"op":"set","path":"doing/P-90","data":{"steps":["設計","実装","検証"],"step":1,"roles":["tune","flow"]}}`)
+	write(`{"op":"merge","path":"doing/P-90","data":{"step":2,"roles":["tune","live"]}}`)
 	write(`{"op":"update","path":"doing/P-90","data":{"beat":1}}`)
 	s := told("compact", time.Hour)
-	if !strings.Contains(s, "P-90（検証）") || !strings.Contains(s, "steps of live") || strings.Contains(s, "steps of flow") || strings.Contains(s, "steps of tune") {
+	if !strings.Contains(s, "P-90（検証）") || !strings.Contains(s, "steps of live") || strings.Contains(s, "steps of flow") || !strings.Contains(s, "steps of tune") {
 		t.Error(s)
 	}
 	for name, s := range map[string]string{"a new conversation": told("startup", 0), "the next day": told("compact", 25*time.Hour)} {
 		if s != "" {
 			t.Errorf("%s: %s", name, s)
 		}
+	}
+	// A work that an earlier version began doesn't say whose documents it needs.
+	write(`{"op":"set","path":"doing/P-90","data":{"steps":["検証"],"step":0}}`)
+	if s := told("compact", 0); !strings.Contains(s, "list の going の files") {
+		t.Error(s)
 	}
 	write(`{"op":"delete","path":"doing/P-90"}`)
 	if s := told("compact", 0); s != "" {

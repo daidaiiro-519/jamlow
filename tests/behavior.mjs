@@ -368,7 +368,9 @@ if(todo.length){
   if(!why){const r=await evaluate('after-build');after.cases.push(...r.cases);after.claudeVersion??=r.claudeVersion}else after.cut=why}
  const failed=after.cut?[]:todo.filter(s=>!fresh(s.id)&&last(s.id)&&!done[firstOf(s.id)]&&!judged(after,s.id).ok);version=after.claudeVersion;if(failed.length)suiteBefore(failed)
  const before=failed.length?await evaluate('before'):null
- for(const s of todo){const c={before:fresh(s.id)?{ok:false,why:['対象外']}:done[firstOf(s.id)]??(failed.includes(s)?judged(before,s.id,'更新前'):{ok:true,why:[judged(after,s.id).ok?'省略':'未実行']}),after:after.cut&&s.id===BUILD?{ok:false,why:[`実行されていない：${after.cut}`]}:judged(after,s.id)};for(const x of[c.before,c.after])for(const d of x.detail??[])console.log(`${CASES[s.id].name}　${d}`)
+ // What did not run for want of a plan has nothing to judge.
+ const result=id=>after.cut&&id===BUILD?{ok:false,why:[`実行されていない：${after.cut}`]}:judged(after,id)
+ for(const s of todo){const c={before:fresh(s.id)?{ok:false,why:['対象外']}:done[firstOf(s.id)]??(failed.includes(s)?judged(before,s.id,'更新前'):{ok:true,why:[result(s.id).ok?'省略':'未実行']}),after:result(s.id)};for(const x of[c.before,c.after])for(const d of x.detail??[])console.log(`${CASES[s.id].name}　${d}`)
   // A run that was cut short says nothing about the behaviour: it is not kept, and evaluated again.
   if([c.before,c.after].some(x=>x.why.some(w=>/^(中断|実行されて|判断の)/.test(w))))stopped.push({id:s.id,...c})
   else{if(failed.includes(s))done[firstOf(s.id)]={ok:c.before.ok,why:c.before.why};if(!only)turns[s.id]=ran(turns[s.id],keyOf(s.id),!worse(c,s.id));done[keyOf(s.id)]={at:new Date().toISOString(),before:{ok:c.before.ok,why:c.before.why},after:{ok:c.after.ok,why:c.after.why},...(s.id===FIRST&&c.after.ok?{docs:saved(read('saved.log'),'更新後',FIRST)}:{})}}}
