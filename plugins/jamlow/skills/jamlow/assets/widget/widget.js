@@ -1,7 +1,7 @@
 // Jamlowのウィジェット。セッションの画面のステージに、操作待ちと作業中のアイテムを1件ずつ表示し、チケットを押すと、そのアイテムの画面が開く。データ（data.json）はClaudeが公開する。
 const ART = "https://raw.githubusercontent.com/daidaiiro-519/jamlow/bbe080e2d017b2b07b640a8868e1ec6ac496769a/plugins/jamlow/skills/jamlow/assets/widget/";
 // 色は画面のステージと同じ（internal/format/tokens.json）。画面に暗い外観はないので、iPhoneが暗い外観でも同じ色で表示する。
-const INK = "#173537", SUB = "#425E5B", HOT = "#96380B", SKY = "#FFF3DA", FAR = "#FBD896", NEAR = "#8FC7AB", PEACH = "#FFE2B8", BLANK = "#FFFAF1", WOOD = "#B96B35", BOARD = "#5B3A2B", GOLD = "#F9B84A", DESK = "#E2C58C", MAIN = "#07594F", OLD = "#90B2A7", COOL = "#D5E6F6", COOL_INK = "#2F6392";
+const INK = "#173537", SUB = "#425E5B", HOT = "#96380B", SKY = "#FFF3DA", FAR = "#FBD896", NEAR = "#8FC7AB", PEACH = "#FFE2B8", BLANK = SKY, WOOD = "#B96B35", BOARD = "#5B3A2B", GOLD = "#F9B84A", DESK = "#E2C58C", MAIN = "#07594F", OLD = "#90B2A7", COOL = "#D5E6F6", COOL_INK = "#2F6392";
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" }, LEFT = { maxWidth: "infinity", frameAlign: "leading", textAlign: "leading" };
 const MIN = 60000, HOUR = 60 * MIN, SIX = ["dig", "jam", "mix", "flow", "live", "tune"], col = m => SIX.indexOf(m) % 3, row = m => (SIX.indexOf(m) < 3 ? 0 : 1);
 const str = v => (typeof v === "string" ? v.trim() : ""), list = v => (Array.isArray(v) ? v : []), one = v => (SIX.includes(v) ? v : "");
@@ -27,7 +27,11 @@ const ticket = (w, h, at, across, fill, kid) => {
     ? [["M", cx, 0], ["L", 1 - cx, 0], q(1, 0, 1, cy), ["L", 1, y - ny], ["A", 1, y, r, 270, 90], ["L", 1, 1 - cy], q(1, 1, 1 - cx, 1), ["L", cx, 1], q(0, 1, 0, 1 - cy), ["L", 0, y + ny], ["A", 0, y, r, 90, -90], ["L", 0, cy], q(0, 0, cx, 0), ["Z"]]
     : [["M", cx, 0], ["L", x - nx, 0], ["A", x, 0, r, 180, 0], ["L", 1 - cx, 0], q(1, 0, 1, cy), ["L", 1, 1 - cy], q(1, 1, 1 - cx, 1), ["L", x + nx, 1], ["A", x, 1, r, 0, -180], ["L", cx, 1], q(0, 1, 0, 1 - cy), ["L", 0, cy], q(0, 0, cx, 0), ["Z"]];
   const cut = across ? [["M", 10 / w, y], ["L", 1 - 10 / w, y]] : [["M", x, 9 / h], ["L", x, 1 - 9 / h]];
-  return ZStack({ align: "topLeading", width: w, height: h }, Path({ d, fill, width: w, height: h }), Path({ d, stroke: WOOD, lineWidth: 1, opacity: 0.45, width: w, height: h }), Path({ d: cut, stroke: WOOD, lineWidth: 2, dash: [4, 4], width: w, height: h }), kid);
+  // ホームのチケットと同じく、地は白で、半券だけに色を付ける。
+  const stub = across
+    ? [["M", nx, y], ["L", 1 - nx, y], ["A", 1, y, r, 180, 90], ["L", 1, 1 - cy], q(1, 1, 1 - cx, 1), ["L", cx, 1], q(0, 1, 0, 1 - cy), ["L", 0, y + ny], ["A", 0, y, r, 90, 0], ["Z"]]
+    : [["M", cx, 0], ["L", x - nx, 0], ["A", x, 0, r, 180, 90], ["L", x, 1 - ny], ["A", x, 1, r, -90, -180], ["L", cx, 1], q(0, 1, 0, 1 - cy), ["L", 0, cy], q(0, 0, cx, 0), ["Z"]];
+  return ZStack({ align: "topLeading", width: w, height: h }, Path({ d, fill: "#FFFFFF", width: w, height: h }), Path({ d: stub, fill, width: w, height: h }), Path({ d, stroke: WOOD, lineWidth: 1, opacity: 0.45, width: w, height: h }), Path({ d: cut, stroke: WOOD, lineWidth: 2, dash: [4, 4], width: w, height: h }), kid);
 };
 const face = (who, height) => Image(ART + who + ".png", { mode: "fit", media: true, width: Math.round(height * 312 / 297), height, label: "担当のマスコット" });
 // 1体と、名前の看板。312x380の絵の、足もとは上から75%、看板は83%から。
