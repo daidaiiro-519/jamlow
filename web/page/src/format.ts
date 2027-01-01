@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
-import type {Goal,Structure,Scenes,Mix,Shown,Made} from './format-goal'
+import type {Goal,Structure,Scenes,Mix,Shown,Aim,Design,Made} from './format-goal'
 
 export type Text = string
 /**
@@ -661,47 +661,6 @@ export interface Choice {
    */
   picture: string
 }
-/**
- * patterns と、読み書きするデータがあれば data を書く。データも処理も変えない案では、none だけを書く
- */
-export interface Design {
-  /**
-   * 使うデザインパターン
-   */
-  patterns?: Applied[]
-  /**
-   * 読み書きするデータ
-   */
-  data?: Datum[]
-  /**
-   * 設計しない理由。データも処理も変えない案だけに書く（例：余白だけの変更）
-   */
-  none?: string
-}
-export interface Applied {
-  /**
-   * デザインパターン。届いた patterns の名前
-   */
-  name: string
-  /**
-   * この案での使い方
-   */
-  how: string
-}
-export interface Datum {
-  /**
-   * データの名前
-   */
-  name: string
-  /**
-   * 表す出来事。何が起きたときに書き、どこで読むか
-   */
-  holds: string
-  /**
-   * 分けて作る理由。新しいデータを作るときに必ず書く。同じ出来事を表すデータがないことか、あっても分ける理由
-   */
-  apart?: string
-}
 export interface Table {
   /**
    * 見出し
@@ -721,39 +680,6 @@ export interface Change {
    * 同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope="同じ文" を付ける。wasの同じ部分にも付ける
    */
   now: string
-}
-/**
- * say と scenes を書く。文言や見た目だけの変更と、原因が分かっている不具合の修正では、none だけを書く
- */
-export interface Aim {
-  /**
-   * 目的。変更の後に、人が得られること。作る物や操作の名前ではなく、要望の奥にある、見たいことやしたいことを書く
-   */
-  say?: string
-  /**
-   * 根拠の要望。目的が分かる要望のID。今回の要望も含める。なければ書かない。画面の目的に「推測」と付く
-   *
-   * Items: 要望のID
-   */
-  from?: Ref[]
-  /**
-   * 使う場面
-   */
-  scenes?: Moment[]
-  /**
-   * 整理しない理由。使い方が変わらない変更だけに書く（例：文言だけの変更）
-   */
-  none?: string
-}
-export interface Moment {
-  /**
-   * 場面。いつ、どんな状態で使うか
-   */
-  name: string
-  /**
-   * 確かめた操作と結果。完成イメージをその場面で操作し、目的を満たすことを確かめてから書く
-   */
-  tried?: string
 }
 export interface Row {
   /**
