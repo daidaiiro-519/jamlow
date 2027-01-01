@@ -71,7 +71,7 @@ widget = {
     s.you = works(d?.you, true); s.play = works(d?.play, false); s.wait = Number.isInteger(d?.wait) && d.wait >= s.you.length ? d.wait : s.you.length; s.n = {};
   },
   actions: {
-    turn(ctx) { const s = ctx.state, l = s.you.length + s.play.length; s.n = { ...s.n, [ctx.family]: ((s.n?.[ctx.family] ?? 0) + 1) % Math.max(1, l) }; },
+    turn(ctx) { const s = ctx.state; s.n = { ...s.n, [ctx.family]: (s.n?.[ctx.family] ?? 0) + 1 }; },
   },
   timeline(ctx) {
     const age = ctx.now - ctx.state.at, next = [10, 20, 30, 40, 50, 60, 120, 180].map(m => m * MIN), out = [];
@@ -83,10 +83,12 @@ widget = {
   render(ctx) {
     const { at, page, wait, you, play } = ctx.state, f = ctx.family, small = f === "small", medium = f === "medium", big = !small && !medium, H = ctx.height, W = ctx.width - 32, xl = H > 450;
     const open = (to, kid) => (page ? Link(to ? page + "#" + to : page, kid) : kid), ago = ({ font = 15, ...o } = {}) => t(since(at, ctx.now), font, "regular", o);
-    const all = [...you, ...play], none = !at || (!wait && !big) || !all.length, n = Math.min(ctx.state.n?.[f] ?? 0, Math.max(0, all.length - 1)), word = at ? "操作待ちなし" : "未更新";
-    const pause = BREAK[Math.floor(ctx.now / HOUR) % 6], i = none ? { who: "", talk: at ? [{ who: pause[0], to: pause[1], say: pause[2], look: "" }] : [], you: true } : all[n], look = looks(i, none);
+    const all = [...you, ...play], none = !at || (!wait && !big) || !all.length, turns = ctx.state.n?.[f] ?? 0, n = turns % Math.max(1, all.length), word = at ? "操作待ちなし" : "未更新";
+    const pause = BREAK[(Math.floor(ctx.now / HOUR) + turns) % 6], i = none ? { who: "", talk: at ? [{ who: pause[0], to: pause[1], say: pause[2], look: "" }] : [], you: true } : all[n], look = looks(i, none);
+    // ステージを押すと、画面に移動せずに、次のアイテムか休憩中の会話を表示する。画面が開くのは、看板とチケットだけ。
+    const next = (kid, o) => (at ? Button({ action: "turn", style: "plain", ...o }, kid) : kid);
     const gold = (s, font) => t(s, font, "bold", { color: GOLD, accentable: true });
-    const head = HStack({ spacing: 6, height: 32, width: W }, none || !wait ? sign([gold(word, 15)]) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)]), Spacer({ minLength: 0 }), small ? null : ago(),
+    const head = HStack({ spacing: 6, height: 32, width: W }, open("", none || !wait ? sign([gold(word, 15)], { height: 32 }) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)], { height: 32 })), ...(small || !at ? [Spacer({ minLength: 0 })] : [next(ago({ height: 32, maxWidth: "infinity", frameAlign: "trailing" }))]),
       !none && all.length > 1 ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次のアイテム" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
     const slip = (x, w, h, font) => open(x.to, ticket(w, h, h - 4, false, x.you ? PEACH : BLANK, HStack({ spacing: 0, width: w, height: h }, VStack({ width: h - 4, height: h }, face(x.who, h - 18)), VStack({ align: "leading", spacing: 3, padding: { leading: 12, trailing: 10 }, ...LEFT }, name(x, font, 2), line(x, font)))));
@@ -98,14 +100,14 @@ widget = {
       const tickets = none ? [] : xl ? [i, all[(n + 1) % all.length]].slice(0, Math.min(2, all.length)) : [i], th = xl ? 70 : 62, left = body - 6 - tickets.length * (th + 6), zones = [0, 1].map(r => (i.talk.some(x => row(x.who) === r) ? 46 : 8));
       const w = Math.min(W / 3 - 4, Math.floor((left - zones[0] - zones[1]) / 2 / TALL)), spare = Math.max(0, Math.floor((left - zones[0] - zones[1] - 2 * Math.round(w * TALL)) / 2));
       const stage = VStack({ spacing: Math.min(spare, 24), width: W, height: left }, deck(0, i, look, W, w, zones[0]), deck(1, i, look, W, w, zones[1]));
-      show = VStack({ spacing: 6, width: W, height: body - 6 }, open(none ? "" : i.to, stage), ...tickets.map(x => slip(x, W, th, xl ? 15 : 13)));
+      show = VStack({ spacing: 6, width: W, height: body - 6 }, next(stage), ...tickets.map(x => slip(x, W, th, xl ? 15 : 13)));
     } else if (small && !none) show = tall(i, W, body - 4);
     else {
       // 中は、話している1体とセリフ、チケット1枚。操作待ちがないときは、休憩中の2体（小は1体）。
       const now = i.talk.at(-1), h = body - 4, w = Math.floor(h / TALL), room = none ? W : W - 138, one = small ? now?.to || "live" : now?.who || i.who || "live", two = none && !small && now?.to;
       const cast = two ? [figure(one, look(one).replace("-l", ""), w), beside(now, 120, false), figure(two, look(two), w)] : [figure(one, look(one).replace("-l", ""), w), now && !small ? beside(now, room - w + 2, false) : null];
       const stage = ZStack({ align: "bottom", width: room, height: h }, VStack({ spacing: 0, width: room, height: h, frameAlign: "bottom", padding: { bottom: Math.round(h * 0.2) } }, Rectangle({ fill: DESK, width: room, height: Math.round(h * 0.09) }), Rectangle({ fill: WOOD, width: room, height: 3 })), HStack({ spacing: -2, height: h }, ...cast));
-      show = none ? open("", stage) : HStack({ spacing: 8, width: W, height: h }, open(i.to, stage), tall(i, 130, h));
+      show = none ? next(stage) : HStack({ spacing: 8, width: W, height: h }, next(stage), tall(i, 130, h));
     }
     return ZStack({ containerBackground: { linear: [SKY, SKY] }, tint: MAIN, color: INK, fullBleed: true, padding: 0, ...FULL }, hills(H * 0.66, H * 0.4), VStack({ ...FULL, spacing: 4, padding: { horizontal: 16, top: 14, bottom: 14 } }, head, show));
   },
