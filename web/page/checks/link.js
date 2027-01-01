@@ -18,7 +18,7 @@ await p.locator('.book:has-text("原則")').first().click();await p.waitForTimeo
 // 3. A link comes before the place where the person was.
 await p.waitForTimeout(500);await p.goto('about:blank');await p.goto(at+'#P-45');await p.waitForFunction(()=>!document.getElementById('start'));ok('before the last place: '+await h1(p),(await h1(p)).includes(await title(p,'P-45')));
 // 4. The goals and the session.
-await to(p,'#goal-harness');ok('the goal: '+await h1(p),!await home(p)&&/作り方|ハーネス/.test(await p.locator('#app').innerText()));await to(p,'#goal-product');const g=await p.locator('#app').innerText();ok('the other goal',!await home(p)&&g.includes(await p.evaluate(()=>D.goals.product.text.slice(0,12))));await to(p,'#session');ok('the session',await p.locator('.work1,.sum').count()>0);
+await to(p,'#goal-harness');ok('the goal: '+await h1(p),!await home(p)&&/作り方|ハーネス/.test(await p.locator('#app').innerText()));await to(p,'#goal-product');const g=await p.locator('#app').innerText();ok('the other goal',!await home(p)&&g.includes(await p.evaluate(()=>D.goals.product.text.slice(0,12))));await to(p,'#session');ok('the session',await p.locator('.hall .six button').count()>0);
 // 5. What is no item leads home; anything else in the address is left alone.
 await to(p,'#P-999');ok('an unknown item leads home',await home(p));await to(p,'#P-45');await to(p,'#%E0%A4%A');ok('another name does nothing',(await h1(p)).includes(await title(p,'P-45')));await p.close();
 // 6. The link to an item that was accepted meanwhile shows it as completed, without the press.
