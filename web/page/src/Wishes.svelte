@@ -11,12 +11,14 @@
  import {triage} from './act.svelte'
  import {app} from './state.svelte'
  import {saidOf,type Shaped} from './shape'
+ import {stateOf} from './query'
  type Row={w:Shaped;n:number}
  let {doing={},list,go,all=$bindable(false)}:{doing?:{[id:string]:string};list:Shaped[];go:(id:string)=>void;all?:boolean}=$props()
  let shown=$state<string[]>([]), whole=$state<string[]>([]), original=$state<string[]>([])
  const words=(w:Shaped)=>original.includes(w.id)?w.said:saidOf(w)
  const when=(t:number)=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
  const rows=(ws:Shaped[])=>ws.reduce<Row[]>((a,w)=>{const same=w.items.length===1&&!w.name?a.find(r=>r.w.items.length===1&&!r.w.name&&r.w.items[0].id===w.items[0].id):undefined;if(same)same.n++;else a.push({w,n:1});return a},[])
+ const stateIn=(id:string)=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'取り込み済み'}
  const wishes=(rs:Row[])=>rs.reduce((n,r)=>n+r.n,0)
  let done=$derived(rows(list.filter(w=>w.state==='完了'))), none=$derived(rows(list.filter(w=>w.state!=='完了'&&wishOver(w)))), open=$derived(rows(list.filter(w=>!wishOver(w))).sort((a,b)=>+yoursToMove(b.w.state)-+yoursToMove(a.w.state)))
 </script>
@@ -26,7 +28,7 @@
  {#if w.issue?.ja}<button class="quiet org" onclick={()=>original=original.includes(w.id)?original.filter(i=>i!==w.id):[...original,w.id]}>{original.includes(w.id)?'日本語訳を表示':`原文${w.issue.lang?`（${w.issue.lang}）`:''}を表示`}</button>{/if}
  {#if w.state==='判断待ち'}<div class="act"><button class="go" data-hold={!!app.sending||undefined} onclick={e=>triage(w.id,'add',e)}>バックログに追加</button><button class="quiet" data-hold={!!app.sending||undefined} onclick={e=>triage(w.id,'decline',e)}>対応しない</button><small>押すと、判断の結果をGitHubで返信</small></div>{/if}
  {#if w.note&&w.name}<p>{w.note}</p>{/if}
- {#each w.items as i (i.id)}<div class="in"><ItemTicket id={i.id} title={i.title} state={app.v.list.find(x=>x.id===i.id)?.stage==='done'?'完了':'実装中'} onclick={()=>go(i.id)}/></div>{/each}
+ {#each w.items as i (i.id)}<div class="in"><ItemTicket id={i.id} title={i.title} state={stateIn(i.id)} onclick={()=>go(i.id)}/></div>{/each}
 </div>{/if}</div>{/if}{/snippet}
 {#if open.length}<h2>対応中<small>{wishes(open)}件</small></h2><div class="rows">{#each open as r (r.w.id)}{@render row(r,true)}{/each}</div>{/if}
 {#if done.length}<h2>完了<small>{wishes(done)}件</small></h2><div class="rows">{#each all?done:done.slice(0,5) as r (r.w.id)}{@render row(r,false)}{/each}</div>

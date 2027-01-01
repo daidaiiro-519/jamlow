@@ -3,6 +3,7 @@
  import Ticket from './Ticket.svelte'
  import {app} from './state.svelte'
  let {id,title,state,...rest}:{id:string;title:string;state:string;line?:string;tag?:string;bad?:boolean;open?:boolean;onclick?:()=>void}=$props()
- const over=$derived(['取り込み済み','取り下げ','無効'].includes(state)?state:'')
+ // What is merged, withdrawn or void is taken by nobody, and only 完了 has the tick.
+ const work=$derived(['完了','取り込み済み','取り下げ','無効'].includes(state)?undefined:app.works.find(w=>w.id===id)), over=$derived(work||state==='完了'?'':state)
 </script>
-<Ticket {id} {title} work={state==='完了'||over?undefined:app.works.find(w=>w.id===id)} {over} {...rest}/>
+<Ticket {id} {title} {work} {over} {...rest}/>
