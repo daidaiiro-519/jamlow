@@ -1,0 +1,2 @@
+{"id": "P-01", "version": 1, "data": {"ask": "本の検索", "trouble": "見つからない", "accept": [{"name": "本の検索できる", "given": "本が3冊ある", "do": "本の名前を入力", "see": "一致する本が表示される"}], "answers": [{"name": "一覧", "out": "一覧に表示する", "said": "一覧で表示する", "picture": "<p>本</p>"}]}}
+{"id": "P-02", "version": 1, "data": {"ask": "予約の順番", "trouble": "見つからない", "accept": [{"name": "予約の順番できる", "given": "本が3冊ある", "do": "本の名前を入力", "see": "一致する本が表示される"}], "answers": [{"name": "一覧", "out": "一覧に表示する", "said": "一覧で表示する", "picture": "<p>本</p>"}]}}

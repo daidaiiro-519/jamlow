@@ -73,9 +73,9 @@ const placed=()=>{const seen=e=>e.checkVisibility({contentVisibilityAuto:true,op
 /** Runs inside the page of one device: where its blocks stand. */
 const blocks=()=>{const seen=e=>e.checkVisibility({contentVisibilityAuto:true,opacityProperty:true,visibilityProperty:true})
  const path=e=>{const p=[];for(;e&&e!==document.body&&p.length<3;e=e.parentElement){p.unshift(e.id?'#'+e.id:e.tagName.toLowerCase()+[...e.classList].filter(c=>!/\d|^(svelte|css|sc)-/.test(c)).slice(0,1).map(c=>'.'+c).join(''));if(e.id)break}return p.join(' ')}
- return[...document.body.querySelectorAll('button,a,input,section,article,header,footer,nav,aside,main,main *,h1,h2,h3,img,svg,.card')].filter(e=>!e.parentElement?.closest('svg')&&getComputedStyle(e).display!=='inline'&&seen(e)).map(e=>{const r=e.getBoundingClientRect();return{name:path(e),box:[r.left,r.top+scrollY,r.width].map(Math.round)}}).filter(b=>b.box[2]>innerWidth*.05)}
+ return[...document.body.querySelectorAll('*')].filter(e=>!e.parentElement?.closest('svg')&&getComputedStyle(e).display!=='inline'&&seen(e)).map(e=>{const r=e.getBoundingClientRect();return{name:path(e),box:[r.left,r.top+scrollY,r.width].map(Math.round)}}).filter(b=>b.box[2]>innerWidth*.05)}
 /** The blocks of one list that stand nowhere in the other. */
-const away=(a,b)=>a.filter(x=>!b.some(y=>y.name===x.name&&y.box.every((v,i)=>Math.abs(v-x.box[i])<=3)))
+const away=(a,b)=>{const by={};for(const y of b)(by[y.name]??=[]).push(y);return a.filter(x=>!by[x.name]?.some(y=>y.box.every((v,i)=>Math.abs(v-x.box[i])<=3)))}
 
 /** Runs inside the page: the parts with a colour or a frame, as the person would see them. */
 const parts=()=>{const seen=e=>e.checkVisibility({contentVisibilityAuto:true,opacityProperty:true,visibilityProperty:true}),cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
@@ -110,11 +110,10 @@ for(const{s,bad}of found){console.log(`${s.name}：幅${wide.join('、')}pxで�
 
 const TURNS=[[820,1180],[1180,820]]
 /** Turns an iPad both ways, and tells what does not stand where it does when the screen is opened that way. */
-async function turned(s){const bad=[];for(const[i,to]of['横','縦'].entries()){const from=TURNS[i],at=TURNS[1-i],p=await open(s,...from,true);await p.setViewportSize({width:at[0],height:at[1]});await p.waitForTimeout(300);await p.evaluate(settled);const now=await p.evaluate(blocks);await p.close()
-  const look=async()=>{const q=await open(s,...at),b=await q.evaluate(blocks);await q.close();return b},first=await look();if(!away(first,now).length)continue
+async function turned(s){return(await Promise.all(['横','縦'].map(async(to,i)=>{const from=TURNS[i],at=TURNS[1-i],p=await open(s,...from,true);await p.setViewportSize({width:at[0],height:at[1]});await p.waitForTimeout(300);await p.evaluate(settled);const now=await p.evaluate(blocks);await p.close()
+  const look=async()=>{const q=await open(s,...at),b=await q.evaluate(blocks);await q.close();return b},first=await look();if(!away(first,now).length)return[]
   // 開くたびに位置が変わる部品は、向きが原因ではない
-  const second=await look(),off=away(first,now).filter(x=>!away([x],second).length);if(off.length)bad.push({to,count:off.length,names:[...new Set(off.map(x=>x.name))].slice(0,3)})}
- return bad}
+  const second=await look(),off=away(first,now).filter(x=>!away([x],second).length);return off.length?[{to,count:off.length,names:[...new Set(off.map(x=>x.name))].slice(0,3)}]:[]}))).flat()}
 
 const used=new Set(),uneven=!layout?[]:await Promise.all(screens.map(async s=>{const on=await Promise.all(DEVICES.map(async([device,w,h])=>{const p=await open(s,w,h),r=await p.evaluate(placed),shot=o.devices?'data:image/png;base64,'+(await p.screenshot()).toString('base64'):'';await p.close();return{device,w,h,src:shot,...r}})),phone=on[0].size,bad=[]
  const add=(name,device,kind,by)=>{const same=bad.find(b=>b.name===name&&b.kind===kind);if(same)same.on.push(`${device}${by}`);else bad.push({name,kind,on:[`${device}${by}`]})}

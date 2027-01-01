@@ -70,7 +70,8 @@ func (p *Page) unchecked(plan backup.Doc) (l []string) {
 
 // settled refuses what would show the person a plan before it was checked.
 func (p *Page) settled(r Result) (Result, error) {
-	if r.Refused != "" {
+	// Where not everything could be read, this only corrects what was wrong.
+	if r.Refused != "" || p.partly {
 		return r, nil
 	}
 	then, err := p.with(r.Writes)

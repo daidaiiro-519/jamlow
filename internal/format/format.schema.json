@@ -4349,7 +4349,7 @@
     "at",
     "view"
    ],
-   "description": "scripts/screen.mjs の --beside が、違い0件のときに表示した値をそのまま書く。絵を直したら、もう一度比べて書き直す",
+   "description": "scripts/screen.mjs の --beside が、見た目の差が0件のときに表示した値をそのまま書く。絵を直したら、もう一度比べて書き直す",
    "properties": {
     "screens": {
      "type": "array",
@@ -4381,7 +4381,7 @@
      "items": {
       "$ref": "#/$defs/row"
      },
-     "x-name": "依頼どおりの違い",
+     "x-name": "依頼どおりに変えた部品",
      "description": "nameは部品、noteは理由"
     }
    }
