@@ -21,7 +21,13 @@ export const workOf=(i:{id:string;stage:string}):number=>({wait:0,choose:0,makin
 export const goes=(id:string,a:any)=>a.works?'実装中':'実装待ち'
 // Everything that is over stands in one place, one kind at a time.
 export const PAST=['要望','採用','差し戻し','統合・取り下げ']
-export const LISTS:{[k:string]:string}={home:'ホーム',session:'セッション',history:'履歴',review:'振り返り'}
+export const LISTS:{[k:string]:string}={session:'セッション',history:'履歴',review:'振り返り'}
+/** The names of the two backlogs, the tabs beside the session. */
+export const TABS={product:'プロダクト',harness:'作り方'}
+/** Where the way back leads, as it is named on the button: the list an item was opened from, or the backlog of the kind shown. */
+export const backTo=(list='')=>LISTS[list]??TABS[app.kind]
+/** The same for a screen that lies over another one. */
+export const backSide=()=>{const open=app.sides.at(-1)?.open;return open&&open!=='session'?'前の画面':backTo(open)}
 // Behind each point of 振り返り stands the table it was taken from, a screen of its own.
 export const REVIEW:{[k:string]:string}={'review-playback':'プレイバック','review-week':'判断とやり直し','review-same':'同じ指摘','review-usage':'使用量','review-cause':'使用量の原因','review-next':'次の改善'}
 Object.assign(LISTS,REVIEW)

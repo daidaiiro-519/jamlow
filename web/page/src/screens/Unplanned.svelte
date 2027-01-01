@@ -3,12 +3,12 @@
  import Dino from '../Dino.svelte'
  import ItemStory from '../ItemStory.svelte'
  import Bar from '../Bar.svelte'
- import {doingOf,label,LISTS,app} from '../state.svelte'
+ import {doingOf,label,backTo,app} from '../state.svelte'
  import {goBack} from '../go.svelte'
  import {first} from '../act.svelte'
  let {it}:{it:NonNullable<typeof app.it>}=$props()
 </script>
- <Bar to={`${app.fromMix?'まとめた案':app.fromList?LISTS[app.fromList]:'ホーム'}`} back={goBack}/>
+ <Bar to={app.fromMix?'まとめた案':backTo(app.fromList)} back={goBack}/>
  <h1>{it.title}</h1><p class="trouble">{it.e!.trouble}</p>
  {#if doingOf(it)}<div class="now2"><DoingView title="案を作成中" d={doingOf(it)!} now={app.clock}/></div>{:else}<div class="work"><Dino s={0}/><p>案の作成待ち<small>{label(it)}</small></p></div>{/if}
  {#if app.ready&&!doingOf(it)&&!it.e!.fix&&!it.e!.want}<button class="wide" data-hold={!!app.sending||undefined} onclick={first}>このアイテムの案を優先して作成するよう依頼</button>{/if}

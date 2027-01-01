@@ -8,9 +8,9 @@
  import Bar from '../Bar.svelte'
  import Top from '../Top.svelte'
  import {openFrom,closeSide} from '../go.svelte'
- import {app,PAST} from '../state.svelte'
+ import {app,backSide,PAST} from '../state.svelte'
 </script>
- <Bar to={`${app.sides.at(-1)?.open?'前の画面':'ホーム'}`} back={closeSide}/>
+ <Bar to={backSide()} back={closeSide}/>
  <Top title="履歴" sub={`${app.pastNow} ${app.pastN}件`}/>
  <div class="kindsof"><Seg items={PAST.map(p=>p.replace('・','・\u200b'))} at={PAST.indexOf(app.pastNow)} turn={i=>{app.pastAt={...app.pastAt,[app.kind]:PAST[i]};app.pastOpen=''}} label="履歴の種類"/></div>
  {#if app.pastNow==='要望'&&app.overWishes.length}<Wishes list={app.overWishes} go={openFrom} bind:all={app.allWishes}/>
