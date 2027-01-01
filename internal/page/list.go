@@ -48,6 +48,8 @@ type Listed struct {
 	Note  string `json:"note,omitempty"`
 	// Stopped are the works that no longer move, so that somebody notices.
 	Stopped []Stopped `json:"stopped,omitempty" jsonschema:"work that no longer moves: name each item and why it stopped in the last reply, also when the request is about something else; continue one yourself only where asked is true"`
+	// Going are the works that were begun, for a conversation that takes one up.
+	Going []Going `json:"going,omitempty" jsonschema:"work that was begun: to go on with one in a new conversation, or after this one was summarised, read its files first and go on from the step named, without begin"`
 	// Faults is what is wrong with the form of the data that was read.
 	Faults []string `json:"faults,omitempty" jsonschema:"what is wrong with the form of the data that was read: correct it with store"`
 	// Returned is what the person sent back before, the newest first. Claude
@@ -208,11 +210,30 @@ type Returned struct {
 	Feedback string `json:"feedback"`
 }
 
+// Going is a work, the step it is at and the documents of those who take it.
+type Going struct {
+	ID    string   `json:"id"`
+	Step  string   `json:"step"`
+	Files []string `json:"files"`
+	Roles []string `json:"-"`
+}
+
+// going are the works that were begun and not ended.
+func (p *Page) going() (l []Going) {
+	for _, id := range slices.Sorted(maps.Keys(p.rules.Doing)) {
+		if w := p.rules.Doing[id]; w != nil && w.Step >= 0 && w.Step < len(w.Steps) {
+			l = append(l, Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id)})
+		}
+	}
+	return l
+}
+
 // Listed is the list, with what was sent back before.
 func (p *Page) Listed(ids ...string) Listed {
 	l := Listed{Items: p.List(ids...), Faults: p.bad}
 	l.Principles, l.Propose = p.principles()
 	l.Review = p.review()
+	l.Going = p.going()
 	l.Unplaced = p.unplaced()
 	if d := p.data["product"]["icon"]; d != nil && field(d, "why") == "" {
 		asked, _ := number(d, "asked")

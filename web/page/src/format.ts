@@ -1115,6 +1115,10 @@ export interface Doing {
    * 6体のセリフ。作業で起きた出来事の会話。work の talk が書く
    */
   lines?: Line[]
+  /**
+   * 今の段階の担当。会話が要約された後に、文書を読み直す担当。work が書く
+   */
+  roles?: ('dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune')[]
 }
 export type * from './format-goal'
 export type * from './format-run'

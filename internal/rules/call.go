@@ -200,6 +200,10 @@ func Call(in []byte) ([]byte, error) {
 		Work  *Operation `json:"work"`
 		Goal  Goal       `json:"goal"`
 		Run   *Run       `json:"run"`
+		Takes *struct {
+			Work
+			On string `json:"on"`
+		} `json:"takes"`
 	}
 	if err := json.Unmarshal(in, &q); err != nil {
 		return nil, err
@@ -213,6 +217,8 @@ func Call(in []byte) ([]byte, error) {
 		return json.Marshal(Draft{q.Goal.Usable(), q.Goal.Sort(), names(q.Goal.Added()), names(q.Goal.Removed())})
 	case q.Run != nil:
 		return json.Marshal(q.Run.Matches())
+	case q.Takes != nil:
+		return json.Marshal(q.Takes.Takers(q.Takes.On))
 	}
 	return json.Marshal(q.State.Facts())
 }

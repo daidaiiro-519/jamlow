@@ -84,7 +84,18 @@ type Result struct {
 	Look    []string `json:"look,omitempty" jsonschema:"colours and sizes of text that a picture writes by itself: use the design token named, or name a colour of the product itself once as --own-..."`
 	// Widget is set where the writes change what the product's widget shows.
 	Widget *Widget `json:"widget,omitempty" jsonschema:"the widget is out of date: publish the file as widget.md describes, after the writes are stored"`
-	Writes []Write `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
+	// Documents are those of the members who take the stage that begins.
+	Documents []Document `json:"documents,omitempty" jsonschema:"how the stage that begins is done: follow it to its end, before the next stage begins. A link in it starts from the folder of its file"`
+	// Roles names these members. Their documents lie beside the app, which adds them.
+	Roles  []string `json:"-"`
+	Writes []Write  `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
+}
+
+// Document is the document of one of the six.
+type Document struct {
+	Member string `json:"member"`
+	File   string `json:"file"`
+	Text   string `json:"text,omitempty"`
 }
 
 // File is one saved page of a collection, one document a line, or a folder with
@@ -278,6 +289,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	}
 	r, err := p.Store(all)
 	if r.Refused == "" {
+		r.Roles = c.Roles
 		r.Text = c.Text + strings.TrimPrefix(r.Text, fmt.Sprintf(formed, len(all)))
 	}
 	return r, err

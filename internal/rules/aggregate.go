@@ -34,6 +34,8 @@ type Work struct {
 	Wait  *Wait    `json:"wait,omitempty"`
 	// Lines are what the six said since the work began. They move to the item when it ends.
 	Lines []Line `json:"lines,omitempty"`
+	// Roles are whose documents the step rests on, for a conversation that lost them.
+	Roles []string `json:"roles,omitempty"`
 }
 
 // Wait is what only the person can do.
@@ -410,11 +412,8 @@ func builds(steps []string) bool {
 
 // usual are the steps of a work that names none.
 func (i *Item) usual() []string {
-	switch {
-	case i.held:
+	if i.held || i.Stage() == Planning {
 		return []string{"要望の確認", "案の作成", "案の比較"}
-	case i.Stage() == Planning:
-		return []string{"案の作成", "案の比較"}
 	}
 	return []string{"設計", "実装", "検証"}
 }
@@ -548,6 +547,7 @@ func (s *State) Work(o Operation) Command {
 			_, w.At = i.verdict()
 			w.At = max(w.At, i.status.DoneAt)
 		}
+		w.Roles = s.roles(o.ID, w, Work.Reads, true)
 		all := []Write{set(path, w)}
 		step := 1
 		if strings.Contains(steps[0], "検証") {
@@ -559,7 +559,9 @@ func (s *State) Work(o Operation) Command {
 		} else if st == "working" && i.status.Step != step || st == "check" && (i.unproven() != "" || builds(steps)) || st == "stopped" {
 			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "step": step, "note": ""}))
 		}
-		return done("の作業を開始します："+steps[0], all...)
+		c := done("の作業を開始します："+steps[0], all...)
+		c.Roles = s.roles(o.ID, w, Work.Arrives, true)
+		return c
 	}
 	if o.Do == "finish" {
 		switch {
@@ -598,6 +600,7 @@ func (s *State) Work(o Operation) Command {
 		if w.Step++; w.Step >= len(w.Steps) {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")
 		}
+		w.Roles = s.roles(o.ID, w, Work.Reads, true)
 	case "beat":
 	case "wait":
 		if w.Wait = (&Wait{trim(o.Text), o.T}); w.Wait.Text == "" {
@@ -619,5 +622,9 @@ func (s *State) Work(o Operation) Command {
 	if is && i.state() == "working" && i.status.Step < 2 && strings.Contains(w.Steps[w.Step], "検証") {
 		all = append(all, update("answers/"+o.ID, Doc{"step": 2}))
 	}
-	return done("の作業中："+w.Steps[w.Step], all...)
+	c := done("の作業中："+w.Steps[w.Step], all...)
+	if o.Do == "next" {
+		c.Roles = s.roles(o.ID, w, Work.Arrives, false)
+	}
+	return c
 }
