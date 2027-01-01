@@ -50,7 +50,7 @@
             "title": "ID",
             "description": "アイテムか要望のID、ゴールの種類",
             "type": "string",
-            "pattern": "^[A-Za-z]+(-\\d+)?$"
+            "pattern": "^[A-Za-z]+(-?\\d+)?$"
           },
           "title": {
             "title": "名前",
@@ -98,6 +98,71 @@
             "description": "IDと違う画面を開くときだけ",
             "type": "string",
             "pattern": "^(goal-(product|harness)|session)$"
+          },
+          "talk": {
+            "title": "セリフ",
+            "description": "6体が最後に話した言葉。古い順",
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "who",
+                "say"
+              ],
+              "properties": {
+                "who": {
+                  "title": "話す担当",
+                  "description": "6体の1体",
+                  "type": "string",
+                  "enum": [
+                    "dig",
+                    "jam",
+                    "mix",
+                    "flow",
+                    "live",
+                    "tune"
+                  ]
+                },
+                "to": {
+                  "title": "相手",
+                  "description": "利用者に話すときは省く",
+                  "type": "string",
+                  "enum": [
+                    "dig",
+                    "jam",
+                    "mix",
+                    "flow",
+                    "live",
+                    "tune"
+                  ]
+                },
+                "say": {
+                  "title": "セリフ",
+                  "description": "16文字以内",
+                  "type": "string",
+                  "examples": [
+                    "できた。リブ、見て"
+                  ],
+                  "not": {
+                    "enum": [
+                      "検証1件目、失敗"
+                    ],
+                    "description": "報告で、会話になっていない"
+                  }
+                },
+                "look": {
+                  "title": "様子",
+                  "description": "sadは失敗か差し戻し、joyはすべて終わったとき",
+                  "type": "string",
+                  "enum": [
+                    "sad",
+                    "joy"
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -169,6 +234,71 @@
             "description": "IDと違う画面を開くときだけ",
             "type": "string",
             "pattern": "^(goal-(product|harness)|session)$"
+          },
+          "talk": {
+            "title": "セリフ",
+            "description": "6体が最後に話した言葉。古い順",
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "who",
+                "say"
+              ],
+              "properties": {
+                "who": {
+                  "title": "話す担当",
+                  "description": "6体の1体",
+                  "type": "string",
+                  "enum": [
+                    "dig",
+                    "jam",
+                    "mix",
+                    "flow",
+                    "live",
+                    "tune"
+                  ]
+                },
+                "to": {
+                  "title": "相手",
+                  "description": "利用者に話すときは省く",
+                  "type": "string",
+                  "enum": [
+                    "dig",
+                    "jam",
+                    "mix",
+                    "flow",
+                    "live",
+                    "tune"
+                  ]
+                },
+                "say": {
+                  "title": "セリフ",
+                  "description": "16文字以内",
+                  "type": "string",
+                  "examples": [
+                    "できた。リブ、見て"
+                  ],
+                  "not": {
+                    "enum": [
+                      "検証1件目、失敗"
+                    ],
+                    "description": "報告で、会話になっていない"
+                  }
+                },
+                "look": {
+                  "title": "様子",
+                  "description": "sadは失敗か差し戻し、joyはすべて終わったとき",
+                  "type": "string",
+                  "enum": [
+                    "sad",
+                    "joy"
+                  ]
+                }
+              }
+            }
           }
         }
       }

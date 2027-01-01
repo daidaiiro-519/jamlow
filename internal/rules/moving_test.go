@@ -46,3 +46,30 @@ func TestWhatMoves(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// A wish is looked at before the item it is about may begin: nothing is being built.
+func TestAWishAboutAnItemThatWaits(t *testing.T) {
+	var s State
+	if err := json.Unmarshal([]byte(`{"entries":[{"id":"P-01","title":"検索"}],"words":{"P-01":{"answers":[{"name":"a"}]}},"sent":{"P-01":{"answer":"a","state":"working","step":0,"at":1000000}},"wishes":[{"id":"W-1","of":"P-01","said":"もっと速く","at":1000000}],"doing":{"W-1":{"steps":["要望の確認"],"step":0,"at":1000000}}}`), &s); err != nil {
+		t.Fatal(err)
+	}
+	you, play := s.Moving()
+	if len(you) != 0 || len(play) != 1 || play[0].Status != "要望の確認中" || play[0].Who != "dig" {
+		t.Errorf("%+v %+v", you, play)
+	}
+}
+
+// The stage shows a remark and its answer, also from a wish about the item.
+func TestWhatTheSixSaidLast(t *testing.T) {
+	var s State
+	if err := json.Unmarshal([]byte(`{"entries":[{"id":"P-01","title":"検索","lines":[{"who":"jam","say":"古い","at":1}]}],"words":{"P-01":{"answers":[{"name":"a"}]}},"sent":{"P-01":{"answer":"a","state":"working","step":0,"at":1000000}},"wishes":[{"id":"W-1","of":"P-01","said":"もっと速く","at":1000000}],"doing":{"P-01":{"steps":["実装"],"step":0,"at":1000000,"lines":[{"who":"flow","to":"live","say":"見て","at":5}]},"W-1":{"steps":["要望の確認"],"step":0,"at":1000000,"lines":[{"who":"dig","say":"どこが遅い？","at":3}]}}}`), &s); err != nil {
+		t.Fatal(err)
+	}
+	_, play := s.Moving()
+	if want := []Line{{Who: "dig", Say: "どこが遅い？"}, {Who: "flow", To: "live", Say: "見て"}}; len(play) != 1 || !slices.Equal(play[0].Talk, want) {
+		t.Errorf("%+v", play)
+	}
+	if s.Entries[0].Lines[0].At != 1 || s.Doing["P-01"].Lines[0].At != 5 {
+		t.Error("the data is as it was")
+	}
+}

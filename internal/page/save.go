@@ -342,6 +342,11 @@ func (p *Page) Unsaved(top string) string {
 	n, unseen := 0, func(d backup.Doc) backup.Doc {
 		d = maps.Clone(d)
 		delete(d, "seen")
+		// What the widget shows right now is no reason to save: a restore leaves it out.
+		if _, is := d["shown"]; is {
+			delete(d, "shown")
+			delete(d, "at")
+		}
 		return d
 	}
 	for c, docs := range p.data {

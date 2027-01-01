@@ -1,6 +1,9 @@
 package rules
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
 // Moving is one work that is not finished, as somebody who only glances at it
 // needs to know it: what it is, where it stands and who of the six has it.
@@ -11,6 +14,8 @@ type Moving struct {
 	Who    string `json:"who"`
 	// To is the screen it is done on, where that isn't the one of ID.
 	To string `json:"to,omitempty"`
+	// Talk is what the six said last about it, for the stage.
+	Talk []Line `json:"talk,omitempty"`
 }
 
 // Act is the status of work that goes on only once the person has done something.
@@ -34,7 +39,7 @@ func (s *State) Moving() (you, play []Moving) {
 		if i.status != nil {
 			since = i.status.At
 		}
-		m := Moving{ID: e.ID, Title: i.title}
+		m := Moving{ID: e.ID, Title: i.title, Talk: s.lately(e.ID, e.Lines)}
 		who := func(usual string) string {
 			if e.Kind == "harness" {
 				return "tune"
@@ -48,7 +53,10 @@ func (s *State) Moving() (you, play []Moving) {
 			continue
 		case Planning:
 			m.Status, m.Who = "案の作成中", who("jam")
-		case Decided, Making:
+		case Decided:
+			// Not begun yet: what goes on is the look at a wish about it.
+			m.Status, m.Who = "要望の確認中", "dig"
+		case Making:
 			m.Status, m.Who = statuses[Making], who("flow")
 		default:
 			continue
@@ -73,7 +81,7 @@ func (s *State) Moving() (you, play []Moving) {
 		if d == nil || held[w.ID] || w.Done || w.Off > 0 {
 			continue
 		}
-		m := Moving{w.ID, w.Name, "要望の確認中", "dig", "session"}
+		m := Moving{w.ID, w.Name, "要望の確認中", "dig", "session", s.lately(w.ID, nil)}
 		if m.Title == "" {
 			m.Title = w.Said
 		}
@@ -91,14 +99,14 @@ func (s *State) Moving() (you, play []Moving) {
 			if str(g, "text") == "" {
 				title = map[string]string{"product": "プロダクトゴール案", "harness": "作り方のゴール案"}[k]
 			}
-			you = append(you, Moving{k, title, statuses[Choosing], who, "goal-" + k})
+			you = append(you, Moving{k, title, statuses[Choosing], who, "goal-" + k, nil})
 		} else if g != nil && (isSet(g, "done") || isSet(g, "lack")) {
 			pressed, _ := g["done"].(float64)
 			if lack, _ := g["lack"].(map[string]any); !isSet(g, "done") {
 				pressed, _ = lack["at"].(float64)
 			}
 			d := current(s.Doing[k], int64(pressed))
-			m := Moving{k, "次のゴール案", "案の作成中", map[string]string{"product": "jam", "harness": "tune"}[k], "goal-" + k}
+			m := Moving{k, "次のゴール案", "案の作成中", map[string]string{"product": "jam", "harness": "tune"}[k], "goal-" + k, s.lately(k, nil)}
 			if !isSet(g, "done") {
 				m.Title = "達成条件の追加案"
 			}
@@ -111,6 +119,25 @@ func (s *State) Moving() (you, play []Moving) {
 		}
 	}
 	return you, play
+}
+
+// lately is what the six said last about a work: a remark and its answer.
+func (s *State) lately(id string, kept []Line) []Line {
+	l := slices.Clone(kept)
+	if d := s.Doing[id]; d != nil {
+		l = append(l, d.Lines...)
+	}
+	for _, w := range s.Wishes {
+		if d := s.Doing[w.ID]; d != nil && w.Of == id {
+			l = append(l, d.Lines...)
+		}
+	}
+	slices.SortStableFunc(l, func(a, b Line) int { return cmp.Compare(a.At, b.At) })
+	l = l[max(0, len(l)-2):]
+	for i := range l {
+		l[i].At = 0
+	}
+	return l
 }
 
 // current is the work that began after t: one from before belongs to an earlier

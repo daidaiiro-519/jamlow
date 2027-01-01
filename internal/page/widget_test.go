@@ -55,7 +55,7 @@ func TestTheWidgetFileIsKeptOutOfGit(t *testing.T) {
 	if err := w.Keep(top); err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(filepath.Join(top, ".jamlow", "widget", "data.json"))
+	b, err := os.ReadFile(w.File)
 	if want := `{"at":"2027-06-01T01:00:00Z","page":"https://claude.ai/artifact/x","wait":1,"you":[{"id":"P-90","title":"検索","status":"採用待ち","who":"mix"}],"play":[]}`; err != nil || string(b) != want {
 		t.Errorf("%s %v", b, err)
 	}
@@ -80,13 +80,30 @@ func TestTheWidgetFileStaysSmall(t *testing.T) {
 		e.Compared = map[string]string{}
 	}
 	for _, e := range p.rules.Entries {
+		e.Lines = []rules.Line{{Who: "live", To: "flow", Say: strings.Repeat("長", 16), Look: "sad"}, {Who: "flow", To: "live", Say: strings.Repeat("長", 16), Look: "sad"}}
 		for _, o := range p.rules.Uncompared(e.ID) {
 			e.Compared[o] = p.rules.Mark(e.ID) + "-" + p.rules.Mark(o)
 		}
 	}
 	w := p.Widget(now)
+	w.feed.Play = w.feed.You
 	if b, _ := json.Marshal(w.feed); w.feed.Wait != 50 || len(w.feed.You) != shown || len(b) > 16<<10 {
 		t.Errorf("%d %d %d", w.feed.Wait, len(w.feed.You), len(b))
+	}
+}
+
+// What the widget shows right now is no reason for a backup.
+func TestTheWidgetAloneIsNotSaved(t *testing.T) {
+	top, data := repo(t, filepath.Join(t.TempDir(), "app"), "app"), library()
+	data["product"] += "\n" + hung
+	save(t, all(t, data), top, Saving{Visibility: "private"}, 5)
+	data["product"] = strings.Replace(data["product"], `"page":"https://claude.ai/artifact/x"`, `"at":1,"shown":["P-90 採用待ち"],"page":"https://claude.ai/artifact/x"`, 1)
+	if u := all(t, data).Unsaved(top); u != "" {
+		t.Error(u)
+	}
+	data["product"] = strings.Replace(data["product"], "artifact/widget", "artifact/other", 1)
+	if all(t, data).Unsaved(top) == "" {
+		t.Error("another widget")
 	}
 }
 

@@ -2,6 +2,7 @@ package page
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,8 +20,8 @@ import (
 type Widget struct {
 	Link string `json:"link" jsonschema:"the widget's artifact"`
 	File string `json:"file" jsonschema:"absolute path of the file to publish there as data.json, and nothing else"`
-	// Writes are sent before the file is published: of two works at once, only the later one may publish.
-	Writes []Write `json:"writes" jsonschema:"send these after the writes of the operation and before the file is published; refused means that another work has just published"`
+	// Writes are sent once the file is published, so that an interrupted work is told again.
+	Writes []Write `json:"writes" jsonschema:"send these after the writes of the operation are stored and the file is published; what to do when they are refused stands in widget.md"`
 	// Page is the page of the product, by which the folder for the file is found.
 	Page string `json:"-"`
 	feed feed
@@ -36,9 +37,10 @@ type feed struct {
 }
 
 // shown is how many works of each kind the widget can turn through, and told how
-// long a title can be: a wish without a name is as long as what was said.
+// long a title can be: a wish without a name is as long as what was said. With two
+// lines of the talk each, that is what 16 KB hold.
 const (
-	shown = 20
+	shown = 15
 	told  = 60
 )
 
@@ -108,8 +110,22 @@ func (w *Widget) Keep(top string) error {
 	} else if err = backup.LeaveOut(top, "widget/"); err != nil {
 		return err
 	}
-	w.File = filepath.Join(dir, "data.json")
-	return os.WriteFile(w.File, b, 0o644)
+	// Each has its own file: two works at once must not publish each other's.
+	old, _ := filepath.Glob(filepath.Join(dir, "data-*.json"))
+	for _, f := range old {
+		if i, err := os.Stat(f); err == nil && time.Since(i.ModTime()) > 24*time.Hour {
+			_ = os.Remove(f)
+		}
+	}
+	f, err := os.CreateTemp(dir, "data-*.json")
+	if err != nil {
+		return err
+	}
+	w.File = f.Name()
+	if _, err = f.Write(b); err != nil {
+		return errors.Join(err, f.Close())
+	}
+	return f.Close()
 }
 
 // at is where a write goes, in the form of either tool.

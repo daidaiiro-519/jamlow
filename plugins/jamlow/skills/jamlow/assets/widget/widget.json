@@ -1,7 +1,7 @@
 {
   "name": "Jamlow",
-  "prompt": "Jamlowの操作待ちと作業中のアイテムを、iPhoneのウィジェットに一覧で表示する。押すと、そのアイテムの画面が開く。入りきらない件は矢印で送る。ロック画面には件数だけを表示する。最後の更新からの時間を表示する。ウィジェットの中だけで採用を完了する操作は入れない",
-  "look": {"level": 2, "style": "Dinosaurs lead rows", "idea": "what waits for me in Jamlow", "hero": "count of works that wait", "verdict": "操作待ち", "archetype": "color-coded list", "palette": "cream, green hills, deep green ink, burnt orange", "type": "default"},
+  "prompt": "Jamlowのセッションの画面のステージを、iPhoneのウィジェットに表示する。6体、木の看板、吹き出し、チケット。操作待ちと作業中のアイテムをチケットにし、押すと、そのアイテムの画面が開く。入りきらない件は矢印で送る。ロック画面には件数だけを表示する。最後の更新からの時間を表示する。ウィジェットの中だけで採用を完了する操作は入れない",
+  "look": {"level": 3, "style": "The stage of the session screen", "idea": "what waits for me in Jamlow", "hero": "count of works that wait on a wooden sign", "verdict": "操作待ち", "archetype": "tiles", "palette": "cream sky, sand and green hills, peach tickets, brown wood, gold", "type": "default"},
   "hosts": ["raw.githubusercontent.com"],
   "location": false,
   "settings": [],

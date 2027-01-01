@@ -196,7 +196,11 @@ func TestTheWidgetOfAProduct(t *testing.T) {
 		if err != nil || r.IsError {
 			t.Fatalf("%v %+v", err, r)
 		}
-		file := filepath.Join(top, ".jamlow", "widget", "data.json")
+		made, _ := filepath.Glob(filepath.Join(top, ".jamlow", "widget", "data-*.json"))
+		if len(made) != 1 {
+			t.Fatal(several, made)
+		}
+		file := made[0]
 		if got := r.Content[0].(*mcp.TextContent).Text; !strings.Contains(got, `"file":"`+file) || !strings.Contains(got, `"path":"product/widget"`) {
 			t.Errorf("several %v: %s", several, got)
 		}
