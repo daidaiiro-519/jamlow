@@ -13,7 +13,10 @@ const over=(go?:string)=>go==='news'||go==='principles'
 export async function step1(id:string,n:number){if(!app.walk){app.marks={};app.notes={}}app.telling=false;app.walk={id,n};const c=app.v.stops(id)[n],own=app.v.list.find(i=>i.id===id)?.kind;if(c.of??own)app.kind=c.of??own!;go(over(c.go)?'':c.go!);app.news=c.go==='news';app.reading=c.go==='principles';await tick();
   // `tap` is what has to be opened first, such as a tile and then a part of its picture (`a >> b`); one that is open already stays open.
   for(const q of c.tap?.split(' >> ')??[]){const t=document.querySelector<HTMLElement>(q);if(t&&t.getAttribute('aria-expanded')!=='true'&&!(t.parentElement as HTMLDetailsElement|null)?.open){t.click();await tick()}}
-  const seen=document.querySelector<HTMLElement>(c.on!);if(seen&&getComputedStyle(seen).scrollMarginTop==='0px')seen.style.scrollMarginTop='66px'
+  const seen=document.querySelector<HTMLElement>(c.on!);
+  // What is folded on the item's screen is opened, so that the place the condition names can be seen.
+  for(let d=seen?.parentElement?.closest('details');d;d=d.parentElement?.closest('details'))d.open=true
+  if(seen&&getComputedStyle(seen).scrollMarginTop==='0px')seen.style.scrollMarginTop='66px'
   seen?.scrollIntoView({block:c.own||c.tap||seen.getBoundingClientRect().height>380?'start':'center'})
   // What the band would cover comes up, as far as the bar at the top.
   const low=(seen?.getBoundingClientRect().bottom??0)+12-(document.querySelector('.walk')?.getBoundingClientRect().top??innerHeight);if(c.own&&low>0)scrollBy(0,Math.min(low,Math.max(0,seen!.getBoundingClientRect().top-66)))}

@@ -6,6 +6,8 @@
  import Waiting from '../Waiting.svelte'
  import {stopOf,itemWork,unbegun} from '../doing'
  import InsideView from '../Inside.svelte'
+ import Changed from '../Changed.svelte'
+ import More from '../More.svelte'
  import Why from '../Why.svelte'
  import Dino from '../Dino.svelte'
  import StatusIcon from '../StatusIcon.svelte'
@@ -28,6 +30,10 @@
  // What is asked of the person, and why the work stands still, comes first; the button for it stands at the bottom.
  let early=$derived(!!waits||!!stops||!!itemWork(it,app.doing)?.wait)
  let own=$derived(app.fixed&&!app.single)
+ // Before the adoption the person looks at the finished picture first, and at the conditions after it.
+ let first=$derived(it.stage==='choose'&&!app.ended)
+ // What is going on stays above the picture too.
+ let above=$derived(early||first&&(!!doingOf(it)||!!app.wished))
 </script>
  {#snippet working()}{#if doingOf(it)&&!waits}<div class="now2"><DoingView title={app.wished?'要望に対応中':it.stage==='wait'?'案を作成中':stateOf(it)} d={doingOf(it)!} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>{/if}
   {#if !doingOf(it)&&!waits&&(app.fixed||app.wished)&&!['check','done','void'].includes(it.stage)}<div class="stage" aria-live="polite">
@@ -43,26 +49,32 @@
  {#if it.stage==='check'||it.stage==='done'}<div class="named"><h1>{w.ask}</h1><Dino s={workOf(it)}/></div>{:else}<h1>{w.ask}</h1>{/if}<p class="trouble">{w.trouble}</p>
  {#if app.replied&&!app.wished&&!app.ended&&['choose','check'].includes(it.stage)}<p class="reason"><small>要望への対応</small>{app.replied.note}</p>{/if}
  {#if app.ended}<div class="list end"><div class="ended"><p><StatusIcon name={stateOf(it)}/>{app.v.endOf(it).note}</p><Undo id={app.open}/></div></div>{/if}
- {#if early}<div class="early">{@render working()}</div>{/if}
+ {#if above}<div class="early">{@render working()}</div>{/if}
  {#if it.e?.scope&&w.change&&!app.ended&&['wait','choose','decided','making'].includes(it.stage)}{#key it.id+w.change.now}<Scope s={it.e.scope} c={w.change}/>{/key}{/if}
- <section class="fixed" id="conds" class:wait={!app.fixed||app.ended}><h2><svg class="land" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62Q80 40 180 54T360 44V96H0Z" fill="var(--sand)"/><path d="M0 80Q90 66 190 76T360 70V96H0Z" fill="var(--hill)"/></svg><b>受け入れ条件<small>{w.accept.length}件</small></b><i class={it.stage==='done'?'ok':yoursToMove(stateOf(it))?'you':''}><StatusIcon name={stateOf(it)}/> {stateOf(it)}</i>{#if !app.ended&&!app.wished&&!app.fixed}<Dino s={0}/>{/if}</h2>
-  {#if app.stop?.own&&app.walk!.id===app.open}{#key app.stop.i}<Result shots={app.shots[app.open]} run={app.v.runOf(app.open,app.stop.i)} how={app.stop.how} see={app.stop.see} framed/>{/key}{:else}{#key app.open}<Accept accept={w.accept}/>{/key}{/if}
-  {#if !early}{@render working()}{/if}
-  {#if app.wished&&['wait','making'].includes(it.stage)}<button class="wide" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>perform('takeBack',takeBack(base(),app.open,Date.now()),e.currentTarget as Element)}>要望を取り消す</button>
-  {:else if it.stage==='check'}
-  {:else if it.stage==='wait'}<button class="wide" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={undone}>新しい案の依頼を取り消す</button>
-  {:else if app.proven&&app.v.stops(app.open).length}<button class="wide" onclick={()=>step1(app.open,0)}>実際の画面で確認</button>{/if}</section>
- {#if app.inside}<InsideView shots={app.shots[app.open]} s={app.structure} inside={app.inside} principles={app.principles?.list}/>{/if}
+ {#if app.inside}{#key app.open}<Changed shots={app.shots[app.open]} s={app.structure} inside={app.inside}/>{/key}{/if}
  {#snippet plans()}
  {#if !app.single}
  {#key app.open}{#if app.inside}<details class="flow"><summary><Art kind={10}/><span>採用時の完成イメージ<small>{it.a?.name??''}</small></span></summary><Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/></details>{:else}<Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/>{/if}{/key}
+ {/if}
+ {/snippet}
+ {#snippet choice()}
+ {#if !app.single}
   {@const a=app.v.answerOf(app.open,app.seen)??w.answers[0]}
   {#if !app.ended&&!app.fixed&&it.stage==='wait'}{#if !app.wished}<div class="work"><Dino s={0}/><p>重複の照合中<small>ほかのアイテムとの照合後に、採用できます</small></p></div>{/if}{:else if !app.ended&&(!app.fixed||it.a?.name!==a.name&&it.stage!=='wait')}<div class="deck choice"><p>{a.out}</p>{#if app.ready}<div class="acts duo"><Ask/><button class="go" onclick={()=>ask(a.name)}><span>「{a.name}」</span><span>{app.fixed?'に変更する':'を採用する'}</span></button></div>
    {:else}<button class="go" onclick={()=>copy(a.say)}>{app.copied===a.say?'コピー済み':`「${a.say}」をコピー`}</button>{/if}</div>{/if}
  {/if}
  {#if app.copied}<p class="problem">コピーした文を、プロジェクトのチャットに送信してください。</p>{/if}
  {/snippet}
- {#if !own}{@render plans()}{/if}
+ {#if first}{@render plans()}{/if}
+ <section class="fixed" id="conds" class:wait={!app.fixed||app.ended}><h2><svg class="land" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62Q80 40 180 54T360 44V96H0Z" fill="var(--sand)"/><path d="M0 80Q90 66 190 76T360 70V96H0Z" fill="var(--hill)"/></svg><b>受け入れ条件<small>{w.accept.length}件</small></b><i class={it.stage==='done'?'ok':yoursToMove(stateOf(it))?'you':''}><StatusIcon name={stateOf(it)}/> {stateOf(it)}</i>{#if !app.ended&&!app.wished&&!app.fixed}<Dino s={0}/>{/if}</h2>
+  {#if app.stop?.own&&app.walk!.id===app.open}{#key app.stop.i}<Result shots={app.shots[app.open]} run={app.v.runOf(app.open,app.stop.i)} how={app.stop.how} see={app.stop.see} framed/>{/key}{:else}{#key app.open}<Accept accept={w.accept}/>{/key}{/if}
+  {#if !above}{@render working()}{/if}
+  {#if app.wished&&['wait','making'].includes(it.stage)}<button class="wide" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>perform('takeBack',takeBack(base(),app.open,Date.now()),e.currentTarget as Element)}>要望を取り消す</button>
+  {:else if it.stage==='check'}
+  {:else if it.stage==='wait'}<button class="wide" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={undone}>新しい案の依頼を取り消す</button>
+  {:else if app.proven&&app.v.stops(app.open).length}<button class="wide" onclick={()=>step1(app.open,0)}>実際の画面で確認</button>{/if}</section>
+ {#if app.inside}<More inside={app.inside} principles={app.principles?.list} keep={it.stage==='check'?it.e?.scope?.keep:[]}><InsideView shots={app.shots[app.open]} s={app.structure} inside={app.inside} principles={app.principles?.list}/></More>{/if}
+ {#if !own}{#if !first}{@render plans()}{/if}{@render choice()}{/if}
  <!-- What follows the change: the adopted plan, where the road goes next, and how it came here. -->
  {#if own||app.fixed&&app.v.next&&it.stage!=='check'||it.e?.from?.length||app.fixed&&app.v.logOf(app.open).length}
  <section class="after" class:only={!own}><svg class="hills" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24Q80 0 180 18T360 8V60H0Z" fill="var(--sand)"/><path d="M0 42Q90 24 190 36T360 28V60H0Z" fill="var(--hill)"/></svg>
@@ -70,7 +82,7 @@
   {#if app.writing}<Why bind:text={app.why} label="採用理由" hint=""/>
    <div class="two"><button class="re" onclick={()=>{app.writing=false;app.why=''}}>キャンセル</button><button class="go" data-hold={!!app.sending||undefined} disabled={!app.why.trim()||app.why.trim()===it.reason} onclick={keep}>採用理由を保存</button></div><br/>
   {:else if it.reason}<p class="reason"><small>採用理由</small>{it.reason}</p>{/if}
- {@render plans()}{/if}
+ {@render plans()}{@render choice()}{/if}
  {#if app.fixed&&app.v.next&&it.stage!=='check'}<button class="wide nextq" onclick={()=>go(app.v.next!.id)}><small>次に対応するアイテム</small><b>{app.words[app.v.next.id].ask}</b></button>{/if}
  <!-- Nothing here asks for an operation: one row that only shows. What can be changed stands beside the adopted plan. -->
  {#if it.e?.from?.length||app.fixed&&app.v.logOf(app.open).length}{@const n=app.fixed?app.v.logOf(app.open).map(p=>p.said):[]}<details class="flow"><summary><Steps/><span>これまでの流れ<small>{[it.e?.from?.length&&'要望',n.some(x=>x!=='受け入れ')&&'採用',it.stage==='done'&&n.includes('受け入れ')&&'受け入れ'].filter(Boolean).join('、')}</small></span></summary><ItemStory/></details>{/if}</section>{/if}
