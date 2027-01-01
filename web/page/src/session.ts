@@ -10,7 +10,7 @@ export type Look='play'|'hold'|'watch'|'rest'|'sad'
 /** play 作業中, you あなたの操作待ち, stop 更新なし, wait 開始前: nobody takes it yet. */
 export type State='play'|'you'|'stop'|'wait'
 /** What the person has to do. */
-export type Turn='採用'|'受け入れ'|'操作'
+export type Turn='採用'|'受け入れ'|'操作'|'達成の判断'
 /** `task` is the step in one word, `line` the same with what is known of it. `turn` and `to` stand where the person has to act: what kind it is, and the screen it is done on. `asked` tells whether a stopped work was asked to go on, and is absent where nobody can ask; `begin` that it never began. */
 export type Work={id:string;who:Member;state:State;title:string;task:string;line:string;at:number;turn?:Turn;to?:string;kind:Kind;asked?:boolean;begin?:boolean}
 export type Person={name:string;role:string;part:string;means:string;plays:string;is:string;stuck:string}
@@ -23,13 +23,13 @@ export const members:Record<Member,Person>={
  tune:{name:'チュン',role:'Tune',part:'作り方',means:'作り方を見直す',plays:'サックス',is:'物静かで、細かいズレを見逃さない',stuck:'1つ前に戻って、見比べる'}}
 export const ids=Object.keys(members) as Member[]
 /** What the button of each turn says. */
-export const does:Record<Turn,string>={採用:'案を確認',受け入れ:'結果を確認',操作:'操作を確認'}
+export const does:Record<Turn,string>={採用:'案を確認',受け入れ:'結果を確認',操作:'操作を確認',達成の判断:'ゴールを確認'}
 /** Who takes the step a work is at. The same rule gives Claude the document of that member. */
 const takes=(d:Doing,on:Parameters<typeof takersOf>[1])=>takersOf(d.steps,on)[d.step] as Member
 type Goals={[k in Kind]?:Goal}
-type From={list:Item[];shaped:Shaped[];goals:Goals;doing:{[id:string]:Doing};leftOf:(id:string)=>string[];testing:string[];heldBy:(id:string)=>{id:string}[];planned:(id:string)=>boolean}
+type From={list:Item[];shaped:Shaped[];goals:Goals;doing:{[id:string]:Doing};leftOf:(id:string)=>string[];testing:string[];heldBy:(id:string)=>{id:string}[];planned:(id:string)=>boolean;ripe:Kind[]}
 /** Every work that is not finished, the newest first within each state. */
-export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:From,now:number):Work[]{
+export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned,ripe}:From,now:number):Work[]{
  const out:Work[]=[],step=(d:Doing)=>d.steps[d.step]
  const told=(d:Doing,to:string)=>d.wait?{state:'you' as State,task:step(d),line:d.wait.text,at:d.wait.at,turn:'操作' as Turn,to}:{state:(late(d,now)?'stop':'play') as State,task:step(d),line:lineOf(d,now),at:d.beat}
  const held=new Set<string>(),begun=(id:string)=>testing.includes(id)?'検証':'実装'
@@ -56,6 +56,7 @@ export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:
  for(const k of ['product','harness'] as Kind[]){const g=goals[k],d=draftWork(k,g,doing),who=(m:Member)=>k==='harness'?'tune' as const:m
   // The draft of a goal waits for its adoption like the plans of an item.
   if(usable(g)&&g.next)out.push({id:k,kind:k,title:sortOf(g)==='add'?'達成条件の追加案':sortOf(g)==='change'?'ゴールの変更案':g.text?'次のゴール案':`${goalName(k)}案`,who:who('mix'),state:'you',task:'ゴール案の採用',line:'内容を確認し、採用するかを判断',at:g.next.at??0,turn:'採用',to:'goal'})
+  else if(g&&ripe.includes(k))out.push({id:k,kind:k,title:goalName(k),who:who('mix'),state:'you',task:'達成の判断',line:'結果を確認し、達成したかを判断',at:Math.max(0,...g.conds.map(c=>c.now?.at??0)),turn:'達成の判断',to:'goal'})
   else if(d)out.push({id:k,kind:k,title:goalWorkName(!!g?.done),who:who(takes(d,'goal')),...told(d,'goal')})}
  return out.sort((a,b)=>b.at-a.at)
 }
