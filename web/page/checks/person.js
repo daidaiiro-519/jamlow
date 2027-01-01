@@ -27,8 +27,8 @@ const size=()=>p.evaluate(()=>{const e=document.querySelector('.mine p'),r=e.get
 {const s=await size();ok('wish: '+JSON.stringify(s),s.text===LONG&&s.apart&&(W===1180?s.lines<=3:s.lines===3))}await shot('long');
 if(await count('.more2')){await p.hover('.self');await p.click('.more2');await w();const s=await size();ok('all of it '+s.lines,s.lines>3&&await p.evaluate(()=>{const e=document.querySelector('.mine p');return e.scrollHeight<=e.clientHeight+1}));await p.click('.more2');await w();ok('three again',(await size()).lines===3)}else ok('no way to all of it',(await size()).lines<3);
 // 3. Sent back: everything stops, until the work on it goes on.
-await change(()=>{D.wishes={};D.answers={'P-91':{...D.answers['P-91'],state:'working',step:0,log:[...D.answers['P-91'].log,{at:Date.now(),said:'差し戻し',reason:'並び順が違う\n新しい順にして'}]}};D.doing={}});
-ok('sent back: '+await text('.mine'),await text('.mine small')==='あなた（差し戻し）'&&(await size()).text==='並び順が違う\n新しい順にして');ok('stopped',!await moving()&&await count('.front.stop')===1&&await count('[data-look=play]')===0);await shot('back');
+await change(()=>{D.wishes={};D.answers={'P-91':{...D.answers['P-91'],state:'working',step:0,miss:'並び順が違う\n新しい順にして',note:'',log:[...D.answers['P-91'].log,{at:Date.now(),said:'差し戻し',reason:'並び順が違う\n新しい順にして'}]}};D.doing={}});
+ok('sent back: '+await text('.mine'),await text('.mine small')==='あなた（差し戻し）'&&(await size()).text==='並び順が違う\n新しい順にして');ok('stopped',!await moving()&&await count('.front.stop')===1&&await count('[data-look=play]')===0&&/差し戻し/.test(await text('[data-ticket] em')));await shot('back');
 await change(()=>{D.doing={'P-91':{steps:['設計','実装','検証'],step:1,at:Date.now(),beat:Date.now()}}});ok('goes on again',await moving()&&await count('.front.stop')===0&&await who()==='flow'&&/実装/.test(await text('[data-ticket] em')));
 // 4. Accepted: all of them for ten minutes.
 await change(()=>{D.answers={'P-91':{...D.answers['P-91'],state:'done',step:3,doneAt:Date.now(),log:[...D.answers['P-91'].log,{at:Date.now()+1,said:'受け入れ',reason:''}]}};D.doing={}});await w(1000);
