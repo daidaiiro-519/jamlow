@@ -35,8 +35,13 @@ func TestWhatMoves(t *testing.T) {
 	if got, want := line(you), []string{"P-02 予約 受け入れ待ち live ", "P-01 検索 採用待ち mix ", "P-04 返却 操作待ち flow ", "product 次のゴール案 採用待ち mix goal-product"}; !slices.Equal(got, want) {
 		t.Errorf("%q", got)
 	}
-	if got, want := line(play), []string{"P-03 貸出 実装中 flow ", "P-06 書評 案の作成中 jam ", "H-01 検査 実装中 tune ", "W-1 もっと速く 要望の確認中 dig session", "harness 次のゴール案 案の作成中 tune goal-harness"}; !slices.Equal(got, want) {
+	if got, want := line(play), []string{"P-03 貸出 実装中 flow ", "P-06 書評 案の作成中 dig ", "H-01 検査 実装中 tune ", "W-1 もっと速く 要望の確認中 dig session", "harness 次のゴール案 案の作成中 tune goal-harness"}; !slices.Equal(got, want) {
 		t.Errorf("%q", got)
+	}
+	// The step tells who is at work.
+	s.Doing["P-03"] = &Work{Steps: []string{"実装", "検証"}, Step: 1, At: 1000000}
+	if _, play = s.Moving(); play[0].Who != "live" {
+		t.Errorf("%q", line(play))
 	}
 	// What an earlier press on the goal left waiting is over.
 	s.Goals["product"] = Goal{"text": "g", "conds": []any{map[string]any{"name": "c"}}, "lack": map[string]any{"at": 9000000., "said": "速さ"}}
@@ -57,6 +62,12 @@ func TestAWishAboutAnItemThatWaits(t *testing.T) {
 	if len(you) != 0 || len(play) != 1 || play[0].Status != "要望の確認中" || play[0].Who != "dig" {
 		t.Errorf("%+v %+v", you, play)
 	}
+	// Work on the item itself, in a step of any name, is that look too.
+	s.Doing["P-01"] = &Work{Steps: []string{"確認"}, At: 1000000}
+	if _, play = s.Moving(); len(play) != 1 || play[0].Who != "dig" {
+		t.Errorf("%+v", play)
+	}
+	delete(s.Doing, "P-01")
 	// Without the time of the wish, its work may be of any session before.
 	s.Wishes[0].At, s.Wishes[0].Of = 0, ""
 	if you, play = s.Moving(); len(you)+len(play) != 0 {

@@ -167,7 +167,7 @@
    "x-name": "原則"
   },
   "product": {
-   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。playbackは、6体の振り返り。scenesは、できることを使う場面で分けた「今のプロダクト」。widgetは、iPhoneのウィジェットの場所と、表示している内容",
+   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。playbackは、6体の振り返り。scenesは、できることを使う場面で分けた「今のプロダクト」。widgetは、iPhoneのウィジェットの場所と、表示している内容。productsは、このプロダクトの名前と、ほかのプロダクトの画面",
    "type": "object",
    "additionalProperties": false,
    "properties": {
@@ -271,6 +271,53 @@
       }
      },
      "x-name": "ウィジェット"
+    },
+    "products": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "others"
+     ],
+     "description": "人がJamlowの画面を2つ以上使うときだけ保存する。画面の切り替えのボタンと、ウィジェットで選べるプロダクトになる",
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 20,
+       "description": "このプロダクトの名前。ほかのプロダクトと違う名前にする",
+       "x-name": "プロダクト名"
+      },
+      "others": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 19,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "page"
+        ],
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "x-name": "プロダクト名"
+         },
+         "page": {
+          "type": "string",
+          "pattern": "^https://claude\\.ai/[A-Za-z0-9_/?=&.-]+$",
+          "x-name": "画面のリンク"
+         }
+        },
+        "x-name": "プロダクト"
+       },
+       "x-name": "ほかのプロダクト"
+      }
+     },
+     "x-name": "登録したプロダクト"
     },
     "scenes": {
      "$ref": "#/$defs/scenes",

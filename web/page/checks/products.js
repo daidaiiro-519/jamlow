@@ -1,0 +1,15 @@
+// The person's products (JP-97): with one alone home is as it was; with more, home names this one and a press lists the others, each a link to its own page. Long names stay inside. products.js
+const{chromium}=require('playwright'),fs=require('fs'),R=require('./at').OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8');
+const many={name:'図書館アプリ',others:[{name:'美術館の予約',page:'https://claude.ai/artifact/museum'},{name:'とても長い名前のプロダクトの例です',page:'https://claude.ai/artifact/long'},{name:'product-with-long-id',page:'https://claude.ai/artifact/id'}]};
+const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`if(!location.search.includes('one'))D.product={...D.product,products:${JSON.stringify(many)}};window.D=D;`);
+let bad=0;
+require('http').createServer((q,s)=>{const u=q.url.split('?')[0];s.setHeader('content-type',u=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(u=='/'?'/index.html':u)))}catch{s.statusCode=404;s.end()}}).listen(0,async function(){const at=`http://localhost:${this.address().port}/`;const b=await chromium.launch();
+await Promise.all([320,390,1180].map(async W=>{const p=await(await b.newContext({viewport:{width:W,height:820}})).newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>{bad++;console.log('ERR products',W,e.message)});await p.addInitScript('('+stub+')(false)');
+const ok=(t,v)=>{if(!v){bad++;console.log('FAIL products',W,t)}},inside=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.products *')].every(e=>{const r=e.getBoundingClientRect();return e.closest('svg')||r.left>=-1&&r.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1||getComputedStyle(e).display==='inline'}));
+try{await p.goto(at+'?one');await p.waitForSelector('.kinds');await p.waitForTimeout(600);ok('one alone',await p.locator('.products').count()===0);
+await p.goto(at);await p.waitForSelector('.products button');ok('name',await p.innerText('.products button')==='図書館アプリ'&&await p.locator('.products a').count()===0);ok('inside',await inside());
+await p.click('.products button');ok('list',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('.products a')].map(a=>[a.querySelector('b').textContent,a.href])))===JSON.stringify(many.others.map(o=>[o.name,o.page])));ok('this one',(await p.innerText('.products [aria-current=page]')).includes('表示中'));ok('inside, open',await inside());
+ok('large enough',await p.evaluate(()=>[...document.querySelectorAll('.products a,.products button')].every(e=>e.getBoundingClientRect().height>=44)));await p.screenshot({path:`/tmp/products-${W}.png`});
+await p.keyboard.press('Escape');ok('closed by Escape',await p.locator('.products a').count()===0);await p.click('.products button');await p.click('.kinds button:last-child');ok('closed by a press elsewhere',await p.locator('.products a').count()===0);
+}catch(e){bad++;console.log('ERR products',W,e.message)}}));
+await b.close();console.log(bad?`${bad} bad`:'ok');process.exit(bad?1:0)})

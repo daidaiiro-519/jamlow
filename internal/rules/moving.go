@@ -61,12 +61,16 @@ func (s *State) Moving() (you, play []Moving) {
 		default:
 			continue
 		}
-		work := current(i.work, since)
+		work, on := current(i.work, since), map[string]string{Planning: OnPlan, Decided: OnWish, Making: OnBuild}[stage]
 		for _, w := range s.waiting(e.ID) {
 			held[w.ID] = true
 			if work == nil {
-				work = current(s.Doing[w.ID], w.At)
+				work, on = current(s.Doing[w.ID], w.At), OnWish
 			}
+		}
+		// The step tells who takes it, as on the session screen.
+		if work != nil && work.Step >= 0 && work.Step < len(work.Steps) {
+			m.Who = who(work.Takers(on)[work.Step])
 		}
 		start := s.start(e.ID)
 		if over := e.Usage != nil && e.Usage.Over != nil && e.Usage.Over.OK == 0; over || start != nil && start.Ask != "" || work != nil && work.Wait != nil {
