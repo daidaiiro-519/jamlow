@@ -242,6 +242,29 @@ func TestTheChangeIsHandedToWhomItIsFor(t *testing.T) {
 	}
 }
 
+// The app asks for it where a work begins without it: then the same work begins a second time.
+func TestABeginThatIsDoneAgainGetsTheChange(t *testing.T) {
+	for who, step := range map[string]int{"flow": 0, "live": 2} {
+		s := library()
+		acceptedOn(s, "P-01", hour(1, 10))
+		first := Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst}
+		put(s, s.Work(first))
+		r := words("P-01")
+		r.Next.Who = who
+		again := first
+		again.T, again.Playback = hour(2, 9)+60000, &r
+		c := s.Work(again)
+		put(s, c)
+		if step > 0 {
+			s.Doing["P-08"].Step = step - 1
+			c = s.Work(Operation{Do: "next", ID: "P-08", T: hour(2, 10), Zone: jst})
+		}
+		if c.Refused != "" || c.Handed != r.Next.Say {
+			t.Errorf("%s: %+v", who, c)
+		}
+	}
+}
+
 func TestWhatWasTakenBackIsNotHandedOverAgain(t *testing.T) {
 	s := library()
 	r := words("P-01")

@@ -653,10 +653,11 @@ func (s *State) Proven() (l []Proven) {
 }
 
 // hand gives the change to a work where its member takes the stage that begins,
-// once for each work that began after it.
+// once for each work. A work that had begun before gets it too, where such a
+// stage of it is still to come: its first begin of the day may be a second one.
 func (s *State) hand(id string, w *Work, p *Playback, begins bool) string {
 	n := p.trial()
-	if n == nil || w.At < n.At || w.Given != nil && w.Given.ID == n.ID {
+	if n == nil || w.Given != nil && w.Given.ID == n.ID {
 		return ""
 	}
 	on, way := s.On(id)
