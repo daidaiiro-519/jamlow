@@ -293,9 +293,38 @@ export interface Line {
    */
   look?: 'sad' | 'joy'
   /**
+   * 種類。起きたことを話すセリフだけに書く。good は良かった、決めた、bad はだめだった、see は気づいた
+   */
+  kind?: 'good' | 'bad' | 'see'
+  /**
+   * 根拠のデータ。会話の最初のセリフに必要。返事には書かない
+   */
+  data?: Based
+  /**
    * 話した日時
    */
   at: Ms
+}
+/**
+ * 会話と感想の根拠のデータ。データがない会話と感想は保存できない
+ */
+export interface Based {
+  /**
+   * データの種類。wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量、check は作業中の検査の結果
+   */
+  kind: 'wish' | 'adopt' | 'return' | 'result' | 'usage' | 'check'
+  /**
+   * 要望かアイテム。画面から送った要望は、m で始まるID。check では、作業のID
+   */
+  id: string
+  /**
+   * 条件の番号。result で、会話だけに書く。0から。bad と一緒に書くと、検証の失敗として数える
+   */
+  accept?: number
+  /**
+   * 表示する文。check では、何を検査してどうなったかを書く（60文字以内）。ほかは work が書く
+   */
+  label?: string
 }
 export interface Felt {
   /**
@@ -318,27 +347,6 @@ export interface Felt {
    * 話した日時
    */
   at: Ms
-}
-/**
- * 感想の元になるデータ。データがない感想は保存できない
- */
-export interface Based {
-  /**
-   * データの種類。wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量
-   */
-  kind: 'wish' | 'adopt' | 'return' | 'result' | 'usage'
-  /**
-   * 要望かアイテム
-   */
-  id: Ref
-  /**
-   * 条件の番号。result で、段階の感想だけに書く。0から。bad と一緒に書くと、検証の失敗として数える
-   */
-  accept?: number
-  /**
-   * 表示する文。work が書く
-   */
-  label?: string
 }
 export interface Given {
   /**

@@ -160,24 +160,48 @@ func TestNothingIsSaidWithoutData(t *testing.T) {
 		change(&r)
 		if c := s.Work(Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst, Playback: &r}); c.Refused == "" || len(c.Writes) > 0 {
 			t.Errorf("%s: %+v", name, c)
-		} else if strings.Contains(c.Refused, "データがない感想は、保存できません") {
+		} else if strings.Contains(c.Refused, "根拠のデータがない会話と感想は、保存できません") {
 			n++
 		}
 	}
 	if n != 5 {
 		t.Errorf("only %d say that data is needed", n)
 	}
-	// The same at the end of a stage.
+}
+
+// A wish sent from the page keeps the id the page gave it, and proves a talk like any other.
+func TestAWishFromThePageProvesATalk(t *testing.T) {
+	s := library()
+	s.Wishes = append(s.Wishes, &Wish{ID: "m1798808636273", Said: "返却日を大きく", At: 1})
 	s.Doing["P-08"] = &Work{Steps: []string{"設計", "実装", "検証"}, Step: 1, At: 1, Beat: 1}
-	f := Felt{Who: "flow", Kind: "good", Say: "小さく分けたら、早かった"}
-	if c := s.Work(Operation{Do: "next", ID: "P-08", T: 5, Felt: []Felt{f}}); !strings.Contains(c.Refused, "データがない感想") {
-		t.Errorf("%+v", c)
+	c := s.Work(Operation{Do: "beat", ID: "P-08", T: 5, Talk: []Line{{Who: "dig", To: "flow", Say: "返却日が小さくて、読めないんだって", Kind: "see", Data: &Ref{Kind: OfWish, ID: "m1798808636273", Label: "x"}}, {Who: "flow", To: "dig", Say: "18pxにした"}}})
+	if c.Refused != "" {
+		t.Fatal(c.Refused)
 	}
-	f.Data = Ref{Kind: OfAdopt, ID: "P-08"}
-	c := s.Work(Operation{Do: "next", ID: "P-08", T: 5, Felt: []Felt{f}})
-	if w := c.Writes[0].Data.(Work); c.Refused != "" || len(w.Felt) != 1 || w.Felt[0].At != 5 {
-		t.Errorf("%+v", c)
+	if l := c.Writes[0].Data.(Work).Lines; len(l) != 2 || l[0].Data.Label != "" || l[1].At != 6 {
+		t.Errorf("%+v", l)
 	}
+}
+
+// The look back gets what was said on the stage, also what an older version kept apart.
+func TestTheTalkReachesTheLookBack(t *testing.T) {
+	s, n := library(), 0
+	acceptedOn(s, "P-01", hour(1, 10))
+	e, seen := s.find("P-01"), Ref{Kind: OfCheck, ID: "P-01", Label: "320pxの幅で1件はみ出した"}
+	e.Lines = Conversation{{Who: "live", Say: "320pxで、題名がはみ出すよ", Kind: "bad", Data: &seen, At: 2000}, {Who: "flow", Say: "2行にした", At: 2001}}
+	e.Felt = []Felt{{Who: "live", Kind: "bad", Say: "1つ、満たせなかった", Data: Ref{Kind: OfResult, ID: "P-01", Accept: &n}, At: 1000}}
+	d := s.Due(hour(2, 9), jst)
+	if l := d.Talk["P-01"]; len(l) != 3 || l[0].Say != "1つ、満たせなかった" || l[2].Say != "2行にした" || len(d.Bad) != 1 {
+		t.Fatalf("%+v", d)
+	}
+	r := words("P-01")
+	r.Say[4].Kind, r.Say[4].Data = "bad", []Ref{{Kind: OfResult, ID: "P-01"}, seen}
+	c := s.Work(Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst, Playback: &r})
+	if c.Refused != "" {
+		t.Fatal(c.Refused)
+	}
+	r.Say[4].Data[1].Label = "言っていない検査"
+	refused(t, s.Work(Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst, Playback: &r}), "playback.talk")
 }
 
 func TestWhatWentWrongIsNotLeftOut(t *testing.T) {
@@ -221,7 +245,7 @@ func TestTheChangeIsHandedToWhomItIsFor(t *testing.T) {
 	// It is kept with the item.
 	put(s, c)
 	given := false
-	for _, w := range s.item("P-08").told(nil, nil) {
+	for _, w := range s.item("P-08").told(nil) {
 		_, given = w.Data.(Doc)["given"]
 	}
 	if !given {
@@ -243,12 +267,19 @@ func TestTheChangeIsHandedToWhomItIsFor(t *testing.T) {
 }
 
 func TestWhatWentWrongIsForgottenLast(t *testing.T) {
-	l := []Felt{{Kind: "bad", Say: "first"}}
+	on := &Ref{Kind: OfAdopt, ID: "P-01"}
+	l := Conversation{{Kind: "bad", Say: "first", Data: on}, {Kind: "see", Say: "found", Data: on}}
 	for range remembered + 5 {
-		l = kept(l, []Felt{{Kind: "good", Say: "later"}})
+		l = l.and(Conversation{{Say: "answer"}})
 	}
-	if len(l) != remembered || l[0].Say != "first" {
-		t.Errorf("%d %+v", len(l), l[0])
+	if len(l) != remembered || l[0].Say != "first" || l[1].Say != "found" {
+		t.Errorf("%d %+v", len(l), l)
+	}
+	for range remembered + 5 {
+		l = l.and(Conversation{{Kind: "good", Say: "later", Data: on}})
+	}
+	if len(l) != remembered || l[0].Say != "first" || l[1].Say != "later" {
+		t.Errorf("%d %+v", len(l), l)
 	}
 }
 

@@ -50,6 +50,8 @@ const ticket = (w, h, at, across, fill, kid) => {
 const face = (who, height) => Image(ART + who + ".png", { mode: "fit", media: true, width: Math.round(height * 312 / 297), height, label: "担当のマスコット" });
 // 1体と、名前の看板。312x380の絵の、足もとは上から75%、看板は83%から。
 const TALL = 380 / 312, figure = (who, look, w) => Image(ART + who + "-" + look + ".png", { mode: "fit", media: true, width: w, height: Math.round(w * TALL), label: "マスコット" });
+// 17文字以上のセリフは、幅がいる。同じ列の2体が話すときは、横に並べずに、上下に並べる。
+const long = x => [...(x?.say ?? "")].length > 16, piled = i => i.talk.length > 1 && i.talk.some(long) && row(i.talk[0].who) === row(i.talk[1].who);
 // 様子は、画面のステージと同じルールで決める。話す2体は向き合う。
 const looks = (i, rest) => m => {
   const now = i.talk.at(-1), goes = !i.you, mine = now?.who === m;
@@ -59,9 +61,9 @@ const looks = (i, rest) => m => {
   return look === "watch" ? look : look + (other && col(other) < col(m) ? "-l" : "");
 };
 // 吹き出し。しっぽは、話す子を指す。前のセリフは薄い枠で表示する。
-const cloud = (x, now, l) => [x.look === "sad" ? COOL_INK : now ? MAIN : OLD, edge => t(x.say, 13, "bold", { color: now ? INK : SUB, lineLimit: l, textAlign: "center", padding: { horizontal: 9, vertical: 4 }, background: x.look === "sad" ? COOL : "#FFFFFF", cornerRadius: 12, border: { color: edge, width: 2 } })];
+const cloud = (x, now, l, font = 13) => [x.look === "sad" ? COOL_INK : now ? MAIN : OLD, edge => t(x.say, font, "bold", { color: now ? INK : SUB, lineLimit: l, textAlign: "center", padding: { horizontal: 9, vertical: 4 }, background: x.look === "sad" ? COOL : "#FFFFFF", cornerRadius: 12, border: { color: edge, width: 2 } })];
 const beside = (x, width, left) => {
-  const [edge, text] = cloud(x, true, 4), tail = Path({ d: [["M", 1, 0], ["L", 0, 0.5], ["L", 1, 1], ["Z"]], fill: edge, width: 8, height: 12, ...(left ? { rotation: 180 } : {}) });
+  const [edge, text] = cloud(x, true, 5, long(x) ? 12 : 13), tail = Path({ d: [["M", 1, 0], ["L", 0, 0.5], ["L", 1, 1], ["Z"]], fill: edge, width: 8, height: 12, ...(left ? { rotation: 180 } : {}) });
   return HStack({ spacing: -2, width, frameAlign: left ? "trailing" : "leading" }, left ? null : tail, text(edge), left ? tail : null);
 };
 const bubble = (x, now, side, width, tail) => {
@@ -73,12 +75,13 @@ const bubble = (x, now, side, width, tail) => {
 const SIDE = ["leading", "center", "trailing"];
 // ステージの1列。板の上に、3体が並ぶ。
 const deck = (r, i, look, W, w, zone) => {
-  const h = Math.round(w * TALL), cell = W / 3, now = i.talk.at(-1), said = i.talk.filter((x, n) => row(x.who) === r && (n === i.talk.length - 1 || x.who !== now.who)).sort((a, b) => col(a.who) - col(b.who)), two = said.length > 1;
+  const h = Math.round(w * TALL), cell = W / 3, now = i.talk.at(-1), said = i.talk.filter((x, n) => row(x.who) === r && (n === i.talk.length - 1 || x.who !== now.who)).sort((a, b) => col(a.who) - col(b.who)), pile = said.length > 1 && piled(i), two = said.length > 1 && !pile;
   return ZStack({ align: "bottom", width: W, height: h + zone },
     VStack({ spacing: 0, width: W, height: h + zone, frameAlign: "bottom", padding: { bottom: Math.round(h * 0.2) } }, Rectangle({ fill: DESK, width: W, height: Math.round(h * 0.09) }), Rectangle({ fill: WOOD, width: W, height: 3 })),
     now && row(now.who) === r ? HStack({ spacing: 0, width: W, height: h + zone, frameAlign: "topLeading", padding: { leading: cell * col(now.who) } }, Path({ d: [["M", 0.5, 0], ["L", 0.95, 1], ["L", 0.05, 1], ["Z"]], fill: GOLD, opacity: 0.42, width: cell, height: zone + h * 0.76 })) : null,
     HStack({ spacing: 0, width: W, height: h }, ...SIX.slice(r * 3, r * 3 + 3).map(m => HStack({ width: cell, height: h }, figure(m, look(m), w)))),
-    said.length ? VStack({ width: W, height: h + zone, spacing: 0 }, HStack({ align: "bottom", spacing: 8, width: W, height: zone, frameAlign: two ? "center" : SIDE[col(said[0].who)] },
+    pile ? VStack({ width: W, height: h + zone, spacing: 2 }, VStack({ width: W, height: zone - 50, align: SIDE[col(i.talk[0].who)], frameAlign: ["bottomLeading", "bottom", "bottomTrailing"][col(i.talk[0].who)] }, cloud(i.talk[0], false, 2)[1](OLD)), VStack({ width: W, height: 48, frameAlign: ["bottomLeading", "bottom", "bottomTrailing"][col(now.who)] }, bubble(now, true, SIDE[col(now.who)], 0, col(now.who) === 1 ? 0 : cell / 2 - 6)), Spacer({ minLength: 0 }))
+      : said.length ? VStack({ width: W, height: h + zone, spacing: 0 }, HStack({ align: "bottom", spacing: 8, width: W, height: zone, frameAlign: two ? "center" : SIDE[col(said[0].who)] },
       ...said.map((x, n) => bubble(x, x === now, two && col(x.who) === 1 ? SIDE[n ? 0 : 2] : SIDE[col(x.who)], two ? W / 2 - 4 : 0, col(x.who) === 1 ? (two ? 10 : 0) : cell / 2 - 6))), Spacer({ minLength: 0 })) : null);
 };
 widget = {
@@ -104,9 +107,10 @@ widget = {
   render(ctx) {
     const { name: called, at, page, wait, you, play } = seen(ctx), every = MANY && called === EVERY, f = ctx.family, small = f === "small", medium = f === "medium", big = !small && !medium, H = ctx.height, W = ctx.width - 32, xl = H > 450;
     const open = (x, kid, to = x?.page || page) => (to ? Link(x?.to ? to + "#" + x.to : to, kid) : kid), ago = ({ font = 15, when = at, ...o } = {}) => t(since(when, ctx.now), font, "regular", o);
-    const all = [...you, ...play], none = !at || (!wait && !big) || !all.length, turns = ctx.state.n?.[f + chosen(ctx)] ?? 0, n = turns % Math.max(1, all.length), word = at ? "操作待ちなし" : "未更新";
+    // 中は、セリフを1つずつ表示する。押すと、起きたことの次に返事、その次に次のアイテムに進む。
+    const all = medium ? [...you, ...play].flatMap(x => (x.talk.length > 1 ? [{ ...x, talk: x.talk.slice(0, 1) }, x] : [x])) : [...you, ...play], none = !at || (!wait && !big) || !all.length, turns = ctx.state.n?.[f + chosen(ctx)] ?? 0, n = turns % Math.max(1, all.length), word = at ? "操作待ちなし" : "未更新";
     const pause = BREAK[(Math.floor(ctx.now / HOUR) + turns) % 6], i = none ? { who: "", talk: at ? [{ who: pause[0], to: pause[1], say: pause[2], look: "" }] : [], you: true } : all[n], look = looks(i, none);
-    // ステージを押すと、画面に移動せずに、次のアイテムか休憩中の会話を表示する。画面が開くのは、看板とチケットだけ。
+    // ステージを押すと、画面に移動せずに、返事、次のアイテム、休憩中の会話のどれかを表示する。画面が開くのは、看板とチケットだけ。
     const next = kid => (at ? Button({ action: "turn", style: "plain" }, kid) : kid);
     const gold = (s, font) => t(s, font, "bold", { color: GOLD, accentable: true });
     // プロダクト名と操作待ちの件数の看板。押すと、そのプロダクトの画面が開く。
@@ -129,7 +133,7 @@ widget = {
     const more = !none && all.length > 1, total = open(null, none || !wait ? sign([gold(word, 15)], { height: 32 }) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)], { height: 32 }));
     const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? open(null, sign([gold(wait + "件", 17)], { height: 32 })) : small ? open(null, sign([at ? t(called, 13, "bold", { color: SKY, minScale: 0.7 }) : gold(word, 15)], { height: 32 })) : board({ name: called, page, wait, at }, 15, "件", { height: 32 });
     const head = HStack({ spacing: 6, height: 32, width: W }, lead, ...(every && medium ? [] : small || (MANY && medium) || !at ? [Spacer({ minLength: 0 })] : MANY && !every ? [Spacer({ minLength: 0 }), ago()] : [next(ago({ ...(every && !none ? { when: i.at } : {}), height: 32, maxWidth: "infinity", frameAlign: "trailing" }))]),
-      more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次のアイテム" })) : null);
+      more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次へ" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { minScale: 0.7, color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
     const slip = (x, w, h, font) => open(x, ticket(w, h, h - 4, false, x.you ? PEACH : BLANK, HStack({ spacing: 0, width: w, height: h }, VStack({ width: h - 4, height: h }, face(x.who, h - 18)), VStack({ align: "leading", spacing: 3, padding: { leading: 12, trailing: 10 }, ...LEFT }, name(x, font, 2), every ? HStack({ spacing: 6, ...LEFT }, t(x.line, font, "bold", { color: x.you ? HOT : SUB, fixedSize: true }), t(x.name, font, "regular", { color: SUB, ...LEFT })) : line(x, font)))));
     const tall = (x, w, h) => open(x, ticket(w, h, h - 42, true, x.you ? PEACH : BLANK, VStack({ align: "leading", spacing: 0, width: w, height: h, padding: { leading: 8, trailing: 4 } }, VStack({ height: h - 42, ...LEFT }, name(x, 13, 3)),
@@ -138,14 +142,14 @@ widget = {
     let show;
     if (big) {
       const shown = every ? boards(xl ? 3 : 2, W) : [], room = shown.length * 38;
-      const tickets = none ? [] : xl ? [i, all[(n + 1) % all.length]].slice(0, Math.min(2, all.length)) : [i], th = xl ? 70 : 62, left = body - 6 - room - tickets.length * (th + 6), rows = left < 170 ? [row(i.talk.at(-1)?.who || i.who || "live")] : [0, 1], zones = rows.map(r => (i.talk.some(x => row(x.who) === r) ? 46 : 8));
+      const tickets = none ? [] : xl ? [i, all[(n + 1) % all.length]].slice(0, Math.min(2, all.length)) : [i], th = xl ? 70 : 62, left = body - 6 - room - tickets.length * (th + 6), rows = left < 170 ? [row(i.talk.at(-1)?.who || i.who || "live")] : [0, 1], zones = rows.map(r => (i.talk.some(x => row(x.who) === r) ? (piled(i) ? 94 : 46) : 8));
       const sum = zones.reduce((a, b) => a + b, 0), w = Math.min(W / 3 - 4, Math.floor((left - sum) / rows.length / TALL)), spare = Math.max(0, Math.floor((left - sum - rows.length * Math.round(w * TALL)) / 2));
       const stage = VStack({ spacing: Math.min(spare, 24), width: W, height: left }, ...rows.map((r, k) => deck(r, i, look, W, w, zones[k])));
       show = VStack({ spacing: 6, width: W, height: body - 6 }, ...shown, next(stage), ...tickets.map(x => slip(x, W, th, xl ? 15 : 13)));
     } else if (small && !none) show = tall(i, W, body - 4);
     else {
       // 中は、話している1体とセリフ、チケット1枚。操作待ちがないときは、休憩中の2体（小は1体）。
-      const blank = MANY && small && !at, now = i.talk.at(-1), h = body - (blank ? 24 : 4), w = Math.floor(h / TALL), room = none ? W : W - 138, one = small ? now?.to || "live" : now?.who || i.who || "live", two = none && !small && now?.to;
+      const blank = MANY && small && !at, now = i.talk.at(-1), h = body - (blank ? 24 : 4), w = long(now) && !none ? 62 : Math.floor(h / TALL), room = none ? W : W - 138, one = small ? now?.to || "live" : now?.who || i.who || "live", two = none && !small && now?.to;
       const cast = two ? [figure(one, look(one).replace("-l", ""), w), beside(now, 120, false), figure(two, look(two), w)] : [figure(one, look(one).replace("-l", ""), w), now && !small ? beside(now, room - w + 2, false) : null];
       const stage = ZStack({ align: "bottom", width: room, height: h }, VStack({ spacing: 0, width: room, height: h, frameAlign: "bottom", padding: { bottom: Math.round(h * 0.2) } }, Rectangle({ fill: DESK, width: room, height: Math.round(h * 0.09) }), Rectangle({ fill: WOOD, width: room, height: 3 })), HStack({ spacing: -2, height: h }, ...cast));
       show = blank ? open(null, VStack({ spacing: 4, width: W }, t(called, 13, "semibold", { minScale: 0.7, width: W, height: 16 }), stage)) : none ? next(stage) : HStack({ spacing: 8, width: W, height: h }, next(stage), tall(i, 130, h));
