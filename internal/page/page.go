@@ -229,11 +229,10 @@ func (p *Page) Shown(r Result, t int64) (Result, error) {
 			return r, nil
 		}
 	}
-	n, err := p.with(r.Writes)
-	if err != nil {
-		return r, err
+	// What the person did comes first: where the data can't be read after the writes, the next list tells of the widget.
+	if n, err := p.with(r.Writes); err == nil {
+		r.Widget = n.Widget(t)
 	}
-	r.Widget = n.Widget(t)
 	return r, nil
 }
 

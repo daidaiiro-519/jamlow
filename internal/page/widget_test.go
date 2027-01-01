@@ -108,6 +108,15 @@ func TestTheWidgetAloneIsNotSaved(t *testing.T) {
 	}
 }
 
+// What a person did is kept, also where the widget can't be worked out after it.
+func TestTheWidgetStopsNoOperation(t *testing.T) {
+	p := read(t, map[string]string{"items": item, "plans": plan, "product": hung})
+	r, err := p.Shown(Result{Writes: []Write{{Op: "set", Path: "answers/P-90", Data: map[string]any{"state": make(chan int)}}}}, now)
+	if err != nil || r.Widget != nil || len(r.Writes) != 1 {
+		t.Errorf("%+v %v", r, err)
+	}
+}
+
 // The version of the widget's own document is known only once it is stored.
 func TestTheWidgetWaitsForItsOwnWrite(t *testing.T) {
 	p := read(t, map[string]string{"items": item, "plans": plan, "product": hung})
