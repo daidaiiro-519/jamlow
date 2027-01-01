@@ -33,7 +33,7 @@ const claudeBoth=async x=>{claude(x);await p.evaluate(x=>claudeWrites('P-91',x),
 // One operation of Claude for each step is all there is: what it wrote is shown to the page as it is.
 const work=async(want,x,result)=>{const r=ask('work','--work',file('work',x),...(result?['--result',file('result',result)]:[]),'--files',...files(),'product=');if(r.refused||!store(r.writes))console.log('FAIL both work',x.do,r.refused);await p.evaluate(([d,a,r,i,e])=>{D.doing=d;D.runs=r;D.items=i;D.events=e;claudeWrites('P-91',a)},[D.doing,D.answers['P-91'],D.runs,D.items,D.events]);await same(want);
  const shown=(await p.locator('.doing li.cur').first().innerText().catch(()=>'')).trim();if(shown!==want)console.log('FAIL both work',want,shown)};
-try{await p.goto('http://localhost:8329/');await p.waitForSelector('.ask');await p.click('button[data-id]:has-text("両方で操作するアイテム")');await w();
+try{await p.goto('http://localhost:8329/');await p.waitForSelector('.ask,.nextbar');await p.click('button[data-id]:has-text("両方で操作するアイテム")');await w();
 await p.locator('.deck .go').last().click();await w(200);await p.locator('.sheet .go').last().click();store(press({do:'adopt',id:'P-91',name:'案A'}));await same('採用');
 await work('設計',{do:'begin',id:'P-91'});await work('実装',{do:'next',id:'P-91'});await work('検証',{do:'next',id:'P-91'});await work('',{do:'finish',id:'P-91'},{list:[{accept:0,label:'操作',act:'開く',want:'c',got:'c',at:1800000000000,by:'確認'}]});
 await claudeBoth({state:'check',step:2,doneAt:6,note:''});

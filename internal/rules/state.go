@@ -171,7 +171,12 @@ type Entry struct {
 	// adopted. Until is what only the person can decide before it begins.
 	After []string `json:"after,omitempty"`
 	Until string   `json:"until,omitempty"`
+	// Asked is when the person last let the work go on: what it waited for before is done.
+	Asked int64 `json:"asked,omitempty"`
 }
+
+// holds tells whether the work waits for what only the person can do.
+func (e *Entry) holds(w *Work) bool { return w != nil && w.Wait != nil && e.Asked <= w.Wait.At }
 
 // Mix is a set of items that are better decided together. Near ones stay apart
 // and are adopted in one press, the same ones become one item (Into).

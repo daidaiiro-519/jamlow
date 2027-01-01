@@ -116,7 +116,7 @@ export async function pressGoal(what:Press,ev:Event){
   if(app.sending||!app.goal)return
   if(what==='lack'&&!app.lacking){app.lacking=true;app.why='';app.problem='';await tick();app.sheet?.focus({preventScroll:true});return}
   const el=ev.currentTarget as Element,said=app.why.trim(),k=app.kind;app.sending='goal'
-  await perform('goal',judgeGoal(base(),k,what,said,Date.now()),el,()=>{app.lacking=false;app.why='';toTop()})
+  await perform('goal',judgeGoal(base(),k,what,said,Date.now()),el,()=>{app.lacking=false;app.asking='';app.why='';toTop()})
  }
 export async function pressMix(what:'mix'|'apart'|'undo',ev:Event){if(app.sending)return;const id=app.open;await perform('mix',mix(base(),id,what,Date.now()),ev.currentTarget as Element,()=>{if(what==='apart')go('');else toTop()})}
 export async function adoptAll(picks:{[id:string]:string},ev:Event){
