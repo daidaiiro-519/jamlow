@@ -17,7 +17,7 @@ const ok=(t,v)=>{if(!v){bad++;console.log('FAIL session',W,t)}},w=async t=>{awai
 const change=async f=>{await p.evaluate(f);await p.evaluate(()=>claudeWrites('P-94',{}));await w()};
 // Who really moves: by the animations that run, not by a class.
 const moves=()=>p.evaluate(()=>[...document.querySelectorAll('.six button')].filter(e=>e.querySelector('i').getAnimations({subtree:true}).some(a=>a.playState==='running')).map(e=>e.dataset.who).join());
-const sign=()=>p.evaluate(()=>{const b=document.querySelector('.board:not(.off)');return b.querySelector('b').innerText+'/'+b.querySelector('span').innerText});
+const sign=()=>p.evaluate(()=>{const b=document.querySelector('.board1:not(.off)');return b.querySelector('b').innerText+'/'+b.querySelector('span').innerText});
 // Whose face is out of sight when the session has just been opened.
 const six=()=>p.evaluate(()=>{const end=(document.querySelector('.say')?.getBoundingClientRect().top??innerHeight);return[...document.querySelectorAll('.six button')].filter(e=>e.querySelector('.bd').getBoundingClientRect().bottom>end).map(e=>e.dataset.who).join()});
 const looks=()=>p.evaluate(()=>[...document.querySelectorAll('.six button')].map(e=>e.dataset.look).join());
@@ -35,7 +35,7 @@ ok('the sign: '+await sign(),await sign()==='返却日の通知/ディゴが作�
 ok('all six at once: '+await six(),await six()===''||W>390);await shot('session');
 // Each work once, on a ticket with who takes it, whole at every width.
 const tags=()=>p.locator('div.ticket').evaluateAll(l=>l.map(e=>[e.dataset.work,e.querySelector('b').innerText,e.querySelector('.bd').classList[1]].join('/')));
-const whole=async n=>{const c=await cut();ok('cut off '+n+': '+c,c==='')},cut=()=>p.evaluate(()=>{const o=[],r=e=>e.getBoundingClientRect();for(const e of document.querySelectorAll('div.ticket,.plate,.board'))if(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)o.push(e.innerText);for(const e of document.querySelectorAll('div.ticket :is(b,small,.act)'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||r(e).right>innerWidth)o.push(e.innerText);return o.join('|')});
+const whole=async n=>{const c=await cut();ok('cut off '+n+': '+c,c==='')},cut=()=>p.evaluate(()=>{const o=[],r=e=>e.getBoundingClientRect();for(const e of document.querySelectorAll('div.ticket,.plate,.board1'))if(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)o.push(e.innerText);for(const e of document.querySelectorAll('div.ticket :is(b,small,.act)'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||r(e).right>innerWidth)o.push(e.innerText);return o.join('|')});
 {const t=(await tags()).join(' ');ok('tickets: '+t,t==='P-94/棚の地図/m-live P-92/予約の順番/m-live P-93/貸出の延長/m-flow W-901/返却日の通知/m-dig P-91/本の検索/m-flow P-95/おすすめの本/m-jam H-91/テストの見直し/m-tune');await whole('session')}
 // 3. Why each waits.
 if(await p.locator('.more1').count())await p.locator('.more1').click();await w();const r=await rows();for(const[id,want]of Object.entries({'P-94':'結果を確認し、受け入れるか、差し戻すかを判断 結果を確認','P-91':'フロウ・実装・3分前に更新','W-901':'ディゴ・要望の確認・1分前に更新','P-92':'リブ・検証・12分間、更新がありません 再開を依頼','P-93':'フロウ・開始されていません・1時間 開始を依頼','P-95':'ジャム・案の作成は未開始','H-91':'チュン・案の作成は未開始'}))ok(`${id}: ${r[id]}`,r[id]?.includes(want));ok('no more than those '+Object.keys(r),Object.keys(r).length===7);

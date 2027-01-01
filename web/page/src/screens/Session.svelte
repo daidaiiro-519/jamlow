@@ -18,23 +18,24 @@
  // What the person pressed stays; the others take turns, from the one that moved last.
  const chosen=$derived<Ticket|undefined>(tickets.find(t=>t.id===held)??round.find(t=>t.id===at)??firstOf(round)),events=$derived(chosen?eventsOf(chosen.id,from):BREAK),turns=$derived(chosen?.id!==held&&round.length>1)
  $effect(()=>{if(chosen&&chosen.id!==held&&at!==chosen.id)at=chosen.id})
- const next=()=>{at=round[(round.findIndex(t=>t.id===chosen?.id)+1)%round.length].id}
+ // The order of the turns stays while works move on, so that none is passed over.
+ const order=$derived(round.map(t=>t.id).sort()),next=()=>{at=order[(order.indexOf(chosen?.id??'')+1)%order.length]}
  // Every sign that takes its turn is there, so that the longest name sets the height and nothing below moves.
  const sign=$derived(chosen?(turns?round:[chosen]).map(t=>({id:t.id,title:t.title,says:stateOf(t,eventsOf(t.id,from),app.clock)})):[{id:'',title:'休憩中',says:'進行中の作業はありません'}])
  const alert=$derived(([['操作待ち',count(app.works,'you')],['更新なし',count(app.works,'stop')]] as [string,number][]).find(x=>x[1])),soft=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto' as const:'smooth' as const
  const jump=()=>{who='';void tick().then(()=>document.querySelector('.group1')?.scrollIntoView({behavior:soft(),block:'start'}))}
  const show=(id:string)=>{held=id;scrollTo({top:0,behavior:soft()})}
  const of=(m:Member)=>app.works.filter(w=>w.who===m)
- const shown=$derived(who?of(who):app.works),on=(w:Work)=>tickets.some(t=>t.id===w.id)
+ const shown=$derived(who?of(who):app.works),on=(w:Ticket)=>tickets.some(t=>t.id===w.id)
  // What takes its turn on the stage always has its ticket in sight.
  const idle=$derived(shown.filter(w=>w.state==='wait').sort((a,b)=>+on(b)-+on(a))),some=$derived(all||who?idle:idle.slice(0,Math.max(3,idle.filter(on).length)))
- const done=$derived(who?[]:tickets.filter(t=>t.state==='done') as unknown as Work[])
- const lineOf=(w:Work)=>{const t=tickets.find(t=>t.id===w.id);return t?.state==='done'?'完了':w.turn?w.line:`${members[w.who].name}・${t&&markOf(t,eventsOf(t.id,from))==='差し戻し'?'差し戻し・':''}${w.line}`}
+ const done=$derived(who?[]:tickets.filter(t=>t.state==='done'))
+ const lineOf=(w:Ticket)=>{const t=tickets.find(t=>t.id===w.id);return t?.state==='done'?'完了':w.turn?w.line:`${members[w.who].name}・${t&&markOf(t,eventsOf(t.id,from))==='差し戻し'?'差し戻し・':''}${w.line}`}
  // A goal and a wish have no screen of their own under their id: the goal's screen, and the home with the wishes.
- const open=(w:Work)=>{app.kind=w.kind;if(w.to==='goal')openSide('goal');else if(w.to)openFrom(w.to);else go('')}
+ const open=(w:Ticket)=>{app.kind=w.kind;if(w.to==='goal')openSide('goal');else if(w.to)openFrom(w.to);else go('')}
  playing()
 </script>
-{#snippet group(name:string,l:Work[],n=l.length,you=false)}{#if n}<h2 class="group1" class:you>{name} {n}件</h2><div class="tickets">{#each l as w (w.id)}<Made id={w.id} title={w.title} work={done.includes(w)?undefined:w} line={lineOf(w)} late={w.state==='stop'} on={chosen?.id===w.id} onclick={on(w)?()=>show(w.id):undefined}>{#if w.turn}<button class="act go" onclick={()=>open(w)}>{does[w.turn]}</button>{:else if w.asked}<small class="act" role="status">{w.begin?'開始':'再開'}を依頼済み</small>{:else if w.asked===false&&w.state==='stop'}<button class="act" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>resume(w.task,e,w.id)}>{w.begin?'開始':'再開'}を依頼</button>{/if}</Made>{/each}</div>{/if}{/snippet}
+{#snippet group(name:string,l:Ticket[],n=l.length,you=false)}{#if n}<h2 class="group1" class:you>{name} {n}件</h2><div class="tickets">{#each l as w (w.id)}<Made id={w.id} title={w.title} work={w.state==='done'?undefined:w as Work} line={lineOf(w)} late={w.state==='stop'} on={chosen?.id===w.id} onclick={on(w)?()=>show(w.id):undefined}>{#if w.turn}<button class="act go" onclick={()=>open(w)}>{does[w.turn]}</button>{:else if w.asked}<small class="act" role="status">{w.begin?'開始':'再開'}を依頼済み</small>{:else if w.asked===false&&w.state==='stop'}<button class="act" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>resume(w.task,e,w.id)}>{w.begin?'開始':'再開'}を依頼</button>{/if}</Made>{/each}</div>{/if}{/snippet}
 <Bar to="ホーム" back={()=>go('')}/>
 <div class="head1"><h1 class="session">{sessionName()}の<wbr>セッション</h1>{#if alert}<button class="waits" onclick={jump}>{alert[0]} {alert[1]}件</button>{/if}</div>
 <Stage work={chosen} {events} {sign} next={turns?next:undefined} {who} press={m=>who=who===m?'':m} bind:self/>
