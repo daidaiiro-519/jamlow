@@ -15,7 +15,7 @@ const pc=async(...a)=>JSON.parse(run(app,[...a,'--files',...await files()],{env,
 const open=async id=>{const c=p.locator(`[data-id="${id}"]`);for(const n of[0,1,2,3,4])if(!await c.count()){await p.locator('.strip>button').nth(n).click();await w(120)}await c.first().click();await w()};
 const wish=async()=>{const say=p.locator('.say .ask');await(await say.count()?say:p.locator('.dinob')).first().click();await p.fill('.talk textarea','文字を大きくしてほしい');await p.click('[aria-label=送信]');await p.locator('.pass').last().click();await w();await p.click('.talk .head button');await w()};
 const answer=()=>p.evaluate(()=>{for(const[k,x]of Object.entries(D.wishes))if(x.of&&!x.off&&!x.answered)D.wishes[k]={...x,answered:Date.now(),note:'文字を18pxに変更しました。'};claudeWrites('P-93',{})});
-try{await p.goto('http://localhost:8351/');await p.waitForSelector('.ask');
+try{await p.goto('http://localhost:8351/');await p.waitForSelector('.ask,.nextbar');
 for(const[id,was,held,button,press1]of[['P-92','採用待ち','案の作成待ち','.deck .go',{do:'adopt',id:'P-92',name:'案A'}],['P-93','受け入れ待ち','実装中','.fixed .go.big',{do:'step',id:'P-93',what:'accept'}]]){
  await open(id);ok(id+' starts '+await status(),await status()===was&&await p.locator(button).count()===1);
  for(const end of['taken back','answered']){await wish();ok(`${id} held ${await status()}`,await status()===held&&await p.locator(button).count()===0&&(await text()).includes('文字を大きくしてほしい'));ok(id+' can still send',await p.locator('.say .ask').count()===1);await shot(`${id}-held`);

@@ -21,7 +21,7 @@ const rings=side=>p.frameLocator('.scope iframe').locator('.side.'+side+' b.name
 // Right after scrolling, Chromium still sends a click to the frame that stood there before.
 const tap=async q=>{await p.locator(q).first().scrollIntoViewIfNeeded();await p.waitForTimeout(150);await p.locator(q).first().click()};
 const told=()=>p.evaluate(()=>sentTexts.at(-1));
-try{await p.goto('http://localhost:8361/');await w(3000);await p.waitForSelector('.ask');
+try{await p.goto('http://localhost:8361/');await w(3000);await p.waitForSelector('.ask,.nextbar');
 // 1. Before the adoption: the range stands above the conditions, and the estimate says what it comes from.
 await open('P-91');ok('the range is above the conditions',await p.evaluate(()=>{const a=document.querySelector('.scope'),b=document.querySelector('#conds');return!!a&&!!(a.compareDocumentPosition(b)&4)}));
 ok('no usage on the item',!/トークン|見込み/.test(await p.innerText('.body')));

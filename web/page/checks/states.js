@@ -12,7 +12,7 @@ async function width(b,W){
  const ok=(t,v)=>{if(!v){bad++;console.log('FAIL states',W,t)}}
  p.on('pageerror',e=>ok('error '+e.message,false));await p.addInitScript('('+stub+')(false)')
  const shot=async n=>{await p.waitForTimeout(300);ok('width '+n,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`/tmp/ss${W}-${n}.png`,fullPage:true})}
- const open=async()=>{await p.goto('http://localhost:8195/');await p.waitForSelector('.ask')}
+ const open=async()=>{await p.goto('http://localhost:8195/');await p.waitForSelector('.ask,.nextbar')}
  const row=async()=>{const own=`.body button[data-id="${ID}"]`;await at.show(p,own);await p.locator(own).first().click();await p.waitForSelector('.fixed')}
  const state=()=>p.evaluate(id=>D.answers[id].state,ID)
  for(const[name,d]of STATES)try{

@@ -65,7 +65,7 @@ export function view(s:Stored,here:At){
  const offers=mixes.filter(m=>!m.on&&m.state!=='apart'&&ofKind(m,kind)), joined=mixes.filter(m=>m.on&&m.kind==='near'&&ofKind(m,kind)), inMix=new Set(joined.flatMap(m=>m.ids)), offered=mixes.filter(m=>!m.on&&m.state!=='apart'&&m.id!==open&&m.at>(m.seen??0))
  // Home shows the items under their status, the ones the person can move on first; `lead` stands above them on its own.
  // Work that waits for the person comes before everything else: nothing else moves it on.
- const waits=(i:Item)=>waitOf(i,s.doing??{}), stuck=mine.filter(waits), estimateOf=(id:string)=>rules.estimates[id]
+ const waits=(i:Item)=>waitOf(i,s.doing??{},heldBy(i.id)), stuck=mine.filter(waits), estimateOf=(id:string)=>rules.estimates[id]
  const lead:Item|undefined=[...stuck,...yours].find(i=>!inMix.has(i.id)), groups=GROUPS.map(name=>({name,items:mine.filter(i=>i!==lead&&!inMix.has(i.id)&&stateOf(i)===name),mixes:name==='採用待ち'?[...joined,...offers]:[]})).filter(g=>g.items.length||g.mixes.length)
  const sorts=groups.find(g=>g.mixes.length||g.items.some(i=>queue.includes(i)))?.name, path=[...done,...making,...decided,...checks,...queue]
  const turns=(k:Kind)=>list.filter(i=>i.kind===k&&(YOURS.includes(i.stage)||waits(i))).length

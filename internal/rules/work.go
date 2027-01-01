@@ -1,6 +1,9 @@
 package rules
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // Scope is what the work on an item changes, and what it leaves as it is.
 type Scope struct {
@@ -113,6 +116,21 @@ func (s *State) GoOn(id string, t int64) Command {
 // Released is the stage of work that the person let begin before its conditions were met: nothing had stopped.
 const Released = "開始の操作"
 
+// held tells whether the item, or a wish about it, waits for what only the person can do.
+func (s *State) held(id string) bool {
+	e, since := s.find(id), int64(0)
+	if st := s.item(id).status; st != nil {
+		since = st.At
+	}
+	if e == nil {
+		return false
+	}
+	if d := current(s.Doing[id], since); d != nil {
+		return e.holds(d)
+	}
+	return slices.ContainsFunc(s.waiting(id), func(w *Wish) bool { return e.holds(current(s.Doing[w.ID], w.At)) })
+}
+
 // Resume asks for the work on an item to go on from the stage where it stopped,
 // or to begin where it has not, whatever it waited for.
 func (s *State) Resume(id, stage string, t int64) Command {
@@ -144,6 +162,9 @@ func (s *State) Resume(id, stage string, t int64) Command {
 			}
 		}
 		return Command{Text: "「" + s.title(id) + "」の実装を開始してください。", Writes: all}
+	}
+	if s.held(id) {
+		say = "「" + s.title(id) + "」で頼まれた操作が終わりました。作業を再開してください。"
 	}
 	if stage != "" {
 		say, d["stage"] = say+"\n止まった段階："+stage, stage

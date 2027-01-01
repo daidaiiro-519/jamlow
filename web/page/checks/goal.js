@@ -7,7 +7,7 @@ await Promise.all([390,360].map(async W=>{const base=src.slice(src.indexOf('cons
 const p=await b.newPage({viewport:{width:W,height:760}});p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('ERR goal',W,e.message));await p.addInitScript('('+base+')(false)');let n=0;
 const ok=(t,v)=>{if(!v)console.log('FAIL goal',W,t)},s=async(f=true)=>{await p.waitForTimeout(400);if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))console.log('WIDE goal',W,n);await p.screenshot({path:`/tmp/go${W}-${n++}.png`,fullPage:f})},txt=q=>p.locator(q).first().innerText();
 const draft=()=>p.evaluate(N=>{D.goals.product={...D.goals.product,next:{text:N,why:'チームで使う場合も対象にするため。',at:1798000009000}};claudeWrites('P-02',{})},N);
-try{await p.goto('http://localhost:8291/');await p.waitForSelector('.ask');await s(false);
+try{await p.goto('http://localhost:8291/');await p.waitForSelector('.ask,.nextbar');await s(false);
 ok('goal on home',(await txt('button.goal')).includes(G));const box=await p.locator('button.goal b').boundingBox();ok('whole without scrolling',box.y+box.height<760);ok('count',(await txt('button.goal')).includes('2件中1件を達成'));
 await p.click('button.goal');await s();ok('said once',await p.evaluate(G=>document.querySelector('.body').innerText.replace(/\s/g,'').split(G).length===2,G));ok('one press',(await txt('.goal')).includes('1/2件 完了'));ok('left',(await p.locator('.tickets button').count())===1);
 await p.click('.tickets button');ok('to the item',(await txt('h1')).includes('返却の期限の案内の更新'));await require('./at').walk(p);await p.click('.walk .acts .main');await p.waitForTimeout(300);ok('accepted',await p.evaluate(()=>D.answers['P-14'].state==='done'));await p.click('.back');await p.waitForTimeout(200);

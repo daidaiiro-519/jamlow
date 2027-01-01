@@ -41,7 +41,7 @@ try{
  const html=readFileSync(join(root,'plugins/jamlow/skills/jamlow/assets/page/index.html'))
  let served=html;server=createServer((q,s)=>{if(q.url!=='/'){s.statusCode=404;return s.end()}s.setHeader('content-type','text/html');s.end(served)});await new Promise(done=>server.listen(0,done))
  browser=await chromium.launch();const page=await browser.newPage({viewport:{width:390,height:760}});page.setDefaultTimeout(10000);let broken='';page.on('pageerror',e=>broken=e.message)
- await page.addInitScript(database);await page.goto(`http://localhost:${server.address().port}/`);await page.waitForSelector('.ask')
+ await page.addInitScript(database);await page.goto(`http://localhost:${server.address().port}/`);await page.waitForSelector('.ask,.nextbar')
  const text=()=>page.locator('body').innerText(),sees=async said=>{for(let i=0;i<40;i++){if((await text()).includes(said))return;await page.waitForTimeout(100)}throw Error(`「${said}」が表示されない`)}
  const press=async(name,at='')=>{const b=page.locator(`${at} button:visible`).filter({hasText:name});await b.last().click().catch(()=>{throw Error(`「${name}」を押せない`)})}
  const files=async()=>{const l=await page.evaluate(()=>dump());return KINDS.map(c=>{const f=join(home,c);writeFileSync(f,l.filter(d=>d.c===c).map(({id,data,version})=>JSON.stringify({id,data,version})).join('\n'));return`${c}=${f}`})}
@@ -88,7 +88,7 @@ try{
  await change('product/page',{version:'0.0.1',at:Date.now()});const old=await newer();must(old.update?.from==='0.0.1'&&old.update.to===version&&readFileSync(old.update.file).equals(html),'新しい版の画面を案内しない')
  await store(old.update.writes);must(!(await newer()).update.writes,'同じ変更内容を、もう一度保存しようとする')
  // 前の版の画面で、通知から変更内容を開いて、更新を依頼する。画面は、データを残したまま置き換える
- const show=async text=>{const all=await page.evaluate(()=>dump());served=text;await page.reload();await page.waitForSelector('.ask');await store(all.map(d=>({op:'set',path:`${d.c}/${d.id}`,data:d.data})));await page.waitForTimeout(300);if(await page.locator('.back').count())await page.click('.back')}
+ const show=async text=>{const all=await page.evaluate(()=>dump());served=text;await page.reload();await page.waitForSelector('.ask,.nextbar');await store(all.map(d=>({op:'set',path:`${d.c}/${d.id}`,data:d.data})));await page.waitForTimeout(300);if(await page.locator('.back').count())await page.click('.back')}
  await show(String(html).replaceAll(version,'0.0.1'));await page.click('.bell');await press(`Jamlow ${version}の変更を確認`);await sees('使用中のバージョン 0.0.1');await sees('未更新');await press(`${version}に更新する`);await sees('更新中')
  must((await page.evaluate(()=>sent)).at(-1)?.includes(`Jamlowを${version}に更新します。`),'更新の依頼が、Claudeに送信されない');must((await newer()).update.asked,'画面で更新を依頼したことが、PC用アプリで分からない')
  await show(html);await change('product/page',{version,at:Date.now()});const now=await newer();await page.click('.bell');must(!(await text()).includes('の変更を確認'),'更新の後も、更新の通知が残る');must(!now.update&&JSON.stringify(now.items)===JSON.stringify(old.items),'更新の後も案内が残る')
