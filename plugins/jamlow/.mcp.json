@@ -719,51 +719,25 @@
                         },
                         "say": {
                           "type": "string",
-                          "description": "at most 16 letters, in the manner of who says it"
+                          "description": "at most 30 letters, in the manner of who says it: the first line names what it is about and what became of it, so that one understands it alone; an answer says what was done"
                         },
                         "look": {
                           "type": "string",
-                          "description": "sad where a check failed, something was sent back or is not known yet; joy only where all is done"
-                        },
-                        "at": {
-                          "type": "integer",
-                          "description": "leave out"
-                        }
-                      },
-                      "required": [
-                        "who",
-                        "say"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "description": "1 to 3 lines in which the six tell what has just happened, as the skill describes. Only what is true: after a failed check or a 差し戻し, one of them is sad"
-                  },
-                  "felt": {
-                    "type": [
-                      "null",
-                      "array"
-                    ],
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "who": {
-                          "type": "string",
-                          "description": "whose stage ends: dig, jam, mix, flow, live or tune"
+                          "description": "sad for an answer where it is not known yet; a failure is sad by itself; joy only where all is done"
                         },
                         "kind": {
                           "type": "string",
-                          "description": "good (良かった), bad (だめだった) or see (気づいた)"
-                        },
-                        "say": {
-                          "type": "string",
-                          "description": "at most 40 letters, in the manner of who says it"
+                          "description": "needed in the first line: good (良かった、決めた), bad (だめだった) or see (気づいた)"
                         },
                         "data": {
-                          "type": "object",
+                          "type": [
+                            "null",
+                            "object"
+                          ],
                           "properties": {
                             "kind": {
                               "type": "string",
-                              "description": "wish (要望), adopt (採用), return (差し戻し), result (検証結果) or usage (使用量)"
+                              "description": "wish (要望), adopt (採用), return (差し戻し), result (検証結果), usage (使用量) or check (作業中の検査の結果)"
                             },
                             "id": {
                               "type": "string",
@@ -774,14 +748,14 @@
                                 "null",
                                 "integer"
                               ],
-                              "description": "only with result in felt: the condition, from 0. With bad it counts as a failed check"
+                              "description": "only with result in talk: the condition, from 0. With bad it counts as a failed check"
                             },
                             "label": {
                               "type": "string",
-                              "description": "leave out"
+                              "description": "only with check, and needed there: what was checked and what came of it, at most 60 letters, as it was seen"
                             }
                           },
-                          "description": "needed: what it rests on. Without data it is not kept",
+                          "description": "needed in the first line: what proves it. Without it nothing is kept",
                           "required": [
                             "kind",
                             "id"
@@ -795,12 +769,11 @@
                       },
                       "required": [
                         "who",
-                        "kind",
                         "say"
                       ],
                       "additionalProperties": false
                     },
-                    "description": "with next, finish and end, and with beat before compare: what whoever took the stage that ends makes of it, as playback.md describes. Every failed check is told here, as bad with result and accept"
+                    "description": "1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"
                   },
                   "playback": {
                     "type": [
@@ -837,7 +810,7 @@
                                 "properties": {
                                   "kind": {
                                     "type": "string",
-                                    "description": "wish (要望), adopt (採用), return (差し戻し), result (検証結果) or usage (使用量)"
+                                    "description": "wish (要望), adopt (採用), return (差し戻し), result (検証結果), usage (使用量) or check (作業中の検査の結果)"
                                   },
                                   "id": {
                                     "type": "string",
@@ -848,11 +821,11 @@
                                       "null",
                                       "integer"
                                     ],
-                                    "description": "only with result in felt: the condition, from 0. With bad it counts as a failed check"
+                                    "description": "only with result in talk: the condition, from 0. With bad it counts as a failed check"
                                   },
                                   "label": {
                                     "type": "string",
-                                    "description": "leave out"
+                                    "description": "only with check, and needed there: what was checked and what came of it, at most 60 letters, as it was seen"
                                   }
                                 },
                                 "required": [

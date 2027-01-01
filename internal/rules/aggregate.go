@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
 // Item is the aggregate of an item: its plans and conditions, what became of it,
@@ -37,10 +36,10 @@ type Work struct {
 	// Until is when the next word is announced for, while the work itself takes longer than usual.
 	Until int64 `json:"until,omitempty"`
 	// Lines are what the six said since the work began. They move to the item when it ends.
-	Lines []Line `json:"lines,omitempty"`
+	Lines Conversation `json:"lines,omitempty"`
 	// Roles are whose documents the step rests on, for a conversation that lost them.
 	Roles []string `json:"roles,omitempty"`
-	// Felt is what the six said at the end of its stages, Given the change it got.
+	// Felt is what an older version kept beside the lines, Given the change the work got.
 	Felt  []Felt `json:"felt,omitempty"`
 	Given *Given `json:"given,omitempty"`
 }
@@ -53,77 +52,23 @@ type Wait struct {
 	Until int64  `json:"until,omitempty"`
 }
 
-// Line is one thing that one of the six says to another about what has just
-// happened in the work. What the person said is never a line: the page takes it
-// word for word from where it is stored.
-type Line struct {
-	Who  string `json:"who" jsonschema:"who says it: dig (要望の確認), jam (案の作成), mix (案の比較), flow (実装), live (検証) or tune (作り方)"`
-	To   string `json:"to,omitempty" jsonschema:"to which of the six; left out where it is said to the person"`
-	Say  string `json:"say" jsonschema:"at most 16 letters, in the manner of who says it"`
-	Look string `json:"look,omitempty" jsonschema:"sad where a check failed, something was sent back or is not known yet; joy only where all is done"`
-	At   int64  `json:"at,omitempty" jsonschema:"leave out"`
-}
-
-// What is kept of a conversation, how much is said at once and how long a line is.
-const (
-	remembered = 24
-	atOnce     = 3
-	letters    = 16
-)
-
-var six = []string{"dig", "jam", "mix", "flow", "live", "tune"}
-
-// spoken tells what is wrong with the lines, or gives them their time.
-func spoken(l []Line, t int64) ([]Line, string) {
-	if len(l) > atOnce {
-		return nil, "セリフ（talk）は、1回に3つまでです。"
-	}
-	out := []Line{}
-	for n, x := range l {
-		x.Say, x.At = trim(x.Say), t+int64(n)
-		switch {
-		case !slices.Contains(six, x.Who) || x.To != "" && !slices.Contains(six, x.To) || x.To == x.Who:
-			return nil, "セリフの who と to は、dig、jam、mix、flow、live、tune から、別の2体を指定してください。"
-		case x.Say == "" || utf8.RuneCountInString(x.Say) > letters:
-			return nil, "セリフは、1〜16文字で書いてください：「" + x.Say + "」"
-		case x.Look != "" && x.Look != "sad" && x.Look != "joy":
-			return nil, "セリフの look は、sad か joy だけです。"
-		}
-		out = append(out, x)
-	}
-	return out, ""
-}
-
-// kept adds the words of a stage to those of the work. Where there are too many,
-// what went wrong stays the longest: it may not be left out of the look back.
-func kept(l, more []Felt) []Felt {
-	l = append(slices.Clone(l), more...)
-	for len(l) > remembered {
-		n := max(0, slices.IndexFunc(l, func(f Felt) bool { return f.Kind != "bad" }))
-		l = slices.Delete(l, n, n+1)
-	}
-	return l
-}
-
-func latest(l []Line) []Line { return l[max(0, len(l)-remembered):] }
-
 // told keeps with the item what was said during a work that ends.
-func (i *Item) told(more []Line, felt []Felt) []Write {
+func (i *Item) told(more Conversation) []Write {
 	if i.entry == nil {
 		return nil
 	}
-	l, f, d := slices.Clone(i.entry.Lines), slices.Clone(i.entry.Felt), Doc{}
+	l, d := i.entry.Lines, Doc{}
 	if i.work != nil {
-		l, f = append(l, i.work.Lines...), append(f, i.work.Felt...)
+		l = slices.Concat(l, i.work.Lines).within(remembered)
+		if len(i.work.Felt) > 0 {
+			d["felt"] = shortened(slices.Concat(i.entry.Felt, i.work.Felt), remembered, func(f Felt) bool { return f.Kind != "bad" })
+		}
 		if i.work.Given != nil {
 			d["given"] = i.work.Given
 		}
 	}
-	if l = append(l, more...); len(l) > len(i.entry.Lines) {
-		d["lines"] = latest(l)
-	}
-	if f = append(f, felt...); len(f) > len(i.entry.Felt) {
-		d["felt"] = kept(f, nil)
+	if l = l.and(more); len(l) > 0 && !slices.Equal(l, i.entry.Lines) {
+		d["lines"] = l
 	}
 	if len(d) == 0 {
 		return nil
@@ -423,11 +368,11 @@ func (i *Item) verdict() (string, int64) {
 
 // planned ends the work on the plans: from then on the person can adopt one,
 // also where they had asked for a new one.
-func (i *Item) planned(more []Line, felt []Felt) []Write {
+func (i *Item) planned(more Conversation) []Write {
 	if i.words == nil || i.Stage() != Planning {
 		return nil
 	}
-	l := append(i.rested(), i.told(more, felt)...)
+	l := append(i.rested(), i.told(more)...)
 	if i.state() == "redo" && i.work != nil {
 		l = append(l, update("answers/"+i.ID, Doc{"state": "open", "was": nil}))
 	}
@@ -565,7 +510,7 @@ func (s *State) workable(id string, steps []string) string {
 }
 
 // Planned ends the work on the plans of an item, once it was compared with the others.
-func (s *State) Planned(id string) []Write { return s.item(id).planned(nil, nil) }
+func (s *State) Planned(id string) []Write { return s.item(id).planned(nil) }
 
 // Operation is what Claude does in the course of the work on an item, a wish or
 // a goal's next draft. A person's operation is a Press.
@@ -576,9 +521,8 @@ type Operation struct {
 	Text  string   `json:"text,omitempty" jsonschema:"for wait: what the person has to do and where, in one sentence. With minutes: the name of what is waited for, such as GitHubの検査"`
 	// Minutes is until when nothing will be written: the page shows the time, and tells of no stop before it.
 	Minutes int64  `json:"minutes,omitempty" jsonschema:"1 to 60, where no word can come for a while: with wait, when to look again at what is not for the person to do (a check on GitHub, another merge); with begin, next or beat, how long an operation of more than 5 minutes takes (another conversation, a long test), with some to spare. Update again when the time has come"`
-	Talk    []Line `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what has just happened, as the skill describes. Only what is true: after a failed check or a 差し戻し, one of them is sad"`
-	// Felt and Playback are what the six make of the work, at the end of a stage and once a day.
-	Felt     []Felt  `json:"felt,omitempty" jsonschema:"with next, finish and end, and with beat before compare: what whoever took the stage that ends makes of it, as playback.md describes. Every failed check is told here, as bad with result and accept"`
+	Talk    []Line `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
+	// Playback is what the six make of the works before, once a day.
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
 	// Past are the items whose wishes the plan starts from.
 	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them. Leave it out where only words or looks change"`
@@ -594,18 +538,11 @@ func (s *State) Work(o Operation) Command {
 	path := "doing/" + o.ID
 	done := func(text string, w ...Write) Command {
 		if len(o.Talk) == 0 && slices.Contains([]string{"begin", "next", "finish", "end"}, o.Do) {
-			text += "（talk を付けると、この段階の出来事を、6体の会話としてステージに表示します）"
-		}
-		if is && len(o.Felt) == 0 && slices.Contains([]string{"next", "finish", "end"}, o.Do) {
-			text += "（felt を付けると、終えた段階の担当の感想を、次の振り返りに残します）"
+			text += "（talk を付けると、この段階で起きたことを、6体がステージで話します。起きたことがなければ、付けません）"
 		}
 		return Command{Text: "「" + i.title + "」" + text, Writes: w}
 	}
-	talk, bad := spoken(o.Talk, o.T)
-	if bad != "" {
-		return no(bad)
-	}
-	felt, bad := s.heard(o.Felt, o.T)
+	talk, bad := s.spoken(o.ID, o.Talk, o.T)
 	if bad != "" {
 		return no(bad)
 	}
@@ -634,7 +571,7 @@ func (s *State) Work(o Operation) Command {
 		if now != nil {
 			w.Lines, w.Felt, w.Given = now.Lines, now.Felt, now.Given
 		}
-		w.Lines = latest(append(slices.Clone(w.Lines), talk...))
+		w.Lines = w.Lines.and(talk)
 		// The same work under other steps: what it used is counted from its first day.
 		if now != nil && (i.status == nil || now.At >= i.status.At) {
 			w.At = now.At
@@ -643,7 +580,7 @@ func (s *State) Work(o Operation) Command {
 			_, w.At = i.verdict()
 			w.At = max(w.At, i.status.DoneAt)
 		}
-		w.Roles, w.Felt = s.roles(o.ID, w, Work.Reads, true), kept(w.Felt, felt)
+		w.Roles = s.roles(o.ID, w, Work.Reads, true)
 		back := s.Playback
 		if o.Playback != nil {
 			if back, bad = s.replay(*o.Playback, o.T, o.Zone); bad != "" {
@@ -691,24 +628,23 @@ func (s *State) Work(o Operation) Command {
 		if why := i.unproven(); why != "" {
 			return no(why)
 		}
-		return done("を受け入れ待ちにします。", append([]Write{update("answers/"+o.ID, Doc{"state": "check", "step": 2, "since": i.since(), "doneAt": o.T, "note": ""})}, append(i.rested(), i.told(talk, felt)...)...)...)
+		return done("を受け入れ待ちにします。", append([]Write{update("answers/"+o.ID, Doc{"state": "check", "step": 2, "since": i.since(), "doneAt": o.T, "note": ""})}, append(i.rested(), i.told(talk)...)...)...)
 	}
 	if now == nil || now.Step < 0 || now.Step >= len(now.Steps) {
 		return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
 	}
 	w := *now
-	w.Beat, w.Wait, w.Until, w.Lines = o.T, nil, until, latest(append(slices.Clone(now.Lines), talk...))
-	w.Felt = kept(w.Felt, felt)
+	w.Beat, w.Wait, w.Until, w.Lines = o.T, nil, until, now.Lines.and(talk)
 	handed := ""
 	switch o.Do {
 	case "end":
 		if is && (i.Stage() == Decided || i.Stage() == Making) && i.state() == "working" {
 			return no("「" + i.title + "」は実装中です。検証結果を保存して、finish で受け入れ待ちにしてください。")
 		}
-		if l := i.planned(talk, felt); is && len(l) > 0 {
+		if l := i.planned(talk); is && len(l) > 0 {
 			return done("の作業を終了します。", l...)
 		}
-		return done("の作業を終了します。", append([]Write{{Op: "delete", Path: path}}, i.told(talk, felt)...)...)
+		return done("の作業を終了します。", append([]Write{{Op: "delete", Path: path}}, i.told(talk)...)...)
 	case "next":
 		if w.Step++; w.Step >= len(w.Steps) {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")

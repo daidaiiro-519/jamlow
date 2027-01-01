@@ -113,34 +113,42 @@ func TestTheSixTellWhatHappened(t *testing.T) {
 	s := compared(load(t, two))
 	done(t, s, s.Adopt("B", "一覧", "", nil, nil, now))
 	say := func(do string, t int64, l ...Line) Command { return s.Work(Operation{Do: do, ID: "B", Talk: l, T: t}) }
-	done(t, s, say("begin", now+1, Line{Who: "jam", To: "flow", Say: " 一覧で決定！ "}, Line{Who: "flow", To: "jam", Say: "作る"}))
+	on := &Ref{Kind: OfAdopt, ID: "B"}
+	done(t, s, say("begin", now+1, Line{Who: "jam", To: "flow", Say: " 一覧で決定！ ", Kind: "good", Data: on}, Line{Who: "flow", To: "jam", Say: "作る"}))
 	if l := s.Doing["B"].Lines; len(l) != 2 || l[0].Say != "一覧で決定！" || l[0].At != now+1 || l[1].At <= l[0].At {
 		t.Fatalf("%+v", l)
 	}
 	for why, l := range map[string][]Line{
-		"3つまで":        {{Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}},
-		"別の2体":        {{Who: "dig", To: "dig", Say: "a"}},
-		"dig、jam、mix": {{Who: "you", Say: "a"}},
-		"1〜16文字":      {{Who: "dig", Say: "この文は、十六文字よりも長い文です"}},
-		"sad か joy":   {{Who: "dig", Say: "a", Look: "angry"}},
-		"終えるとき":       {{Who: "dig", Say: "a", Look: "joy"}},
+		"3つまで":             {{Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}},
+		"別の2体":             {{Who: "dig", To: "dig", Say: "a"}},
+		"dig、jam、mix":      {{Who: "you", Say: "a"}},
+		"1〜30文字":           {{Who: "dig", Say: strings.Repeat("長", 31)}},
+		"sad か joy":        {{Who: "dig", Say: "a", Look: "angry"}},
+		"終えるとき":            {{Who: "dig", Say: "a", Look: "joy", Kind: "good", Data: on}},
+		"作業中の検査の結果（check）": {{Who: "dig", Say: "a"}},
+		"good（良かった）":       {{Who: "dig", Say: "a", Data: on}},
+		"data）があるセリフだけ":    {{Who: "dig", Say: "a", Kind: "see", Data: on}, {Who: "jam", Say: "a", Kind: "see"}},
+		"X-1 にアイテムがありません":  {{Who: "dig", Say: "a", Kind: "see", Data: &Ref{Kind: OfAdopt, ID: "X-1"}}},
+		"失敗した検証がありません":     {{Who: "dig", Say: "a", Kind: "bad", Data: &Ref{Kind: OfResult, ID: "B"}}},
+		"label に1〜60文字":    {{Who: "dig", Say: "a", Kind: "bad", Data: &Ref{Kind: OfCheck, ID: "B"}}},
 	} {
 		refused(t, say("beat", now+2, l...), why)
 	}
 	for n := range int64(30) {
-		done(t, s, say("beat", now+10+n, Line{Who: "live", To: "flow", Say: "1件、出てしまう", Look: "sad"}))
+		done(t, s, say("beat", now+10+n, Line{Who: "live", To: "flow", Say: "1件、出てしまう", Kind: "bad", Data: &Ref{Kind: OfCheck, Label: "320pxの幅で1件はみ出した"}}, Line{Who: "flow", Say: "直す"}))
 	}
-	if l := s.Doing["B"].Lines; len(l) != remembered || l[remembered-1].At != now+39 {
-		t.Fatalf("%d", len(l))
+	// The answers are forgotten first, but never the one just given, and a failure is sad by itself.
+	if l := s.Doing["B"].Lines; len(l) != remembered || l[remembered-1].Say != "直す" || l[remembered-2].At != now+39 || l[remembered-3].Kind != "bad" || l[0].Kind != "bad" || l[0].Look != "sad" || l[0].Data.ID != "B" {
+		t.Fatalf("%d %+v", len(l), l)
 	}
 	checked(s, "B", 0)
 	checked(s, "B", 1)
-	end := say("finish", now+50, Line{Who: "live", Say: "使ってみて！"})
+	end := say("finish", now+50, Line{Who: "live", Say: "使ってみて！", Kind: "good", Data: &Ref{Kind: OfResult, ID: "B"}})
 	n, err := s.after(end.Writes)
 	if err != nil || end.Refused != "" {
 		t.Fatal(err, end.Refused)
 	}
-	if l := n.find("B").Lines; len(l) != remembered || l[remembered-1].Say != "使ってみて！" {
+	if l := n.find("B").Lines; len(l) != remembered || l[remembered-1].Say != "使ってみて！" || l[remembered-2].Kind != "bad" {
 		t.Fatalf("%+v", l)
 	}
 	if c := work(s, "A", "begin", now); c.Refused == "" && !strings.Contains(c.Text, "talk") {

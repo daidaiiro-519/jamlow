@@ -132,8 +132,8 @@ func (s *State) Moving() (you, play []Moving) {
 	return you, play
 }
 
-// lately is what the six said last about a work: a remark and its answer.
-func (s *State) lately(id string, kept []Line) []Line {
+// lately is what happened last in a work and the last answer to it.
+func (s *State) lately(id string, kept Conversation) []Line {
 	l := slices.Clone(kept)
 	if d := s.Doing[id]; d != nil {
 		l = append(l, d.Lines...)
@@ -144,9 +144,9 @@ func (s *State) lately(id string, kept []Line) []Line {
 		}
 	}
 	slices.SortStableFunc(l, func(a, b Line) int { return cmp.Compare(a.At, b.At) })
-	l = l[max(0, len(l)-2):]
+	l = l.last()
 	for i := range l {
-		l[i].At = 0
+		l[i].At, l[i].Kind, l[i].Data = 0, "", nil
 	}
 	return l
 }

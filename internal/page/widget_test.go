@@ -81,7 +81,7 @@ func TestTheWidgetFileStaysSmall(t *testing.T) {
 		e.Compared = map[string]string{}
 	}
 	for _, e := range p.rules.Entries {
-		e.Lines = []rules.Line{{Who: "live", To: "flow", Say: strings.Repeat("長", 16), Look: "sad"}, {Who: "flow", To: "live", Say: strings.Repeat("長", 16), Look: "sad"}}
+		e.Lines = rules.Conversation{{Who: "live", To: "flow", Say: strings.Repeat("長", 30), Look: "sad"}, {Who: "flow", To: "live", Say: strings.Repeat("長", 30), Look: "sad"}}
 		for _, o := range p.rules.Uncompared(e.ID) {
 			e.Compared[o] = p.rules.Mark(e.ID) + "-" + p.rules.Mark(o)
 		}

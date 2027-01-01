@@ -6,20 +6,21 @@
  import {cancelNext} from './act.svelte'
  import {ids,members,type Look,type Member} from './session'
  import {names} from './signs'
- import {KINDS,UNITS,count,mean} from './playback'
+ import {KINDS,UNITS,count,mean,talksOf} from './playback'
  let {p}:{p:NonNullable<typeof app.playback>}=$props()
  const tried=$derived(p.tried),tries=$derived((tried?.tries??[]).filter(t=>p.items.includes(t.id))),next=$derived(p.next),N=$derived(tries.length+p.say.length+(next?1:0))
+ const works=$derived(app.entries.filter(e=>p.items.includes(e.id))),talk=(x:{data?:unknown})=>x.data?talksOf(works,x as typeof p.say[number]).map(l=>`会話：${l.map(s=>`「${s}」`).join('')}`):[]
  let n=$state(0),run=$state(true),all=$state(false)
  const now=$derived(n<tries.length?{step:'tried' as const,who:tried!.who as Member,kind:tries[n].ok?'good':'bad',say:tries[n].say}:n<tries.length+p.say.length?{step:'say' as const,...p.say[n-tries.length],who:p.say[n-tries.length].who as Member}:{step:'next' as const,who:next!.who as Member,kind:'good',say:next!.say})
  // The other way to read it begins at its head, not where the button was.
  let root:HTMLElement;const top=()=>void tick().then(()=>root.scrollIntoView({block:'start'}))
  const title=(id:string)=>app.v.titleOf(id),last=$derived(n>=N-1),rest=$derived(tried?.tries?.filter(t=>!tries.includes(t))??[])
- $effect(()=>{if(!run||all||last)return;const t=setTimeout(()=>n++,now.step==='say'?Math.min(8000,3200+45*Math.max(0,[now.say,...now.data.map(d=>d.label??'')].join('').length-40)):5000);return()=>clearTimeout(t)})
+ $effect(()=>{if(!run||all||last)return;const t=setTimeout(()=>n++,now.step==='say'?Math.min(8000,3200+45*Math.max(0,[now.say,...now.data.map(d=>d.label??''),...talk(now)].join('').length-40)):5000);return()=>clearTimeout(t)})
  const look=(m:Member):Look=>m!==now.who?'watch':now.kind==='bad'?'sad':now.kind==='see'?'hold':'play'
  const toggle=()=>{if(last){n=0;run=true}else run=!run},jump=(m:Member)=>{const i=p.say.findIndex(x=>x.who===m);if(i>=0){n=tries.length+i;run=false}}
  const head=$derived(now.step==='tried'?'前に引き継いだ内容の結果':now.step==='next'?'次に変えること':`${p.day}の${p.items.length}件`)
 </script>
-{#snippet word(x:{who:Member;kind:string;say:string;data?:{label?:string}[]})}<div class="heard" data-kind={x.kind} data-who={x.who}><i>{@html fig(x.who,x.kind==='bad'?'sad':x.kind==='see'?'hold':'play')}</i><div><span class={`felt ${x.kind}`}>{KINDS[x.kind]}</span><small>{members[x.who].name}</small><p>{x.say}</p>{#if x.data}<ul>{#each x.data as d, i (i)}<li>{d.label}</li>{/each}</ul>{/if}</div></div>{/snippet}
+{#snippet word(x:{who:Member;kind:string;say:string;data?:{label?:string}[]})}<div class="heard" data-kind={x.kind} data-who={x.who}><i>{@html fig(x.who,x.kind==='bad'?'sad':x.kind==='see'?'hold':'play')}</i><div><span class={`felt ${x.kind}`}>{KINDS[x.kind]}</span><small>{members[x.who].name}</small><p>{x.say}</p>{#if x.data}<ul>{#each x.data as d, i (i)}<li>{d.label}</li>{/each}{#each talk(x) as s, i (i)}<li data-talk>{s}</li>{/each}</ul>{/if}</div></div>{/snippet}
 {#snippet hand()}{#if next}<div class="heard" data-next><i>{@html fig(next.who as Member,next.off?'watch':'play')}</i><div><small>{next.off?'取り消した内容。次の作業には届きません':`${members[next.who as Member].name}に引き継ぎ、次の作業から3件で試します`}</small><p class:off={next.off}>{next.say}</p><ul><li>{UNITS[next.measure][0]}：今の平均 {count(next.base,next.measure)}</li></ul></div></div>{#if !next.off}<button class="text undo" data-hold={!!app.sending||undefined} onclick={cancelNext}>{app.sending==='playback'?'保存中':'取り消す'}</button>{/if}{/if}{/snippet}
 {#snippet table(upto:number)}{#if tried}<table class="before"><thead><tr><th>{UNITS[tried.measure][0]}</th><th>できたか</th><th>数値</th></tr></thead><tbody><tr><td>引き継ぐ前の平均</td><td></td><td>{count(tried.base,tried.measure)}</td></tr>{#each [...rest,...tries.slice(0,upto)] as t (t.id)}<tr><td>{title(t.id)}</td><td>{t.ok?'できた':'できなかった'}</td><td>{t.n===undefined?'データなし':count(t.n,tried.measure)}</td></tr>{/each}{#if tried.how&&upto>=tries.length}<tr class="sum1"><td>引き継いだ後の平均</td><td></td><td>{mean(tried)}</td></tr>{/if}</tbody></table>{#if tried.how&&upto>=tries.length}<p class="how">{tried.how==='improve'?'効果があったので、採用待ちの改善案にします。':'効果を数値で確認できないので、終了します。'}</p>{/if}{/if}{/snippet}
 <div class="playback" bind:this={root} data-step={all?'all':now.step}>

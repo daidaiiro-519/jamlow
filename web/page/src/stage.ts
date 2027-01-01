@@ -1,12 +1,12 @@
-// What is played on the stage of the session for one work: what the six said (work.talk, kept in doing and then in the item) and the words of the person between them, word for word and in the order they came.
+// What is played on the stage of the session for one work: the conversation of the six (work.talk, kept in doing and then in the item; its rules are in internal/rules/conversation.go) and the words of the person between them, word for word and in the order they came.
 import type {Line} from './format'
 import type {Entry,Status,Wish} from './send'
 import type {Doing} from './doing'
 import {adoptedIn} from './plan'
 import {members,signOf,type Member,type Work} from './session'
 export type Said='要望'|'採用'|'差し戻し'|'受け入れ'
-/** One thing said. The person's own carries what they did with it. */
-export type Event={who:Member|'you';to?:Member;say:string;what?:Said;look?:'sad'|'joy';at:number}
+/** One thing said. The person's own carries what they did with it; `head` is one that tells what happened, and begins a talk. */
+export type Event={who:Member|'you';to?:Member;say:string;what?:Said;look?:'sad'|'joy';head?:boolean;at:number}
 /** A work on a ticket: one that goes on, or one that was accepted a moment ago. */
 export type Ticket=Omit<Work,'state'>&{state:Work['state']|'done'}
 /** How long an acceptance is shared on the stage. */
@@ -21,7 +21,9 @@ export function eventsOf(id:string,{wishes,sent,entries,doing}:From):Event[]{
   else if(p.said==='受け入れ')add('受け入れ',`「${e?.title??''}」を受け入れ`,p.at)
   else if(adoptedIn(p.said))add('採用',`「${sent[id].answer}」を採用`,p.at)}
  const lines:Line[]=[...(e?.lines??[]),...(doing[id]?.lines??[]),...wishes.filter(w=>w.of===id).flatMap(w=>doing[w.id]?.lines??[])]
- return[...l,...lines.map(x=>({who:x.who,to:x.to,say:x.say,look:x.look,at:x.at}))].sort((a,b)=>a.at-b.at)}
+ return[...l,...lines.map(x=>({who:x.who,to:x.to,say:x.say,look:x.look,head:!!x.data,at:x.at}))].sort((a,b)=>a.at-b.at)}
+/** Where the play begins: with the last three, and with the whole of the talk that the first of them belongs to, since an answer alone says nothing. */
+export const startOf=(l:Event[])=>{const n=Math.max(0,l.length-3);for(let i=n;i>n-3&&l[i]&&l[i].who!=='you';i--)if(l[i].head)return i;return n}
 /** Everything stops when a result is sent back, until its work goes on. */
 export const stopped=(l:Event[],n:number,w?:Ticket)=>l[n]?.what==='差し戻し'&&(n<l.length-1||w?.state!=='play')
 /** All six share only an acceptance, never a step on the way to it. */

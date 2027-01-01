@@ -82,22 +82,11 @@ func Faults(collection, id string, doc any) ([]string, error) {
 
 // Unreadable tells what is wrong with a document that is stored already. A text
 // that is too long is left out: the limits are for what is written now, and an
-// older text that a person has accepted stays. A wish that a person sent from
-// the page has the id the page gave it until Claude has sorted it.
+// older text that a person has accepted stays.
 func Unreadable(collection, id string, doc any) ([]string, error) {
-	as := id
-	if collection == "wishes" && sent.MatchString(id) {
-		as = "W-00"
-	}
-	bad, err := faults(collection, as, doc)
-	l := texts(slices.DeleteFunc(bad, func(f fault) bool { return f.long }))
-	for i := range l {
-		l[i] = strings.Replace(l[i], as, id, 1)
-	}
-	return l, err
+	bad, err := faults(collection, id, doc)
+	return texts(slices.DeleteFunc(bad, func(f fault) bool { return f.long })), err
 }
-
-var sent = regexp.MustCompile(`^m[0-9]+$`)
 
 func texts(all []fault) []string {
 	l := []string{}

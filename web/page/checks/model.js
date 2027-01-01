@@ -3,7 +3,7 @@ const{chromium}=require('playwright'),fs=require('fs'),{OUT:R,DATA:K}=require('.
 const S=JSON.parse(fs.readFileSync(__dirname+'/../../../internal/format/format.schema.json','utf8'));
 (async()=>{const{tables}=await import('../tables.mjs'),id=Object.keys(D.plans).find(i=>D.items[i]&&D.answers[i]);
 const kinds=[{id:'wish',name:'要望',path:'wishes',box:[8,14,108,50],join:'アイテムの from に、要望のIDを保存'},{id:'item',name:'アイテム',path:'items',box:[8,114,344,52],key:'P-と番号',example:id},{id:'plan',name:'案と受け入れ条件',path:'plans',box:[27,322,150,50],example:id},{id:'shot',name:'画面の画像',path:'shots',box:[183,322,150,50]}];
-const T=tables(S,{wish:'#/$defs/wish',item:'#/$defs/item',plan:'#/$defs/plan',shot:'#/properties/shots/additionalProperties'},{'#/$defs/ref':'アイテム','^W-':'要望'});
+const T=tables(S,{wish:'#/$defs/wish',item:'#/$defs/item',plan:'#/$defs/plan',shot:'#/properties/shots/additionalProperties'},{'#/$defs/ref':'アイテム','^(W-':'要望'});
 const data={live:true,kinds,tables:T,areas:[{name:'アイテムと同じID',box:[8,290,344,96]}],links:[{ends:['wish','item'],mark:'多対多',path:[[62,64],[62,114]]},{ends:['item','plan','shot'],mark:'1対1',path:[[180,166],[180,290]]}]};
 const own=D.product.structure.parts.find(p=>!p.person&&p.id!=='page');own.made=[{name:'保存データ',data}];
 const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${JSON.stringify(D)});window.D=D;`);let bad=0;

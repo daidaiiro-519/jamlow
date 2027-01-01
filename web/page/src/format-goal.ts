@@ -759,7 +759,7 @@ export interface Doing {
    */
   until?: Ms
   /**
-   * 6体のセリフ。作業で起きた出来事の会話。work の talk が書く
+   * 6体の会話。作業で起きたことの会話。work の talk が書く
    */
   lines?: Line[]
   /**
@@ -767,7 +767,7 @@ export interface Doing {
    */
   roles?: ('dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune')[]
   /**
-   * 担当の感想。段階の終わりの感想。work の felt が書く
+   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く
    */
   felt?: Felt[]
   /**
