@@ -1,5 +1,6 @@
 <script lang="ts">
  // The person at the front of the session, behind the desk: their newest words beside them, and, where they press themselves, the name and the picture shown there.
+ import {untrack} from 'svelte'
  import {people} from './people'
  import {app} from './state.svelte'
  import {clear,iconOf,nameOf} from './person'
@@ -10,7 +11,8 @@
  const icon=$derived(iconOf(app.me)),name=$derived(nameOf(app.me)),long=$derived(words?.text.trim()??'')
  let whole=$state(false),through=$state<{[src:string]:boolean}>({}),line=$state<HTMLElement>(),wide=$state(0),cut=$state(false)
  $effect(()=>{const s=icon;if(s&&!(s in through))clear(s).then(v=>through={...through,[s]:v})})
- $effect(()=>{long;whole=false})
+ // Other words, or none: nothing is left to read, so the play goes on.
+ $effect(()=>{long;whole=false;untrack(()=>reading(false))})
  $effect(()=>{long;wide;if(line&&!whole)cut=line.scrollHeight>line.clientHeight+2})
 </script>
 <div class="front" class:stop class:moving>

@@ -1,5 +1,6 @@
 <script lang="ts">
  // The stage for one work, named on the sign over it with who works on it: the last things said play by themselves, then whatever comes next, then the next work. Two who talk face each other, those who spoke before go on playing, and all stop when the person sends the result back. Without a work the six take a break.
+ import {untrack} from 'svelte'
  import {fig} from './band'
  import {app} from './state.svelte'
  import {ids,members,type Look,type Member} from './session'
@@ -11,8 +12,11 @@
  // A work that stopped is silent: old lines played again would look like work.
  const heard=$derived(work?.state==='stop'?[]:events)
  // Where the play stands is kept by what was said, since old lines fall away while it goes on.
- // svelte-ignore state_referenced_locally
- let key=$state(keyOf(heard[work?Math.max(0,heard.length-3):0])),run=$state(true)
+ const first=()=>keyOf(heard[work?Math.max(0,heard.length-3):0])
+ let key=$state(untrack(first)),run=$state(true)
+ // Another work starts from its own last three. The six stay as they are, so that whoever is on one of them with the keyboard keeps their place.
+ const id=$derived(work?.id)
+ $effect.pre(()=>{id;untrack(()=>{key=first();run=true})})
  const found=$derived(heard.findIndex(x=>keyOf(x)===key)),n=$derived(found<0?heard.length-1:found),now=$derived<Event|undefined>(heard[n]),last=$derived(n>=heard.length-1)
  // The newest line stays a while, then the next work takes the stage.
  const wait=$derived(last?4500:now?.who==='you'?Math.min(4200,2600+now.say.length*40):2600),more=$derived(!last||!!next&&!self)
