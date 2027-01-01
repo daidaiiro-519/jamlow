@@ -43,7 +43,7 @@
 {#if who}<button class="quiet more1" onclick={()=>who=''}>全員の作業を表示</button>{/if}
 
 <style common>
- .head1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:8px 2px 0}.session{min-width:0;margin:0;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--size-title);line-height:1.3;color:var(--main)}
+ .head1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:2px 2px 0}.session{min-width:0;margin:0;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--size-title);line-height:1.3;color:var(--main)}
  .waits{flex:none;min-height:44px;margin:0;padding:0 14px!important;border:1.5px solid var(--notice-ink)!important;border-radius:22px!important;background:var(--white);color:var(--notice-ink);font-weight:700;font-size:var(--size-text)}
  .person{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;margin:12px 0 0;padding:10px 14px;border-radius:16px;background:var(--mint)}.person :global(svg){display:block;width:100%}.person b{display:block;font-size:var(--size-title);line-height:1.35;color:var(--main)}.person p{margin:0;word-break:auto-phrase;font-size:var(--size-text);line-height:1.55}
  .group1{scroll-margin-top:60px;margin:18px 2px 6px;font-size:var(--size-head);line-height:1.4;color:var(--main)}.group1.you{color:var(--notice-ink)}

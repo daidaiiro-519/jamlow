@@ -29,7 +29,8 @@
   if(halt)return m===work.who?'sad':'hold'
   if(joy)return'play'
   if(now?.who===m)return now.look==='sad'?'sad':goes?'play':'hold'
-  if(last&&work.who===m)return goes?'play':'hold'
+  // Whoever works is seen to work, also while the person's own words are read.
+  if(work.who===m&&(last||work.state==='play'))return goes?'play':'hold'
   return now?.to===m?'hold':spoke.has(m)?goes?'play':'hold':'watch'}
  const other=(m:Member)=>!now||now.who==='you'?undefined:now.who===m?now.to:now.to===m||line(now.who)===line(m)?now.who:undefined
 </script>
@@ -40,8 +41,8 @@
  <Producer words={now?.who==='you'&&now.what?{what:now.what,text:now.say}:undefined} stop={halt} moving={goes} reading={whole=>run=!whole} bind:open={self}/></div>
 
 <style common>
- .over{position:relative;z-index:4;display:grid;justify-items:center;align-items:start;margin:14px 0 -58px}.over+.hall{padding-top:58px}
- .board{grid-area:1/1;position:relative;box-sizing:border-box;min-width:62%;max-width:92%;padding:7px 16px 8px;border:2px solid var(--wood);border-radius:5px 7px 4px 8px;background:var(--hair);color:var(--cream);text-align:center;transform-origin:50% -14px;animation:hang .7s ease-out}.board.off{visibility:hidden;animation:none}@keyframes hang{0%{transform:rotate(-4deg)}35%{transform:rotate(3deg)}70%{transform:rotate(-1.5deg)}}
+ .over{position:relative;z-index:4;display:grid;justify-items:center;align-items:start;margin:10px 0 -58px}.over+.hall{padding-top:58px}
+ .board{grid-area:1/1;position:relative;box-sizing:border-box;min-width:min(62%,300px);max-width:min(92%,560px);padding:7px 16px 8px;border:2px solid var(--wood);border-radius:5px 7px 4px 8px;background:var(--hair);color:var(--cream);text-align:center;transform-origin:50% -14px;animation:hang .7s ease-out}.board.off{visibility:hidden;animation:none}@keyframes hang{0%{transform:rotate(-4deg)}35%{transform:rotate(3deg)}70%{transform:rotate(-1.5deg)}}
  .board:before,.board:after{content:'';position:absolute;top:-15px;left:30%;width:3px;height:14px;background:var(--wood)}.board:after{left:auto;right:30%}
  .board b{display:block;color:inherit;font-size:var(--size-head);line-height:1.35;word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}.board span{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px;font-size:var(--size-small);line-height:1.5}
  .board i{flex:none;width:10px;height:10px;box-sizing:border-box;border:2px solid var(--cream);border-radius:50%}.board.play i,.board.done i{border:0;background:var(--mascot-yellow);box-shadow:0 0 8px 2px var(--mascot-yellow)}.board.play i{animation:lit 1.3s ease-in-out infinite alternate}.board.you i{border:0;background:var(--flame)}@keyframes lit{to{opacity:.4}}
