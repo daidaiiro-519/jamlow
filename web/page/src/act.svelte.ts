@@ -1,4 +1,4 @@
-import {renew as askRenew,guard as askGuard,mend as askMend,principle as askPrinciple,adoptPlan,adoptMix,mix,keepOld,restore as putBack,step as move1,finishWork,reorder,correct,hurry,goOn as askGoOn,resume as askResume,triage as askTriage,pressGoal as judgeGoal,refused,type Command,type Refused,type Stored as Known1} from './rules'
+import {renew as askRenew,guard as askGuard,mend as askMend,principle as askPrinciple,adoptPlan,adoptMix,mix,keepOld,restore as putBack,step as move1,finishWork,reorder,correct,hurry,goOn as askGoOn,resume as askResume,cancelNext as askCancel,triage as askTriage,pressGoal as judgeGoal,refused,type Command,type Refused,type Stored as Known1} from './rules'
 import {after,onScreen,alike} from './stored'
 import {tick} from 'svelte'
 import {type Press} from './goal'
@@ -12,8 +12,8 @@ import {calm,app} from './state.svelte'
 import {go,inView} from './go.svelte'
 
 // One press: the command says what is written and what Claude is told. The use case (operate.ts) keeps it first and tells Claude after; this file follows it on the screen.
-export const base=():Known1=>({words:app.words,runs:app.runs,goals:app.goals,sent:$state.snapshot(app.sent) as {[id:string]:Status},entries:$state.snapshot(app.entries) as Entry[],order:$state.snapshot(app.order) as Order,mixes:$state.snapshot(app.mixes) as Mix[],wishes:$state.snapshot(app.wishes) as Wish[],doing:app.doing,update:app.update,security:app.security,principles:app.principles})
-const nameOf=(path:string)=>path.startsWith('goals/')?'ゴール':path==='order/now'?'優先順位':path==='product/principles'?'原則':path.startsWith('product/')?'プロダクトの設定':`「${app.v.titleOf(path.split('/')[1])}」`
+export const base=():Known1=>({words:app.words,runs:app.runs,goals:app.goals,sent:$state.snapshot(app.sent) as {[id:string]:Status},entries:$state.snapshot(app.entries) as Entry[],order:$state.snapshot(app.order) as Order,mixes:$state.snapshot(app.mixes) as Mix[],wishes:$state.snapshot(app.wishes) as Wish[],doing:app.doing,update:app.update,security:app.security,principles:app.principles,playback:app.playback})
+const nameOf=(path:string)=>path.startsWith('goals/')?'ゴール':path==='order/now'?'優先順位':path==='product/principles'?'原則':path==='product/playback'?'プレイバック':path.startsWith('product/')?'プロダクトの設定':`「${app.v.titleOf(path.split('/')[1])}」`
 const ELSEWHERE='は、ほかの画面かスレッドで更新されています。'
 /** What a press writes, by what the person knows it as, and whether all of it is kept. */
 export const partsOf=(o:Operation)=>[...new Set(o.writes.map(w=>nameOf(w.path)))].map(name=>({name:name.replace(/^「(.*)」$/,'$1'),kept:!o.left.some(w=>nameOf(w.path)===name)}))
@@ -82,7 +82,7 @@ export async function sendAgain(ev:Event){
   if(!why)await shows?.done()
   app.unsent=why?{...u,why}:undefined;app.sending='';app.ready=await canSend()
  }
-export const take=(n:Known1)=>{app.sent=n.sent;app.entries=n.entries;app.order=n.order;app.goals=n.goals;app.mixes=n.mixes??[];app.wishes=n.wishes??[];app.doing=n.doing??{};app.update=n.update;app.security=n.security;app.principles=n.principles}
+export const take=(n:Known1)=>{app.sent=n.sent;app.entries=n.entries;app.order=n.order;app.goals=n.goals;app.mixes=n.mixes??[];app.wishes=n.wishes??[];app.doing=n.doing??{};app.update=n.update;app.security=n.security;app.principles=n.principles;app.playback=n.playback}
 const toTop=()=>scrollTo({top:0,behavior:calm()?'auto':'smooth'})
 // The part that was pressed is the only one that says 保存中; the others keep their look and wait (`data-hold`).
 let pressed:Element|null=null
@@ -154,6 +154,7 @@ const own=async(what:string,c:()=>Command|Refused,ev:Event)=>{if(!app.sending)aw
 export const goOn=(ev:Event)=>own('goOn',()=>askGoOn(base(),app.open,Date.now()),ev)
 export const resume=(stage:string,ev:Event,id=app.open)=>own('resume',()=>askResume(base(),id,stage,Date.now()),ev)
 export const triage=(id:string,what:'add'|'decline',ev:Event)=>own('triage',()=>askTriage(base(),id,what,Date.now()),ev)
+export const cancelNext=(ev:Event)=>own('playback',()=>askCancel(base(),Date.now()),ev)
 export const first=async(ev:Event)=>{await perform('want',hurry(base(),app.it!.id,Date.now()),ev.currentTarget as Element)}
 export async function copy(t:string){try{await navigator.clipboard.writeText(t);app.copied=t}catch{app.problem=`コピーできませんでした。プロジェクトのチャットで「${t}」と送信してください。`}}
 export function showSaving(){

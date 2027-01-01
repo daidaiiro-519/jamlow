@@ -258,6 +258,59 @@ export interface Line {
    */
   at: Ms
 }
+export interface Felt {
+  /**
+   * 話す担当
+   */
+  who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * 種類。good は良かった、bad はだめだった、see は気づいた
+   */
+  kind: 'good' | 'bad' | 'see'
+  /**
+   * 感想
+   */
+  say: string
+  /**
+   * 元になるデータ
+   */
+  data: Based
+  /**
+   * 話した日時
+   */
+  at: Ms
+}
+/**
+ * 感想の元になるデータ。データがない感想は保存できない
+ */
+export interface Based {
+  /**
+   * データの種類。wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量
+   */
+  kind: 'wish' | 'adopt' | 'return' | 'result' | 'usage'
+  /**
+   * 要望かアイテム
+   */
+  id: Ref
+  /**
+   * 条件の番号。result で、段階の感想だけに書く。0から。bad と一緒に書くと、検証の失敗として数える
+   */
+  accept?: number
+  /**
+   * 表示する文。work が書く
+   */
+  label?: string
+}
+export interface Given {
+  /**
+   * 番号
+   */
+  id: string
+  /**
+   * 次に変えること
+   */
+  say: string
+}
 export interface Remark {
   /**
    * 指摘の内容を表す短い名前（例：文字の小ささ）
@@ -395,6 +448,93 @@ export interface Run {
    * 絵で確認できること。期待する結果を満たしたことが、絵（view）のどこに表示されているか。絵の中の印と、その説明になる。絵があるときは必ず書く
    */
   points?: Point[]
+}
+export interface Said {
+  /**
+   * 発言
+   */
+  said: Text
+  /**
+   * 日時
+   */
+  at: Ms
+  /**
+   * 対象
+   */
+  about?: string
+  /**
+   * 送信した日時
+   */
+  sent?: Ms
+  /**
+   * 受信した日時
+   */
+  got?: Ms
+  /**
+   * 返信
+   */
+  reply?: string
+  /**
+   * 返信した日時
+   */
+  replyAt?: Ms
+  /**
+   * 関係するアイテム
+   */
+  items?: Ref[]
+  /**
+   * 表示した日時
+   */
+  shown?: Ms
+  /**
+   * 画面が開いた日時
+   */
+  page?: Ms
+  /**
+   * 失敗の内容
+   */
+  fail?: string
+  /**
+   * 再試行。返信が届かなかった試行。開始、かかった時間、理由、画面が一時停止していたか
+   */
+  tries?: {
+    /**
+     * 日時
+     */
+    at: Ms
+    /**
+     * かかった時間
+     */
+    ms: number
+    /**
+     * 失敗の種類
+     */
+    code: string
+    /**
+     * 画面を離れた
+     */
+    paused?: boolean
+  }[]
+  /**
+   * 依頼の案
+   */
+  request?: string
+  /**
+   * 依頼した日時
+   */
+  handed?: Ms
+  /**
+   * 完了したアイテムの会話を要約した文書。要約した会話の件数。全文はバックアップの conversations/ にある
+   */
+  count?: number
+  /**
+   * 失敗の種類
+   */
+  code?: string
+  /**
+   * 会話した場所。アイテムのID、product、harness
+   */
+  of?: string
 }
 /**
  * 画面より新しい版の変更内容。list が返した writes をそのまま保存する。画面の通知と変更履歴に表示される
@@ -604,6 +744,116 @@ export interface Principle {
    * 統合された原則の、統合先のID
    */
   into?: string
+}
+/**
+ * 1日1回の、6体の振り返り。work の playback が書く。書き方は playback.md
+ */
+export interface Playback {
+  /**
+   * 振り返った日時
+   */
+  at: Ms
+  /**
+   * 対象の終わり。この日時より前に受け入れたアイテムは、振り返り済み
+   */
+  until: Ms
+  /**
+   * 対象の日
+   */
+  day: Text
+  /**
+   * 対象のアイテム
+   */
+  items: Ref[]
+  /**
+   * 6体の感想
+   */
+  say: {
+    /**
+     * 話す担当
+     */
+    who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+    /**
+     * 種類。good は良かった、bad はだめだった、see は気づいた
+     */
+    kind: 'good' | 'bad' | 'see'
+    /**
+     * 感想
+     */
+    say: string
+    /**
+     * 元になるデータ
+     */
+    data: Based[]
+  }[]
+  /**
+   * 前に引き継いだ内容の結果
+   */
+  tried?: Next
+  /**
+   * 次に変えること
+   */
+  next?: Next
+  /**
+   * 終了した内容
+   */
+  past?: Next[]
+}
+export interface Next {
+  /**
+   * 番号
+   */
+  id: string
+  /**
+   * 引き継ぐ担当
+   */
+  who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * 次に変えること
+   */
+  say: string
+  /**
+   * 比べる数値。requests は応答の回数、tokens は使用量、runs はGitHubでの検証の回数、checks はその使用量、returns は差し戻し、failures は検証の失敗
+   */
+  measure: 'requests' | 'tokens' | 'runs' | 'checks' | 'returns' | 'failures'
+  /**
+   * 変える前の平均
+   */
+  base: number
+  /**
+   * 決めた日時
+   */
+  at: Ms
+  /**
+   * 試した作業
+   */
+  tries?: Trial[]
+  /**
+   * 取り消した日時
+   */
+  off?: Ms
+  /**
+   * 試した結果。improve は効果あり、none は効果なし、off は取り消し
+   */
+  how?: 'improve' | 'none' | 'off'
+}
+export interface Trial {
+  /**
+   * アイテム
+   */
+  id: Ref
+  /**
+   * できたか
+   */
+  ok: boolean
+  /**
+   * 感想
+   */
+  say: string
+  /**
+   * 数値。work が計算する。データがなければ書かない
+   */
+  n?: number
 }
 export interface Me {
   /**

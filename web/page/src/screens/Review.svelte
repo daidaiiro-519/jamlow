@@ -7,6 +7,9 @@
  import Art from '../Art.svelte'
  import Dino from '../Dino.svelte'
  import Bar from '../Bar.svelte'
+ import Playback from '../Playback.svelte'
+ import {fig} from '../band'
+ import {ids} from '../session'
  import Top from '../Top.svelte'
  import {weeks,type Same} from '../measure'
  import {amount,part as share} from '../usage'
@@ -22,8 +25,9 @@
  const when=(r:Same)=>{const w=weeks(r.late,app.week);return[w.week&&`今週${w.week}件`,w.last&&`先週${w.last}件`].filter(Boolean).join('、')||`合計${r.late.length}件`}
 </script>
 {#if part}
- <Bar to={app.open==='review-cause'?'使用量':'振り返り'} back={closeReview}/><Top title={part} sub={head[0]} s={head[1]} long wrap={app.open==='review-cause'}/><div class="behind">
- {#if app.open==='review-week'}<MeasureView {m} part="week" go={openFrom}/>
+ <Bar to={app.open==='review-cause'?'使用量':'振り返り'} back={closeReview}/>{#if app.open!=='review-playback'}<Top title={part} sub={head[0]} s={head[1]} long wrap={app.open==='review-cause'}/>{/if}<div class="behind">
+ {#if app.open==='review-playback'}{#if app.playback}{#key app.playback.at}<Playback p={app.playback}/>{/key}{:else}<div class="work none"><Dino s={0}/><p>振り返りは、まだありません</p></div>{/if}
+ {:else if app.open==='review-week'}<MeasureView {m} part="week" go={openFrom}/>
  {:else if app.open==='review-same'}<MeasureView {m} part="same" go={openFrom}/>
  {:else if app.open==='review-usage'}<Spent {s} open={id=>{app.cause=id;openSide('review-cause')}}/>
  {:else if app.open==='review-cause'}{#if heavy}<Cause w={heavy} usual={s.usual} open={openFrom}/>{/if}
@@ -33,6 +37,10 @@
  <Bar to="ホーム" back={closeReview}/>
  <Top title="振り返り" sub={week}/>
  <div class="points">
+  <div class="wide1"><Card name="プレイバック" look="playback" onclick={app.playback?()=>openSide('review-playback'):undefined}>
+   {#if app.playback}{@const p=app.playback}<span class="f6" aria-hidden="true">{#each ids as m (m)}<i>{@html fig(m)}</i>{/each}</span><b class="big">{p.day}の{p.items.length}件</b>{#if p.next}<span class="row">{p.next.off?'取り消した内容':'次に変えること'}：{p.next.say}</span>{/if}
+   {:else}振り返りは、まだありません{/if}
+  </Card></div>
   <Card name="今週の進み" look="progress" onclick={()=>openSide('review-week')}>
    <span class="road"><svg viewBox="0 0 360 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26Q80 4 180 20T360 10V74H0Z" fill="var(--sand)"/><path d="M0 50Q90 30 190 46T360 36V74H0Z" fill="var(--hill)"/></svg><Dino s={3}/>{#each m.rows as r (r.name)}<span><i>{r.week}</i><b>{r.name}</b><small>先週 {last(r.last)}</small></span>{/each}</span>
    <span class="redo">{m.again.name}<b>{m.again.week}件</b><small>先週 {last(m.again.last)}{m.had?'件':''}</small></span>
@@ -53,6 +61,7 @@
 {/if}
 
 <style common>
+ .wide1{grid-column:1/-1}.f6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:520px;margin-bottom:6px}.f6 i{display:block}
  .behind{margin-top:14px}.points{display:grid;gap:12px;margin-top:14px}.list .made+.made{border-top:1px solid var(--line)!important}.made :global(>svg){width:40px!important;height:40px!important;flex:none}
  .big{display:block;font-size:var(--size-title);line-height:1.5;color:var(--ink)!important}.row{display:block}small{font-size:var(--size-small);color:var(--sub)}
  .road{--dino:46px;position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:0 -14px;padding:46px 8px 12px;background:var(--cream);text-align:center;line-height:1.5}

@@ -14,7 +14,8 @@ const store=ws=>{for(const w of ws)if((v[w.path]??0)!==(w.ifVersion??0))return f
 const file=(n,x)=>{const f=path.join(T,n+'.json');fs.writeFileSync(f,JSON.stringify(x));return f};
 const press=p=>{const r=ask('press','--press',file('press',p),'--files',...files());if(r.refused)console.log('FAIL both refused',p.what??p.do,r.refused);return r.writes};
 const claude=x=>store([{op:'update',path:'answers/P-91',ifVersion:v['answers/P-91'],data:x}]);
-const flat=(o,t)=>JSON.stringify(o,(k,v)=>['at','t','seen','build','doneAt','madeAt'].includes(k)?undefined:v===null?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+// The zone is that of the person, which only the page knows.
+const flat=(o,t)=>JSON.stringify(o,(k,v)=>['zone','at','t','seen','build','doneAt','madeAt'].includes(k)?undefined:v===null?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
 require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8329,async()=>{const b=await chromium.launch(),given=JSON.stringify(D),done=[];
 const base=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${given});D.talk={};window.D=D;`);
 const p=await b.newPage({viewport:{width:390,height:760}});p.setDefaultTimeout(15000);require('./at').tabs(p);p.on('pageerror',e=>console.log('ERR both',e.message));await p.addInitScript('('+base+')(false)');
@@ -26,7 +27,7 @@ const same=async name=>{await w();const there=await p.evaluate(()=>({answers:D.a
  done.push(name+'：'+i.status)};
 const claudeBoth=async x=>{claude(x);await p.evaluate(x=>claudeWrites('P-91',x),x);if(x.state==='check')D.runs['P-91']=await p.evaluate(()=>D.runs['P-91']);await w()};
 // One operation of Claude for each step is all there is: what it wrote is shown to the page as it is.
-const work=async(want,x,result)=>{const r=ask('work','--work',file('work',x),...(result?['--result',file('result',result)]:[]),'--files',...files());if(r.refused||!store(r.writes))console.log('FAIL both work',x.do,r.refused);await p.evaluate(([d,a,r,i])=>{D.doing=d;D.runs=r;D.items=i;claudeWrites('P-91',{...a,log:D.answers['P-91'].log})},[D.doing,D.answers['P-91'],D.runs,D.items]);await same(want);
+const work=async(want,x,result)=>{const r=ask('work','--work',file('work',x),...(result?['--result',file('result',result)]:[]),'--files',...files(),'product=');if(r.refused||!store(r.writes))console.log('FAIL both work',x.do,r.refused);await p.evaluate(([d,a,r,i])=>{D.doing=d;D.runs=r;D.items=i;claudeWrites('P-91',{...a,log:D.answers['P-91'].log})},[D.doing,D.answers['P-91'],D.runs,D.items]);await same(want);
  const shown=(await p.locator('.doing li.cur').first().innerText().catch(()=>'')).trim();if(shown!==want)console.log('FAIL both work',want,shown)};
 try{await p.goto('http://localhost:8329/');await p.waitForSelector('.ask');await p.click('button.item:has-text("両方で操作するアイテム")');await w();
 await p.locator('.deck .go').last().click();await w(200);await p.locator('.sheet .go').last().click();store(press({do:'adopt',id:'P-91',name:'案A'}));await same('採用');

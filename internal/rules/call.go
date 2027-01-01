@@ -20,12 +20,18 @@ type Press struct {
 	Picks map[string]string   `json:"picks,omitempty"`
 	Each  map[string][]string `json:"each,omitempty"`
 	T     int64               `json:"t,omitempty"`
+	// Zone is where the person is, in minutes east of UTC.
+	Zone *int `json:"zone,omitempty"`
 }
 
 // Do runs one press. Whatever lets other work begin, above all an acceptance,
 // also asks Claude for it.
 func (s *State) Do(p Press) Command {
 	c := s.press(p)
+	// The day of an acceptance is that of the person, wherever Claude runs.
+	if c.Refused == "" && p.Zone != nil && p.Do == "step" && p.What == "accept" {
+		c.Writes[0].Data.(Doc)["zone"] = *p.Zone
+	}
 	// What resume lets begin is already what it asks for.
 	if c.Refused == "" && p.Do != "resume" {
 		c.Text += s.begins(c.Writes)
@@ -69,6 +75,8 @@ func (s *State) press(p Press) Command {
 		return s.Mend(p.Name, p.T)
 	case "principle":
 		return s.Principle(p.ID, p.What, p.T)
+	case "playback":
+		return s.Cancel(p.What, p.T)
 	case "goal":
 		return s.Judge(p.ID, p.What, p.Text, p.T)
 	}

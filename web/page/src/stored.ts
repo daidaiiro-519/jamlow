@@ -13,11 +13,12 @@ export function after<S extends Stored>(s:S,writes:Write[]):S{
   else if(c==='order')n.order=mix(n.order)
   else if(path==='product/update')n.update=mix(n.update)
   else if(path==='product/security')n.security=mix(n.security)
-  else if(path==='product/principles')n.principles=mix(n.principles)}
+  else if(path==='product/principles')n.principles=mix(n.principles)
+  else if(path==='product/playback')n.playback=mix(n.playback)}
  return n
 }
 /** One document as this screen holds it. */
-export function onScreen(s:Stored,path:string):any{const[c,id]=path.split('/');return({answers:s.sent[id],items:s.entries.find(e=>e.id===id),goals:s.goals[id as Of],mixes:s.mixes?.find(m=>m.id===id),wishes:s.wishes?.find(w=>w.id===id),doing:s.doing?.[id],order:s.order.ids.length?s.order:undefined,product:id==='update'?s.update:id==='security'?s.security:id==='principles'?s.principles:undefined} as{[c:string]:any})[c]}
+export function onScreen(s:Stored,path:string):any{const[c,id]=path.split('/');return({answers:s.sent[id],items:s.entries.find(e=>e.id===id),goals:s.goals[id as Of],mixes:s.mixes?.find(m=>m.id===id),wishes:s.wishes?.find(w=>w.id===id),doing:s.doing?.[id],order:s.order.ids.length?s.order:undefined,product:id==='update'?s.update:id==='security'?s.security:id==='principles'?s.principles:id==='playback'?s.playback:undefined} as{[c:string]:any})[c]}
 /** The same content. That somebody has looked at it, and its id, are no content. */
 export const alike=(a:any,b:any)=>flat(a)===flat(b)
 const flat=(o:any)=>JSON.stringify(o??null,(k,v)=>['seen','id'].includes(k)?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v)
