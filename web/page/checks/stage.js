@@ -3,8 +3,8 @@ const{chromium}=require('playwright'),fs=require('fs'),R=require('./at').OUT,src
 const T=1800000000000,M=60000,plan=ask=>({ask,trouble:'x',art:9,pick:{name:'案A',why:'w'},accept:[{name:'表示する',given:'a',do:'b',see:'c'}],answers:[{name:'案A',out:'o',said:'案Aにする',picture:'<p>A</p>'},{name:'案B',out:'o',said:'案Bにする',picture:'<p>B</p>'}]}),item=(title,more={})=>({title,kind:'product',trouble:'x',rank:'r',art:9,at:1,madeAt:1,seen:T*2,from:[],...more}),past=(ago,said,reason='')=>({at:T-ago*M,said,reason}),line=(who,to,say,ago,look)=>({who,...(to&&{to}),say,...(look&&{look}),at:T-ago*M});
 const work=(step,ago,lines,more)=>({steps:['設計','実装','検証'],step,at:T-50*M,beat:T-ago*M,...(lines&&{lines}),...more}),sent=(state,...log)=>({answer:'案A',at:T-60*M,state,step:1,seen:T*2,log});
 const WISH='本が多くて、探すのに時間がかかる。題名で探したい。',BACK='貸出中の本も、結果に出ています。',LONG='返却期限の近い本と予約の多い本を一覧で確認する画面',S=['いちばん困るのは、どこ？','題名で探せるように！','作る','できた。リブ、見て','見る見る！'];
-const E={goals:{},wishes:{'W-90':{said:WISH,at:T-70*M,done:true,doneAt:1}},plans:{'P-91':plan('本の検索'),'P-92':plan(LONG)},
- items:{'P-91':item('本の検索',{from:[{wish:'W-90'}],lines:[line('dig','jam',S[0],65),line('jam','dig',S[1],62)]}),'P-92':item(LONG)},
+const E={goals:{},wishes:{'W-90':{said:WISH,at:T-70*M,done:true,doneAt:1},'W-89':{said:'ほかの人の要望',at:T-80*M,done:true,doneAt:1,issue:{url:'https://github.com/example/library/issues/1',trouble:'x',by:'reader'}}},plans:{'P-91':plan('本の検索'),'P-92':plan(LONG)},
+ items:{'P-91':item('本の検索',{from:[{wish:'W-90'},{wish:'W-89'}],lines:[line('dig','jam',S[0],65),line('jam','dig',S[1],62)]}),'P-92':item(LONG)},
  answers:{'P-91':sent('working',past(60,'案Aにする')),'P-92':sent('working',past(40,'案Aにする'))},runs:{},
  doing:{'P-91':work(2,1,[line('flow','jam',S[2],50),line('flow','live',S[3],3),line('live','flow',S[4],1)]),'P-92':work(1,8,[line('flow','','設計から',8)])}};
 const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`const E=${JSON.stringify(E)};for(const c in D)if(!['goals','product'].includes(c))D[c]={};for(const c in E)D[c]=E[c];D.talk={};D.mixes={};D.person={};D.order={now:{ids:[]}};window.D=D;`);

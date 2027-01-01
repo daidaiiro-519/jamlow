@@ -14,7 +14,8 @@ export const RECENT=600000
 type From={wishes:Wish[];sent:{[id:string]:Status};entries:Entry[];doing:{[id:string]:Doing}}
 export function eventsOf(id:string,{wishes,sent,entries,doing}:From):Event[]{
  const e=entries.find(x=>x.id===id),l:Event[]=[],add=(what:Said,say:string,at:number)=>{if(say.trim())l.push({who:'you',what,say:say.trim(),at})}
- for(const w of wishes)if(!w.off&&(w.id===id||w.of===id||e?.from?.some(f=>f.wish===w.id)))add('要望',w.said,w.at)
+ // What other people sent through GitHub is not the person's word.
+ for(const w of wishes)if(!w.off&&!w.issue&&(w.id===id||w.of===id||e?.from?.some(f=>f.wish===w.id)))add('要望',w.said,w.at)
  for(const p of sent[id]?.log??[]){
   if(p.said==='差し戻し')add('差し戻し',p.reason??'',p.at)
   else if(p.said==='受け入れ')add('受け入れ',`「${e?.title??''}」を受け入れ`,p.at)
