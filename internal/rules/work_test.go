@@ -44,6 +44,7 @@ func TestTheWorkGoesOnOnceThePersonLetsIt(t *testing.T) {
 	if u := c.Writes[0].Data.(Doc)["usage"].(Usage); c.Text != "「検索」を、見込みを超えて続行します。" || u.Over.OK != 5 || len(u.From) != 4 || s.find("A").Usage.Over.OK != 0 {
 		t.Errorf("%+v", c)
 	}
+	s.Sent["A"].Step = 1
 	c = s.Do(Press{Do: "resume", ID: "A", Text: "実装", T: 6})
 	if c.Text != "「検索」の作業を再開してください。\n止まった段階：実装" || c.Writes[0].Data.(Doc)["asked"] != int64(6) || c.Writes[0].Data.(Doc)["stage"] != "実装" {
 		t.Errorf("%+v", c)

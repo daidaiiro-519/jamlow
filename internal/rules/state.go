@@ -151,6 +151,10 @@ type Entry struct {
 	Usage    *Usage            `json:"usage,omitempty"`
 	Improve  *Improve          `json:"improve,omitempty"`
 	Compared map[string]string `json:"compared"`
+	// After are the items whose completion the work waits for, once a plan is
+	// adopted. Until is what only the person can decide before it begins.
+	After []string `json:"after,omitempty"`
+	Until string   `json:"until,omitempty"`
 }
 
 // Mix is a set of items that are better decided together. Near ones stay apart
@@ -247,7 +251,7 @@ func (s *State) after(writes []Write) (*State, error) {
 	for id, st := range s.Sent {
 		n.Sent[id] = st
 	}
-	n.Entries = append([]*Entry{}, s.Entries...)
+	n.Entries, n.Wishes = append([]*Entry{}, s.Entries...), append([]*Wish{}, s.Wishes...)
 	for _, w := range writes {
 		kind, id, _ := strings.Cut(w.Path, "/")
 		switch kind {
@@ -268,6 +272,18 @@ func (s *State) after(writes []Write) (*State, error) {
 				}
 				e.ID = id
 				n.Entries[i] = e
+			}
+		case "wishes":
+			for i, x := range n.Wishes {
+				if x.ID != id {
+					continue
+				}
+				x, err := merged(x, w)
+				if err != nil {
+					return nil, err
+				}
+				x.ID = id
+				n.Wishes[i] = x
 			}
 		}
 	}

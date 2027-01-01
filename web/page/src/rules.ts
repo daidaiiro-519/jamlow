@@ -57,8 +57,10 @@ export const takeBack=(s:Stored,id:string,t:number)=>press(s,{do:'takeBack',id,t
 export const triage=(s:Stored,id:string,what:'add'|'decline',t:number)=>press(s,{do:'triage',id,what,t})
 export const pressGoal=(s:Stored,k:Of,what:Press,said:string,t:number)=>press(s,{do:'goal',id:k,what,text:said,t})
 
-/** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use, how much finished work usually takes, and in which stage every item is. */
-export type Facts={uncompared:{[id:string]:string[]};left:{[id:string]:{accept:number;rest:string}[]};clash:{[id:string]:{[plan:string]:string[]}};folds:{[id:string]:string[]};mixes:{[id:string]:{mixable:boolean;merged:boolean}};goals:{[k in Of]?:{met:boolean[];ripe:boolean}};held:{[id:string]:string[]};estimates:{[id:string]:Estimate};usual:Usual;items:{[id:string]:{stage:Stage;status:StatusName}}}
+/** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use, how much finished work usually takes, in which stage every item is, and what an adopted one waits for before it begins. */
+export type Facts={uncompared:{[id:string]:string[]};left:{[id:string]:{accept:number;rest:string}[]};clash:{[id:string]:{[plan:string]:string[]}};folds:{[id:string]:string[]};mixes:{[id:string]:{mixable:boolean;merged:boolean}};goals:{[k in Of]?:{met:boolean[];ripe:boolean}};held:{[id:string]:string[]};estimates:{[id:string]:Estimate};usual:Usual;items:{[id:string]:{stage:Stage;status:StatusName}};starts:{[id:string]:Start}}
+/** When the work on an adopted item can begin: `on` are the items whose completion it waits for, `ask` what only the person can decide, `line` either in words. With none of them it can begin since `at`. */
+export type Start={on?:string[];ask?:string;line?:string;at:number}
 /** What the work on an item is expected to use, in tokens, and how many finished items tell so. */
 export type Estimate={tokens:number;items:number}
 /** What one finished item took: all tokens, those of the conversations and of the checks outside of them, how often Claude was asked, the tokens of one request, and the requests of each stage. What isn't known is left out. */
@@ -68,7 +70,7 @@ export type Load=Amount&{items:string[];runs?:number;part?:boolean;times?:number
 export type Usual=Amount&{works:Load[]}
 let last='',known:Facts
 export function factsOf({words,sent,entries,runs,goals,mixes,wishes}:Pick<Stored,'words'|'sent'|'entries'|'runs'|'goals'|'mixes'|'wishes'>):Facts{
- const q=JSON.stringify({state:{words:wordsOf(words),sent:Object.fromEntries(Object.entries(sent).map(([id,{answer,state,by,step,miss,doneAt}])=>[id,{answer,state,by,step,miss,doneAt}])),entries,mixes,wishes:wishes?.filter(w=>w.of).map(({id,of,done,answered,off})=>({id,of,done,answered,off})),runs:Object.fromEntries(Object.entries(runs).map(([id,r])=>[id,{list:r.list?.map(({accept,want,got,rest})=>({accept,want,got,rest}))}])),
+ const q=JSON.stringify({state:{words:wordsOf(words),sent:Object.fromEntries(Object.entries(sent).map(([id,{answer,at,state,by,step,miss,doneAt}])=>[id,{answer,at,state,by,step,miss,doneAt}])),entries,mixes,wishes:wishes?.filter(w=>w.of).map(({id,of,done,answered,off})=>({id,of,done,answered,off})),runs:Object.fromEntries(Object.entries(runs).map(([id,r])=>[id,{list:r.list?.map(({accept,want,got,rest})=>({accept,want,got,rest}))}])),
   goals:Object.fromEntries(Object.entries(goals).map(([k,g])=>[k,g&&{...g,log:undefined,conds:g.conds?.map(({name,items,now})=>({name,items,now:now&&{level:now.level,left:now.left.map(l=>({text:l.text}))}})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(({name,items})=>({name,items}))}}]))}})
  if(q!==last){known=JSON.parse((globalThis as any).jamlowRules(q));last=q}
  return known

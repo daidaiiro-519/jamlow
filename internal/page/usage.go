@@ -315,7 +315,11 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 	for _, e := range p.rules.Entries {
 		st, d := p.rules.Sent[e.ID], p.data["doing"][e.ID]
 		status := facts.Items[e.ID].Status
-		if status != "実装中" && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
+		start, waiting := facts.Starts[e.ID]
+		if waiting && (len(start.On) > 0 || start.Ask == "" && len(facts.Held[e.ID]) > 0 && p.wished(e.ID) == "") {
+			continue
+		}
+		if status != "実装中" && !waiting && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
 			continue
 		}
 		s := Stopped{ID: e.ID, Title: field(p.data["items"][e.ID], "title")}
@@ -339,6 +343,11 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 			}
 		} else if field(p.data["answers"][e.ID], "note") != "" {
 			continue
+		} else if waiting {
+			s.Stage, last = "開始前", start.At
+			if start.Ask != "" {
+				s.Wait, waits = start.Ask, true
+			}
 		}
 		if u := e.Usage; u != nil && u.Over != nil && u.Over.OK == 0 {
 			s.Wait, waits, last = "使用量が見込みを超えるため、続行するかを画面で選択する", true, u.Over.At

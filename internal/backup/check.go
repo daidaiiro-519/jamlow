@@ -124,6 +124,14 @@ func (d Data) Faults() ([]string, error) {
 	}
 	for _, id := range sorted(items) {
 		e, at := items[id], "items/"+id
+		for _, x := range texts(e, "after") {
+			if !known(x) {
+				say(at, "完了を待つアイテムがない："+x)
+			}
+		}
+		if l := s.Circle(id); l != nil {
+			say(at, "互いに完了を待つため、どれも開始できない："+strings.Join(l, "、"))
+		}
 		if m := sub(e, "merged"); m != nil {
 			into := str(m, "into")
 			if !known(into) {

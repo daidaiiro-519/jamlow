@@ -70,6 +70,36 @@
     ]
    },
    "title": "優先順位の理由"
+  },
+  "after": {
+   "type": "array",
+   "maxItems": 5,
+   "uniqueItems": true,
+   "items": {
+    "type": "string",
+    "pattern": "^[A-Z]{1,4}-[0-9]{2,}$",
+    "description": "アイテムのID",
+    "examples": [
+     "P-01"
+    ],
+    "title": "ID"
+   },
+   "description": "実装に、そのアイテムの結果が必要なときだけ書く。全部の受け入れで、実装の開始がClaudeに依頼される。同じ場所を変更するだけなら書かず、並行で進める",
+   "examples": [
+    [
+     "P-01"
+    ]
+   ],
+   "title": "完了を待つアイテム"
+  },
+  "until": {
+   "type": "string",
+   "maxLength": 80,
+   "description": "アイテムの完了では決まらない条件と、人が開始を止めたとき。人がすることを1文で書く。「あなたの操作待ち」に、「開始する」と一緒に表示される",
+   "examples": [
+    "試す人が決まったら、「開始する」を押してください。"
+   ],
+   "title": "人が判断する開始の条件"
   }
  },
  "title": "アイテム",

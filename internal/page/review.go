@@ -171,7 +171,7 @@ func (p *Page) told(since int64) (d Data) {
 	known, ends := map[string]bool{}, []ended{}
 	for _, e := range p.rules.Entries {
 		st, title := p.rules.Sent[e.ID], field(p.data["items"][e.ID], "title")
-		if at, _ := number(p.data["items"][e.ID], "asked"); at > since {
+		if at, _ := number(p.data["items"][e.ID], "asked"); at > since && field(p.data["items"][e.ID], "stage") != rules.Released {
 			d.Stopped = append(d.Stopped, Halted{e.ID, title, field(p.data["items"][e.ID], "stage")})
 		}
 		if st == nil {
