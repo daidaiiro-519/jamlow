@@ -29,10 +29,11 @@
  import {guard,mend,press,pressGoal,pressMix,adoptAll,respond,showSaving} from './act.svelte'
  import {stopWalk,followCheck} from './check.svelte'
  import {listen} from './sync.svelte'
- import {app,REVIEW,WIDE} from './state.svelte'
+ import {app,REVIEW,isWide} from './state.svelte'
  listen();showSaving();followCheck()
  // Turning the screen changes only the look: every part stays the same one, so what is open or typed stays too.
- WIDE.addEventListener('change',()=>app.wide=WIDE.matches)
+ const turn=()=>{app.wide=isWide()}
+ $effect(()=>{const o=new ResizeObserver(turn);o.observe(document.documentElement);addEventListener('resize',turn);document.addEventListener('visibilitychange',turn);return()=>{o.disconnect();removeEventListener('resize',turn);document.removeEventListener('visibilitychange',turn)}})
  $effect(()=>{const c=document.documentElement.classList;c.toggle('wide',app.wide);c.toggle('chat',app.wide&&app.talking)})
 </script>
 <svelte:window onclickcapture={press} onkeydown={e=>{if(e.key==='Escape'){if(app.talking)app.talking=false;else if(app.walk&&!app.asking)stopWalk();else if(app.halfway)return;else if(app.asking)app.asking='';else if(app.altering)app.altering=false;else if(app.lacking)app.lacking=false;else if(app.news)quiet()}}}/>

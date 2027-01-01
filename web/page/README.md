@@ -16,6 +16,7 @@
 | `tokens.ts` | 色と文字の大きさ（定義は [tokens.json](../../internal/format/tokens.json)） |
 | `common.css`、`design.css` | 複数の画面で使う見た目と、デザインシステム |
 | `wide.css` | 幅1024px以上の横向きの画面での見た目 |
+| `land.ts` | 丘と道の絵を、カードの幅に合わせて長くする計算 |
 | `state.svelte.ts`、`sync.svelte.ts` | 画面のデータと、保存先との同期 |
 | `go.svelte.ts`、`act.svelte.ts`、`check.svelte.ts` | 画面の移動、採用などの操作、受け入れの確認 |
 | `operate.ts` | 操作の保存、再試行、元に戻す処理と、Claudeへの送信の順番（ユースケース） |
