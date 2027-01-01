@@ -80,4 +80,11 @@ func TestThePersonTellsThatItIsDone(t *testing.T) {
 			t.Errorf("%s: %q", c.name, got)
 		}
 	}
+	// A phone whose clock is behind tells it as well.
+	s := working()
+	s.Entries, s.Doing = s.Entries[:1], map[string]*Work{"A": {Steps: []string{"実装"}, At: 2, Wait: &Wait{Text: "サインイン", At: 5}}}
+	s.Sent = map[string]*Status{"A": {Answer: "一覧", At: 1, State: "working", Step: 1}}
+	if d := s.Resume("A", "", 4).Writes[0].Data.(Doc); d["asked"] != int64(6) {
+		t.Errorf("%v", d)
+	}
 }

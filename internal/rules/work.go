@@ -116,19 +116,25 @@ func (s *State) GoOn(id string, t int64) Command {
 // Released is the stage of work that the person let begin before its conditions were met: nothing had stopped.
 const Released = "開始の操作"
 
-// held tells whether the item, or a wish about it, waits for what only the person can do.
-func (s *State) held(id string) bool {
+// held is what the item, or a wish about it, asks of the person, and nil where nothing waits for them.
+func (s *State) held(id string) *Wait {
 	e, since := s.find(id), int64(0)
 	if st := s.item(id).status; st != nil {
 		since = st.At
 	}
 	if e == nil {
-		return false
+		return nil
 	}
-	if d := current(s.Doing[id], since); d != nil {
-		return e.holds(d)
+	works := []*Work{current(s.Doing[id], since)}
+	if works[0] == nil {
+		for _, w := range s.waiting(id) {
+			works = append(works, current(s.Doing[w.ID], w.At))
+		}
 	}
-	return slices.ContainsFunc(s.waiting(id), func(w *Wish) bool { return e.holds(current(s.Doing[w.ID], w.At)) })
+	if n := slices.IndexFunc(works, e.holds); n >= 0 {
+		return works[n].Wait
+	}
+	return nil
 }
 
 // Resume asks for the work on an item to go on from the stage where it stopped,
@@ -163,7 +169,9 @@ func (s *State) Resume(id, stage string, t int64) Command {
 		}
 		return Command{Text: "「" + s.title(id) + "」の実装を開始してください。", Writes: all}
 	}
-	if s.held(id) {
+	if w := s.held(id); w != nil {
+		// The clock of a phone can be behind: the answer always comes after what was asked.
+		d["asked"] = max(t, w.At+1)
 		say = "「" + s.title(id) + "」で頼まれた操作が終わりました。作業を再開してください。"
 	}
 	if stage != "" {
