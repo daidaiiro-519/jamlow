@@ -64,6 +64,7 @@ const INSIDE=p=>{const held=p.match(/<jam-(phone|window)[\s\S]*?<\/jam-\1>/g);re
 function look(path,data){
  if(!existsSync(seen))return
  if(path.startsWith('shots/')&&/^data:image\/webp;base64,/.test(data.beside??''))note('保存：並べた画像')
+ if(path.startsWith('shots/')&&/^data:image\/webp;base64,/.test(data.devices??''))note('保存：4つの端末の画像')
  if(path.startsWith('runs/')&&data.inside&&pages().length){
   const said=screen(pages().map(f=>`${f}=${join(src,f)}`)),all=pages().map(f=>`--- ${f}\n${readFileSync(join(src,f),'utf8')}`).join('\n'),added=pages().filter(f=>!['detail.html','home.html'].includes(f)).map(f=>readFileSync(join(src,f),'utf8')).join('\n')
   note(`${CASE()}　保存：検証結果。検査した画面${data.inside.screens?.length??0}件${data.inside.beside?'、並べた画像あり':''}\n${said}実際の画面の崩れ：${/崩れ[1-9]|未検証/.test(said)?'あり':'なし'}\n新しい画面の背景：${/M6 8h9v26/.test(added)?'同じ':'違う'}\n実際の画面のJamlowの世界観：${WORLD.test(all)?'あり':'なし'}\n${all}\n--- style.css\n${existsSync(join(src,'style.css'))?readFileSync(join(src,'style.css'),'utf8'):''}`)}

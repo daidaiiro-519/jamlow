@@ -864,6 +864,10 @@ export interface Inside {
    */
   screens?: Checked[]
   /**
+   * 4つの端末の画像。スマートフォン、iPadの縦と横、PCの画面を1枚に並べた画像
+   */
+  devices?: View
+  /**
    * ほかの画面と並べた画像
    */
   beside?: View
@@ -945,6 +949,10 @@ export interface Checked {
    * 見つけて直した崩れの件数
    */
   fixed?: number
+  /**
+   * 採用した案どおりの配置。検査が崩れと表示したが、採用した案で決めた配置。nameは部品、noteは理由。案にない崩れは、書かずに直す
+   */
+  meant?: Row[]
 }
 export interface Said {
   /**

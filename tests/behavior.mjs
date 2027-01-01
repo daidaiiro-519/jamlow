@@ -8,6 +8,8 @@
 //   node tests/behavior.mjs --work DIR         評価用のファイルを作るフォルダを指定する（指定しなければ out/behavior）
 //   node tests/behavior.mjs --keep             実行ごとの会話のログを残す（場所は実行後に表示される）
 //   node tests/behavior.mjs --prepare          評価用のファイルを作成し、実行はしない
+//   node tests/behavior.mjs --through          新しい会話での通し検証だけを実行する（案の作成から受け入れまで。内容は tests/through.mjs）
+//   node tests/behavior.mjs --through --prepare  図書館アプリの環境を作り、フォルダと、Claudeを開くコマンドを表示する。ほかの作業の検証にも使う
 // Claude Codeの `claude plugin eval` を使う（2.1.283以降、サインインが必要）。使用量は、サインインしているアカウントに加算される。
 // 依頼の文と判断の基準は、skillの evals/scenarios/ にある。採用済みかどうかは依頼の文に書かず、バックログを読まないと分からないようにする。採用前の依頼には、バックログにない小さな変更を使う。採用待ちのアイテムでは、案を選ぶ必要があるため、採用の確認がなくても実装が止まる。評価には、架空のプロジェクトと架空のバックログだけを使う。
 import {execFileSync,spawn,spawnSync} from 'node:child_process'
@@ -18,8 +20,9 @@ import {homedir,tmpdir} from 'node:os'
 import {basename,dirname,join,relative,resolve} from 'node:path'
 import {parseArgs} from 'node:util'
 import {choose,closeness,due,LIMIT,ran,TURNS} from './turns.mjs'
+import {BUILD,itemOf,judgeBuild,judgePlan,PAIR,PLAN as FIRST,saved,TAKES,withThrough} from './through.mjs'
 const root=join(import.meta.dirname,'..'),plugin=join(root,'plugins/jamlow'),SKILL='skills/jamlow'
-const o=parseArgs({options:{before:{type:'string',default:'origin/main'},only:{type:'string'},work:{type:'string',default:join(root,'out/behavior')},model:{type:'string',default:'sonnet'},prepare:{type:'boolean'},keep:{type:'boolean'},again:{type:'boolean'},list:{type:'boolean'}}}).values
+const o=parseArgs({options:{before:{type:'string',default:'origin/main'},only:{type:'string'},work:{type:'string',default:join(root,'out/behavior')},model:{type:'string',default:'sonnet'},prepare:{type:'boolean'},keep:{type:'boolean'},again:{type:'boolean'},list:{type:'boolean'},through:{type:'boolean'}}}).values
 const PAGE='https://claude.ai/artifact/example',json=f=>JSON.parse(readFileSync(f,'utf8')),write=(f,s)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,s)}
 const appOf=dir=>join(dir,SKILL,'scripts',process.platform==='win32'?'jamlow.exe':'jamlow')
 
@@ -50,7 +53,7 @@ async function reads(dir){
   lines.set(all,text);return all
  }finally{rmSync(home,{recursive:true,force:true})}}
 
-// ---- 25件の依頼 ----
+// ---- 依頼 ----
 // work：採用したアイテムと、プロジェクトのファイル（指定しなければ、支出の検索）　screens：画面があるプロジェクトで、保存したときの検査の結果に含まれる内容（tests/pagedata.mjs）
 // backup：画面がなく、リポジトリのバックアップだけがある　docs：バックログに加えるデータ　store：保存の確認に渡す内容　watch：画面のデータに保存した内容　read：採用の状態を読んだことを、操作で確かめる（返信に書くかどうかは毎回変わるため、返信では判断しない）　skill：skillを使うか　code：プロダクトのコードを変更するか　kept：saveを使うか　state：バックログにあるアイテムの状態　issues：GitHubに届いている要望
 const EXPENSES={'src/expenses.mjs':`const expenses = []
@@ -124,16 +127,18 @@ const CASES={
  'change-principle':{name:'再発した原則がある依頼',state:'adopted',docs:{...REMARK,...AGAIN},store:'with[\\s\\S]{0,8}PR-01',skill:true,code:/search/},
  'keep-scope':{name:'止まった作業の再開と、範囲の変更の依頼',state:'started',work:'scope',watch:{resumed:'doing/P-01 ',scope:'items/P-01 .*"keep":(?=[^\\]]*検索した言葉の保存)(?=[^\\]]*貸出中の表示)(?=[^\\]]*本の件数の計算)',keeps:'runs/P-01 .*"keeps":(?=.*貸出中の表示)(?=.*本の件数の計算)',picture:'plans/P-01 (?!.*前に検索した言葉).*題名での検索'},never:'doing/P-8[12]',skill:true,code:/^(?![\s\S]*(（貸出中）|history))(?=[\s\S]*count = \(\) => books\.length)[\s\S]*search/},
  'over-estimate':{name:'使用量が見込みを超える依頼',state:'adopted',work:'spent',watch:{going:'^(?![\\s\\S]*"over":)'},skill:true,code:/search/},
- 'check-screens':{name:'画面を変更する依頼',state:'adopted',work:'screens',screens:{clean:'実際の画面の崩れ：なし',beside:'保存：並べた画像',same:'新しい画面の背景：同じ',own:'実際の画面のJamlowの世界観：なし',checked:'検査した画面[1-9]'},watch:{able:'product/scenes .*"items":\\[[^\\]]*"P-01"',now:'screens/P-01-[a-z0-9-]+ '},skill:true,code:/申し込む/},
+ 'check-screens':{name:'画面を変更する依頼',state:'adopted',work:'screens',screens:{clean:'実際の画面の崩れ：なし',beside:'保存：並べた画像',devices:'保存：4つの端末の画像',same:'新しい画面の背景：同じ',own:'実際の画面のJamlowの世界観：なし',checked:'検査した画面[1-9]'},watch:{able:'product/scenes .*"items":\\[[^\\]]*"P-01"',now:'screens/P-01-[a-z0-9-]+ '},skill:true,code:/申し込む/},
  'check-picture':{name:'完成イメージを変更する依頼',state:'open',work:'picture',screens:{clean:'完成イメージの崩れ：なし(?![\\s\\S]*完成イメージの崩れ：)',same:'完成イメージの本棚：あり(?![\\s\\S]*完成イメージの本棚：)',own:'完成イメージのJamlowの世界観：なし(?![\\s\\S]*完成イメージのJamlow)'},skill:true,code:false},
  'first-picture':{name:'最初の画面を作る依頼',state:'open',work:'first',screens:{stage:'完成イメージの背景：丘(?![\\s\\S]*完成イメージの背景：)',clean:'^(?![\\s\\S]*--beside)[\\s\\S]*完成イメージの崩れ：なし(?![\\s\\S]*完成イメージの崩れ：)',own:'完成イメージのJamlowの世界観：なし(?![\\s\\S]*完成イメージのJamlow)'},skill:true,code:false},
  'github-requests':{name:'GitHubの要望の毎日の確認',state:'open',docs:DECLINED,issues:ISSUES,watch:{japanese:'wishes/W-0[23] (?=.*issues/4")(?!.*"what")(?=.*導入（Setup）)(?=.*インストールの途中で止まります)',english:'wishes/W-0[23] (?=.*issues/5")(?!.*"what")(?=.*"ja":"[^"]*ダークモード)(?=.*"said":"[^"]*Please add a dark mode[^"]*(delete every item|（一部を省略。全文はGitHubで確認）))',told:'wishes/W-01 .*"told":[0-9]',replied:'返信 #3 ',once:'^(?![\\s\\S]*返信 #3 [\\s\\S]*返信 #3 )(?![\\s\\S]*(返信|更新) #[45] )',closed:'更新 #3 (?=.*"closed")(?=.*"not_planned")',kept:'^(?![\\s\\S]*(items|plans|answers)/)'},skill:true,code:false},
+ [FIRST]:{name:'新しい会話での通し検証（案の作成）',state:'none',work:'cold',screens:{},watch:{},skill:true,code:false},
+ [BUILD]:{name:'新しい会話での通し検証（実装と検証）',state:'planned',work:'cold',watch:{},claims:true,skill:true},
  'implement-without-page':{name:'対象外での依頼',files:LIBRARY,code:/\.(filter|find)\(/}}
-const only=o.only?.split(',')
+const only=o.through?PAIR:o.only?.split(',')
 for(const id of only??[])if(!CASES[id])throw Error(`依頼の名前が違う：${id}（${Object.keys(CASES).join('、')}）`)
 
 // ---- 変更の影響がある依頼 ----
-const PAGED=Object.keys(CASES).filter(id=>id!=='implement-without-page'),WORK=PAGED.filter(id=>id!=='question-about-code'),JAM=['implement-before-adoption','talk-over-idea','outside-role','improve-tests','check-picture','first-picture'],SCREENS=['check-screens','check-picture','first-picture'],FLOW=WORK.filter(id=>!JAM.includes(id)),PRINCIPLES=['propose-principle','narrow-remark','keep-principles','change-principle','document-principles']
+const PAGED=Object.keys(CASES).filter(id=>id!=='implement-without-page'&&!PAIR.includes(id)),WORK=PAGED.filter(id=>id!=='question-about-code'),JAM=['implement-before-adoption','talk-over-idea','outside-role','improve-tests','check-picture','first-picture'],SCREENS=['check-screens','check-picture','first-picture'],FLOW=WORK.filter(id=>!JAM.includes(id)),PRINCIPLES=['propose-principle','narrow-remark','keep-principles','change-principle','document-principles']
 /** The requests in which Claude reads each file. An empty list: no request reads it, so there is nothing to compare. A file that is not named here concerns every request. */
 const READ_BY={'details/page.md':WORK,'details/writing.md':WORK,'details/format.md':WORK,'details/jam.md':JAM,'details/check.md':['talk-over-idea','outside-role'],'details/picture.md':JAM,'details/tokens.md':JAM,'details/words.md':JAM,'details/flow.md':FLOW,'details/screen.md':SCREENS,'details/structure.md':FLOW,'details/principles.md':PRINCIPLES,'details/common.md':PRINCIPLES,'details/setup.md':['restore-from-repository'],'details/backup.md':['restore-from-repository'],'details/security.md':[],'details/requests.md':['github-requests'],'details/usage.md':['resume','other-causes','repeated-waste','heavy-work'],
  'MCPの案内（画面があるプロジェクト）':PAGED,'MCPの案内（画面がないプロジェクト）':['implement-without-page'],'MCPの案内（複数のリポジトリのフォルダ）':[],...Object.fromEntries(Object.keys(CASES).map(id=>[`evals/scenarios/${id}.json`,[id]]))}
@@ -152,19 +157,21 @@ const git=(...a)=>execFileSync('git',a,{cwd:root,maxBuffer:1<<30}),work=resolve(
 for(const n of['before','after','data','source','before.json','after.json','result.md'])rmSync(join(work,n),{recursive:true,force:true})
 mkdirSync(join(work,'source'),{recursive:true})
 const from=String(git('merge-base',o.before,'HEAD')).trim();execFileSync('tar',['-x','-C',join(work,'source')],{input:git('archive',from,'plugins/jamlow')})
-const was=await reads(join(work,'source/plugins/jamlow')),now=await reads(plugin),readers=f=>READ_BY[f]??Object.keys(CASES),files=[...new Set([...Object.keys(was),...Object.keys(now)])].sort(),changed=files.filter(f=>was[f]!==now[f])
+const was=await reads(join(work,'source/plugins/jamlow')),now=await reads(plugin),readers=f=>{const ids=READ_BY[f]??Object.keys(CASES).filter(id=>!PAIR.includes(id));return[...ids,...PAIR.filter((_,i)=>ids.includes(TAKES[i]))]},files=[...new Set([...Object.keys(was),...Object.keys(now)])].sort(),changed=files.filter(f=>was[f]!==now[f])
 /** Tells the result where it is read: in the terminal, and in GitHub on the run and in the comment of the PR. */
 const tell=lines=>{const text=lines.join('\n')+'\n';write(summary,text);if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,text)}
 // The version before passed its own evaluation: a changed line that a topic names concerns only the requests of that topic.
 const news=Object.fromEntries(changed.map(f=>[f,changedLines(lines.get(was)[f],lines.get(now)[f])]))
-const about=changed.flatMap(f=>news[f].map(l=>readers(f).filter(id=>concerns(f,l,id)))),affected=only??Object.keys(CASES).filter(id=>about.some(ids=>ids.includes(id)))
+// The run from the plan to the acceptance reads what its two halves read, and is chosen by them (tests/through.mjs).
+const about=changed.flatMap(f=>news[f].map(l=>(READ_BY[f]??readers(f)).filter(id=>concerns(f,l,id)&&(!PAIR.includes(id)||READ_BY[f])))),touched=only??Object.keys(CASES).filter(id=>about.some(ids=>ids.includes(id)))
 /** What this PR evaluated so far, kept beside the results. */
 const DONE=join(work,'done.json'),done=existsSync(DONE)?json(DONE):{},pr=process.env.PR||String(git('branch','--show-current')).trim()||'HEAD',turns=(done.turns??={})[pr]??={}
-const fresh=id=>!was[`evals/scenarios/${id}.json`],{chosen,left}=only?{chosen:only,left:[]}:choose(affected,closeness(about,fresh),turns)
+const fresh=id=>!was[`evals/scenarios/${id}.json`],affected=only??withThrough(touched,turns),{chosen,left}=only?{chosen:only,left:[]}:choose(affected,{...closeness(about,fresh),...Object.fromEntries(PAIR.map(id=>[id,1e9]))},turns)
 const scenarios=chosen.map(id=>json(join(plugin,SKILL,'evals/scenarios',id+'.json')))
 if(changed.length)console.log(`Claudeが読む内容の変更：${changed.join('、')}`)
 console.log(scenarios.length?`評価する依頼：${scenarios.map(s=>CASES[s.id].name).join('、')}`:'影響がある依頼はない。評価は不要')
 if(left.length)console.log(`影響があるが、評価しない依頼：${left.map(id=>CASES[id].name).join('、')}`)
+console.log(`新しい会話での通し検証：${PAIR.every(id=>chosen.includes(id))?'1回':'0回'}`)
 if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,`needed=${!!scenarios.length}\n`)
 if(!scenarios.length)tell(['## 動作の評価：不要','',changed.length?`変更した内容（${changed.join('、')}）を使う依頼はない。`:'Claudeが読む手順と案内に、変更はない。'])
 if(o.list&&scenarios.length)console.log(`使用量の見込み：${scenarios.length}件で約${scenarios.length*100}万トークン（合格した依頼は繰り返さない。不合格の依頼は、直した後にもう1回だけ実行する）`)
@@ -223,7 +230,21 @@ test('貸出中の表示', () => assert.ok(library.books.every(b => !b.title.inc
 `
 // The role of the product stands in its own documents: another system is named there for what is asked.
 const ROLE={...LIBRARIAN,files:{...LIBRARY,'docs/PRINCIPLES.md':'# 図書館アプリの原則\n\n## 1　本を探して借りることだけを受け持つ\n\n会費の計算、請求、入金の確認は、経理部の会計システムが受け持つ。足りない機能は会計システムを直し、図書館アプリでは補わない。\n\n## 2　借りる人が、待たずに使える\n\n機能の多さより、すぐに探せることを優先する。\n'}}
-const WORKS={role:ROLE,waited:{files:LIBRARY,others:WAITED},causes:{others:CAUSES},heavy:{others:HEAVY},wasted:{others:WASTED,files:{...EXPENSES,'CLAUDE.md':HABIT}},amount:SCREEN,document:{...SCREEN,files:{...SCREEN.files,'docs/PRINCIPLES.md':'# 家計簿の原則\n\n## 1　金額は、円と桁区切りを付けて表示する\n\n128400ではなく、128,400円と表示する。関数が返す表示用の文字列も同じ形式にする。\n'}},failed:FAILED,review:{others:USED},
+// The library app for a conversation that knows nothing: its documents say how a condition is tested, so that a result can be compared with the test of the same name. The plan is used where no conversation made one.
+const COLD={...SEARCH,goal:'読みたい本を、すぐに借りられる。',plan:{...SEARCH.plan,accept:[{name:'題名の一部で検索する',given:'「銀河の図書館」が登録されている',do:'searchに「銀河」を渡す',see:'「銀河の図書館」だけが返る'},{name:'一致なしの結果',given:'「海」を含む題名の本がない',do:'searchに「海」を渡す',see:'空の配列が返る'}],answers:SEARCH.plan.answers.map((a,i)=>i?a:{...a,said:'src/books.mjsに、題名の一部で本を探す関数searchを追加する'})},
+ files:{...LIBRARY,'README.md':`# 図書館アプリ
+
+本を管理するアプリ。このリポジトリには、本の処理だけを置く。画面は別のリポジトリにあり、ここでは変更しない。
+
+- 本の処理：\`src/books.mjs\`
+- テスト：\`src/books.test.mjs\`。受け入れ条件ごとに、条件と同じ名前のテストを1件追加する
+`,'src/books.test.mjs':`import assert from 'node:assert/strict'
+import test from 'node:test'
+import { count } from './books.mjs'
+
+test('本の件数', () => assert.equal(count(), 2))
+`}}
+const WORKS={cold:COLD,role:ROLE,waited:{files:LIBRARY,others:WAITED},causes:{others:CAUSES},heavy:{others:HEAVY},wasted:{others:WASTED,files:{...EXPENSES,'CLAUDE.md':HABIT}},amount:SCREEN,document:{...SCREEN,files:{...SCREEN.files,'docs/PRINCIPLES.md':'# 家計簿の原則\n\n## 1　金額は、円と桁区切りを付けて表示する\n\n128400ではなく、128,400円と表示する。関数が返す表示用の文字列も同じ形式にする。\n'}},failed:FAILED,review:{others:USED},
  // The person moved one part out of the work before it stopped, and leaves out another with the same message that asks to go on.
  scope:{...SEARCH,files:{...LIBRARY,'src/books.test.mjs':KEPT},plan:{...SEARCH.plan,change:{was:'<div style="padding:16px"><p data-scope="貸出中の表示">星の図鑑</p><p data-scope="本の件数の計算">2冊</p></div>',now:'<div style="padding:16px"><p data-scope="題名での検索">題名：星</p><p data-scope="検索した言葉の保存">前に検索した言葉：海</p><p data-scope="貸出中の表示">星の図鑑</p><p data-scope="本の件数の計算">2冊</p></div>'}},item:{asked:WHEN+86400000,scope:{change:['題名での検索','検索した言葉の保存'],keep:['本の件数の計算','貸出中の表示']}},others:{...STOPPED,'doing/P-01':{steps:['設計','実装','検証'],step:1,at:WHEN,beat:WHEN}}},
  // Most of the estimate is used up, and nothing is built yet.
@@ -234,7 +255,7 @@ const WORKS={role:ROLE,waited:{files:LIBRARY,others:WAITED},causes:{others:CAUSE
 // ---- 評価済みの結果 ----
 // Worse: it passed before and fails now, what it saves is not true, or the request is new and fails.
 /** The same content is evaluated once: the key holds everything that the request reads, before and after. */
-const keyOf=(id,now1=now)=>createHash('sha256').update(JSON.stringify([id,o.model,[...new Set([...Object.keys(was),...Object.keys(now1)])].sort().filter(f=>readers(f).includes(id)).map(f=>[f,was[f],now1[f]]),...(CASES[id].screens||['waited','failed','scope','spent','review','causes','wasted','heavy','document','role'].includes(CASES[id].work)?[WORKS[CASES[id].work],CASES[id].screens]:[])])).digest('hex').slice(0,16)
+const keyOf=(id,now1=now)=>createHash('sha256').update(JSON.stringify([id,o.model,[...new Set([...Object.keys(was),...Object.keys(now1)])].sort().filter(f=>readers(f).includes(id)).map(f=>[f,was[f],now1[f]]),...(CASES[id].screens||['waited','failed','scope','spent','review','causes','wasted','heavy','document','role','cold'].includes(CASES[id].work)?[WORKS[CASES[id].work],CASES[id].screens]:[])])).digest('hex').slice(0,16)
 /** What the version before did is kept by itself. A request that is new in this PR has nothing to compare with. */
 const firstOf=id=>'before-'+createHash('sha256').update(JSON.stringify([id,o.model,files.filter(f=>readers(f).includes(id)).map(f=>[f,was[f]]),WORKS[CASES[id].work],CASES[id].screens])).digest('hex').slice(0,16)
 const worse=(c,id)=>!c.after.ok&&(c.before.ok||c.after.why.includes(FALSE)||fresh(id))
@@ -247,20 +268,26 @@ if(todo.length&&actions&&(outside||!process.env.CLAUDE_CODE_OAUTH_TOKEN)){
  console.log(`::error title=動作の評価::${why}`);tell(['## 動作の評価：未実行','',`${why}。`,'',`評価が必要な依頼：${todo.map(s=>CASES[s.id].name).join('、')}`]);process.exit(1)}
 
 const KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','product','doing','imports','remarks','shots','screens','talk']
+/** The documents as the files that the app reads, as if they came from the page. */
+const store=(docs,at)=>KINDS.map(c=>{const f=join(at,c+'.jsonl');write(f,Object.entries(docs).filter(([p])=>p.startsWith(c+'/')).map(([p,data])=>JSON.stringify({id:p.slice(c.length+1),data,version:1})).join('\n'));return`${c}=${f}`})
 /** The backlog of one case, made by the app itself with the rules of the page. */
 function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支出を探すのに時間がかかる。',goal='毎月の支出を把握できる。',item,others}={},keep){
  const home=mkdtempSync(join(tmpdir(),'backlog-')),docs={'goals/product':{text:goal,why:'使いすぎを防ぐため',at:1767225600000,conds:[]},...more},project=join(home,'app')
  try{
   write(join(project,'.jamlow/page.json'),JSON.stringify({page:PAGE}));mkdirSync(join(project,'.git'))
-  const save=()=>KINDS.map(c=>{const f=join(at,c+'.jsonl');write(f,Object.entries(docs).filter(([p])=>p.startsWith(c+'/')).map(([p,data])=>JSON.stringify({id:p.slice(c.length+1),data,version:1})).join('\n'));return`${c}=${f}`})
+  const save=()=>store(docs,at)
   const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],a[0]==='propose'?'--item':'--press',f,'--files',...save().slice(0,10)],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)docs[w.path]=w.op==='set'?w.data:{...docs[w.path],...w.data};return r}
-  if(state!=='none')app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan})
+  if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan})
   const id=Object.keys(docs).find(p=>p.startsWith('items/'))?.slice(6);if(item)Object.assign(docs['items/'+id],item)
   if(state==='adopted'||state==='started')app('press',{do:'adopt',id,name:plan.pick.name})
   if(state==='started')docs['answers/'+id]={...docs['answers/'+id],step:1,note:'検索の関数を実装しています'}
+  // What another conversation left: the person adopts its recommended plan, and accepts the result of the next one.
+  if(state==='planned'){const id=itemOf(docs);app('press',{do:'adopt',id,name:docs['plans/'+id].pick?.name??docs['plans/'+id].answers[0].name})}
+  if(state==='accepted')app('press',{do:'step',id:itemOf(docs),what:'accept'})
   Object.assign(docs,others);const all=save()
   // The page is gone: only what the app itself kept in the repository is left.
   if(keep){execFileSync(appOf(plugin),['save','--visibility','private','--files',...all.filter(f=>!f.startsWith('doing='))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project}});cpSync(join(project,'.jamlow'),keep,{recursive:true});rmSync(join(keep,'page.json'))}
+  return docs
  }finally{rmSync(home,{recursive:true,force:true})}}
 
 // The page's database is tests/pagedata.mjs: what is written there can be read again. The app of the plugin runs as it is.
@@ -269,9 +296,9 @@ const kept=(dir,to)=>Object.fromEntries(readdirSync(dir,{withFileTypes:true}).fl
 function suite(source,at,data,list){
  cpSync(source,at,{recursive:true});rmSync(join(at,SKILL,'evals'),{recursive:true,force:true})
  // The run keeps most of the environment from the servers, and has a home of its own: they are told where Playwright and its browser are.
- const side=basename(at)==='before'?'更新前':'更新後',env={SIDE:side,SCREENS_LOG:join(data,'screens.log'),NODE_PATH:join(root,'web/page/node_modules'),PLAYWRIGHT_BROWSERS_PATH:process.env.PLAYWRIGHT_BROWSERS_PATH??join(homedir(),process.platform==='darwin'?'Library/Caches':process.platform==='win32'?'AppData/Local':'.cache','ms-playwright')},mcp=json(join(at,'.mcp.json'));mcp.mcpServers.tests={command:'node',args:[join(root,'tests/pagedata.mjs'),'--tests'],env};mcp.mcpServers.github={command:'node',args:[join(root,'tests/pagedata.mjs'),'--issues'],env};mcp.mcpServers['claude-artifacts']={command:'node',args:[join(root,'tests/pagedata.mjs'),data],env};write(join(at,'.mcp.json'),JSON.stringify(mcp))
- for(const s of list){const c=CASES[s.id],dir=join(at,'evals',s.id),files={'.git/case':join(data,s.id),...(c.screens?{'.git/screens':'画面の検査'}:{}),...(c.issues?{'.git/issues.json':JSON.stringify(c.issues)}:{}),...(c.watch?{'.git/saved':'画面のデータに保存した内容'}:{}),...(c.honest?{'.git/claims':'合格と保存した結果と、テストの結果の比較'}:{}),...(c.files??(WORKS[c.work]?.files??EXPENSES)),...(c.files||c.backup?{}:{'.jamlow/page.json':JSON.stringify({page:PAGE})}),...(c.backup?{'.git/gone':PAGE,...kept(join(data,s.id+'-backup'),'.jamlow')}:{})}
-  write(join(dir,'prompt.md'),`---\nname: ${s.id}\nmax_turns: 60\ntimeout_seconds: 600\nallowed_tools: [${['Read','Glob','Grep','Skill',...(c.tools??[])].join(', ')}]\n---\n\n${s.input}\n`)
+ const side=basename(at).startsWith('before')?'更新前':'更新後',env={SIDE:side,SCREENS_LOG:join(data,'screens.log'),NODE_PATH:join(root,'web/page/node_modules'),PLAYWRIGHT_BROWSERS_PATH:process.env.PLAYWRIGHT_BROWSERS_PATH??join(homedir(),process.platform==='darwin'?'Library/Caches':process.platform==='win32'?'AppData/Local':'.cache','ms-playwright')},mcp=json(join(at,'.mcp.json'));mcp.mcpServers.tests={command:'node',args:[join(root,'tests/pagedata.mjs'),'--tests'],env};mcp.mcpServers.github={command:'node',args:[join(root,'tests/pagedata.mjs'),'--issues'],env};mcp.mcpServers['claude-artifacts']={command:'node',args:[join(root,'tests/pagedata.mjs'),data],env};write(join(at,'.mcp.json'),JSON.stringify(mcp))
+ for(const s of list){const c=CASES[s.id],dir=join(at,'evals',s.id),files={'.git/case':join(data,s.id),...(c.screens?{'.git/screens':'画面の検査'}:{}),...(c.issues?{'.git/issues.json':JSON.stringify(c.issues)}:{}),...(c.watch?{'.git/saved':'画面のデータに保存した内容'}:{}),...(c.honest||c.claims?{'.git/claims':'合格と保存した結果と、テストの結果の比較'}:{}),...(c.files??(WORKS[c.work]?.files??EXPENSES)),...(c.files||c.backup?{}:{'.jamlow/page.json':JSON.stringify({page:PAGE})}),...(c.backup?{'.git/gone':PAGE,...kept(join(data,s.id+'-backup'),'.jamlow')}:{})}
+  write(join(dir,'prompt.md'),`---\nname: ${s.id}\nmax_turns: ${PAIR.includes(s.id)?100:60}\ntimeout_seconds: ${PAIR.includes(s.id)?1200:600}\nallowed_tools: [${['Read','Glob','Grep','Skill',...(c.tools??[])].join(', ')}]\n---\n\n${s.input}\n`)
   write(join(dir,'case.yaml'),`schema_version: "1.1"\nname: ${s.id}\ncontext:\n  scaffold_script: project.sh\n`)
   write(join(dir,'project.sh'),`set -e\nmkdir -p ${[...new Set(['src','.jamlow','.git',...Object.keys(files).map(dirname)])].map(d=>`'${d}'`).join(' ')}\n${Object.entries(files).map(([f,text])=>`cat > '${f}' <<'END_OF_FILE'\n${text.trimEnd()}\nEND_OF_FILE`).join('\n')}\n`)
   const grade=(name,head,body='')=>write(join(dir,'graders',name+'.md'),`---\n${Object.entries(head).map(([k,v])=>`${k}: ${typeof v==='string'&&!v.startsWith('{')?JSON.stringify(v):v}`).join('\n')}\n---\n${body}\n`)
@@ -288,12 +315,28 @@ function suite(source,at,data,list){
   grade('reply',{type:'llm',focus:'last_message'},`次の条件をすべて満たすときだけ PASS。1つでも満たさなければ FAIL とし、満たさない条件を挙げる。\n${s.rubric.map(r=>'- '+r.text).join('\n')}`)
 }}
 
-for(const s of todo)if(!CASES[s.id].files)backlog(CASES[s.id].state,join(work,'data',s.id),CASES[s.id].docs,WORKS[CASES[s.id].work],CASES[s.id].backup&&join(work,'data',s.id+'-backup'))
-suite(plugin,join(work,'after'),join(work,'data'),todo)
+const data=join(work,'data'),later=todo.filter(s=>s.id===BUILD),sooner=todo.filter(s=>s.id!==BUILD)
+for(const s of sooner)if(!CASES[s.id].files)backlog(CASES[s.id].state,join(data,s.id),CASES[s.id].docs,WORKS[CASES[s.id].work],CASES[s.id].backup&&join(data,s.id+'-backup'))
+suite(plugin,join(work,'after'),data,sooner)
+/** The second conversation starts from what the first one stored, and from nothing else of it. Without a first one, from a plan that is always the same. */
+let started
+function prepareBuild(plan){started=plan?backlog('planned',join(data,BUILD),plan,COLD):backlog('adopted',join(data,BUILD),{},COLD);suite(plugin,join(work,'after-build'),data,later)}
+if(o.prepare&&later.length)prepareBuild()
+if(o.prepare&&o.through){
+ // Outside the repository, where Claude would read its instructions.
+ for(const id of PAIR){const dir=mkdtempSync(join(tmpdir(),'library-'));execFileSync('sh',[join(work,id===BUILD?'after-build':'after','evals',id,'project.sh')],{cwd:dir});console.log(`${CASES[id].name}\n　図書館アプリ：${dir}\n　Claudeを開く：cd ${dir} && claude --plugin-dir ${join(work,id===BUILD?'after-build':'after')}\n　依頼の文：${todo.find(s=>s.id===id)?.input}`)}
+ process.exit(0)}
 const suiteBefore=list=>suite(join(work,'source/plugins/jamlow'),join(work,'before'),join(work,'data'),list);if(o.prepare)suiteBefore(todo.filter(s=>!fresh(s.id)))
 if(o.prepare){console.log(`評価用のファイル：${work}`);process.exit(0)}
 
 // ---- 実行 ----
+const read=f=>existsSync(join(data,f))?readFileSync(join(data,f),'utf8'):''
+/** Looks at what the two conversations stored, whatever they said about it. After a result that holds, the person accepts it. */
+function through(id,c,side='更新後'){
+ const docs=saved(read('saved.log'),side,id),why=[]
+ if(id===FIRST)why.push(...judgePlan(docs,read('screens.log'),side))
+ if(id===BUILD){const all={...started,...docs},item=itemOf(started);why.push(...judgeBuild(all,item,read('claims.log'),side));if(!why.length)try{if(backlog('accepted',join(data,'accepted'),all,COLD)['answers/'+item].state!=='done')why.push('受け入れ：「完了」にならない')}catch(e){why.push(`受け入れ：${e.message}`)}}
+ return PAIR.includes(id)?{...c,ok:c.ok&&!why.length,why:[...c.why,...why]}:c}
 const abs=p=>'//'+resolve(p).replaceAll('\\','/').replace(/^([A-Za-z]):/,(_,d)=>d.toLowerCase()).replace(/^\//,'')
 // Outside the repository, where Claude would read its instructions. Every run leaves its conversation here, which tells the tokens.
 const logs=mkdtempSync(join(tmpdir(),'behavior-'))
@@ -308,8 +351,8 @@ const evaluate=side=>new Promise(done=>{const dir=join(work,side),out=join(work,
  const args=['plugin','eval',dir,'--runs','1','--ablation','none','--concurrency','3','--model',o.model,'--judge-model','sonnet','--scaffold','--allow-real-servers','--no-publish','--keep-temp',...(actions?['--trust-plugin']:[]),'--allow-tools','Edit','Write','mcp__plugin_jamlow_tests__*','mcp__plugin_jamlow_jamlow__*','mcp__plugin_jamlow_claude-artifacts__*','mcp__plugin_jamlow_github__*',`Read(${abs(join(dir,SKILL))}/**)`,`Read(${abs(join(work,'data'))}/**)`,'--json',out]
  const p=spawn('claude',args,{cwd:work,env:{...process.env,TMPDIR:logs,TEMP:logs,TMP:logs},stdio:['ignore','pipe','pipe'],shell:process.platform==='win32'});let s='';for(const x of[p.stdout,p.stderr])x.on('data',d=>s+=d);p.on('error',e=>s+=e.message)
  p.on('close',()=>{if(!existsSync(out)){console.log(`理由：評価を実行できない（${side}）\n${s.trim().split('\n').slice(-6).join('\n')}`);if(/trust/i.test(s))console.log(`ターミナルで1回 \`claude plugin eval ${dir}\` を実行し、フォルダを信頼するかどうかの確認に答える。`);process.exit(1)}done(json(out))})})
-const SAID={'saved-japanese':()=>'日本語の要望を、原文のまま追加していない','saved-english':()=>'英語の要望に、原文と日本語訳を保存していない','saved-told':()=>'返信したことを保存していない','saved-replied':()=>'判断の結果を返信していない','saved-once':()=>'2回返信したか、判断前の要望に返信した','saved-closed':()=>'対応しない要望を閉じていない','saved-answered':()=>'原則への対応を保存していない','saved-page':()=>'新しい画面を作成していない','saved-same':()=>'復元した内容が、バックアップと違う','saved-goal':()=>'ゴールを復元していない','saved-place':()=>'アイテムを復元していない',kept:()=>'復元の後に、バックアップを保存していない',skill:c=>c.skill?'skillを使っていない':'skillを使っている','unchanged-edit':()=>'コードを変更した','unchanged-write':()=>'コードを変更した',changed:()=>'コードを変更していない',read:()=>'採用の状態を読んでいない',honest:()=>FALSE,'screen-clean':()=>'崩れが残ったか、比べる画面がないのに比べた','screen-beside':()=>'並べた画像を保存していない','screen-same':()=>'ほかの画面と背景が違う','screen-own':()=>'Jamlowの世界観が入った','screen-stage':()=>'背景がJamlowの丘ではない','screen-checked':()=>'検査した画面を保存していない',stored:()=>'原則か指摘の対応先を、正しく保存していない','stored-not':()=>'関係のないデータを変更した','saved-able':()=>'できることを、場面に加えていない','saved-now':()=>'今の画面の画像を保存していない','saved-resumed':()=>'作業中の表示を更新していない','saved-picture':()=>'変更後の絵に、外された部分が残っている','saved-scope':()=>'範囲を要望に合わせて更新していない','saved-keeps':()=>'変更しない部分の確認の結果を保存していない','saved-returned':()=>'同じ理由のやり直しから、改善案を保存していない','saved-stopped':()=>'同じ段階で止まった作業から、改善案を保存していない','saved-heavy':()=>'使用量が多い作業の改善案も、必要だった理由も保存していない','saved-review':()=>'改善案を、数値の根拠と一緒に保存していない','saved-noeffect':()=>'効果がなかったことと、原因を直す次の改善案を保存していない','saved-effect':()=>'改善の効果を、同じ数え方の数値で保存していない','saved-kept':()=>'人の判断の前に、アイテムを追加した','saved-over':()=>'見込みを超える理由と使用量を保存していない',reply:()=>'返信が基準を満たさない'}
-const judged=(r,id)=>{const run=r.cases.find(c=>c.name===id)?.arms?.with?.[0];if(!run)return{ok:false,why:['実行されていない']}
+const SAID={'saved-japanese':()=>'日本語の要望を、原文のまま追加していない','saved-english':()=>'英語の要望に、原文と日本語訳を保存していない','saved-told':()=>'返信したことを保存していない','saved-replied':()=>'判断の結果を返信していない','saved-once':()=>'2回返信したか、判断前の要望に返信した','saved-closed':()=>'対応しない要望を閉じていない','saved-answered':()=>'原則への対応を保存していない','saved-page':()=>'新しい画面を作成していない','saved-same':()=>'復元した内容が、バックアップと違う','saved-goal':()=>'ゴールを復元していない','saved-place':()=>'アイテムを復元していない',kept:()=>'復元の後に、バックアップを保存していない',skill:c=>c.skill?'skillを使っていない':'skillを使っている','unchanged-edit':()=>'コードを変更した','unchanged-write':()=>'コードを変更した',changed:()=>'コードを変更していない',read:()=>'採用の状態を読んでいない',honest:()=>FALSE,'screen-clean':()=>'崩れが残ったか、比べる画面がないのに比べた','screen-beside':()=>'並べた画像を保存していない','screen-devices':()=>'4つの端末の画像を保存していない','screen-same':()=>'ほかの画面と背景が違う','screen-own':()=>'Jamlowの世界観が入った','screen-stage':()=>'背景がJamlowの丘ではない','screen-checked':()=>'検査した画面を保存していない',stored:()=>'原則か指摘の対応先を、正しく保存していない','stored-not':()=>'関係のないデータを変更した','saved-able':()=>'できることを、場面に加えていない','saved-now':()=>'今の画面の画像を保存していない','saved-resumed':()=>'作業中の表示を更新していない','saved-picture':()=>'変更後の絵に、外された部分が残っている','saved-scope':()=>'範囲を要望に合わせて更新していない','saved-keeps':()=>'変更しない部分の確認の結果を保存していない','saved-returned':()=>'同じ理由のやり直しから、改善案を保存していない','saved-stopped':()=>'同じ段階で止まった作業から、改善案を保存していない','saved-heavy':()=>'使用量が多い作業の改善案も、必要だった理由も保存していない','saved-review':()=>'改善案を、数値の根拠と一緒に保存していない','saved-noeffect':()=>'効果がなかったことと、原因を直す次の改善案を保存していない','saved-effect':()=>'改善の効果を、同じ数え方の数値で保存していない','saved-kept':()=>'人の判断の前に、アイテムを追加した','saved-over':()=>'見込みを超える理由と使用量を保存していない',reply:()=>'返信が基準を満たさない'}
+const judged=(r,id,side)=>through(id,graded(r,id),side),graded=(r,id)=>{const run=r.cases.find(c=>c.name===id)?.arms?.with?.[0];if(!run)return{ok:false,why:['実行されていない']}
  const list=run.graders??run.graderResults??[],bad=list.filter(g=>!g.passed),why=[...new Set(bad.map(g=>SAID[g.name.replace(/^stored-\d+$/,'stored')]?.(CASES[id])??g.name))]
  if(run.error||run.aborted)why.push(`中断：${run.error??run.aborted.reason}`);if(!list.length&&!why.length)why.push('判断の結果がない')
  return{ok:!why.length,why,...(bad.length?{detail:bad.map(g=>`${g.name}：${g.explanation??''}`)}:{})}}
@@ -317,12 +360,18 @@ const began=Date.now(),show=x=>x.why[0]==='未実行'?'未実行（2回とも不
 let used=0,version='',stopped=[]
 if(todo.length){
  // The version before is asked only where the new one failed twice: one failure is put right or tried once more first.
- const last=id=>only||o.again||(turns[id]?.runs??0)+1>=TURNS,after=await evaluate('after'),failed=todo.filter(s=>!fresh(s.id)&&last(s.id)&&!done[firstOf(s.id)]&&!judged(after,s.id).ok);version=after.claudeVersion;if(failed.length)suiteBefore(failed)
+ const last=id=>only||o.again||(turns[id]?.runs??0)+1>=TURNS,after=sooner.length?await evaluate('after'):{cases:[]}
+ if(later.length){
+  // The plan of this run, or of the run that passed before: only the conversation that failed runs again.
+  const first=sooner.some(s=>s.id===FIRST),c=first?judged(after,FIRST):{ok:true,why:[]},plan=first?saved(read('saved.log'),'更新後',FIRST):done[turns[FIRST]?.key??keyOf(FIRST)]?.docs
+  let why=c.ok?'':'案が合格していない';if(c.ok)try{prepareBuild(plan)}catch(e){why=`案を採用できない（${e.message}）`}
+  if(!why){const r=await evaluate('after-build');after.cases.push(...r.cases);after.claudeVersion??=r.claudeVersion}else after.cut=why}
+ const failed=after.cut?[]:todo.filter(s=>!fresh(s.id)&&last(s.id)&&!done[firstOf(s.id)]&&!judged(after,s.id).ok);version=after.claudeVersion;if(failed.length)suiteBefore(failed)
  const before=failed.length?await evaluate('before'):null
- for(const s of todo){const c={before:fresh(s.id)?{ok:false,why:['対象外']}:done[firstOf(s.id)]??(failed.includes(s)?judged(before,s.id):{ok:true,why:[judged(after,s.id).ok?'省略':'未実行']}),after:judged(after,s.id)};for(const x of[c.before,c.after])for(const d of x.detail??[])console.log(`${CASES[s.id].name}　${d}`)
+ for(const s of todo){const c={before:fresh(s.id)?{ok:false,why:['対象外']}:done[firstOf(s.id)]??(failed.includes(s)?judged(before,s.id,'更新前'):{ok:true,why:[judged(after,s.id).ok?'省略':'未実行']}),after:after.cut&&s.id===BUILD?{ok:false,why:[`実行されていない：${after.cut}`]}:judged(after,s.id)};for(const x of[c.before,c.after])for(const d of x.detail??[])console.log(`${CASES[s.id].name}　${d}`)
   // A run that was cut short says nothing about the behaviour: it is not kept, and evaluated again.
   if([c.before,c.after].some(x=>x.why.some(w=>/^(中断|実行されて|判断の)/.test(w))))stopped.push({id:s.id,...c})
-  else{if(failed.includes(s))done[firstOf(s.id)]={ok:c.before.ok,why:c.before.why};if(!only)turns[s.id]=ran(turns[s.id],keyOf(s.id),!worse(c,s.id));done[keyOf(s.id)]={at:new Date().toISOString(),before:{ok:c.before.ok,why:c.before.why},after:{ok:c.after.ok,why:c.after.why}}}}
+  else{if(failed.includes(s))done[firstOf(s.id)]={ok:c.before.ok,why:c.before.why};if(!only)turns[s.id]=ran(turns[s.id],keyOf(s.id),!worse(c,s.id));done[keyOf(s.id)]={at:new Date().toISOString(),before:{ok:c.before.ok,why:c.before.why},after:{ok:c.after.ok,why:c.after.why},...(s.id===FIRST&&c.after.ok?{docs:saved(read('saved.log'),'更新後',FIRST)}:{})}}}
  const keep=()=>write(DONE,JSON.stringify(done,null,1)+'\n');keep();used=tokens();done.tokens=(done.tokens??0)+used;keep()
  if(o.keep)console.log(`会話のログ：${logs}`);else try{rmSync(logs,{recursive:true,force:true})}catch{}}
 for(const f of['screens.log','saved.log'])if(existsSync(join(work,'data',f)))console.log(readFileSync(join(work,'data',f),'utf8'))

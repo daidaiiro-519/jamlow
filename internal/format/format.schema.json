@@ -1401,6 +1401,11 @@
      "x-name": "検査した画面",
      "description": "検査で崩れが0件になった画面。画面を変更していないときは書かない"
     },
+    "devices": {
+     "$ref": "#/$defs/view",
+     "x-name": "4つの端末の画像",
+     "description": "スマートフォン、iPadの縦と横、PCの画面を1枚に並べた画像"
+    },
     "beside": {
      "$ref": "#/$defs/view",
      "x-name": "ほかの画面と並べた画像"
@@ -1441,6 +1446,15 @@
      "type": "integer",
      "minimum": 1,
      "x-name": "見つけて直した崩れの件数"
+    },
+    "meant": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "x-name": "採用した案どおりの配置",
+     "description": "検査が崩れと表示したが、採用した案で決めた配置。nameは部品、noteは理由。案にない崩れは、書かずに直す"
     }
    }
   },
