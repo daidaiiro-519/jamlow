@@ -122,7 +122,7 @@ export class App{
  drafting=$derived(draftWork(this.kind,this.goal,this.doing))
  v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))
  // The work of the session: that of both backlogs, since one character may work on either.
- works=$derived(worksOf({list:this.v.list,shaped:this.v.shaped,goals:this.goals,doing:this.doing,leftOf:this.v.leftOf,testing:this.v.testing,heldBy:this.v.heldBy,planned:id=>!!this.words[id]},this.clock))
+ works=$derived(worksOf({list:this.v.list,shaped:this.v.shaped,goals:this.goals,doing:this.doing,leftOf:this.v.leftOf,testing:this.v.testing,heldBy:this.v.heldBy,planned:id=>!!this.words[id],ripe:this.v.both.filter(b=>b.ripe).map(b=>b.kind)},this.clock))
  old=$derived(this.v.back.filter(i=>!this.fresh.includes(i.id)))
  allNews=$state(false)
  shown=$derived(this.draft?this.draft.map(id=>this.v.list.find(i=>i.id===id)!).filter(Boolean):[])

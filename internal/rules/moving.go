@@ -21,6 +21,9 @@ type Moving struct {
 // Act is the status of work that goes on only once the person has done something.
 const Act = "操作待ち"
 
+// Judge is the status of a goal whose conditions are all met.
+const Judge = "達成の判断待ち"
+
 // Moving are the works that wait for the person, and those Claude is at, both in
 // the order of the backlog. It is the same that the session screen shows, but
 // for what only the time tells: work without a word for long is still work.
@@ -105,6 +108,9 @@ func (s *State) Moving() (you, play []Moving) {
 				title = map[string]string{"product": "プロダクトゴール案", "harness": "作り方のゴール案"}[k]
 			}
 			you = append(you, Moving{k, title, statuses[Choosing], who, "goal-" + k, nil})
+		} else if g != nil && s.progress(g).Ripe {
+			// Every condition is met: only the person tells whether the goal is achieved.
+			you = append(you, Moving{k, s.aim(k).title(), Judge, who, "goal-" + k, nil})
 		} else if g != nil && (isSet(g, "done") || isSet(g, "lack")) {
 			pressed, _ := g["done"].(float64)
 			if lack, _ := g["lack"].(map[string]any); !isSet(g, "done") {
