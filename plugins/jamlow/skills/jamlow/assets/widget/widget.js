@@ -1,4 +1,4 @@
-// Jamlowのウィジェット。セッションの画面のステージに、操作待ちと作業中のアイテムを1件ずつ表示し、押すと、そのアイテムの画面が開く。データ（data.json）はClaudeが公開する。
+// Jamlowのウィジェット。セッションの画面のステージに、操作待ちと作業中のアイテムを1件ずつ表示し、チケットを押すと、そのアイテムの画面が開く。データ（data.json）はClaudeが公開する。
 const ART = "https://raw.githubusercontent.com/daidaiiro-519/jamlow/bbe080e2d017b2b07b640a8868e1ec6ac496769a/plugins/jamlow/skills/jamlow/assets/widget/";
 // プロダクトが2つ以上あるときの、選べるプロダクト名。Claudeが公開するときに書く。
 const PRODUCTS = [];
@@ -85,7 +85,7 @@ widget = {
     ctx.state.all = (Array.isArray(d?.products) ? d.products : d ? [d] : []).slice(0, 20).map(product); ctx.state.n = {};
   },
   actions: {
-    turn(ctx) { const s = ctx.state, p = seen(ctx), key = ctx.family + chosen(ctx); s.n = { ...s.n, [key]: ((s.n?.[key] ?? 0) + 1) % Math.max(1, p.you.length + p.play.length) }; },
+    turn(ctx) { const s = ctx.state, key = ctx.family + chosen(ctx); s.n = { ...s.n, [key]: (s.n?.[key] ?? 0) + 1 }; },
   },
   timeline(ctx) {
     const out = new Set();
@@ -100,8 +100,10 @@ widget = {
   render(ctx) {
     const { name: called, at, page, wait, you, play } = seen(ctx), every = MANY && called === EVERY, f = ctx.family, small = f === "small", medium = f === "medium", big = !small && !medium, H = ctx.height, W = ctx.width - 32, xl = H > 450;
     const open = (x, kid, to = x?.page || page) => (to ? Link(x?.to ? to + "#" + x.to : to, kid) : kid), ago = ({ font = 15, when = at, ...o } = {}) => t(since(when, ctx.now), font, "regular", o);
-    const all = [...you, ...play], none = !at || (!wait && !big) || !all.length, n = Math.min(ctx.state.n?.[f + chosen(ctx)] ?? 0, Math.max(0, all.length - 1)), word = at ? "操作待ちなし" : "未更新";
-    const pause = BREAK[Math.floor(ctx.now / HOUR) % 6], i = none ? { who: "", talk: at ? [{ who: pause[0], to: pause[1], say: pause[2], look: "" }] : [], you: true } : all[n], look = looks(i, none);
+    const all = [...you, ...play], none = !at || (!wait && !big) || !all.length, turns = ctx.state.n?.[f + chosen(ctx)] ?? 0, n = turns % Math.max(1, all.length), word = at ? "操作待ちなし" : "未更新";
+    const pause = BREAK[(Math.floor(ctx.now / HOUR) + turns) % 6], i = none ? { who: "", talk: at ? [{ who: pause[0], to: pause[1], say: pause[2], look: "" }] : [], you: true } : all[n], look = looks(i, none);
+    // ステージを押すと、画面に移動せずに、次のアイテムか休憩中の会話を表示する。画面が開くのは、看板とチケットだけ。
+    const next = kid => (at ? Button({ action: "turn", style: "plain" }, kid) : kid);
     const gold = (s, font) => t(s, font, "bold", { color: GOLD, accentable: true });
     // プロダクト名と操作待ちの件数の看板。押すと、そのプロダクトの画面が開く。
     const board = (p, font, unit, o) => open(p, sign([t(p.name, font, "bold", { color: SKY, minScale: 0.7 }), t(p.at ? p.wait + unit : "未更新", font, "bold", { color: p.wait ? GOLD : SKY, accentable: true, fixedSize: true })], o));
@@ -120,9 +122,9 @@ widget = {
       if (k < goods.length) out.at(-1).push(t("+" + (goods.length - k), 13, "bold", { color: SUB }));
       return out.map(l => HStack({ spacing: 8, height: 32, ...LEFT }, ...l));
     };
-    const more = !none && all.length > 1, total = none || !wait ? sign([gold(word, 15)]) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)]);
-    const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? sign([gold(wait + "件", 17)]) : small ? sign([at ? t(called, 13, "bold", { color: SKY, minScale: 0.7 }) : gold(word, 15)]) : board({ name: called, page, wait, at }, 15, "件", { height: 32 });
-    const head = HStack({ spacing: 6, height: 32, width: W }, lead, every && medium ? null : Spacer({ minLength: 0 }), small || (MANY && medium) ? null : ago(every && !none ? { when: i.at } : {}),
+    const more = !none && all.length > 1, total = open(null, none || !wait ? sign([gold(word, 15)], { height: 32 }) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)], { height: 32 }));
+    const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? open(null, sign([gold(wait + "件", 17)], { height: 32 })) : small ? open(null, sign([at ? t(called, 13, "bold", { color: SKY, minScale: 0.7 }) : gold(word, 15)], { height: 32 })) : board({ name: called, page, wait, at }, 15, "件", { height: 32 });
+    const head = HStack({ spacing: 6, height: 32, width: W }, lead, ...(every && medium ? [] : small || (MANY && medium) || !at ? [Spacer({ minLength: 0 })] : MANY && !every ? [Spacer({ minLength: 0 }), ago()] : [next(ago({ ...(every && !none ? { when: i.at } : {}), height: 32, maxWidth: "infinity", frameAlign: "trailing" }))]),
       more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次のアイテム" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
     const slip = (x, w, h, font) => open(x, ticket(w, h, h - 4, false, x.you ? PEACH : BLANK, HStack({ spacing: 0, width: w, height: h }, VStack({ width: h - 4, height: h }, face(x.who, h - 18)), VStack({ align: "leading", spacing: 3, padding: { leading: 12, trailing: 10 }, ...LEFT }, name(x, font, 2), every ? HStack({ spacing: 6, ...LEFT }, t(x.line, font, "bold", { color: x.you ? HOT : SUB, fixedSize: true }), t(x.name, font, "regular", { color: SUB, ...LEFT })) : line(x, font)))));
@@ -135,14 +137,14 @@ widget = {
       const tickets = none ? [] : xl ? [i, all[(n + 1) % all.length]].slice(0, Math.min(2, all.length)) : [i], th = xl ? 70 : 62, left = body - 6 - room - tickets.length * (th + 6), rows = left < 170 ? [row(i.talk.at(-1)?.who || i.who || "live")] : [0, 1], zones = rows.map(r => (i.talk.some(x => row(x.who) === r) ? 46 : 8));
       const sum = zones.reduce((a, b) => a + b, 0), w = Math.min(W / 3 - 4, Math.floor((left - sum) / rows.length / TALL)), spare = Math.max(0, Math.floor((left - sum - rows.length * Math.round(w * TALL)) / 2));
       const stage = VStack({ spacing: Math.min(spare, 24), width: W, height: left }, ...rows.map((r, k) => deck(r, i, look, W, w, zones[k])));
-      show = VStack({ spacing: 6, width: W, height: body - 6 }, ...shown, open(none ? null : i, stage), ...tickets.map(x => slip(x, W, th, xl ? 15 : 13)));
+      show = VStack({ spacing: 6, width: W, height: body - 6 }, ...shown, next(stage), ...tickets.map(x => slip(x, W, th, xl ? 15 : 13)));
     } else if (small && !none) show = tall(i, W, body - 4);
     else {
       // 中は、話している1体とセリフ、チケット1枚。操作待ちがないときは、休憩中の2体（小は1体）。
       const blank = MANY && small && !at, now = i.talk.at(-1), h = body - (blank ? 24 : 4), w = Math.floor(h / TALL), room = none ? W : W - 138, one = small ? now?.to || "live" : now?.who || i.who || "live", two = none && !small && now?.to;
       const cast = two ? [figure(one, look(one).replace("-l", ""), w), beside(now, 120, false), figure(two, look(two), w)] : [figure(one, look(one).replace("-l", ""), w), now && !small ? beside(now, room - w + 2, false) : null];
       const stage = ZStack({ align: "bottom", width: room, height: h }, VStack({ spacing: 0, width: room, height: h, frameAlign: "bottom", padding: { bottom: Math.round(h * 0.2) } }, Rectangle({ fill: DESK, width: room, height: Math.round(h * 0.09) }), Rectangle({ fill: WOOD, width: room, height: 3 })), HStack({ spacing: -2, height: h }, ...cast));
-      show = blank ? open(null, VStack({ spacing: 4, width: W }, t(called, 13, "semibold", { minScale: 0.7, width: W, height: 16 }), stage)) : none ? open(null, stage) : HStack({ spacing: 8, width: W, height: h }, open(i, stage), tall(i, 130, h));
+      show = blank ? open(null, VStack({ spacing: 4, width: W }, t(called, 13, "semibold", { minScale: 0.7, width: W, height: 16 }), stage)) : none ? next(stage) : HStack({ spacing: 8, width: W, height: h }, next(stage), tall(i, 130, h));
     }
     return ZStack({ containerBackground: { linear: [SKY, SKY] }, tint: MAIN, color: INK, fullBleed: true, padding: 0, ...FULL }, hills(H * 0.66, H * 0.4), VStack({ ...FULL, spacing: 4, padding: { horizontal: 16, top: 14, bottom: 14 } }, head, show));
   },
