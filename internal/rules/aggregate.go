@@ -483,8 +483,10 @@ type Operation struct {
 	Talk  []Line   `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
 	// Playback is what the six make of the works before, once a day.
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
-	T        int64   `json:"t,omitempty" jsonschema:"leave out"`
-	Zone     int     `json:"zone,omitempty" jsonschema:"leave out"`
+	// Past are the items whose wishes the plan starts from.
+	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them. Leave it out where only words or looks change"`
+	T    int64    `json:"t,omitempty" jsonschema:"leave out"`
+	Zone int      `json:"zone,omitempty" jsonschema:"leave out"`
 }
 
 // Work moves the work on. The status of the item and the work itself are

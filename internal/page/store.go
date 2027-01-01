@@ -103,7 +103,7 @@ func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 		return Result{Refused: bad, Writes: []Write{}}, err
 	}
 	writes = p.counted(p.ended(writes, then), then)
-	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unmeasured(writes, then)
+	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + p.unmeasured(writes, then)
 	if len(again) > 0 {
 		text += "\n内容が変わったため、保存の後に、重複と矛盾を、もう一度 compare で照合してください：" + strings.Join(again, "、")
 	}
@@ -143,14 +143,22 @@ func (p *Page) ended(writes []Write, then backup.Data) []Write {
 	return writes
 }
 
-// unmeasured asks to look up later what a work used, where its waste is known but
+// unmeasured asks to look up later what a work used, where it is handed over and
 // no log tells the total. In the cloud the total is there only after the first
 // answer has ended.
-func unmeasured(writes []Write, then backup.Data) (s string) {
+func (p *Page) unmeasured(writes []Write, then backup.Data) (s string) {
 	for _, w := range writes {
 		c, id, _ := strings.Cut(w.Path, "/")
-		d, _ := w.Data.(backup.Doc)
-		if u := object(merged(then[c][id], d), "usage"); c == "items" && object(d, "usage")["waste"] != nil && u["used"] == nil {
+		if c != "answers" || field(then[c][id], "state") != "check" || field(p.data[c][id], "state") == "check" {
+			continue
+		}
+		u := object(then["items"][id], "usage")
+		for _, o := range writes {
+			if d, _ := o.Data.(backup.Doc); o.Path == "items/"+id {
+				u = object(merged(then["items"][id], d), "usage")
+			}
+		}
+		if u["used"] == nil && u["unknown"] == nil {
 			s += fmt.Sprintf("\n%s：使用量の合計は、まだ分かりません。get_session を使える環境では、受け入れの連絡を受けた後、save の前に1回呼び出してください。合計は自動で保存されるため、書き写さないでください。", id)
 		}
 	}
@@ -242,8 +250,10 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 				bad = append(bad, fmt.Sprintf("plans/%s：%s", id, why))
 			}
 		}
-		if c == "plans" && stale(p.data[c][id], then[c][id]) {
-			bad = append(bad, fmt.Sprintf("plans/%s：絵を変えた後に、今の画面と比べていない。もう一度比べて、checked の looked を書き直す", id))
+		if c == "plans" {
+			for _, why := range stale(p.data[c][id], then[c][id]) {
+				bad = append(bad, fmt.Sprintf("plans/%s：絵を変えた後に、%s", id, why))
+			}
 		}
 		// The person sees what changes only in the pictures.
 		if st := field(then["answers"][id], "state"); c == "plans" && object(then[c][id], "change") == nil && object(then["items"][id], "scope") != nil && (st == "" || st == "open") {

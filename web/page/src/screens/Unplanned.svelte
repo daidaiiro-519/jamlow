@@ -1,5 +1,7 @@
 <script lang="ts">
  import DoingView from '../Doing.svelte'
+ import Waiting from '../Waiting.svelte'
+ import {itemWork} from '../doing'
  import Dino from '../Dino.svelte'
  import ItemStory from '../ItemStory.svelte'
  import Bar from '../Bar.svelte'
@@ -10,7 +12,7 @@
 </script>
  <Bar to={app.fromMix?'まとめた案':backTo(app.fromList)} back={goBack}/>
  <h1>{it.title}</h1><p class="trouble">{it.e!.trouble}</p>
- {#if doingOf(it)}<div class="now2"><DoingView title="案を作成中" d={doingOf(it)!} now={app.clock}/></div>{:else}<div class="work"><Dino s={0}/><p>案の作成待ち<small>{label(it)}</small></p></div>{/if}
+ {#if app.v.waits(it)||itemWork(it,app.doing)?.wait}<Waiting {it}/>{:else if doingOf(it)}<div class="now2"><DoingView title="案を作成中" d={doingOf(it)!} now={app.clock}/></div>{:else}<div class="work"><Dino s={0}/><p>案の作成待ち<small>{label(it)}</small></p></div>{/if}
  {#if app.ready&&!doingOf(it)&&!it.e!.fix&&!it.e!.want}<button class="wide" data-hold={!!app.sending||undefined} onclick={first}>このアイテムの案を優先して作成するよう依頼</button>{/if}
  <details class="src" open><summary>これまでの流れ</summary><ItemStory/><section class="whybox"><b>優先順位の理由</b><p>{it.rank}</p></section></details>{#if app.problem}<p class="problem" role="alert">{app.problem}</p>{/if}
 

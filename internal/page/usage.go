@@ -337,9 +337,11 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 			if n, _ := number(d, "step"); int(n) < len(steps) {
 				s.Stage, _ = steps[n].(string)
 			}
+			// Once the person says that it is done, the work waits for Claude again.
 			if w := object(d, "wait"); w != nil {
-				s.Wait, waits = field(w, "text"), true
-				last, _ = number(w, "at")
+				if at, _ := number(w, "at"); asked <= at {
+					s.Wait, waits, last = field(w, "text"), true, at
+				}
 			}
 		} else if field(p.data["answers"][e.ID], "note") != "" {
 			continue
