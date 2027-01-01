@@ -2240,6 +2240,100 @@
     }
    ]
   },
+  "design": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "patterns と、読み書きするデータがあれば data を書く。データも処理も変えない案では、none だけを書く",
+   "properties": {
+    "patterns": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "$ref": "#/$defs/applied"
+     },
+     "x-name": "使うデザインパターン"
+    },
+    "data": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/$defs/datum"
+     },
+     "x-name": "読み書きするデータ"
+    },
+    "none": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "設計しない理由",
+     "description": "データも処理も変えない案だけに書く（例：余白だけの変更）"
+    }
+   }
+  },
+  "applied": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "how"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 30,
+     "x-name": "デザインパターン",
+     "description": "届いた patterns の名前"
+    },
+    "how": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "この案での使い方",
+     "examples": [
+      "予約できるかを、本の集約で判定する"
+     ]
+    }
+   }
+  },
+  "datum": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "holds"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "データの名前",
+     "examples": [
+      "books の loans"
+     ]
+    },
+    "holds": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "表す出来事",
+     "description": "何が起きたときに書き、どこで読むか",
+     "examples": [
+      "本を借りたときに書き、一覧と履歴で読む"
+     ]
+    },
+    "apart": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "x-name": "分けて作る理由",
+     "description": "新しいデータを作るときに必ず書く。同じ出来事を表すデータがないことか、あっても分ける理由"
+    }
+   }
+  },
   "choice": {
    "type": "object",
    "additionalProperties": false,
@@ -2313,6 +2407,11 @@
       "type": "string"
      },
      "x-name": "理由の例"
+    },
+    "design": {
+     "$ref": "#/$defs/design",
+     "x-name": "設計",
+     "description": "デザインパターンを保存しているプロダクトで書く。足りない間は「採用待ち」に進めない。画面には表示しない"
     },
     "picture": {
      "type": "string",

@@ -653,9 +653,54 @@ export interface Choice {
    */
   why?: string[]
   /**
+   * 設計。デザインパターンを保存しているプロダクトで書く。足りない間は「採用待ち」に進めない。画面には表示しない
+   */
+  design?: Design
+  /**
    * 操作すると結果が変わる完成イメージを、HTMLの断片で書く。assets/picture.html から作り始め、幅320pxでも崩れず、外部のファイルを読み込まない。今ある画面を変える案は、今の画面をもとに作り、依頼のない部分は変えない
    */
   picture: string
+}
+/**
+ * patterns と、読み書きするデータがあれば data を書く。データも処理も変えない案では、none だけを書く
+ */
+export interface Design {
+  /**
+   * 使うデザインパターン
+   */
+  patterns?: Applied[]
+  /**
+   * 読み書きするデータ
+   */
+  data?: Datum[]
+  /**
+   * 設計しない理由。データも処理も変えない案だけに書く（例：余白だけの変更）
+   */
+  none?: string
+}
+export interface Applied {
+  /**
+   * デザインパターン。届いた patterns の名前
+   */
+  name: string
+  /**
+   * この案での使い方
+   */
+  how: string
+}
+export interface Datum {
+  /**
+   * データの名前
+   */
+  name: string
+  /**
+   * 表す出来事。何が起きたときに書き、どこで読むか
+   */
+  holds: string
+  /**
+   * 分けて作る理由。新しいデータを作るときに必ず書く。同じ出来事を表すデータがないことか、あっても分ける理由
+   */
+  apart?: string
 }
 export interface Table {
   /**

@@ -404,7 +404,7 @@
                   },
                   "plan": {
                     "type": "object",
-                    "description": "accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change), aim (say, from, scenes, not; or none), and checked (looked or none, and uses), which have to be there before the person sees the plan",
+                    "description": "accept (name, given, do, see), answers (name, out, said, picture as HTML, and where the product keeps design patterns design (patterns, data; or none)), for several answers pick (name, why), with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change), aim (say, from, scenes, not; or none), and checked (looked or none, and uses), which have to be there before the person sees the plan",
                     "additionalProperties": true
                   }
                 },

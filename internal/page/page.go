@@ -94,8 +94,11 @@ type Result struct {
 	// Known is what the makers have learned, for the one who makes the plan.
 	Known []Known `json:"known,omitempty" jsonschema:"what was learned and what the person remarked three times or more: use each in the plan, and write how in checked.uses of the plan"`
 	// Asked is what the person wrote about the same screen or feature before.
-	Asked  []Asked `json:"asked,omitempty" jsonschema:"what the person wrote before about the items in past, the newest first: find what the person wants to reach by it, and write that into aim of the plan. Where they differ, the newer one holds"`
-	Writes []Write `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
+	Asked []Asked `json:"asked,omitempty" jsonschema:"what the person wrote before about the items in past, the newest first: find what the person wants to reach by it, and write that into aim of the plan. Where they differ, the newer one holds"`
+	// Patterns and Designs are what a plan and its making start from.
+	Patterns []Pattern `json:"patterns,omitempty" jsonschema:"the design patterns that this product keeps to: choose those that the change uses, before the plan is made, and make it in the same way"`
+	Designs  []Design  `json:"designs,omitempty" jsonschema:"the designs of the items that are not finished, the item itself among them: where one of them already holds what happens here, use its data and add none"`
+	Writes   []Write   `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
 }
 
 // Document is the document of one of the six.
@@ -315,6 +318,14 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
 		if known != nil && o.Past == nil && len(p.data["items"]) > 1 {
 			c.Text += "（同じ画面か機能のアイテムがあれば、この返事の writes を保存する前に、そのIDを past に付けて実行し直してください。過去の要望が asked で届きます。文言や見た目だけの変更では要りません）"
+		}
+		if o.ID != "product" && o.ID != "harness" && making(c) {
+			if r.Patterns = p.patterns(); r.Patterns != nil {
+				r.Designs = p.designs()
+				if slices.Contains(c.Roles, "flow") {
+					c.Text += p.toBuild(o.ID)
+				}
+			}
 		}
 		r.Text = c.Text + strings.TrimPrefix(r.Text, fmt.Sprintf(formed, len(all)))
 	}

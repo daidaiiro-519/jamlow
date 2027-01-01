@@ -219,3 +219,75 @@ func TestThePlanStartsFromWhatThePersonWroteBefore(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 }
+
+// The library app keeps one design pattern, and somebody works on two other items.
+func designed(t *testing.T, design string) *Page {
+	t.Helper()
+	l := strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan)
+	two := func(id, design string) string {
+		return strings.Replace(strings.Replace(l, "P-95", id, 1), `"picture"`, design+`"picture"`, 1)
+	}
+	items := strings.Replace(item, `"at":1`, `"at":1767000000000`, 1)
+	for _, id := range []string{"P-95", "P-96", "P-97"} {
+		items += "\n" + strings.NewReplacer("P-90", id, "検索", "予約"+id, `"at":1`, `"at":1811811000000,"madeAt":1811811000000`).Replace(item)
+	}
+	answer := func(id string) string {
+		return `{"id":"` + id + `","version":1,"data":{"answer":"` + field(array(document(t, l)["data"].(map[string]any), "answers")[0], "name") + `","at":1811811600000,"state":"working","step":0,"log":[]}}`
+	}
+	return learned(t, map[string]string{
+		"items":   items,
+		"plans":   plan + "\n" + two("P-95", design) + "\n" + two("P-96", `"design":{"patterns":[{"name":"集約","how":"本で判定する"}],"data":[{"name":"books の loans","holds":"借りたとき"}]},`) + "\n" + two("P-97", ""),
+		"answers": answer("P-96") + "\n" + answer("P-97"),
+		"product": `{"id":"structure","version":1,"data":{"at":1811811600000,"patterns":[{"art":1,"name":"集約","note":"本で判定","rows":[{"name":"本","note":"book.go"},{"name":"棚"}]}]}}`,
+	})
+}
+
+func TestThePatternsArriveBeforeThePlanAndTheMaking(t *testing.T) {
+	p := designed(t, "")
+	look := func(r Result) string { b, _ := json.Marshal([]any{r.Patterns, r.Designs}); return string(b) }
+	r, err := p.Work(rules.Operation{Do: "begin", ID: "P-95", Steps: []string{"案の作成", "案の比較"}}, nil, now)
+	if err != nil || r.Refused != "" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	s := look(r)
+	for _, want := range []string{`{"name":"集約","note":"本で判定","in":["本：book.go","棚"]}`, `"id":"P-96"`, "books の loans", `"id":"P-97"`, `"said"`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("%s is missing: %s", want, s)
+		}
+	}
+	// What is not adopted and has no design tells nothing yet.
+	if strings.Contains(s, `"id":"P-95"`) || strings.Contains(s, `"id":"P-90"`) {
+		t.Error(s)
+	}
+	for id, want := range map[string]bool{"P-96": false, "P-97": true} {
+		r, err := p.Work(rules.Operation{Do: "begin", ID: id, Steps: []string{"設計", "実装", "検証"}}, nil, now)
+		if err != nil || r.Refused != "" || len(r.Patterns) != 1 || !strings.Contains(look(r), id) || strings.Contains(r.Text, "設計がありません") != want {
+			t.Errorf("%s: %+v %v", id, r, err)
+		}
+	}
+	// A product without patterns keeps its way.
+	delete(p.data, "product")
+	if r, err = p.Work(rules.Operation{Do: "begin", ID: "P-97", Steps: []string{"設計", "実装", "検証"}}, nil, now); err != nil || r.Patterns != nil || r.Designs != nil || strings.Contains(r.Text, "設計がありません") {
+		t.Errorf("%+v %v", r, err)
+	}
+}
+
+func TestAPlanWithoutItsDesignIsNotShown(t *testing.T) {
+	ok := `"design":{"patterns":[{"name":"集約","how":"本で判定する"}]},`
+	for _, c := range []struct {
+		design, aim string
+		want        bool
+	}{{"", `{"say":"空きが分かる"}`, true}, {`"design":{"data":[{"name":"a","holds":"b"}]},`, `{"say":"空きが分かる"}`, true}, {ok, `{"say":"空きが分かる"}`, false}, {`"design":{"none":"余白だけ"},`, `{"say":"空きが分かる"}`, false}, {"", `{"none":"文言だけの変更"}`, false}} {
+		p := designed(t, c.design)
+		d := p.data["plans"]["P-95"]
+		d["aim"] = map[string]any(document(t, c.aim))
+		d["answers"] = d["answers"].([]any)[:1]
+		if got := strings.Contains(strings.Join(p.unchecked(d), "\n"), "設計："); got != c.want {
+			t.Errorf("%s %s: %v", c.design, c.aim, got)
+		}
+		delete(p.data, "product")
+		if s := p.undesigned(d); s != "" {
+			t.Error(s)
+		}
+	}
+}

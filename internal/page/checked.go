@@ -150,6 +150,9 @@ func (p *Page) unchecked(plan backup.Doc) (l []string) {
 	if s := p.aimless(plan); s != "" {
 		l = append(l, s)
 	}
+	if s := p.undesigned(plan); s != "" {
+		l = append(l, s)
+	}
 	rest := []string{}
 	for _, k := range p.known() {
 		if !slices.ContainsFunc(array(c, "uses"), func(u backup.Doc) bool { return field(u, "id") == k.ID }) {

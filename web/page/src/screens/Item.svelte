@@ -51,7 +51,7 @@
   {:else if app.proven&&app.v.stops(app.open).length}<button class="wide" onclick={()=>step1(app.open,0)}>実際の画面で確認</button>{/if}</section>
  {#if app.inside}<InsideView shots={app.shots[app.open]} s={app.structure} inside={app.inside} principles={app.principles?.list}/>{/if}
  {#snippet plans()}
- {#if w.aim?.say&&!app.inside}<p class="aim"><b>目的{w.aim.from?'':'（推測）'}</b>{w.aim.say}</p>{/if}
+ {#if w.aim?.say&&!app.inside}<p class="aim"><b>目的{w.aim.from?.length?'':'（推測）'}</b>{w.aim.say}</p>{/if}
  {#if !app.single}
  {#key app.open}{#if app.inside}<details class="flow"><summary><Art kind={10}/><span>採用時の完成イメージ<small>{it.a?.name??''}</small></span></summary><Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/></details>{:else}<Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/>{/if}{/key}
   {@const a=app.v.answerOf(app.open,app.seen)??w.answers[0]}
