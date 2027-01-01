@@ -409,7 +409,11 @@ func (s *State) workable(id string, steps []string) string {
 		return ""
 	}
 	if s.find(id) != nil {
-		return s.item(id).workable(steps)
+		i := s.item(id)
+		if b := s.start(id); b != nil && !b.Ready() && !i.held {
+			return "「" + i.title + "」は、開始の条件がそろっていません（" + strings.TrimSuffix(b.Line, "。") + "）。人が、待たずに始めると伝えたときは、press の resume で条件を外してから始めてください。"
+		}
+		return i.workable(steps)
 	}
 	for _, w := range s.Wishes {
 		if w.ID == id {

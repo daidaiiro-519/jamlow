@@ -188,6 +188,28 @@ func TestWorkThatNoLongerMovesIsNamed(t *testing.T) {
 	}
 }
 
+// What could begin and did not is named like work that stopped; what waits for another item is not.
+func TestAdoptedWorkThatDoesNotBeginIsNamed(t *testing.T) {
+	still := func(id string) string {
+		return strings.Replace(adopted(id, "working", ""), `"step":1`, `"step":0`, 1)
+	}
+	p := read(t, map[string]string{
+		"items":   one("P-90", "検索", "") + one("P-91", "通知", `,"after":["P-90"]`) + one("P-92", "印刷", "") + one("P-93", "集計", `,"until":"試す人が決まったら押してください。"`),
+		"plans":   planned("P-90", "P-91", "P-92", "P-93"),
+		"answers": adopted("P-90", "check", "") + still("P-91") + still("P-92") + still("P-93"),
+	})
+	got := ""
+	for _, s := range p.Stopped(t0 + 30*60000) {
+		got += fmt.Sprintf("%s %s %d %s %v\n", s.ID, s.Stage, s.Minutes, s.Wait, s.Asked)
+	}
+	if want := "P-90  30  false\nP-92 開始前 30  false\nP-93 開始前 30 試す人が決まったら押してください。 false\n"; got != want {
+		t.Errorf("%s", got)
+	}
+	if l := p.List("P-91"); l[0].Waits != "「検索」の完了後に開始" || l[0].Status != "実装待ち" {
+		t.Errorf("%+v", l)
+	}
+}
+
 // The work on a wish about an item goes under the id of the wish.
 func TestAStoppedWishIsNamedByItsOwnID(t *testing.T) {
 	p := read(t, map[string]string{

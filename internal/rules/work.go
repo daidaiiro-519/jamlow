@@ -110,7 +110,8 @@ func (s *State) GoOn(id string, t int64) Command {
 	return Command{Text: "「" + s.title(id) + "」を、見込みを超えて続行します。", Writes: []Write{update("items/"+id, Doc{"usage": u})}}
 }
 
-// Resume asks for the work on an item to go on from the stage where it stopped.
+// Resume asks for the work on an item to go on from the stage where it stopped,
+// or to begin where it has not, whatever it waited for.
 func (s *State) Resume(id, stage string, t int64) Command {
 	// Handed over, it is in the works again while a wish about it or a check of a condition is left.
 	if !s.open(id) && !(s.state(id) == "check" && s.item(id).Stage() != Checking) {
@@ -118,6 +119,16 @@ func (s *State) Resume(id, stage string, t int64) Command {
 	}
 	say := "「" + s.title(id) + "」の作業を再開してください。"
 	d := Doc{"asked": t, "stage": "開始前"}
+	if s.start(id) != nil {
+		// Whoever lets it begin does not wait for anything any more.
+		if e := s.find(id); len(e.After) > 0 {
+			d["after"] = []string{}
+		}
+		if s.find(id).Until != "" {
+			d["until"] = ""
+		}
+		return Command{Text: "「" + s.title(id) + "」の実装を開始してください。", Writes: []Write{update("items/"+id, d)}}
+	}
 	if stage != "" {
 		say, d["stage"] = say+"\n止まった段階："+stage, stage
 	}

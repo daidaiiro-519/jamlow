@@ -572,6 +572,30 @@
      "x-name": "止まった段階",
      "description": "再開を依頼したときに、作業が止まっていた段階。画面が書く"
     },
+    "after": {
+     "type": "array",
+     "maxItems": 5,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "完了を待つアイテム",
+     "description": "実装に、そのアイテムの結果が必要なときだけ書く。全部の受け入れで、実装の開始がClaudeに依頼される。同じ場所を変更するだけなら書かず、並行で進める",
+     "examples": [
+      [
+       "P-01"
+      ]
+     ]
+    },
+    "until": {
+     "type": "string",
+     "maxLength": 80,
+     "x-name": "人が判断する開始の条件",
+     "description": "アイテムの完了では決まらない条件と、人が開始を止めたとき。人がすることを1文で書く。「あなたの操作待ち」に、「開始する」と一緒に表示される",
+     "examples": [
+      "試す人が決まったら、「開始する」を押してください。"
+     ]
+    },
     "improve": {
      "$ref": "#/$defs/improve",
      "x-name": "改善案の根拠",

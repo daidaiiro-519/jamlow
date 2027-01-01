@@ -4,7 +4,7 @@
  import DoingView from '../Doing.svelte'
  import Scope from '../Scope.svelte'
  import Waiting from '../Waiting.svelte'
- import {stopOf,waitOf} from '../doing'
+ import {stopOf,unbegun,waitOf} from '../doing'
  import InsideView from '../Inside.svelte'
  import Why from '../Why.svelte'
  import Dino from '../Dino.svelte'
@@ -24,7 +24,7 @@
  import Art from '../Art.svelte'
  import Steps from '../Steps.svelte'
  let {it,w}:{it:NonNullable<typeof app.it>;w:NonNullable<typeof app.w>}=$props()
- let waits=$derived(waitOf(it,app.doing)), stops=$derived(!app.wished&&stopOf(it,app.doing,app.clock))
+ let waits=$derived(waitOf(it,app.doing)), stops=$derived(!app.wished&&stopOf(it,app.doing,app.clock)), late=$derived(stopOf(it,app.doing,app.clock)), idle=$derived(late?unbegun(late.at,app.clock):'')
  let own=$derived(app.fixed&&!app.single)
 </script>
  <Bar to={app.fromMix?'まとめた案':app.fromList?LISTS[app.fromList]:'ホーム'} back={goBack}/>
@@ -42,7 +42,7 @@
   {:else if it.stage==='wait'}<Dino s={0}/><p><b>案の作成待ち</b>Claudeが新しい案を作成しています。完了後に通知します<small>フィードバック：{app.st?.miss}</small></p>
   {:else if app.v.testing.includes(it.id)}<Dino s={2}/><p><b>実装中</b>{it.a!.works}返信が届くと「受け入れ待ち」になります。</p>
   {:else if it.stage==='making'}<Dino s={workOf(it)}/><p><b>実装中</b>{app.st?.note||(app.v.leftOf(app.open).length&&`残りの検証：${app.v.leftOf(app.open).join('、')}`)||(stops?'10分以上、更新がありません':app.st?.step?'Claudeが実装しています':'Claudeに依頼しました')}{#if app.st?.miss}<small>フィードバック：{app.st.miss}</small>{/if}</p>
-  {:else}<p><b>実装待ち</b>{it.a!.later?it.a!.later+'。':''}実装後に検証します</p>{/if}</div>{/if}
+  {:else}<p><b>実装待ち</b>{#if idle}{idle}{:else}{it.start?.line||it.a!.later?(it.start?.line||it.a!.later)+'。':''}実装後に検証します{/if}</p>{/if}</div>{/if}
   {#if waits||stops}<Waiting {it}/>{/if}
   {#if app.wished&&['wait','making'].includes(it.stage)}<button class="wide" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>perform('takeBack',takeBack(base(),app.open,Date.now()),e.currentTarget as Element)}>要望を取り消す</button>
   {:else if it.stage==='check'}{#if app.walk}{:else if app.v.stops(app.open).length}<button class="go big" onclick={()=>step1(app.open,0)}>確認を始める</button>{:else}<div class="half"><button data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={()=>ask('back')}>差し戻す</button><button class="go" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={accept}>受け入れる</button></div>{/if}

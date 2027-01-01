@@ -21,6 +21,8 @@ type Proposal struct {
 	Rank    string     `json:"rank" jsonschema:"why it stands where it does in the order"`
 	Scope   backup.Doc `json:"scope,omitempty" jsonschema:"with a plan: change (what it changes) and keep (what is close to it and stays as it is), each 1 to 5 short names of up to 24 characters"`
 	Like    []string   `json:"like,omitempty" jsonschema:"ids of finished items of similar content and size that list shows with usage.used: the page estimates the tokens from them. Leave it out where there is none"`
+	After   []string   `json:"after,omitempty" jsonschema:"ids of unfinished items whose result this one needs before its work can begin; leave it out where both only change the same place, since they go on side by side"`
+	Until   string     `json:"until,omitempty" jsonschema:"only where something no item completes has to happen before the work begins: what the person has to do, in one sentence"`
 	Improve backup.Doc `json:"improve,omitempty" jsonschema:"only for what the review of the work found, as usage.md describes: data (which data), proof (unit, rows and rest, the figures it rests on), and of (the work of review.heavy it comes from). It needs a scope and a plan"`
 	Plan    backup.Doc `json:"plan,omitempty" jsonschema:"accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), and with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change)"`
 }
@@ -91,6 +93,17 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 	item := backup.Doc{"title": in.Title, "kind": in.Kind, "trouble": in.Trouble, "rank": in.Rank, "at": t}
 	if in.Scope != nil {
 		item["scope"] = map[string]any(in.Scope)
+	}
+	if len(in.After) > 0 {
+		for _, x := range in.After {
+			if p.data["items"][x] == nil {
+				return Result{}, fmt.Errorf("after の %s は、バックログにありません", x)
+			}
+		}
+		item["after"] = in.After
+	}
+	if in.Until != "" {
+		item["until"] = in.Until
 	}
 	if in.Improve != nil {
 		item["improve"] = map[string]any(in.Improve)

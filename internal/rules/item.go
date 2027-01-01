@@ -63,6 +63,11 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 	if reason != "" {
 		say += "\n理由：" + reason
 	}
+	if next, err := s.after(writes); err == nil {
+		if b := next.start(id); b != nil && b.Line != "" {
+			say += "\n開始の条件：" + b.Line
+		}
+	}
 	return Command{Text: say, Writes: writes}
 }
 
@@ -168,7 +173,15 @@ func without(to *Entry, id string) Doc {
 
 // Step is what can happen to an adoption: redo and its undone, reopen, why,
 // refuse and accept.
-func (s *State) Step(id, what, words string, t int64) Command { return s.item(id).step(what, words, t) }
+//
+// An acceptance also lets the work begin that waited for it.
+func (s *State) Step(id, what, words string, t int64) Command {
+	c := s.item(id).step(what, words, t)
+	if what == "accept" && c.Refused == "" {
+		c.Text += s.begins(c.Writes)
+	}
+	return c
+}
 
 // Reorder keeps a place for every item; those not named follow the others.
 func (s *State) Reorder(ids, moved []string, t int64) Command {

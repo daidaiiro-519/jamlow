@@ -3,7 +3,7 @@
 import {toldOf} from './principles'
 import {shape,wholes,type Shaped} from './shape'
 import {planOf,pastOf} from './plan'
-import {factsOf,matches} from './rules'
+import {factsOf,matches,type Start} from './rules'
 import {draftWork,goalWorkName,itemWork,lineOf,stopOf,waitOf,wishWork,type Doing} from './doing'
 import {adoptions} from './history'
 import {effectOf,measure,sameOf,shares} from './measure'
@@ -20,7 +20,7 @@ import type {Status,Wish,Entry,Order,Said,Run,Mix} from './send'
 export type Kind='product'|'harness'
 // Every item is in exactly one of these at any time; the list, the picture on top and the item's own screen all follow it.
 export type Stage='wait'|'choose'|'making'|'check'|'done'|'decided'|'out'|'void'
-export type Item={id:string;e?:Entry;kind:Kind;title:string;art:number;rank:string;st?:Status;a?:Answer;stage:Stage;status:StatusName;reason:string;at:number;unread:boolean}
+export type Item={id:string;e?:Entry;kind:Kind;title:string;art:number;rank:string;st?:Status;a?:Answer;stage:Stage;status:StatusName;reason:string;at:number;unread:boolean;start?:Start}
 export type Runs={[id:string]:{list:Run[];inside?:Inside}}
 export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];wishes:Wish[];order:Order;runs:Runs;said:Said[];goals:{[k in Of]?:Goal};structures:{[k in Of]?:Structure};scenes?:Scenes;mixes?:Mix[];doing?:{[id:string]:Doing};security?:Security;principles?:Principles;newer?:Update;remarks?:{[id:string]:Remark}}
 /** What stands in 採用待ち as one matter: a proposal of Claude, or items the person has put together. */
@@ -43,7 +43,7 @@ export function view(s:Stored,here:At){
  // What a check left open. While there is any, the item is still being made: only what has been checked in full is put before the person.
  const leftOf=(id:string)=>(rules.left[id]??[]).map(r=>r.rest||`条件${r.accept+1}の不一致の修正`)
  const list:Item[]=entries.map(e=>{
-  const i={id:e.id}, w=words[i.id], base={id:i.id,e,kind:e.kind??'product' as Kind,title:w?.ask??e.title,art:w?.art??e.art??1,rank:order.moved?.includes(i.id)?'手動で設定した優先順位':e.rank??w?.rank??''}
+  const i={id:e.id}, w=words[i.id], base={id:i.id,e,kind:e.kind??'product' as Kind,title:w?.ask??e.title,art:w?.art??e.art??1,start:rules.starts[i.id],rank:order.moved?.includes(i.id)?'手動で設定した優先順位':e.rank??w?.rank??''}
   // Where it stands is decided by the rules, the same ones that Claude's tools ask.
   const {stage,status}=rules.items[i.id]
   if(!w)return{...base,st:undefined,a:undefined,stage,status,reason:'',at:0,unread:false}
@@ -107,7 +107,7 @@ export function view(s:Stored,here:At){
  // The work Claude is doing now, told to the Claude inside the page the way it stands on the screen.
  const stopped=(i:Item)=>{const x=stopOf(i,s.doing??{},Date.now());return x&&`${x.stage||'開始前'}で停止${x.asked?'（再開を依頼済み）':''}`}
  const told=(d?:Doing)=>d&&lineOf(d,Date.now())
- const known=():Known[]=>list.map(i=>({title:i.title,kind:i.kind==='product'?'プロダクト':'作り方',status:stateOf(i),作業中:told(itemWork(i,s.doing??{})),操作待ち:waits(i)?.text,停止中:stopped(i),範囲:i.e?.scope&&{変更する:i.e.scope.change,変更しない:i.e.scope.keep},改善案の根拠:i.e?.improve&&{データ:i.e.improve.data,数値:i.e.improve.proof.rows.map(r=>`${r.name} ${r.n}${i.e!.improve!.proof.unit}`)},trouble:words[i.id]?.trouble??i.e?.trouble??'',rank:i.rank,answers:(words[i.id]?.answers??[]).map(a=>({name:a.name,out:a.out})),pick:words[i.id]?.pick,shows:words[i.id]?.shows,変更の中身:describeInside(runs[i.id]?.inside,kept),accept:(words[i.id]?acceptOf(i.id):[]).map(({go,on,to,tap,how,...a},n)=>{const r=runOf(i.id,n);return r?{...a,how:`${r.act}。実際の結果：${r.got}（${matches(r)?'一致':'不一致'}）${(r.points??[]).map(p=>`。絵で確認できること：${p.text}`).join('')}`}:['check','done'].includes(i.stage)?{...a,how}:a}),decided:i.stage==='void'?`${i.a?.said}（無効。「${titleOf(i.st?.by)}」に置き換え）`:i.stage==='out'?`採用していない（${endOf(i).note}）`:i.a?.said,reason:i.reason||undefined}))
+ const known=():Known[]=>list.map(i=>({title:i.title,kind:i.kind==='product'?'プロダクト':'作り方',status:stateOf(i),作業中:told(itemWork(i,s.doing??{})),操作待ち:waits(i)?.text,停止中:stopped(i),開始の条件:i.start?.line,範囲:i.e?.scope&&{変更する:i.e.scope.change,変更しない:i.e.scope.keep},改善案の根拠:i.e?.improve&&{データ:i.e.improve.data,数値:i.e.improve.proof.rows.map(r=>`${r.name} ${r.n}${i.e!.improve!.proof.unit}`)},trouble:words[i.id]?.trouble??i.e?.trouble??'',rank:i.rank,answers:(words[i.id]?.answers??[]).map(a=>({name:a.name,out:a.out})),pick:words[i.id]?.pick,shows:words[i.id]?.shows,変更の中身:describeInside(runs[i.id]?.inside,kept),accept:(words[i.id]?acceptOf(i.id):[]).map(({go,on,to,tap,how,...a},n)=>{const r=runOf(i.id,n);return r?{...a,how:`${r.act}。実際の結果：${r.got}（${matches(r)?'一致':'不一致'}）${(r.points??[]).map(p=>`。絵で確認できること：${p.text}`).join('')}`}:['check','done'].includes(i.stage)?{...a,how}:a}),decided:i.stage==='void'?`${i.a?.said}（無効。「${titleOf(i.st?.by)}」に置き換え）`:i.stage==='out'?`採用していない（${endOf(i).note}）`:i.a?.said,reason:i.reason||undefined}))
  // Every condition with what a survey found and what is left, those of the next goal's draft too, since the screen shows them.
  const condFacts=(c:Cond)=>({条件:c.name,アイテム:forCond(c).map(i=>`${i.title}（${i.state}）`),...(c.now&&{達成状況:{good:'良好',part:'途中',none:'未着手'}[c.now.level],できていること:c.now.have,残り:c.now.left.map(l=>`${l.text}（${l.item?stateOf(list.find(i=>i.id===l.item)!):'未着手'}）`),...(c.now.map&&{図の内容:describe(c.now.map)}),...(c.now.structure&&{図の内容:'このゴールの構成と同じ'}),...(c.now.made&&{内訳:c.now.made.map(thing)})})})
  const goalFacts=({kind:k,goal,met,ripe,news:goalNews}:typeof both[number])=>goal&&{ゴール:goal.text||'未採用',背景:goal.why,[k==='product'?'プロダクトの構成':'ハーネスの構成']:describeAll(structures[k]),...(k==='product'&&{...(scenes.length&&{今のプロダクト:scenes.map(x=>({場面:x.name,できること:x.list.map(a=>a.says)}))}),脆弱性の検査:describeSecurity(s.security)}),達成条件:goal.conds.map((c,i)=>({...condFacts(c),達成:met[i]})),達成の判断:goal.done?'達成した':ripe?'判断待ち':goal.lack?`まだ足りない（${goal.lack.said}）`:'まだ',作業中:goal.next||!draftWork(k,goal,s.doing??{})?undefined:`${goalWorkName(!!goal.done)}（${told(draftWork(k,goal,s.doing??{}))}）`,提案:goal.next?{種類:goalNews,ゴール:goal.next.text,達成条件:(goal.next.conds??[]).map(condFacts),元の会話:goal.next.said?.map(s=>s.text)??[]}:'なし',達成したゴール:(goal.log??[]).filter(l=>l.done).map(l=>l.text),変更前のゴール:(goal.log??[]).filter(l=>!l.done).map(l=>l.text)}

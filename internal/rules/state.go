@@ -135,6 +135,10 @@ type Entry struct {
 	Usage    *Usage            `json:"usage,omitempty"`
 	Improve  *Improve          `json:"improve,omitempty"`
 	Compared map[string]string `json:"compared"`
+	// After are the items whose completion the work waits for, once a plan is
+	// adopted. Until is what only the person can decide before it begins.
+	After []string `json:"after,omitempty"`
+	Until string   `json:"until,omitempty"`
 }
 
 // Mix is a set of items that are better decided together. Near ones stay apart
