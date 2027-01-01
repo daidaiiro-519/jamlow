@@ -466,6 +466,12 @@ func TestSaidIsFoundInAnyForm(t *testing.T) {
 	if s := save(t, all(t, with), top, in, 5); len(s.Found) != 1 {
 		t.Errorf("%+v", s)
 	}
+	// The reason is as private where an event holds it.
+	with["answers"] = `{"id":"P-90","version":1,"data":{"answer":"a","at":1,"state":"redo"}}`
+	with["events"] = `{"id":"P-90","version":1,"data":{"list":{"1-refuse":{"at":1,"kind":"refuse","by":"person","via":"page","of":"P-90","reason":"棚の番号が小さくて、離れると読めないので大きくしてほしい"}}}}`
+	if s := save(t, all(t, with), top, in, 5); len(s.Found) != 1 {
+		t.Errorf("%+v", s)
+	}
 	// The newest save is found where the folder has a Japanese name.
 	commit(t, notes)
 	run(t, notes, "checkout", "-q", "-b", "work")
