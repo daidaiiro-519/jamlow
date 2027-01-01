@@ -16,12 +16,13 @@
  import {who,face} from '../Parts.svelte'
  import Card from '../Card.svelte'
  import Book from '../Book.svelte'
+ import {longer} from '../land'
  import {doingOf,tabOf,calm,workOf,app} from '../state.svelte'
  import {openFrom,openSide,go,ring} from '../go.svelte'
  import {edit,move,saveOrder} from '../act.svelte'
  // On a wide screen the goal and the backlog stand side by side: the backlog's picture follows the goal's height and the place of its road (wide.css).
- let halves:HTMLElement
- $effect(()=>{const top=app.wide&&halves.querySelector<HTMLElement>('.withgoal');if(!top)return;const see=()=>{const b=top.getBoundingClientRect(),dot=top.querySelector('.land circle')?.getBoundingClientRect();halves.style.setProperty('--tall',b.height+'px');if(dot)halves.style.setProperty('--road',b.bottom-dot.top-dot.height/2+'px')},o=new ResizeObserver(see);o.observe(top);for(const e of top.children)o.observe(e);see();return()=>o.disconnect()})
+ let halves:HTMLElement, width=$state(0), W=$derived(longer(width)), ground=$derived(`translate(${(360-W)/2}) scale(${W/360} 1)`)
+ $effect(()=>{app.kind;app.goal;const top=app.wide&&halves.querySelector<HTMLElement>('.withgoal');if(!top)return;const see=()=>{const b=top.getBoundingClientRect(),dot=top.querySelector('.land circle')?.getBoundingClientRect();halves.style.setProperty('--tall',b.height+'px');halves.style.setProperty('--scale',String((top.querySelector('.land svg')?.clientHeight||115)/92));if(dot)halves.style.setProperty('--road',b.bottom-dot.top-dot.height/2+'px')},o=new ResizeObserver(see);o.observe(top);for(const e of top.children)o.observe(e);see();return()=>o.disconnect()})
 </script>
 {#snippet bellButton()}<button class="bell" bind:this={app.bell} aria-label={app.v.count?`通知 ${app.v.count}件`:'通知'} onclick={ring}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500H4.500zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{#if app.v.count}<i>{app.v.count}</i>{/if}</button>{/snippet}
  <div class="topline"><p class="brand"><Logo/></p><Book/></div>
@@ -29,12 +30,13 @@
  <div class="halves" bind:this={halves}>
  {#if app.goal}<h2 class="whose">{goalName(app.kind)}</h2>{/if}
  {#if app.goal}<header class="withgoal">{#if app.drafting&&app.goal.done}<DoingView title={goalWorkName(true)} d={app.drafting} now={app.clock} onclick={()=>go('goal')}/>{:else}<GoalHead goal={app.goal.text?app.goal:{...app.goal,text:app.goal.next!.text,conds:app.goal.next!.conds??[]}} met={app.goal.text?app.v.met:(app.goal.next!.conds??[]).map(()=>false)} of={goalName(app.kind)} label={app.goal.text?'':app.v.goalNews} tag={!app.goal.text?'採用待ち':app.v.goalNews&&(app.v.ripe?'達成の判断待ち':`${app.v.goalNews}あり`)} names={app.goal.text&&app.goal.conds.length?app.goal.conds.map(c=>c.now?.short??c.name):undefined} onclick={()=>go('goal')}/>{/if}{@render bellButton()}</header>
- {:else}<header><h1>{app.kind==='product'?'プロダクトバックログ':'作り方の改善バックログ'}</h1>{#if app.v.path.length}<p>{app.v.path.length}件中{app.v.done.length}件が完了</p>{/if}{@render bellButton()}
-  <svg viewBox="0 0 360 96" aria-hidden="true"><path d="M0 62Q80 40 180 56T360 46V96H0Z" fill="var(--sand)"/><path d="M0 78Q90 62 190 74T360 68V96H0Z" fill="var(--hill)"/><circle cx="330" cy="22" r="10" fill="var(--sun)"/>
+ {:else if app.wide}<h2 class="whose">{goalName(app.kind)}</h2><header class="withgoal nogoal"><p><b>ゴールはまだありません</b>Claudeとの会話で、{app.kind==='product'?'実現したいこと':'改善の目的'}を伝えてください</p><i class="land" bind:clientWidth={width}><svg viewBox="{(360-W)/2} 0 {W} 92" aria-hidden="true"><g transform={ground}><path d="M0 58Q80 36 180 52T360 42V82H0Z" fill="var(--sand)"/><path d="M0 74Q90 58 190 70T360 64V92H0Z" fill="var(--hill)"/></g><circle cx="180" cy="70" r="0"/></svg><Dino s={0}/></i>{@render bellButton()}</header>
+ {:else}<header bind:clientWidth={width}><h1>{app.kind==='product'?'プロダクトバックログ':'作り方の改善バックログ'}</h1>{#if app.v.path.length}<p>{app.v.path.length}件中{app.v.done.length}件が完了</p>{/if}{@render bellButton()}
+  <svg viewBox="{(360-W)/2} 0 {W} 96" aria-hidden="true"><g transform={ground}><path d="M0 62Q80 40 180 56T360 46V96H0Z" fill="var(--sand)"/><path d="M0 78Q90 62 190 74T360 68V96H0Z" fill="var(--hill)"/></g><circle cx="330" cy="22" r="10" fill="var(--sun)"/>
    <path d="M52 72H308" stroke="var(--white)" stroke-width="7" stroke-linecap="round"/>{#if app.v.path.length}<path d={`M52 72H${52+app.gap*Math.max(0,(app.here<0?app.v.path.length:app.here)-(app.here<0?1:0))}`} stroke="var(--main)" stroke-width="7" stroke-linecap="round"/>{/if}
    {#each app.v.path as p,i}{@const x=52+app.gap*i}<circle cx={x} cy="72" r={app.dot} fill={p.stage==='done'?'var(--main)':p.stage==='making'?'var(--notice)':'var(--white)'} stroke={['choose','wait'].includes(p.stage)?'var(--outline)':p.stage==='making'||p.stage==='check'?'var(--notice)':'var(--main)'} stroke-width={app.dot?3:0} class:beat={p.stage==='making'}/>{#if app.dot&&p.stage==='done'}<path d={`M${x-5.500} 72l4 4 7.500-8`} fill="none" stroke="var(--white)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>{/if}{/each}
    <g transform={`translate(${52+app.gap*Math.max(0,app.here<0?app.v.path.length-1:app.here)-(app.here<0?20:0)} 52)`}>{@render who(0)}</g>{#if app.v.path.length&&(app.v.making.length||app.here<0)}<g transform={`translate(${52+app.gap*(app.v.making.length?app.v.path.indexOf(app.v.making[0]):app.v.path.length-1)+(app.here<0?20:0)} 50)`}>{@render who(1)}</g>{/if}</svg></header>{/if}
-  {#if app.goal&&!app.draft&&app.v.list.some(i=>i.kind===app.kind)}<h2 class="whose backlog">{app.kind==='product'?'プロダクトバックログ':'作り方の改善バックログ'}<small>{app.v.path.length}件中{app.v.done.length}件が完了</small></h2>{/if}
+  {#if (app.goal||app.wide)&&!app.draft&&(app.v.list.some(i=>i.kind===app.kind)||app.wide&&(app.v.shaped.length||app.works.length))}<h2 class="whose backlog">{app.kind==='product'?'プロダクトバックログ':'作り方の改善バックログ'}{#if app.v.path.length}<small>{app.v.path.length}件中{app.v.done.length}件が完了</small>{/if}</h2>{/if}
   {#if app.v.lead&&!app.draft}<button class="item first" data-id={app.v.lead.id} onclick={()=>go(app.v.lead!.id)}><small class="tag">次に対応するアイテム<i><StatusIcon name={stateOf(app.v.lead)}/> {stateOf(app.v.lead)}</i></small>{#if workOf(app.v.lead)>=0}<Dino s={workOf(app.v.lead)}/>{/if}<Art kind={app.v.lead.art}/><span><b>{app.v.lead.title}</b>{#if app.v.waits(app.v.lead)}<small>あなたの操作待ち：{app.v.waits(app.v.lead)!.text}</small>{:else if app.v.lead.stage!=='check'&&app.v.lead.rank}<small>{app.v.lead.rank}</small>{/if}</span><strong>{app.v.waits(app.v.lead)?'操作を確認する':app.v.lead.stage==='check'?'受け入れ条件を確認する':'案を比較する'}</strong></button>{/if}
   <div class="rest">
  {#if !app.v.list.some(i=>i.kind===app.kind)&&app.kind==='product'}<h2 class="whose">最初のアイテムまで</h2><Start draft={!!app.goal&&!app.goal.text} adopted={!!app.goal?.text} told={app.mine.length>0} open={()=>go('goal')}/>{:else if !app.v.list.some(i=>i.kind===app.kind)}<div class="work none"><Dino s={0}/><p>まだアイテムはありません<small>Claudeとの会話で、{app.kind==='product'?'作りたいプロダクト':'改善したいこと'}を伝えてください</small></p></div>{/if}
@@ -54,6 +56,7 @@
  </div></div>
 
 <style common>
+ .nogoal p{margin:14px 70px 0 16px;display:block;line-height:1.6}.nogoal p b{display:block;font-size:var(--size-head)}.nogoal .land{display:block;position:relative;margin-top:auto;padding-bottom:33px;background:linear-gradient(transparent 60%,var(--hill) 60%);--dino:78px}.nogoal .land :global(.dino){position:absolute;left:50%;bottom:44px;transform:translateX(-50%)}
  .withgoal{padding:0;min-height:0}.bell{position:absolute;right:10px;top:10px;width:46px;height:46px;border-radius:50%!important;padding:0!important;display:grid;place-items:center;background:var(--white)}
  .bell svg{width:24px;height:24px}
  .bell i{position:absolute;right:-4px;top:-3px;min-width:21px;height:21px;box-sizing:border-box;padding:0 5px;border-radius:11px;background:var(--cloth);color:var(--white);font:700 var(--size-small)/21px sans-serif;text-align:center}
