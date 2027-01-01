@@ -34,6 +34,6 @@ export const checked=(i:Inside,kept:Principle[]):Row[]=>(i.principles??[]).flatM
 /** How much the folded row holds. */
 export const counted=(i:Inside,kept:Principle[]):string=>([['仕組み',i.how.length],['確認',checked(i,kept).length+(i.keeps?.length??0)+screened(i).length],['成果物',i.made.length]] as const).filter(r=>r[1]).map(([n,c])=>`${n}${c}件`).join('、')
 /** What was not checked, or failed: a place that must not change and has no result, and a result that says 未検証 or 失敗 before its colon. */
-export const unchecked=(i:Inside,kept:Principle[],keep:string[]):Row[]=>[...keep.filter(k=>!i.keeps?.some(r=>r.name===k)).map(name=>({name,note:'未検証：変更していないことの確認'})),...[...checked(i,kept),...(i.keeps??[])].filter(r=>/^(未検証|失敗)(：|$)/.test(r.note??''))]
+export const unchecked=(i:Inside,kept:Principle[],keep:string[]):Row[]=>[...keep.filter(k=>!i.keeps?.some(r=>r.name===k)).map(name=>({name,note:'未検証：変更していないことの確認'})),...[...checked(i,kept),...(i.keeps??[])].filter(r=>/^\s*(未検証|失敗)(\s*[：:]|しました|$)/.test(r.note??''))]
 /** The daily check for vulnerabilities, with everything the technology stack shows of it. */
 export const describeSecurity=(s?:Security)=>s?{毎日の検査:s.at?'実行中':'準備中',最後の検査:s.at?new Date(s.at).toLocaleString('ja-JP'):undefined,脆弱性のある技術:(s.list??[]).map(v=>`${v.name} ${v.version}：${v.hit?'影響あり':'影響なし'}（${v.why}）。${v.fixed?`修正済みのバージョン：${v.fixed}`:'修正済みのバージョンなし'}${v.check?`。自動検査：${v.check}`:''}${v.merge?'。マージの依頼は送信済み':v.url?'。「マージ」が表示されている':v.hit?'。修正中':''}`)}:{毎日の検査:'未開始'}
