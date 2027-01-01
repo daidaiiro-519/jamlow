@@ -24,6 +24,9 @@ func line(s string) string {
 	return strings.ReplaceAll(strings.Join(strings.Fields(s), " "), "|", `\|`)
 }
 
+// address is a link that neither ends early nor breaks the table it stands in.
+var address = strings.NewReplacer("(", "%28", ")", "%29", "|", "%7C", " ", "%20", "\t", "%20", "\r", "", "\n", "")
+
 // Documents makes the text of every document from the data.
 func Documents(d Data) ([]Document, error) {
 	s, err := (Data{"product": d["product"]}).State()
@@ -82,7 +85,7 @@ func structure(s Doc) string {
 		for _, p := range l {
 			name := line(str(p, "name"))
 			if u := str(p, "url"); u != "" {
-				name = "[" + name + "](" + line(u) + ")"
+				name = "[" + name + "](" + address.Replace(strings.TrimSpace(u)) + ")"
 			}
 			fmt.Fprintf(&b, "| %s | %s | %s |\n", name, line(str(p, "note")), strings.Join(used(p), "<br>"))
 		}
@@ -95,10 +98,14 @@ func used(p Doc) []string {
 	l := []string{}
 	for _, r := range docs(p, "rows") {
 		name, note := line(str(r, "name")), line(str(r, "note"))
+		if name == "使用箇所" { // the head of the column says it
+			name = ""
+		}
 		switch {
+		case name == "" && note == "":
 		case note == "":
 			l = append(l, name)
-		case name == "使用箇所": // the head of the column says it
+		case name == "":
 			l = append(l, note)
 		default:
 			l = append(l, name+"："+note)

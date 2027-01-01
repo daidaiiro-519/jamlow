@@ -255,6 +255,10 @@ func TestPatternsAreMadeFromTheData(t *testing.T) {
 	if two != strings.Replace(one, "<br>受付", "<br>窓口", 1) {
 		t.Errorf("more than the row changed:\n%s", two)
 	}
+	odd := put(product(`,"patterns":[{"name":"集約","url":" https://example.com/a (b)|c.ts ","rows":[{"name":"貸出","note":"loans.ts"},{"name":""},{"name":"使用箇所","note":""},{"name":"","note":"受付"}]}]`))
+	if want := "| [集約](https://example.com/a%20%28b%29%7Cc.ts) |  | 貸出：loans.ts<br>受付 |\n"; !strings.Contains(odd, want) {
+		t.Errorf("missing %q in\n%s", want, odd)
+	}
 	if put(product("")) != none {
 		t.Error("the table stays after the last pattern is gone")
 	}
