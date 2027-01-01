@@ -26,6 +26,9 @@
  import Alter from './screens/Alter.svelte'
  import Check from './screens/Check.svelte'
  import Unkept from './Unkept.svelte'
+ import Next from './Next.svelte'
+ import AdoptGoal from './screens/AdoptGoal.svelte'
+ import {nextOf} from './next'
  import {closeSide,goBack,openMember,go,quiet,toMoved,talkTo} from './go.svelte'
  import {guard,mend,press,pressGoal,pressMix,adoptAll,respond,showSaving} from './act.svelte'
  import {stopWalk,followCheck} from './check.svelte'
@@ -33,6 +36,7 @@
  import {app,backSide,backTo,REVIEW,isWide} from './state.svelte'
  listen();showSaving();followCheck()
  // Turning the screen changes only the look: every part stays the same one, so what is open or typed stays too.
+ const next=$derived(nextOf())
  const turn=()=>{app.wide=isWide()}
  $effect(()=>{const o=new ResizeObserver(turn);o.observe(document.documentElement);addEventListener('resize',turn);document.addEventListener('visibilitychange',turn);return()=>{o.disconnect();removeEventListener('resize',turn);document.removeEventListener('visibilitychange',turn)}})
  $effect(()=>{const c=document.documentElement.classList;c.toggle('wide',app.wide);c.toggle('chat',app.wide&&app.talking)})
@@ -43,7 +47,7 @@
 {#if !app.open}
 <Home/>
 {:else if app.open==='goal'&&app.goal}
- <Bar to={backTo(app.fromList)} back={goBack}/><div class="goals">{#key app.kind}<GoalView work={app.drafting} now={app.clock} of={app.kind} goal={app.goal} met={app.v.met} ready={app.ready} problem={app.problem} {go} items={app.v.forCond} sending={!!app.sending} consult={()=>talkTo(app.kind)} rank={id=>{const n=app.order.ids.indexOf(id);return n<0?1e6:n}} judge={app.v.ripe} press={pressGoal} stateOf={id=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'案の作成待ち'}}/>{/key}</div>
+ <Bar to={backTo(app.fromList)} back={goBack}/><div class="goals">{#key app.kind}<GoalView work={app.drafting} now={app.clock} of={app.kind} goal={app.goal} met={app.v.met} ready={app.ready} problem={app.asking&&app.goal.next?'':app.problem} {go} items={app.v.forCond} sending={!!app.sending} consult={()=>talkTo(app.kind)} rank={id=>{const n=app.order.ids.indexOf(id);return n<0?1e6:n}} judge={app.v.ripe} press={pressGoal} stateOf={id=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'案の作成待ち'}}/>{/key}</div>
 {:else if app.open==='structure'&&(app.structure||app.product)}
  <Bar to={backSide()} back={closeSide}/><Top title={`${app.kind==='product'?'プロダクト':'ハーネス'}の構成`} sub={app.kind==='product'?'できることと仕組み':'AIの役割と仕組み'} s={1}/>{#if app.product}<ScenesView scenes={app.v.scenes} url={app.scenes?.url}/>{/if}{#if app.structure}{#if app.product}<h2 class="chart">構成図</h2>{/if}<div class="whole">{#key app.kind}<StructureView s={app.structure} guard={app.kind==='product'?{...app.security,ready:app.ready,busy:!!app.sending,problem:app.problem,start:guard,mend}:undefined} go={id=>id==='harness'?(app.kind='harness',scrollTo(0,0)):go(id)}/>{/key}</div>{/if}
 {:else if app.open==='device'||app.open===PROBE}
@@ -68,11 +72,12 @@
 <Home/>
 {/if}
 {#if app.news}<News/>{/if}
-</div>{#if app.moved.length&&!app.open&&!app.news&&!app.draft&&!app.taken}<button class="moved" onclick={toMoved}>更新 {app.moved.length}件</button>{/if}{#if app.asks}<div class="say"><button class="ask" onclick={()=>talkTo()}><Dino s={0} head/><span>{app.heard?'返信が届きました':app.awaited?'返信を待っています':`${app.toWhom}への要望`}</span>{#if app.heard}<i>{app.it?app.v.answered.filter(s=>app.v.targetOf(s)===app.it!.id).length:app.v.heardHere.length}</i>{/if}<b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></b></button></div>{/if}</article>
+</div>{#if app.moved.length&&!app.open&&!app.news&&!app.draft&&!app.taken}<button class="moved" onclick={toMoved}>更新 {app.moved.length}件</button>{/if}{#if next}<Next n={next}/>{:else if app.asks}<div class="say"><button class="ask" onclick={()=>talkTo()}><Dino s={0} head/><span>{app.heard?'返信が届きました':app.awaited?'返信を待っています':`${app.toWhom}への要望`}</span>{#if app.heard}<i>{app.it?app.v.answered.filter(s=>app.v.targetOf(s)===app.it!.id).length:app.v.heardHere.length}</i>{/if}<b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></b></button></div>{/if}</article>
 {#if app.reading}<PrinciplesView close={()=>app.reading=false}/>{/if}
 {#if app.talking}<Talk said={app.said} entries={app.entries} live={app.live} settled={app.settled} bind:at={app.talkAt} talks={app.v.talks} targetOf={app.v.targetOf} respond={s=>respond(s)} {inPage} about={app.open==='goal'&&app.talkAt===app.kind?goalName(app.kind):undefined} close={()=>app.talking=false} {go}/>{/if}
 {#if app.lacking}<Lacking/>{/if}
 {#if app.altering&&app.it&&app.w}<Alter it={app.it} w={app.w}/>{/if}
+{#if app.asking==='goal'&&app.open==='goal'&&app.goal?.next}<AdoptGoal/>{/if}
 {#if app.asking&&app.it&&app.w}<Adopt it={app.it} w={app.w}/>{/if}
 <Check/>
 <Unkept/>
@@ -88,7 +93,7 @@
  .moved{position:fixed;z-index:5;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);font:inherit;font-size:var(--size-body);font-weight:700;min-height:44px;padding:8px 20px;border:0;border-radius:22px;background:var(--main);color:var(--white);box-shadow:0 6px 18px var(--shade);cursor:pointer;animation:show .2s}
  :global(.newly){box-shadow:inset 0 0 0 3px var(--notice)!important}
  .say{position:fixed;z-index:4;left:0;right:0;bottom:0;background:var(--white);border-top:1px solid var(--line);padding:7px 14px calc(8px + env(safe-area-inset-bottom))}
- article:has(>.say){padding-bottom:calc(92px + env(safe-area-inset-bottom))}article:has(>.moved){padding-bottom:calc(150px + env(safe-area-inset-bottom))}:global(html:has(.say)){scroll-padding-bottom:80px}
+ article:has(>.say){padding-bottom:calc(92px + env(safe-area-inset-bottom))}article:has(>:global(.nextbar)){padding-bottom:calc(136px + env(safe-area-inset-bottom))}article:has(>.moved){padding-bottom:calc(150px + env(safe-area-inset-bottom))}article:has(>:global(.nextbar))>.moved{bottom:calc(126px + env(safe-area-inset-bottom))}article:has(>:global(.nextbar)):has(>.moved){padding-bottom:calc(192px + env(safe-area-inset-bottom))}:global(html:has(.say)){scroll-padding-bottom:80px}:global(html:has(.nextbar)){scroll-padding-bottom:124px}
  .ask{font:inherit;background:var(--white);border:1px solid var(--outline);cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;max-width:592px;margin:0 auto;border-radius:28px!important;padding:5px 6px 5px 12px!important;min-height:54px;text-align:left;font-weight:400!important;font-size:var(--size-body)!important;color:var(--sub)!important}
  .ask span{flex:1}.ask b{width:42px;height:42px;flex:none;border-radius:50%;background:var(--active);color:var(--main);display:grid;place-items:center}.ask b svg{width:24px}
  .ask i{min-width:21px;border-radius:11px;background:var(--cloth);color:var(--white);font:700 var(--size-small)/21px sans-serif;text-align:center}

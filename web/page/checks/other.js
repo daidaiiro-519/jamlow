@@ -7,7 +7,7 @@ const p=await b.newPage({viewport:{width:W,height:760}});p.setDefaultTimeout(150
 const ok=(t,v)=>{if(!v)console.log('FAIL other',W,t)},w=t=>p.waitForTimeout(t??400),a=()=>p.evaluate(()=>D.answers['P-91']),said=()=>p.evaluate(()=>sentTexts.length),problem=async()=>(await p.locator('.problem').count())?p.locator('.problem').first().innerText():'';
 // Written without telling the screen, as when its connection is behind.
 const meanwhile=x=>p.evaluate(x=>{D.answers['P-91']={...D.answers['P-91'],...x}},x);
-try{await p.goto('http://localhost:8327/');await p.waitForSelector('.ask');await p.click('button[data-id]:has-text("同じアイテム")');await w();
+try{await p.goto('http://localhost:8327/');await p.waitForSelector('.ask,.nextbar');await p.click('button[data-id]:has-text("同じアイテム")');await w();
 const go=()=>p.locator('.deck .go').last();
 await go().click();await w(200);const adopt=p.locator('.sheet .go').last();
 await meanwhile({answer:'案A',at:5,state:'working',step:1,note:'PCで採用',log:[{at:5,said:'案Aにする'}]});let n=await said();await adopt.click();await w();

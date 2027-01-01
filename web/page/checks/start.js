@@ -16,7 +16,7 @@ const change=async(f,x)=>{await p.evaluate(f,x);await p.evaluate(()=>claudeWrite
 const home=async()=>{if(await n('.back'))await p.click('.back');else if(await n('.session'))await p.click('.kinds button:nth-child(2)');await w()},session=async()=>{await p.click('.door button');await w();if(await n('.quiet.more1'))await p.locator('.quiet.more1').first().click();await w();const r=await p.locator('div.ticket').evaluateAll(l=>Object.fromEntries(l.map(e=>[e.dataset.work,e.innerText.replace(/\s+/g,' ')])));await home();return r};
 /** What Claude stores with \`begin\`. */
 const begin=ids=>change(ids=>{for(const id of ids){D.doing={...D.doing,[id]:{steps:['設計','実装','検証'],step:0,at:Date.now(),beat:Date.now()}};D.answers[id]={...D.answers[id],step:1}}},ids);
-try{await p.goto('http://localhost:8433/');await w(3000);await p.waitForSelector('.ask');
+try{await p.goto('http://localhost:8433/');await w(3000);await p.waitForSelector('.ask,.nextbar');
 // 1. What each waits for, by the name of the item; the one that waits is not said to have stopped, however long ago it was adopted.
 await tab(1);if(!await n('.tickets [data-id="P-92"]'))for(let i=0;i<5&&!await n('.tickets [data-id="P-92"]');i++)await tab(i);
 for(const id of['P-92','P-93','P-95'])ok(id+' waits: '+await row(id),(await row(id)).includes('「貸出の公開」の完了後に開始')&&!(await row(id)).includes('開始されていません'));ok('just adopted: '+await row('P-94'),!/開始/.test(await row('P-94')));await shot('waits');
@@ -33,9 +33,9 @@ await begin(['P-92','P-93']);await home();await home();for(let i=0;i<5&&!await n
 ok('both are made: '+await p.locator('.group').allInnerTexts(),await p.evaluate(()=>[...document.querySelectorAll('.groups .lead')].some(l=>l.innerText.includes('実装中')&&['P-92','P-93'].every(i=>l.nextElementSibling.querySelector(`[data-id="${i}"]`)))));await shot('both');
 // 4. What nothing else decides is the person's turn, first on the home.
 ok('asks: '+await text('.item.first'),/読書の記録/.test(await text('.item.first'))&&/試す人が決まったら/.test(await text('.item.first')));await p.click('.item.first');await w();await shot('asks');ok('on the item: '+await text('.hold'),/あなたの操作待ち/.test(await text('.hold')));
-await p.click('.hold .go');await w();ok('let begin: '+await told(),(await told())==='「読書の記録」の実装を開始してください。'&&await n('.hold')===0&&await p.evaluate(()=>!D.items['P-95'].until&&!D.items['P-95'].after.length));ok('not asked again: '+await text('.stage'),!/開始されていません/.test(await text('.stage')));await home();
+await p.click('.nextbar .go');await w();ok('let begin: '+await told(),(await told())==='「読書の記録」の実装を開始してください。'&&await n('.nextbar')===0&&await p.evaluate(()=>!D.items['P-95'].until&&!D.items['P-95'].after.length));ok('not asked again: '+await text('.stage'),!/開始されていません/.test(await text('.stage')));await home();
 // 5. Withdrawn: it would never be completed, so that the person decides.
 await change(()=>{D.items={...D.items,'P-91':{...D.items['P-91'],merged:{into:'P-91',kind:'out',why:'不要',at:Date.now()}}};D.answers['P-93']={...D.answers['P-93'],step:0};const{'P-93':_,...d}=D.doing;D.doing=d});
-ok('withdrawn: '+await text('.item.first'),/使い方の説明/.test(await text('.item.first'))&&/「貸出の公開」が取り下げになりました/.test(await text('.item.first')));await p.click('.item.first');await w();await shot('gone');await p.click('.hold .go');await w();ok('begins all the same: '+await told(),(await told())==='「使い方の説明」の実装を開始してください。');
+ok('withdrawn: '+await text('.item.first'),/使い方の説明/.test(await text('.item.first'))&&/「貸出の公開」が取り下げになりました/.test(await text('.item.first')));await p.click('.item.first');await w();await shot('gone');await p.click('.nextbar .go');await w();ok('begins all the same: '+await told(),(await told())==='「使い方の説明」の実装を開始してください。');
 }catch(e){bad++;console.log('ERR start',W,e.message.split('\n').slice(0,4).join(' '))}await p.close()}));
 await b.close();console.log(bad?'FAIL '+bad:'ok');process.exit(bad?1:0)});

@@ -15,7 +15,7 @@ await Promise.all([[320,700],[390,844],[820,1180],[1180,820],[1440,900]].map(asy
 const ok=(t,v)=>{if(!v){bad++;console.log('FAIL tabs',W,busy?'busy':'idle',t)}};let p=await ready();const w=async t=>{await p.clock.runFor(t??500);await p.waitForTimeout(80)};
 const now=()=>p.locator('.kinds button[aria-pressed=true]').innerText().then(t=>t.replace(/\d+/g,'').trim()),tab=async n=>{await p.click(`.kinds button:nth-child(${n})`);await w()},place=()=>p.locator('.kinds').boundingBox();
 const fits=async n=>{const l=await p.evaluate(()=>[...document.querySelectorAll('.kinds button,.strip span,.tickets b,.board1 b,.waits,.session')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent));ok(n+' cut off: '+l,!l.length);ok(n+' wider than the screen',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`/tmp/tb${W}-${busy?'busy':'idle'}-${n}.png`})};
-try{await w(3000);await p.waitForSelector('.ask');
+try{await w(3000);await p.waitForSelector('.ask,.nextbar');
 ok('begins with '+await now(),await now()==='セッション'&&await p.locator('.six button').count()===6);const at0=await place();
 ok('no way back on a tab',await p.locator('.back').count()===0);await fits('session');
 if(busy){const seen=new Set();for(let i=0;i<90&&seen.size<3;i++){seen.add((await p.locator(".board1:not(.off) b").first().innerText()).replace(/\s/g,""));await w(2000)}ok('takes turns: '+[...seen],['本の検索','予約の順番',LONG].every(n=>seen.has(n)))}
@@ -30,6 +30,6 @@ await p.click('.door button');await w();ok('the cloud leads to the session',awai
 if(busy){await p.click('[data-work="P-94"] .act');await w();ok('named: '+await p.innerText('.back'),(await p.innerText('.back')).includes('セッションに戻る'));await p.click('.back');await w();ok('back on the session',await now()==='セッション')}
 await p.click('.hist1');await w();ok('history: '+await p.innerText('.back'),(await p.innerText('.back')).includes('セッションに戻る'));await p.click('.back');await w();ok('back from the history',await now()==='セッション');
 // Loaded again, the tab stays; opened anew, the session comes first.
-await tab(2);await p.reload();await w(3000);await p.waitForSelector('.ask');ok('loaded again: '+await now(),await now()==='プロダクト');await w(200);await p.close();p=await ready();await w(3000);await p.waitForSelector('.ask');ok('opened anew: '+await now(),await now()==='セッション');
+await tab(2);await p.reload();await w(3000);await p.waitForSelector('.ask,.nextbar');ok('loaded again: '+await now(),await now()==='プロダクト');await w(200);await p.close();p=await ready();await w(3000);await p.waitForSelector('.ask,.nextbar');ok('opened anew: '+await now(),await now()==='セッション');
 }catch(e){bad++;console.log('ERR tabs',W,busy,e.message.split('\n').slice(0,4).join(' '))}await x.close()}}));
 console.log(bad?bad+' bad':'ok');await b.close();process.exit(bad?1:0)});

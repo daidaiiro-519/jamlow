@@ -53,3 +53,38 @@ func TestTheWorkGoesOnOnceThePersonLetsIt(t *testing.T) {
 		t.Errorf("%+v", c)
 	}
 }
+
+// What the person was asked for is done once they say so, until they are asked again.
+func TestThePersonTellsThatItIsDone(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		doing   map[string]*Work
+		asked   int64
+		say     string
+		waiting bool
+	}{
+		{"asked", map[string]*Work{"A": {Steps: []string{"実装"}, At: 2, Wait: &Wait{Text: "サインイン", At: 5}}}, 0, "「検索」で頼まれた操作が終わりました。作業を再開してください。", true},
+		{"told", map[string]*Work{"A": {Steps: []string{"実装"}, At: 2, Wait: &Wait{Text: "サインイン", At: 5}}}, 6, "「検索」の作業を再開してください。", false},
+		{"asked again", map[string]*Work{"A": {Steps: []string{"実装"}, At: 2, Wait: &Wait{Text: "公開", At: 7}}}, 6, "「検索」で頼まれた操作が終わりました。作業を再開してください。", true},
+		{"stopped", map[string]*Work{"A": {Steps: []string{"実装"}, At: 2}}, 0, "「検索」の作業を再開してください。", false},
+	} {
+		s := working()
+		s.Entries, s.Doing = s.Entries[:1], c.doing
+		s.Sent = map[string]*Status{"A": {Answer: "一覧", At: 1, State: "working", Step: 1}}
+		s.Entries[0].Asked = c.asked
+		you, _ := s.Moving()
+		if got := len(you) == 1; got != c.waiting {
+			t.Errorf("%s: %v", c.name, you)
+		}
+		if got := s.Resume("A", "", 9).Text; got != c.say {
+			t.Errorf("%s: %q", c.name, got)
+		}
+	}
+	// A phone whose clock is behind tells it as well.
+	s := working()
+	s.Entries, s.Doing = s.Entries[:1], map[string]*Work{"A": {Steps: []string{"実装"}, At: 2, Wait: &Wait{Text: "サインイン", At: 5}}}
+	s.Sent = map[string]*Status{"A": {Answer: "一覧", At: 1, State: "working", Step: 1}}
+	if d := s.Resume("A", "", 4).Writes[0].Data.(Doc); d["asked"] != int64(6) {
+		t.Errorf("%v", d)
+	}
+}

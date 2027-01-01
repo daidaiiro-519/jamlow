@@ -174,16 +174,16 @@ func TestWorkThatNoLongerMovesIsNamed(t *testing.T) {
 		return fmt.Sprintf(`{"id":"%s","version":1,"data":{"steps":["設計","実装"],"step":1,"at":%d,"beat":%d%s}}`+"\n", id, t0, t0+beat*60000, more)
 	}
 	p := read(t, map[string]string{
-		"items":   one("P-90", "検索", fmt.Sprintf(`,"asked":%d`, t0+20*60000)) + one("P-91", "通知", "") + one("P-92", "印刷", "") + one("P-93", "集計", "") + one("P-94", "地図", "") + one("P-95", "予約", fmt.Sprintf(`,"usage":{"over":{"to":9,"why":"w","at":%d}}`, t0)),
-		"plans":   planned("P-90", "P-91", "P-92", "P-93", "P-94", "P-95"),
-		"answers": adopted("P-90", "working", "") + adopted("P-91", "working", "") + adopted("P-92", "working", "") + adopted("P-93", "working", "") + adopted("P-94", "working", `,"note":"検証環境で確認できます"`) + adopted("P-95", "working", ""),
-		"doing":   at("P-90", 6, "") + at("P-91", 25, "") + at("P-92", 1, fmt.Sprintf(`,"wait":{"text":"カードで選択してください。","at":%d}`, t0+18*60000)) + at("P-95", 29, ""),
+		"items":   one("P-90", "検索", fmt.Sprintf(`,"asked":%d`, t0+20*60000)) + one("P-91", "通知", "") + one("P-92", "印刷", "") + one("P-93", "集計", "") + one("P-94", "地図", "") + one("P-95", "予約", fmt.Sprintf(`,"usage":{"over":{"to":9,"why":"w","at":%d}}`, t0)) + one("P-96", "返却", fmt.Sprintf(`,"asked":%d`, t0+20*60000)),
+		"plans":   planned("P-90", "P-91", "P-92", "P-93", "P-94", "P-95", "P-96"),
+		"answers": adopted("P-90", "working", "") + adopted("P-91", "working", "") + adopted("P-92", "working", "") + adopted("P-93", "working", "") + adopted("P-94", "working", `,"note":"検証環境で確認できます"`) + adopted("P-95", "working", "") + adopted("P-96", "working", ""),
+		"doing":   at("P-90", 6, "") + at("P-91", 25, "") + at("P-92", 1, fmt.Sprintf(`,"wait":{"text":"カードで選択してください。","at":%d}`, t0+18*60000)) + at("P-95", 29, "") + at("P-96", 9, fmt.Sprintf(`,"wait":{"text":"サインインしてください。","at":%d}`, t0+10*60000)),
 	})
 	got := ""
 	for _, s := range p.Stopped(t0 + 30*60000) {
 		got += fmt.Sprintf("%s %s %d %s %v\n", s.ID, s.Stage, s.Minutes, s.Wait, s.Asked)
 	}
-	if want := "P-90 実装 24  true\nP-92 実装 12 カードで選択してください。 false\nP-93  30  false\nP-95 実装 30 使用量が見込みを超えるため、続行するかを画面で選択する false\n"; got != want {
+	if want := "P-90 実装 24  true\nP-92 実装 12 カードで選択してください。 false\nP-93  30  false\nP-95 実装 30 使用量が見込みを超えるため、続行するかを画面で選択する false\nP-96 実装 21  true\n"; got != want {
 		t.Errorf("%s", got)
 	}
 }

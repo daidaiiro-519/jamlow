@@ -22,7 +22,7 @@ const sign=()=>p.evaluate(()=>{const b=document.querySelector('.board1:not(.off)
 const six=()=>p.evaluate(()=>{const end=(document.querySelector('.say')?.getBoundingClientRect().top??innerHeight);return[...document.querySelectorAll('.six button')].filter(e=>e.querySelector('.bd').getBoundingClientRect().bottom>end).map(e=>e.dataset.who).join()});
 const looks=()=>p.evaluate(()=>[...document.querySelectorAll('.six button')].map(e=>e.dataset.look).join());
 const rows=()=>p.locator('div.ticket').evaluateAll(l=>Object.fromEntries(l.map(e=>[e.dataset.work,e.innerText.replace(/\s+/g,' ')])));
-try{await p.goto('http://localhost:8431/');await w(3000);await p.waitForSelector('.ask');
+try{await p.goto('http://localhost:8431/');await w(3000);await p.waitForSelector('.ask,.nextbar');
 // 1. Home: the counts, and nothing else moved or covered.
 ok('counts: '+await text('.door em'),(await text('.door em')).replace(/\s+/g,'/')==='作業中/2件/操作待ち/1件');ok('those at work',await p.locator('.door i svg').count()===3);await shot('home');
 for(const n of[0,1,2,3,4]){await p.locator('.strip>button').nth(n).click();await w(100);ok('status '+n+' can be pressed',await p.locator('.strip>button').nth(n).getAttribute('aria-pressed')==='true');
