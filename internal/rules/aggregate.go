@@ -290,6 +290,35 @@ func (i *Item) unchecked() (l []int) {
 	return l
 }
 
+// Shown is how the page shows the last result of each condition of an adopted
+// item, where one does not match: what was meant as a pass, a failure or as not
+// run can read as another of them. Nothing is said where all of them match.
+func (s *State) Shown(id string) string {
+	i := s.item(id)
+	if s.find(id) == nil || i.status == nil || len(i.missing())+len(i.left()) == 0 {
+		return ""
+	}
+	last, l := map[int]Run{}, []string{}
+	for _, r := range i.counted() {
+		last[r.Accept] = r
+	}
+	for n, name := range i.conditions {
+		r, is := last[n]
+		switch {
+		case !is:
+			name += "：結果なし"
+		case r.Rest != "":
+			name += "：未検証（rest がある）"
+		case r.Matches():
+			name += "：一致"
+		default:
+			name += "：不一致（期待「" + r.Want + "」、実際「" + r.Got + "」）"
+		}
+		l = append(l, "- "+name)
+	}
+	return strings.Join(l, "\n")
+}
+
 // unproven tells why the results do not stand for the whole item yet.
 func (i *Item) unproven() string {
 	if l := i.missing(); len(l) > 0 {

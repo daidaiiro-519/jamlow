@@ -103,7 +103,7 @@ func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 		return Result{Refused: bad, Writes: []Write{}}, err
 	}
 	writes = p.counted(p.ended(writes, then), then)
-	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + p.unmeasured(writes, then)
+	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unproven(all, then) + p.unmeasured(writes, then)
 	if len(again) > 0 {
 		text += "\n内容が変わったため、保存の後に、重複と矛盾を、もう一度 compare で照合してください：" + strings.Join(again, "、")
 	}
@@ -111,6 +111,23 @@ func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 }
 
 const formed = "%d件のデータの形式を確認しました。"
+
+// unproven tells how the page will show results that do not all match, so that a
+// pass in other words, or a failure stored as not run, is put right at once.
+func unproven(all []Change, then backup.Data) (text string) {
+	next, err := then.State()
+	if err != nil {
+		return ""
+	}
+	for _, w := range all {
+		if c, id, _ := strings.Cut(w.Path, "/"); c == "runs" && w.Op != "delete" {
+			if l := next.Shown(id); l != "" {
+				text += "\n" + id + " の検証結果は、画面に次のように表示されます。実際と違うときは、直して保存し直してください。合格した条件は want と got を同じ文にし、失敗した条件は got に実際の結果を書いて rest を書かず、実行していない条件だけ rest に理由を書きます。\n" + l
+			}
+		}
+	}
+	return text
+}
 
 // broken tells what would no longer hold for the items that Claude writes to. An
 // adoption that could not be read has no status to compare with.

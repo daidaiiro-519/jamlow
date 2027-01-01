@@ -109,3 +109,7 @@ const Merging = "マージ"
 
 // merges tells whether these steps only bring what was accepted into the product.
 func merges(steps []string) bool { return len(steps) == 1 && steps[0] == Merging }
+
+// Merges tells whether the work only brings what was accepted into the product:
+// any other that is left on a finished item is over.
+func (w *Work) Merges() bool { return w != nil && merges(w.Steps) }

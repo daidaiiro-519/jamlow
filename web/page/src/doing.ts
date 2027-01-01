@@ -43,7 +43,7 @@ export const stopOf=(i:Working,all:All,now:number):{stage:string;at:number;asked
 type All={[id:string]:Doing}
 /** The work with what the person said of its item: once they say that it is done, the silence counts from then. */
 export const withAsked=(i:{e?:Item},d?:Doing):Going|undefined=>d&&{...d,asked:i.e?.asked}
-/** Only an item Claude has to move on can be worked on, and one that was accepted until it is in the product. */
-export const itemWork=(i:{id:string;stage:string;e?:Item;st?:{at?:number;doneAt?:number}},all:All)=>['wait','making','decided','done'].includes(i.stage)?withAsked(i,since(all[i.id],(i.stage==='done'?i.st?.doneAt:undefined)??i.st?.at??0)):undefined
+/** Only an item Claude has to move on can be worked on, and one that was accepted until it is in the product: any other work left on it is over. */
+export const itemWork=(i:{id:string;stage:string;e?:Item;st?:{at?:number;doneAt?:number}},all:All)=>['wait','making','decided'].includes(i.stage)||i.stage==='done'&&all[i.id]?.steps?.join()==='マージ'?withAsked(i,since(all[i.id],(i.stage==='done'?i.st?.doneAt:undefined)??i.st?.at??0)):undefined
 export const wishWork=(w:{id:string;at:number},all:All)=>since(all[w.id],w.at)
 export const draftWork=(k:string,g:{next?:unknown;done?:number|null;lack?:{at:number}|null}|undefined,all:All)=>{const t=g&&!g.next&&(g.done||g.lack?.at);return t?goalWork(t,all[k]):undefined}

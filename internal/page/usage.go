@@ -321,7 +321,7 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 		}
 		// What was accepted can still be on its way into the product.
 		on := p.rules.Doing[e.ID]
-		merging := status == "完了" && on != nil && st != nil && on.At >= st.DoneAt-60000
+		merging := status == "完了" && on.Merges() && st != nil && on.At >= st.DoneAt-60000
 		if status != "実装中" && !merging && !waiting && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
 			continue
 		}
