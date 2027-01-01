@@ -1,3 +1,0 @@
-{"id": "W-01", "version": 1, "data": {"said": "字が小さい", "name": "文字", "at": 1798800000001, "done": true}}
-{"id": "W-02", "version": 1, "data": {"said": "字が小さい", "name": "文字", "at": 1798800000002, "done": true}}
-{"id": "W-03", "version": 1, "data": {"said": "字が小さい", "name": "文字", "at": 1798800000003, "done": true}}

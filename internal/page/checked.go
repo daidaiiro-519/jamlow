@@ -110,7 +110,8 @@ func stale(before, now backup.Doc) bool {
 		for _, a := range array(d, "answers") {
 			l = append(l, field(a, "picture"))
 		}
-		return l
+		c := object(d, "change")
+		return append(l, field(c, "was"), field(c, "now"))
 	}
 	return !slices.Equal(pictures(before), pictures(now))
 }

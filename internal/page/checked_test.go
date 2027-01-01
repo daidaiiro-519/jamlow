@@ -116,6 +116,11 @@ func TestAPictureIsComparedAgainAfterAChange(t *testing.T) {
 	if r, err := p.Store(change); err != nil || !strings.Contains(r.Refused, "もう一度比べて") {
 		t.Errorf("%+v %v", r, err)
 	}
+	// The picture of what changes counts too, not only those of the answers.
+	c := merged(p.data["plans"]["P-95"], document(t, `{"change":{"was":"<p>前</p>","now":"<p>別の絵</p>"}}`))
+	if r, err := p.Store([]Change{{Op: "set", Path: "plans/P-95", Data: c}}); err != nil || !strings.Contains(r.Refused, "もう一度比べて") {
+		t.Errorf("%+v %v", r, err)
+	}
 	d["checked"] = map[string]any(document(t, "{"+strings.Replace(looked, "1811811600000", "1811811700000", 1)+","+uses+"}"))
 	if r, err := p.Store(change); err != nil || r.Refused != "" {
 		t.Errorf("%+v %v", r, err)

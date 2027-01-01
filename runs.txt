@@ -1,1 +1,0 @@
-{"id": "P-01", "version": 1, "data": {"list": [{"accept": 0, "label": "操作", "act": "入力", "want": "a", "got": "a", "at": 1798800000000, "by": "確認"}], "inside": {"parts": ["検索"], "how": [{"name": "検索"}], "tech": [], "made": [{"name": "ホーム"}], "screens": [{"name": "ホーム", "wide": [390]}]}}}

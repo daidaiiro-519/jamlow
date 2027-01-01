@@ -1,2 +1,0 @@
-{"id": "P-01", "version": 1, "data": {"title": "本の検索", "kind": "product", "trouble": "見つからない", "rank": "困る人が多い", "at": 1798800000000, "madeAt": 1798800000000}}
-{"id": "P-02", "version": 1, "data": {"title": "予約の順番", "kind": "product", "trouble": "見つからない", "rank": "困る人が多い", "at": 1798800000001, "madeAt": 1798800000001}}

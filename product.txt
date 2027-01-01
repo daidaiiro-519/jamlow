@@ -1,1 +1,0 @@
-{"id": "playback", "version": 1, "data": {"at": 1798800000000, "until": 1798800000000, "day": "1月1日", "items": ["P-01"], "say": [{"who": "jam", "kind": "see", "say": "字の話が続いた", "data": [{"kind": "wish", "id": "W-01"}]}], "next": {"id": "N-01", "who": "jam", "say": "ホームと並べて比べる", "measure": "returns", "base": 1, "at": 1798800000000}}}
