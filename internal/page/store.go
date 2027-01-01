@@ -231,8 +231,10 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 				bad = append(bad, fmt.Sprintf("plans/%s：%s", id, why))
 			}
 		}
-		if c == "plans" && stale(p.data[c][id], then[c][id]) {
-			bad = append(bad, fmt.Sprintf("plans/%s：絵を変えた後に、今の画面と比べていない。もう一度比べて、checked の looked を書き直す", id))
+		if c == "plans" {
+			for _, why := range stale(p.data[c][id], then[c][id]) {
+				bad = append(bad, fmt.Sprintf("plans/%s：絵を変えた後に、%s", id, why))
+			}
 		}
 		// The person sees what changes only in the pictures.
 		if st := field(then["answers"][id], "state"); c == "plans" && object(then[c][id], "change") == nil && object(then["items"][id], "scope") != nil && (st == "" || st == "open") {

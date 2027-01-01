@@ -119,6 +119,38 @@ func TestAnotherConversationsPartStays(t *testing.T) {
 	}
 }
 
+// Items done side by side keep one total, also once they are handed over.
+func TestItemsDoneTogetherKeepTheirTotal(t *testing.T) {
+	n := cloud(t)
+	n.wrote("doing/P-90", `{"steps":["実装"]}`)
+	n.wrote("doing/P-91", `{"steps":["実装"]}`)
+	n.looks(8)
+	n.turn = "2"
+	n.totals(2500)
+	usage := `,"usage":{"with":["P-91"]}`
+	p := read(t, map[string]string{"items": one("P-90", "検索", usage) + one("P-91", "通知", ""), "plans": planned("P-90") + planned("P-91"), "answers": adopted("P-90", "done", "") + adopted("P-91", "done", "")})
+	for _, id := range []string{"P-90", "P-91"} {
+		if got := fmt.Sprint(p.tallied(id)["used"]); got != "2750" {
+			t.Errorf("%s: %s", id, got)
+		}
+	}
+}
+
+// An item whose place in the notes holds no work is not one that used nothing.
+func TestAnItemThatWasOnlyWrittenHasNoUsage(t *testing.T) {
+	n := cloud(t)
+	n.wrote("doing/P-92", `{"steps":["実装"]}`)
+	n.looks(1)
+	n.did("mcp__pages__db_write", `{"ops":[{"op":"set","path":"items/P-90","data":{"title":"検索"}},{"op":"set","path":"items/P-91","data":{"title":"通知"}}]}`, `{}`)
+	n.looks(3)
+	n.turn = "2"
+	n.totals(900)
+	p := read(t, map[string]string{"items": one("P-90", "検索", ""), "plans": planned("P-90"), "answers": adopted("P-90", "done", "")})
+	if got := usageOf(t, p.Recounted(), "items/P-90"); strings.Contains(got, `"used":0`) {
+		t.Error(got)
+	}
+}
+
 func TestAConversationOnThePCIsMeasuredFromItsLog(t *testing.T) {
 	n := cloud(t)
 	dir := logs(t)

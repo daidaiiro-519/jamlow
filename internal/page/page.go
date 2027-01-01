@@ -314,7 +314,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
 		if known != nil && o.Past == nil && len(p.data["items"]) > 1 {
-			c.Text += "（同じ画面か機能のアイテムのIDを past に付けて実行し直すと、過去の要望が asked で届きます。文言や見た目だけの変更では要りません）"
+			c.Text += "（同じ画面か機能のアイテムがあれば、この返事の writes を保存する前に、そのIDを past に付けて実行し直してください。過去の要望が asked で届きます。文言や見た目だけの変更では要りません）"
 		}
 		r.Text = c.Text + strings.TrimPrefix(r.Text, fmt.Sprintf(formed, len(all)))
 	}

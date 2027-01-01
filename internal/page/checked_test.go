@@ -3,6 +3,7 @@ package page
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -134,6 +135,10 @@ func TestAPictureIsComparedAgainAfterAChange(t *testing.T) {
 		t.Errorf("%+v %v", r, err)
 	}
 	d["checked"] = map[string]any(document(t, "{"+strings.Replace(looked, "1811811600000", "1811811700000", 1)+","+uses+"}"))
+	if r, err := p.Store(change); err != nil || strings.Contains(r.Refused, "もう一度比べて") || !strings.Contains(r.Refused, "もう一度操作して") {
+		t.Errorf("the scenes were tried on the old picture: %+v %v", r, err)
+	}
+	d["aim"] = map[string]any(document(t, `{"say":"空きがすぐに分かる","scenes":[{"name":"混んだ日","tried":"新しい絵で予約した"}]}`))
 	if r, err := p.Store(change); err != nil || r.Refused != "" {
 		t.Errorf("%+v %v", r, err)
 	}
@@ -203,6 +208,11 @@ func TestThePlanStartsFromWhatThePersonWroteBefore(t *testing.T) {
 		t.Error(s)
 	}
 	if s := get(); s != "W-01字が小さい" {
+		t.Error(s)
+	}
+	// What others wrote on GitHub is not what the person wrote.
+	n.rules.Wishes[slices.IndexFunc(n.rules.Wishes, func(w *rules.Wish) bool { return w.ID == "W-12" })].Issue = &rules.Issue{URL: "https://example.com/1"}
+	if s := get("P-11"); s != "W-11題名1-1 W-10題名1-0 W-01字が小さい" {
 		t.Error(s)
 	}
 	if r, _ := n.Work(rules.Operation{Do: "next", ID: "P-95", Past: []string{"P-11", "P-77"}}, nil, now); !strings.Contains(r.Refused, "P-77") {

@@ -54,14 +54,15 @@ const earlier = 10
 
 // asked is what the person wrote about these items, and about the one that the
 // work is for: the first and the last wish of each. The first tells what it was
-// wanted for, and the last what was still missing. lost are no items.
+// wanted for, and the last what was still missing. What others wrote on GitHub
+// is not among them. lost are no items.
 func (p *Page) asked(id string, past []string) (l []Asked, lost []string) {
 	about, wishes := id, map[string]*rules.Wish{}
 	for _, w := range p.rules.Wishes {
 		if w.ID == id && w.Of != "" {
 			about = w.Of
 		}
-		if w.ID != id && w.Off == 0 && strings.TrimSpace(w.Said) != "" {
+		if w.ID != id && w.Off == 0 && w.Issue == nil && strings.TrimSpace(w.Said) != "" {
 			wishes[w.ID] = w
 		}
 	}
@@ -193,11 +194,14 @@ func (p *Page) settled(r Result) (Result, error) {
 	return r, nil
 }
 
-// stale tells whether the pictures were changed after they were compared.
-func stale(before, now backup.Doc) bool {
-	looked := object(object(now, "checked"), "looked")
-	if looked == nil || !reflect.DeepEqual(looked, object(object(before, "checked"), "looked")) {
-		return false
+// stale tells what was checked on the pictures before they were changed.
+func stale(before, now backup.Doc) (l []string) {
+	if looked := object(object(now, "checked"), "looked"); looked != nil && reflect.DeepEqual(looked, object(object(before, "checked"), "looked")) {
+		l = append(l, "今の画面と比べていない。もう一度比べて、checked の looked を書き直す")
+	}
+	tried := func(s backup.Doc) bool { return field(s, "tried") != "" }
+	if s := array(object(now, "aim"), "scenes"); slices.ContainsFunc(s, tried) && reflect.DeepEqual(s, array(object(before, "aim"), "scenes")) {
+		l = append(l, "使う場面で操作していない。もう一度操作して、aim の scenes の tried を書き直す")
 	}
 	pictures := func(d backup.Doc) (l []string) {
 		for _, a := range array(d, "answers") {
@@ -206,5 +210,8 @@ func stale(before, now backup.Doc) bool {
 		c := object(d, "change")
 		return append(l, field(c, "was"), field(c, "now"))
 	}
-	return !slices.Equal(pictures(before), pictures(now))
+	if slices.Equal(pictures(before), pictures(now)) {
+		return nil
+	}
+	return l
 }
