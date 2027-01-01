@@ -1,0 +1,39 @@
+{
+  "at": "2027-01-01T03:00:00Z",
+  "page": "https://claude.ai/artifact/example",
+  "wait": 3,
+  "you": [
+    {
+      "id": "P-1",
+      "title": "貸出の期限の通知と、延滞した本の一覧の表示",
+      "status": "受け入れ待ち",
+      "who": "live"
+    },
+    {
+      "id": "P-2",
+      "title": "予約の順番の表示",
+      "status": "採用待ち",
+      "who": "mix"
+    },
+    {
+      "id": "P-3",
+      "title": "読書の記録の共有",
+      "status": "操作待ち",
+      "who": "flow"
+    }
+  ],
+  "play": [
+    {
+      "id": "P-4",
+      "title": "棚の地図",
+      "status": "実装中",
+      "who": "flow"
+    },
+    {
+      "id": "H-1",
+      "title": "検査の時間の短縮",
+      "status": "案の作成中",
+      "who": "tune"
+    }
+  ]
+}

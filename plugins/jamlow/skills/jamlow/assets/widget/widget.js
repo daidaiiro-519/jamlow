@@ -40,7 +40,7 @@ widget = {
     }
     const hot = i => (i.you ? HOT : SUB), head = Header({ height: 32 }, t(small ? wait + "件" : "操作待ち " + wait + "件", small ? 20 : 15, "bold", { accentable: true, ...LEFT }), small ? null : ago({ font: 15, fixedSize: true }));
     if (small) return ZStack({ ...root }, VStack({ ...FULL, padding: { horizontal: 20, top: 16, bottom: 18 }, spacing: 0 }, List({ id: "works", spacing: 0 }, head,
-      all.map(i => open(i.to, VStack({ align: "leading", spacing: 4, height: H - 88, ...LEFT, frameAlign: "topLeading" }, t(i.line, 13, "bold", { color: hot(i), ...LEFT }), t(i.title, 13, "semibold", { lineLimit: 3, ...LEFT }))))), ago({ height: 20, ...LEFT })));
+      all.map(i => VStack({ align: "leading", spacing: 2, height: H - 88, ...LEFT, frameAlign: "topLeading" }, open(i.to, t(i.title, 13, "semibold", { lineLimit: 3, height: 54, ...LEFT })), t(i.line, 13, "bold", { color: hot(i), ...LEFT })))), ago({ height: 20, ...LEFT })));
     const foot = medium ? 0 : xl ? 96 : 44, n = medium ? 2 : xl ? 5 : 4, h = Math.floor((H - 16 - 32 - foot - (medium ? 8 : 16)) / n), pic = medium ? 42 : xl ? 60 : 48;
     const row = i => open(i.to, HStack({ spacing: 10, height: h, ...LEFT }, figure(i.who, pic), VStack({ align: "leading", spacing: xl ? 6 : 4, ...LEFT }, t(i.title, xl ? 17 : 13, "semibold", { lineLimit: 2, ...LEFT }), t(i.line, xl ? 17 : 13, "semibold", { color: hot(i), ...LEFT }))));
     return ZStack({ ...root }, foot ? hills(foot) : null, VStack({ ...FULL, padding: { horizontal: 20, top: 16, bottom: foot || 8 }, spacing: 0 }, List({ id: "works", spacing: 0 }, head, all.map(row))));

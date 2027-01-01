@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:jamlow:widget-data:v1",
+  "title": "ウィジェットに表示するデータ",
+  "description": "Jamlowの道具が作成する。同じ名前のファイルは、公開の前の検査に使う架空のデータ",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "at",
+    "page",
+    "wait",
+    "you",
+    "play"
+  ],
+  "properties": {
+    "at": {
+      "title": "日時",
+      "description": "データを作成した日時",
+      "type": "string",
+      "format": "date-time"
+    },
+    "page": {
+      "title": "画面のリンク",
+      "description": "プロダクトの画面",
+      "type": "string",
+      "pattern": "^https://claude\\.ai/[A-Za-z0-9_/-]+$"
+    },
+    "wait": {
+      "title": "操作待ちの件数",
+      "description": "表示しきれない件も含む",
+      "type": "integer",
+      "minimum": 0
+    },
+    "you": {
+      "title": "操作待ち",
+      "description": "人の操作を待っている物",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "status",
+          "who"
+        ],
+        "properties": {
+          "id": {
+            "title": "ID",
+            "description": "アイテムか要望のID、ゴールの種類",
+            "type": "string",
+            "pattern": "^[A-Za-z]+(-\\d+)?$"
+          },
+          "title": {
+            "title": "名前",
+            "description": "60文字を超える部分は省略する",
+            "type": "string",
+            "examples": [
+              "予約の順番の表示"
+            ],
+            "not": {
+              "enum": [
+                ""
+              ],
+              "description": "空では、何を待っているかが分からない"
+            }
+          },
+          "status": {
+            "title": "ステータス",
+            "description": "画面に表示するステータスと同じ言葉",
+            "type": "string",
+            "examples": [
+              "採用待ち"
+            ],
+            "not": {
+              "enum": [
+                "待機"
+              ],
+              "description": "画面のステータスと言葉が違う"
+            }
+          },
+          "who": {
+            "title": "担当",
+            "description": "表示するマスコット",
+            "type": "string",
+            "enum": [
+              "dig",
+              "jam",
+              "mix",
+              "flow",
+              "live",
+              "tune"
+            ]
+          },
+          "to": {
+            "title": "開く画面",
+            "description": "IDと違う画面を開くときだけ",
+            "type": "string",
+            "pattern": "^(goal-(product|harness)|session)$"
+          }
+        }
+      }
+    },
+    "play": {
+      "title": "作業中",
+      "description": "Claudeが作業している物",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "status",
+          "who"
+        ],
+        "properties": {
+          "id": {
+            "title": "ID",
+            "description": "アイテムか要望のID、ゴールの種類",
+            "type": "string",
+            "pattern": "^[A-Za-z]+(-\\d+)?$"
+          },
+          "title": {
+            "title": "名前",
+            "description": "60文字を超える部分は省略する",
+            "type": "string",
+            "examples": [
+              "予約の順番の表示"
+            ],
+            "not": {
+              "enum": [
+                ""
+              ],
+              "description": "空では、何を待っているかが分からない"
+            }
+          },
+          "status": {
+            "title": "ステータス",
+            "description": "画面に表示するステータスと同じ言葉",
+            "type": "string",
+            "examples": [
+              "採用待ち"
+            ],
+            "not": {
+              "enum": [
+                "待機"
+              ],
+              "description": "画面のステータスと言葉が違う"
+            }
+          },
+          "who": {
+            "title": "担当",
+            "description": "表示するマスコット",
+            "type": "string",
+            "enum": [
+              "dig",
+              "jam",
+              "mix",
+              "flow",
+              "live",
+              "tune"
+            ]
+          },
+          "to": {
+            "title": "開く画面",
+            "description": "IDと違う画面を開くときだけ",
+            "type": "string",
+            "pattern": "^(goal-(product|harness)|session)$"
+          }
+        }
+      }
+    }
+  }
+}
