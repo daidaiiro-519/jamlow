@@ -1,0 +1,11 @@
+name: 要望（Feature request）
+description: ほしい機能や、改善してほしいことを知らせる
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 困っていることや、ほしいこと（What you need）
+      description: 全員に公開されるため、個人の情報とJamlowの画面のリンクは書かないでください。（This is public. Please leave out personal information and links to your Jamlow page.）
+    validations:
+      required: true
