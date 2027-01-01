@@ -40,7 +40,7 @@
    "x-name": "ステータス"
   },
   "wishes": {
-   "description": "要望の原文",
+   "description": "要望の原文。画面から送った要望のIDは、画面が付け、m で始まる。Claudeが保存する要望のIDは、W- で始める",
    "type": "object",
    "propertyNames": {
     "pattern": "^(W-[0-9]{2,}|m[0-9]+)$"

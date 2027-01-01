@@ -36,7 +36,7 @@ export interface Data {
     [k: string]: Answer
   }
   /**
-   * 要望の原文
+   * 要望の原文。画面から送った要望のIDは、画面が付け、m で始まる。Claudeが保存する要望のIDは、W- で始める
    */
   wishes?: {
     [k: string]: Wish

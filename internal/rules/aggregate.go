@@ -54,7 +54,7 @@ func (i *Item) told(more Conversation) []Write {
 	}
 	l, d := i.entry.Lines, Doc{}
 	if i.work != nil {
-		l = l.and(i.work.Lines)
+		l = slices.Concat(l, i.work.Lines).within(remembered)
 		if len(i.work.Felt) > 0 {
 			d["felt"] = shortened(slices.Concat(i.entry.Felt, i.work.Felt), remembered, func(f Felt) bool { return f.Kind != "bad" })
 		}

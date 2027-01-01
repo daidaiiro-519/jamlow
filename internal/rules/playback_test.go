@@ -298,11 +298,17 @@ func TestAnOldFailureOutlivesTheUpdate(t *testing.T) {
 	old := func(kind string) Felt {
 		return Felt{Who: "live", Kind: kind, Say: kind, Data: Ref{Kind: OfAdopt, ID: "P-01"}}
 	}
-	i := &Item{ID: "P-01", entry: &Entry{Felt: []Felt{old("bad")}}, work: &Work{}}
+	on := &Ref{Kind: OfAdopt, ID: "P-01"}
+	i := &Item{ID: "P-01", entry: &Entry{Felt: []Felt{old("bad")}, Lines: Conversation{{Kind: "bad", Say: "before", Data: on}}}, work: &Work{}}
 	for range remembered + 3 {
 		i.work.Felt = append(i.work.Felt, old("good"))
+		i.work.Lines = i.work.Lines.and(Conversation{{Kind: "good", Say: "later", Data: on}})
 	}
-	f := i.told(nil)[0].Data.(Doc)["felt"].([]Felt)
+	d := i.told(nil)[0].Data.(Doc)
+	if l := d["lines"].(Conversation); len(l) != remembered || l[0].Say != "before" {
+		t.Errorf("%d %+v", len(l), l)
+	}
+	f := d["felt"].([]Felt)
 	if len(f) != remembered || f[0].Kind != "bad" {
 		t.Errorf("%d %+v", len(f), f)
 	}

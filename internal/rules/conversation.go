@@ -82,9 +82,14 @@ func (s *State) spoken(id string, l []Line, t int64) (Conversation, string) {
 // and the failures last, each from the oldest: what happened has to be there
 // for the look back. What was just said always stays, or nobody would see it.
 func (c Conversation) and(more Conversation) Conversation {
-	return append(shortened(c, remembered-len(more),
+	return append(c.within(remembered-len(more)), more...)
+}
+
+// within is what stays of it where there is room for so many.
+func (c Conversation) within(most int) Conversation {
+	return shortened(c, most,
 		func(x Line) bool { return x.Data == nil },
-		func(x Line) bool { return x.Kind != "bad" }), more...)
+		func(x Line) bool { return x.Kind != "bad" })
 }
 
 // shortened leaves at most so many: first those that the first rule lets go,
