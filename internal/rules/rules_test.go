@@ -57,7 +57,7 @@ func TestAnItemIsComparedBeforeItIsAdopted(t *testing.T) {
 	s := load(t, two)
 	refused(t, s.Adopt("B", "一覧", "", nil, nil, now), "「通知の追加」との重複を照合していません")
 	c := compared(s).Adopt("B", "一覧", "", nil, nil, now)
-	written(t, c, "answers/B", `{"answer":"一覧","at":1811811600000,"log":[{"at":1811811600000,"said":"一覧に表示する","reason":""}],"note":"","reason":"","state":"working","step":0}`)
+	written(t, c, "answers/B", `{"accept":["c1","c2"],"answer":"一覧","at":1811811600000,"log":[{"at":1811811600000,"said":"一覧に表示する","reason":""}],"note":"","reason":"","since":1811811600000,"state":"working","step":0}`)
 	changed := "別の問題"
 	s.Words["A"].Trouble = &changed
 	refused(t, s.Adopt("B", "一覧", "", nil, nil, now), "照合していません")
@@ -163,12 +163,12 @@ func TestAScreenAsksTheRulesInsteadOfKnowingThem(t *testing.T) {
 "runs":{"B":{"list":[{"accept":0,"want":"出る","got":"出る"},{"accept":0,"want":"出る","got":"出ない"}]}},
 "goals":{"product":{"text":"届く","at":1,"conds":[{"name":"通知","items":["A"]},{"name":"一覧","items":["B"]}]}},
 "entries":[{"id":"A","title":"通知","at":1},{"id":"B","title":"一覧","at":1,"against":[{"id":"A","plan":"地図"}]},{"id":"C","title":"通知音","at":1,"over":[{"by":"B","kind":"in"}]}]}}`,
-		`{"uncompared":{},"left":{"B":[{"accept":0,"want":"出る","got":"出ない","rest":""}]},"clash":{"B":{"地図":["A"],"表":[]}},"folds":{"B":["C"]},"mixes":{},"goals":{"product":{"met":[true,false],"ripe":false}},"held":{},"estimates":{},"usual":{"works":[]},"items":{"A":{"stage":"done","status":"完了"},"B":{"stage":"choose","status":"採用待ち"},"C":{"stage":"choose","status":"採用待ち"}},"starts":{}}`)
+		`{"uncompared":{},"left":{"B":[{"accept":0,"want":"出る","got":"出ない","rest":""}]},"clash":{"B":{"地図":["A"],"表":[]}},"folds":{"B":["C"]},"mixes":{},"goals":{"product":{"met":[true,false],"ripe":false}},"held":{},"estimates":{},"usual":{"works":[]},"items":{"A":{"stage":"done","status":"完了"},"B":{"stage":"choose","status":"採用待ち"},"C":{"stage":"choose","status":"採用待ち"}},"starts":{},"proof":{"A":[-1],"B":[1],"C":[-1]},"conditions":{}}`)
 	// A condition without items is met when a survey found it good and nothing is left.
 	called(t, `{"state":{"goals":{
 "product":{"text":"g","at":1,"conds":[{"name":"a","items":[],"now":{"level":"good","left":[]}}]},
 "harness":{"text":"h","at":1,"conds":[{"name":"a","items":[],"now":{"level":"good","left":[{"text":"x"}]}},{"name":"b","items":[],"now":{"level":"part","left":[]}},{"name":"c","items":[]}]}}}}`,
-		`{"uncompared":{},"left":{},"clash":{},"folds":{},"mixes":{},"goals":{"harness":{"met":[false,false,false],"ripe":false},"product":{"met":[true],"ripe":true}},"held":{},"estimates":{},"usual":{"works":[]},"items":{},"starts":{}}`)
+		`{"uncompared":{},"left":{},"clash":{},"folds":{},"mixes":{},"goals":{"harness":{"met":[false,false,false],"ripe":false},"product":{"met":[true],"ripe":true}},"held":{},"estimates":{},"usual":{"works":[]},"items":{},"starts":{},"proof":{},"conditions":{}}`)
 	called(t, `{"goal":{"text":"届く","why":"見落とさない","at":1,"conds":[{"name":"通知","items":[]},{"name":"音","items":[]}],"next":{"text":"届く","conds":[{"name":"通知","items":[]},{"name":"一覧","items":[]}]}}}`,
 		`{"usable":true,"sort":"change","added":["一覧"],"removed":["音"]}`)
 	called(t, `{"run":{"want":"出る","got":"出る"}}`, `true`)

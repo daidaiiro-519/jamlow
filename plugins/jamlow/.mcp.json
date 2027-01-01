@@ -189,7 +189,7 @@
         },
         {
           "name": "press",
-          "description": "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), triage (id = a wish from GitHub, what = add or decline), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product), playback (what = cancel: the change that the last look back hands over; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet.",
+          "description": "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), triage (id = a wish from GitHub, what = add or decline), keep (id, withdraws the item: old = the adoption that stays, or text = the reason), restore (id), reorder (ids), mix (id, what = mix, apart or undo), adoptMix, correct, hurry, goOn (id, lets the work use more than estimated), resume (id), goal (id = product or harness, what = adopt, decline, done, lack or undo, text), guard, mend (name; needs product), principle (id, what = add or decline, the proposal of a principle, or end, one in use; needs product), playback (what = cancel: the change that the last look back hands over; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -542,7 +542,7 @@
         },
         {
           "name": "store",
-          "description": "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too, and a plan product and remarks. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet.",
+          "description": "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too, and a plan product and remarks. Refuses to change what the person decided, and names the press for it. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {

@@ -45,12 +45,10 @@ type State struct {
 
 // Words are the plans and conditions of an item.
 type Words struct {
-	Ask     *string `json:"ask"`
-	Trouble *string `json:"trouble"`
-	Answers []Plan  `json:"answers"`
-	Accept  []struct {
-		Name string `json:"name"`
-	} `json:"accept"`
+	Ask     *string     `json:"ask"`
+	Trouble *string     `json:"trouble"`
+	Answers []Plan      `json:"answers"`
+	Accept  []Condition `json:"accept"`
 }
 
 // Plan is one way to do an item.
@@ -77,6 +75,11 @@ type Status struct {
 	Step   int     `json:"step"`
 	Miss   string  `json:"miss"`
 	DoneAt int64   `json:"doneAt"`
+	// Since is from when results count: the adoption or the last 差し戻し. One
+	// stored before this was kept has none.
+	Since int64 `json:"since,omitempty"`
+	// Accept are the IDs of the conditions that the person adopted the plan with.
+	Accept []string `json:"accept,omitempty"`
 	// Zone is where the person was when they accepted it, in minutes east of UTC.
 	Zone *int `json:"zone,omitempty"`
 }
@@ -180,12 +183,16 @@ type Mix struct {
 	State  string            `json:"state"`
 }
 
-// Run is one check against the condition Accept.
+// Run is one check against a condition. Of names the condition; Accept is its
+// place when the result was written, which is all that older results have.
 type Run struct {
 	Accept int    `json:"accept"`
+	Of     string `json:"of,omitempty"`
+	At     int64  `json:"at,omitempty"`
 	Want   string `json:"want"`
 	Got    string `json:"got"`
 	Rest   string `json:"rest"`
+	nth    int    // its place among all results of the item
 }
 
 // Write is one document. "set" replaces it, "update" changes the given fields, "delete" takes it away.

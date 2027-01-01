@@ -18,7 +18,8 @@ type Item struct {
 	words  *Words
 	status *Status
 	work   *Work
-	runs   []Run
+	// runs are the results of its conditions, each with the place its condition has now.
+	runs []Run
 	// conditions are the names of all of them, also those taken in from other items.
 	conditions []string
 	// held tells that a wish about it is not answered yet, alone that it was not compared with the others.
@@ -90,24 +91,51 @@ var statuses = map[string]string{Planning: "案の作成待ち", Choosing: "採�
 
 func (s *State) item(id string) *Item {
 	e := s.find(id)
-	i := &Item{ID: id, title: s.title(id), entry: e, words: s.Words[id], status: s.Sent[id], work: s.Doing[id], runs: s.Runs[id].List, held: len(s.waiting(id)) > 0}
+	i := &Item{ID: id, title: s.title(id), entry: e, words: s.Words[id], status: s.Sent[id], work: s.Doing[id], held: len(s.waiting(id)) > 0}
 	if i.words == nil {
+		i.runs = s.Runs[id].List
 		return i
 	}
 	i.alone = !s.stands(id) && len(s.Uncompared(id)) > 0
-	for _, c := range i.words.Accept {
-		i.conditions = append(i.conditions, c.Name)
+	refs := []string{}
+	for _, c := range s.conditions(id) {
+		i.conditions, refs = append(i.conditions, c.Name), append(refs, c.ref)
 	}
-	if e != nil {
-		for _, k := range e.Took {
-			for _, n := range k.Accept {
-				if w := s.Words[k.ID]; w != nil && n >= 0 && n < len(w.Accept) {
-					i.conditions = append(i.conditions, w.Accept[n].Name)
-				}
-			}
+	// A result of a condition that is no longer there stands for nothing.
+	for n, r := range s.Runs[id].List {
+		if r.nth = n; r.Of != "" {
+			r.Accept = slices.Index(refs, r.Of)
+		}
+		if r.Accept >= 0 && r.Accept < len(refs) {
+			i.runs = append(i.runs, r)
 		}
 	}
 	return i
+}
+
+// since is from when the results count. What the person had accepted, or was
+// asked to accept, before this was kept stays as it is.
+func (i *Item) since() int64 {
+	st := i.status
+	if st == nil || st.State == "done" || st.State == "check" && st.Since == 0 {
+		return 0
+	}
+	from := st.Since
+	if from == 0 {
+		from = st.At
+	}
+	for _, p := range st.Log {
+		if p.Said == "差し戻し" {
+			from = max(from, p.At)
+		}
+	}
+	return from
+}
+
+// counted are the results that stand for what was adopted last.
+func (i *Item) counted() []Run {
+	from := i.since()
+	return slices.DeleteFunc(slices.Clone(i.runs), func(r Run) bool { return r.At < from })
 }
 
 func (i *Item) state() string {
@@ -170,7 +198,7 @@ func (i *Item) Status() string {
 // left is what the last check of each condition left open.
 func (i *Item) left() []Run {
 	last, order := map[int]Run{}, []int{}
-	for _, r := range i.runs {
+	for _, r := range i.counted() {
 		if _, seen := last[r.Accept]; !seen {
 			order = append(order, r.Accept)
 		}
@@ -187,9 +215,17 @@ func (i *Item) left() []Run {
 
 // missing are the conditions that nobody has checked yet.
 func (i *Item) missing() (l []string) {
-	for n, c := range i.conditions {
-		if !slices.ContainsFunc(i.runs, func(r Run) bool { return r.Accept == n }) {
-			l = append(l, c)
+	for _, n := range i.unchecked() {
+		l = append(l, i.conditions[n])
+	}
+	return l
+}
+
+func (i *Item) unchecked() (l []int) {
+	runs := i.counted()
+	for n := range i.conditions {
+		if !slices.ContainsFunc(runs, func(r Run) bool { return r.Accept == n }) {
+			l = append(l, n)
 		}
 	}
 	return l
@@ -235,9 +271,30 @@ func (i *Item) rested() []Write {
 	return []Write{{Op: "delete", Path: "doing/" + i.ID}}
 }
 
-// adopt makes a plan the one to build.
+// adopt makes a plan the one to build. Where the same plan was adopted before
+// and only its conditions changed, the work goes on from where it was, and the
+// results of the other conditions still count.
 func (i *Item) adopt(p *Plan, reason string, t int64) []Write {
-	return i.decided(set("answers/"+i.ID, Doc{"answer": p.Name, "at": t, "note": "", "reason": reason, "log": i.logged(t, p.Said, reason), "state": "working", "step": 0}))
+	from, step := t, 0
+	if i.again(p) {
+		from, step = i.since(), i.status.Step
+	}
+	return i.decided(set("answers/"+i.ID, Doc{"answer": p.Name, "at": t, "since": from, "accept": i.words.keys(), "note": "", "reason": reason, "log": i.logged(t, p.Said, reason), "state": "working", "step": step}))
+}
+
+// keys are the IDs of the conditions of a plan.
+func (w *Words) keys() []string {
+	l := []string{}
+	for n, c := range w.Accept {
+		l = append(l, c.key(n))
+	}
+	return l
+}
+
+// again tells whether a plan is the one that was adopted last, in the same words.
+func (i *Item) again(p *Plan) bool {
+	st := i.status
+	return st != nil && st.State == "open" && st.Answer == p.Name && slices.ContainsFunc(st.Log, func(l Past) bool { return l.At == st.At && l.Said == p.Said })
 }
 
 // replaced takes the force from an adoption, because another one contradicts it.
@@ -318,6 +375,9 @@ func (i *Item) step(what, words string, t int64) Command {
 	if (what == "redo" || what == "refuse" || what == "why") && say == "" {
 		return Command{Refused: "内容を入力してください。"}
 	}
+	if what == "undone" && st == "redo" && slices.ContainsFunc(i.status.Accept, func(k string) bool { return !slices.Contains(i.words.keys(), k) }) {
+		return Command{Refused: "新しい案の作成で、採用した条件が変わっています。案が採用待ちになってから、採用し直してください。"}
+	}
 	if what == "undone" && st != "redo" || what != "undone" && (st == "redo" || st == "open") {
 		return no(elsewhere)
 	}
@@ -343,7 +403,7 @@ func (i *Item) step(what, words string, t int64) Command {
 	case "why":
 		return with("の採用理由："+say, "採用理由を更新", say, Doc{"reason": say})
 	case "refuse":
-		return with("を差し戻します。\nフィードバック："+say, "差し戻し", say, Doc{"state": "working", "step": 0, "miss": say, "note": ""})
+		return with("を差し戻します。\nフィードバック："+say, "差し戻し", say, Doc{"state": "working", "step": 0, "since": t, "miss": say, "note": ""})
 	case "accept":
 		if why := i.unproven(); why != "" {
 			return no(why)
@@ -385,55 +445,6 @@ func (i *Item) usual() []string {
 		return []string{"要望の確認", "案の作成", "案の比較"}
 	}
 	return []string{"設計", "実装", "検証"}
-}
-
-// moves are the changes of the status that Claude makes by itself. Every other
-// one is a decision of the person.
-var moves = map[[2]string]bool{{"working", "check"}: true, {"check", "working"}: true, {"redo", "open"}: true, {"stopped", "working"}: true, {"working", "stopped"}: true, {"stopped", "check"}: true}
-
-// Broken tells what a write of Claude's own would break: next is the data as it
-// would stand after it, changed names the documents that are written.
-func (s *State) Broken(next *State, changed []string) (bad []string) {
-	for _, path := range changed {
-		kind, id, _ := strings.Cut(path, "/")
-		say := func(why string) { bad = append(bad, path+"："+why) }
-		switch kind {
-		case "wishes":
-			if why := s.misjudged(next, id); why != "" {
-				say(why)
-			}
-		case "goals":
-			if a := next.aim(id); a != nil {
-				if why := a.tampered(s.Goals[id]); why != "" {
-					say(why)
-				}
-			}
-		case "doing":
-			if w := next.Doing[id]; w != nil {
-				if w.Step < 0 || w.Step >= len(w.Steps) {
-					say("今の段階（step）が、段階（steps）の数を超えています。")
-				}
-				if why := next.workable(id, w.Steps); why != "" {
-					say(why)
-				}
-			}
-		case "answers":
-			was, now := s.Sent[id], next.Sent[id]
-			switch {
-			case now == nil:
-			case was == nil || was.Answer != now.Answer:
-				say("採用は、人の操作（press の adopt）だけで保存できます。")
-			case was.State == now.State:
-			case !moves[[2]string{was.State, now.State}]:
-				say("「" + was.State + "」から「" + now.State + "」への変更は、人の操作（press）だけで保存できます。")
-			case now.State == "check":
-				if why := next.item(id).unproven(); why != "" {
-					say(why + "未検証が残っているため、受け入れ待ちにできません。")
-				}
-			}
-		}
-	}
-	return bad
 }
 
 // workable tells why there can be no such work on an item, a wish or a goal.
@@ -570,7 +581,7 @@ func (s *State) Work(o Operation) Command {
 		if why := i.unproven(); why != "" {
 			return no(why)
 		}
-		return done("を受け入れ待ちにします。", append([]Write{update("answers/"+o.ID, Doc{"state": "check", "step": 2, "doneAt": o.T, "note": ""})}, append(i.rested(), i.told(talk)...)...)...)
+		return done("を受け入れ待ちにします。", append([]Write{update("answers/"+o.ID, Doc{"state": "check", "step": 2, "since": i.since(), "doneAt": o.T, "note": ""})}, append(i.rested(), i.told(talk)...)...)...)
 	}
 	if now == nil || now.Step < 0 || now.Step >= len(now.Steps) {
 		return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
@@ -618,4 +629,16 @@ func (s *State) Work(o Operation) Command {
 		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, false), handed
 	}
 	return c
+}
+
+// proof names, for each condition, the last of all the results that stands for it.
+func (i *Item) proof() []int {
+	if i.words == nil {
+		return []int{}
+	}
+	l := slices.Repeat([]int{-1}, len(i.conditions))
+	for _, r := range i.counted() {
+		l[r.Accept] = r.nth
+	}
+	return l
 }
