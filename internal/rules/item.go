@@ -63,6 +63,11 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 	if reason != "" {
 		say += "\n理由：" + reason
 	}
+	if next, err := s.after(writes); err == nil {
+		if b := next.start(id); b != nil && b.Line != "" {
+			say += "\n開始の条件：" + b.Line
+		}
+	}
 	return Command{Text: say, Writes: writes}
 }
 

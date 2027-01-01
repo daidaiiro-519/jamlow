@@ -22,8 +22,18 @@ type Press struct {
 	T     int64               `json:"t,omitempty"`
 }
 
-// Do runs one press.
+// Do runs one press. Whatever lets other work begin, above all an acceptance,
+// also asks Claude for it.
 func (s *State) Do(p Press) Command {
+	c := s.press(p)
+	// What resume lets begin is already what it asks for.
+	if c.Refused == "" && p.Do != "resume" {
+		c.Text += s.begins(c.Writes)
+	}
+	return c
+}
+
+func (s *State) press(p Press) Command {
 	switch p.Do {
 	case "adopt":
 		return s.Adopt(p.ID, p.Name, p.Text, p.Olds, p.Folds, p.T)
@@ -82,6 +92,8 @@ type Facts struct {
 	Usual Usual `json:"usual"`
 	// Items tells where every item stands.
 	Items map[string]Standing `json:"items"`
+	// Starts tells when the work on an adopted item can begin.
+	Starts map[string]Start `json:"starts"`
 }
 
 // Standing is the stage of an item, and its name for the person.
@@ -109,7 +121,7 @@ type Progress struct {
 }
 
 func (s *State) Facts() Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}}
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}, map[string]Start{}}
 	f.Usual.Amount, f.Usual.Works = s.Loads()
 	for _, w := range s.Wishes {
 		if w.Of != "" && f.Held[w.Of] == nil {
@@ -121,6 +133,9 @@ func (s *State) Facts() Facts {
 	for _, e := range s.Entries {
 		i := s.item(e.ID)
 		f.Items[e.ID] = Standing{i.Stage(), i.Status()}
+		if b := s.start(e.ID); b != nil {
+			f.Starts[e.ID] = *b
+		}
 		if n, of := s.Estimate(e.ID); of > 0 {
 			f.Estimates[e.ID] = Estimated{n, of}
 		}

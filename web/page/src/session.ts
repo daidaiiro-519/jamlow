@@ -1,7 +1,7 @@
 // The session: the work going on now and who of the six takes it. It is worked out from the items, the wishes and what Claude says of its stage (doing.ts); nothing of it is stored.
 import type {Item,Kind} from './query'
 import type {Shaped} from './shape'
-import {ago,askedOf,late,lineOf,stopOf,waitOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
+import {ago,unbegun,askedOf,late,lineOf,stopOf,waitOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
 import {goalName,sortOf,usable,type Goal} from './goal'
 export type Member='dig'|'jam'|'mix'|'flow'|'live'|'tune'
 /** `watch` stands without the instrument and looks at the one who speaks. */
@@ -10,8 +10,8 @@ export type Look='play'|'hold'|'watch'|'rest'|'sad'
 export type State='play'|'you'|'stop'|'wait'
 /** What the person has to do. */
 export type Turn='採用'|'受け入れ'|'操作'
-/** `task` is the step in one word, `line` the same with what is known of it. `turn` and `to` stand where the person has to act: what kind it is, and the screen it is done on. `asked` tells whether a stopped work was asked to go on, and is absent where nobody can ask. */
-export type Work={id:string;who:Member;state:State;title:string;task:string;line:string;at:number;turn?:Turn;to?:string;kind:Kind;asked?:boolean}
+/** `task` is the step in one word, `line` the same with what is known of it. `turn` and `to` stand where the person has to act: what kind it is, and the screen it is done on. `asked` tells whether a stopped work was asked to go on, and is absent where nobody can ask; `begin` that it never began. */
+export type Work={id:string;who:Member;state:State;title:string;task:string;line:string;at:number;turn?:Turn;to?:string;kind:Kind;asked?:boolean;begin?:boolean}
 export type Person={name:string;role:string;part:string;means:string;plays:string;is:string;stuck:string}
 export const members:Record<Member,Person>={
  dig:{name:'ディゴ',role:'Dig',part:'要望の確認',means:'課題と中身を深く知る',plays:'ウッドベース',is:'おっとりした聞き上手。質問で話す',stuck:'黙って、もう一度調べる'},
@@ -43,8 +43,8 @@ export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:
   else if(d)add(who,{...told(d,i.id),asked:askedOf(i,d.beat,now)})
   else if(wishes.length)add('dig',{state:'wait',task:'要望の確認',line:'要望の確認は未開始',at:i.at})
   else if(i.stage==='wait')add(planned(i.id)?'mix':'jam',{state:'wait',task:planned(i.id)?'案の比較':'案の作成',line:planned(i.id)?'案の比較は未開始':'案の作成は未開始',at:i.at})
-  else if(stop)add(who,{state:'stop',asked:stop.asked,task:begun(i.id),line:`${begun(i.id)}・${ago({steps:[],step:0,at:stop.at,beat:stop.at},now)}`,at:stop.at})
-  else add(who,{state:'wait',task:begun(i.id),line:i.a?.later||i.st?.note||leftOf(i.id)[0]||`${begun(i.id)}は未開始`,at:i.at})
+  else if(stop)add(who,{state:'stop',begin:i.stage==='decided',asked:stop.asked,task:begun(i.id),line:i.stage==='decided'?unbegun(stop.at,now):`${begun(i.id)}・${ago({steps:[],step:0,at:stop.at,beat:stop.at},now)}`,at:stop.at})
+  else add(who,{state:'wait',task:begun(i.id),line:i.start?.line||i.a?.later||i.st?.note||leftOf(i.id)[0]||`${begun(i.id)}は未開始`,at:i.at})
  }
  for(const w of shaped){
   if(held.has(w.id))continue

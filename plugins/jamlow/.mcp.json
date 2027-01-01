@@ -377,6 +377,20 @@
                     },
                     "description": "ids of finished items of similar content and size that list shows with usage.used: the page estimates the tokens from them. Leave it out where there is none"
                   },
+                  "after": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "ids of unfinished items whose result this one needs before its work can begin; leave it out where both only change the same place, since they go on side by side"
+                  },
+                  "until": {
+                    "type": "string",
+                    "description": "only where something no item completes has to happen before the work begins: what the person has to do, in one sentence"
+                  },
                   "improve": {
                     "type": "object",
                     "description": "only for what the review of the work found, as usage.md describes: data (which data), proof (unit, rows and rest, the figures it rests on), and of (the work of review.heavy it comes from). It needs a scope and a plan",

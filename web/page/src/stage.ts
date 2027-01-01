@@ -34,7 +34,7 @@ export const markOf=(w:Ticket,l:Event[])=>w.state==='wait'?l.at(-1)?.what==='差
 export function ticketsOf(works:Work[],from:From,now:number):Ticket[]{
  const rank=(w:Ticket)=>w.state==='you'?0:w.state==='stop'||badly(eventsOf(w.id,from))?1:2
  const done:Ticket[]=from.entries.flatMap(e=>{const s=from.sent[e.id],p=s?.log?.at(-1);return s?.state==='done'&&p?.said==='受け入れ'&&now-p.at<RECENT?[{id:e.id,who:'jam',state:'done',title:e.title,task:'完了',line:'',at:p.at,kind:e.kind} as Ticket]:[]})
- return[...works.filter(w=>{if(w.state!=='wait')return true;const x=eventsOf(w.id,from).at(-1);return!!x&&(x.what==='差し戻し'||now-x.at<RECENT)}),...done].map(w=>({w,r:rank(w)})).sort((a,b)=>a.r-b.r||b.w.at-a.w.at).map(x=>x.w)}
+ return[...works.filter(w=>{if(w.state!=='wait'&&!w.begin)return true;const x=eventsOf(w.id,from).at(-1);return!!x&&(x.what==='差し戻し'||now-x.at<RECENT)}),...done].map(w=>({w,r:rank(w)})).sort((a,b)=>a.r-b.r||b.w.at-a.w.at).map(x=>x.w)}
 /** The work on the stage at first: the one that moved last. */
 export const firstOf=(l:Ticket[])=>[...l].sort((a,b)=>+(b.state==='play'||b.state==='done')-+(a.state==='play'||a.state==='done')||b.at-a.at)[0]
 /** While nothing goes on the six take a break. These words were written beforehand and speak of no work. */

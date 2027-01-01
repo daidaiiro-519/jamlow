@@ -474,7 +474,11 @@ func (s *State) workable(id string, steps []string) string {
 		return ""
 	}
 	if s.find(id) != nil {
-		return s.item(id).workable(steps)
+		i := s.item(id)
+		if b := s.start(id); b != nil && !b.Ready() && (!i.held || builds(steps)) {
+			return "「" + i.title + "」は、開始の条件がそろっていません（" + strings.TrimSuffix(b.Line, "。") + "）。人が、待たずに始めると伝えたときは、press の resume で条件を外してから始めてください。"
+		}
+		return i.workable(steps)
 	}
 	for _, w := range s.Wishes {
 		if w.ID == id {
@@ -550,7 +554,9 @@ func (s *State) Work(o Operation) Command {
 			step = 2
 		}
 		// A result that a wish holds up stays while the wish is only looked at. Once something is built again, it has to be verified again.
-		if st := i.state(); st == "working" && i.status.Step != step || st == "check" && (i.unproven() != "" || builds(steps)) || st == "stopped" {
+		if st, b := i.state(), s.start(o.ID); b != nil && !b.Ready() {
+			// Only a wish about it is looked at: it still waits.
+		} else if st == "working" && i.status.Step != step || st == "check" && (i.unproven() != "" || builds(steps)) || st == "stopped" {
 			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "step": step, "note": ""}))
 		}
 		return done("の作業を開始します："+steps[0], all...)
@@ -565,6 +571,9 @@ func (s *State) Work(o Operation) Command {
 			return no("「" + i.title + "」は実装中ではないため、受け入れ待ちにできません。")
 		case i.held:
 			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れ待ちにできます。")
+		}
+		if b := s.start(o.ID); b != nil && !b.Ready() {
+			return no(s.workable(o.ID, []string{"検証"}))
 		}
 		if why := i.unproven(); why != "" {
 			return no(why)

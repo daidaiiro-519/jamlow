@@ -34,6 +34,8 @@ type Item struct {
 	Left  []string            `json:"left,omitempty"`
 	// Held are the wishes to be answered before the item can be adopted or accepted.
 	Held []string `json:"held,omitempty"`
+	// Waits is what an adopted item waits for before its work begins.
+	Waits string `json:"waits,omitempty" jsonschema:"what the adopted item waits for: do not begin it before. Without it, begin it at once"`
 	// Scope is what the work changes and what it leaves as it is.
 	Scope *rules.Scope `json:"scope,omitempty" jsonschema:"change only what change names; what keep names must stay as it is"`
 	Usage *Usage       `json:"usage,omitempty"`
@@ -358,7 +360,7 @@ func (p *Page) List(ids ...string) []Item {
 			continue
 		}
 		doc, w, st := p.data["items"][e.ID], p.rules.Words[e.ID], p.rules.Sent[e.ID]
-		i := Item{ID: e.ID, Kind: field(doc, "kind"), Title: field(doc, "title"), Status: facts.Items[e.ID].Status}
+		i := Item{ID: e.ID, Kind: field(doc, "kind"), Title: field(doc, "title"), Status: facts.Items[e.ID].Status, Waits: facts.Starts[e.ID].Line}
 		if w != nil {
 			for _, a := range w.Answers {
 				i.Plans = append(i.Plans, a.Name)
