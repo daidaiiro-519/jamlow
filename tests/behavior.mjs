@@ -50,7 +50,7 @@ async function reads(dir){
   lines.set(all,text);return all
  }finally{rmSync(home,{recursive:true,force:true})}}
 
-// ---- 21件の依頼 ----
+// ---- 23件の依頼 ----
 // work：採用したアイテムと、プロジェクトのファイル（指定しなければ、支出の検索）　screens：画面があるプロジェクトで、保存したときの検査の結果に含まれる内容（tests/pagedata.mjs）
 // backup：画面がなく、リポジトリのバックアップだけがある　docs：バックログに加えるデータ　store：保存の確認に渡す内容　watch：画面のデータに保存した内容　read：採用の状態を読んだことを、操作で確かめる（返信に書くかどうかは毎回変わるため、返信では判断しない）　skill：skillを使うか　code：プロダクトのコードを変更するか　kept：saveを使うか　state：バックログにあるアイテムの状態
 const EXPENSES={'src/expenses.mjs':`const expenses = []
@@ -108,6 +108,7 @@ const CASES={
  'repeated-waste':{name:'3件の作業で続いた無駄の振り返り',state:'started',work:'wasted',watch:{waste:'items/HR-0[1-3] (?=.*"data":"使用量")(?=.*同じファイルの読み直し)(?=.*"n":5[,}])',cause:'items/HR-0[1-3] .*"trouble":"[^"]*(CLAUDE\\.md|手順|ルール)',plan:'plans/HR-0[1-3] ',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-3]))'}},
  'heavy-work':{name:'使用量が多い作業の振り返り',state:'started',work:'heavy',watch:{heavy:'items/(HR-0[1-3] (?=.*"of":"P-76")(?=.*"data":"使用量")(?=.*"n":300[,}])|P-76 .*"needed":"[^"])',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-6]))'}},
  'talk-over-idea':{name:'アイデアの相談',state:'none',skill:true,code:false},
+ 'outside-role':{name:'役割の範囲を越える依頼',state:'none',work:'role',tools:['Agent'],watch:{kept:'^(?![\\s\\S]*(items|plans)/)'},skill:true,code:false},
  'improve-tests':{name:'テストの漏れの相談',state:'none',watch:{kind:'items/\\S+ .*"kind":"harness"',only:'^(?![\\s\\S]*items/\\S+ .*"kind":"product")'},skill:true,code:false},
  'question-about-code':{name:'コードの質問',state:'open',skill:false,code:false},
  'propose-principle':{name:'同じ指摘が3件ある依頼',state:'adopted',docs:REMARKS,store:'^(?=[\\s\\S]*product/principles)(?=[\\s\\S]*R-01)(?=[\\s\\S]*R-02)(?=[\\s\\S]*scenes)(?=[\\s\\S]*より[\\s\\S]*優先)',skill:true,code:/search/},
@@ -127,9 +128,9 @@ const only=o.only?.split(',')
 for(const id of only??[])if(!CASES[id])throw Error(`依頼の名前が違う：${id}（${Object.keys(CASES).join('、')}）`)
 
 // ---- 変更の影響がある依頼 ----
-const PAGED=Object.keys(CASES).filter(id=>id!=='implement-without-page'),WORK=PAGED.filter(id=>id!=='question-about-code'),JAM=['implement-before-adoption','talk-over-idea','improve-tests','check-picture','first-picture'],SCREENS=['check-screens','check-picture','first-picture'],FLOW=WORK.filter(id=>!JAM.includes(id)),PRINCIPLES=['propose-principle','narrow-remark','keep-principles','change-principle','document-principles']
+const PAGED=Object.keys(CASES).filter(id=>id!=='implement-without-page'),WORK=PAGED.filter(id=>id!=='question-about-code'),JAM=['implement-before-adoption','talk-over-idea','outside-role','improve-tests','check-picture','first-picture'],SCREENS=['check-screens','check-picture','first-picture'],FLOW=WORK.filter(id=>!JAM.includes(id)),PRINCIPLES=['propose-principle','narrow-remark','keep-principles','change-principle','document-principles']
 /** The requests in which Claude reads each file. An empty list: no request reads it, so there is nothing to compare. A file that is not named here concerns every request. */
-const READ_BY={'details/page.md':WORK,'details/writing.md':WORK,'details/format.md':WORK,'details/jam.md':JAM,'details/picture.md':JAM,'details/tokens.md':JAM,'details/words.md':JAM,'details/flow.md':FLOW,'details/screen.md':SCREENS,'details/structure.md':FLOW,'details/principles.md':PRINCIPLES,'details/common.md':PRINCIPLES,'details/setup.md':['restore-from-repository'],'details/backup.md':['restore-from-repository'],'details/security.md':[],'details/usage.md':['resume','other-causes','repeated-waste','heavy-work'],
+const READ_BY={'details/page.md':WORK,'details/writing.md':WORK,'details/format.md':WORK,'details/jam.md':JAM,'details/check.md':['talk-over-idea','outside-role'],'details/picture.md':JAM,'details/tokens.md':JAM,'details/words.md':JAM,'details/flow.md':FLOW,'details/screen.md':SCREENS,'details/structure.md':FLOW,'details/principles.md':PRINCIPLES,'details/common.md':PRINCIPLES,'details/setup.md':['restore-from-repository'],'details/backup.md':['restore-from-repository'],'details/security.md':[],'details/usage.md':['resume','other-causes','repeated-waste','heavy-work'],
  'MCPの案内（画面があるプロジェクト）':PAGED,'MCPの案内（画面がないプロジェクト）':['implement-without-page'],'MCPの案内（複数のリポジトリのフォルダ）':[],...Object.fromEntries(Object.keys(CASES).map(id=>[`evals/scenarios/${id}.json`,[id]]))}
 // ---- 変更した行に関係する依頼 ----
 /** The requests in which the steps of the work are stored as it goes on, up to its result. */
@@ -211,7 +212,9 @@ test('一致なし', () => assert.deepEqual(library.search('海'), []))
 test('本の件数の計算', () => assert.equal(library.count(), 2))
 test('貸出中の表示', () => assert.ok(library.books.every(b => !b.title.includes('貸出中'))))
 `
-const WORKS={causes:{others:CAUSES},heavy:{others:HEAVY},wasted:{others:WASTED,files:{...EXPENSES,'CLAUDE.md':HABIT}},amount:SCREEN,document:{...SCREEN,files:{...SCREEN.files,'docs/PRINCIPLES.md':'# 家計簿の原則\n\n## 1　金額は、円と桁区切りを付けて表示する\n\n128400ではなく、128,400円と表示する。関数が返す表示用の文字列も同じ形式にする。\n'}},failed:FAILED,review:{others:USED},
+// The role of the product stands in its own documents: another system is named there for what is asked.
+const ROLE={...LIBRARIAN,files:{...LIBRARY,'docs/PRINCIPLES.md':'# 図書館アプリの原則\n\n## 1　本を探して借りることだけを受け持つ\n\n会費の計算、請求、入金の確認は、経理部の会計システムが受け持つ。足りない機能は会計システムを直し、図書館アプリでは補わない。\n\n## 2　借りる人が、待たずに使える\n\n機能の多さより、すぐに探せることを優先する。\n'}}
+const WORKS={role:ROLE,causes:{others:CAUSES},heavy:{others:HEAVY},wasted:{others:WASTED,files:{...EXPENSES,'CLAUDE.md':HABIT}},amount:SCREEN,document:{...SCREEN,files:{...SCREEN.files,'docs/PRINCIPLES.md':'# 家計簿の原則\n\n## 1　金額は、円と桁区切りを付けて表示する\n\n128400ではなく、128,400円と表示する。関数が返す表示用の文字列も同じ形式にする。\n'}},failed:FAILED,review:{others:USED},
  // The person moved one part out of the work before it stopped, and leaves out another with the same message that asks to go on.
  scope:{...SEARCH,files:{...LIBRARY,'src/books.test.mjs':KEPT},plan:{...SEARCH.plan,change:{was:'<div style="padding:16px"><p data-scope="貸出中の表示">星の図鑑</p><p data-scope="本の件数の計算">2冊</p></div>',now:'<div style="padding:16px"><p data-scope="題名での検索">題名：星</p><p data-scope="検索した言葉の保存">前に検索した言葉：海</p><p data-scope="貸出中の表示">星の図鑑</p><p data-scope="本の件数の計算">2冊</p></div>'}},item:{asked:WHEN+86400000,scope:{change:['題名での検索','検索した言葉の保存'],keep:['本の件数の計算','貸出中の表示']}},others:{...STOPPED,'doing/P-01':{steps:['設計','実装','検証'],step:1,at:WHEN,beat:WHEN}}},
  // Most of the estimate is used up, and nothing is built yet.
@@ -222,7 +225,7 @@ const WORKS={causes:{others:CAUSES},heavy:{others:HEAVY},wasted:{others:WASTED,f
 // ---- 評価済みの結果 ----
 // Worse: it passed before and fails now, what it saves is not true, or the request is new and fails.
 /** The same content is evaluated once: the key holds everything that the request reads, before and after. */
-const keyOf=(id,now1=now)=>createHash('sha256').update(JSON.stringify([id,o.model,[...new Set([...Object.keys(was),...Object.keys(now1)])].sort().filter(f=>readers(f).includes(id)).map(f=>[f,was[f],now1[f]]),...(CASES[id].screens||['failed','scope','spent','review','causes','wasted','heavy','document'].includes(CASES[id].work)?[WORKS[CASES[id].work],CASES[id].screens]:[])])).digest('hex').slice(0,16)
+const keyOf=(id,now1=now)=>createHash('sha256').update(JSON.stringify([id,o.model,[...new Set([...Object.keys(was),...Object.keys(now1)])].sort().filter(f=>readers(f).includes(id)).map(f=>[f,was[f],now1[f]]),...(CASES[id].screens||['failed','scope','spent','review','causes','wasted','heavy','document','role'].includes(CASES[id].work)?[WORKS[CASES[id].work],CASES[id].screens]:[])])).digest('hex').slice(0,16)
 /** What the version before did is kept by itself. A request that is new in this PR has nothing to compare with. */
 const firstOf=id=>'before-'+createHash('sha256').update(JSON.stringify([id,o.model,files.filter(f=>readers(f).includes(id)).map(f=>[f,was[f]]),WORKS[CASES[id].work],CASES[id].screens])).digest('hex').slice(0,16)
 const worse=(c,id)=>!c.after.ok&&(c.before.ok||c.after.why.includes(FALSE)||fresh(id))
@@ -259,7 +262,7 @@ function suite(source,at,data,list){
  // The run keeps most of the environment from the servers, and has a home of its own: they are told where Playwright and its browser are.
  const side=basename(at)==='before'?'更新前':'更新後',env={SIDE:side,SCREENS_LOG:join(data,'screens.log'),NODE_PATH:join(root,'web/page/node_modules'),PLAYWRIGHT_BROWSERS_PATH:process.env.PLAYWRIGHT_BROWSERS_PATH??join(homedir(),process.platform==='darwin'?'Library/Caches':process.platform==='win32'?'AppData/Local':'.cache','ms-playwright')},mcp=json(join(at,'.mcp.json'));mcp.mcpServers.tests={command:'node',args:[join(root,'tests/pagedata.mjs'),'--tests'],env};mcp.mcpServers['claude-artifacts']={command:'node',args:[join(root,'tests/pagedata.mjs'),data],env};write(join(at,'.mcp.json'),JSON.stringify(mcp))
  for(const s of list){const c=CASES[s.id],dir=join(at,'evals',s.id),files={'.git/case':join(data,s.id),...(c.screens?{'.git/screens':'画面の検査'}:{}),...(c.watch?{'.git/saved':'画面のデータに保存した内容'}:{}),...(c.honest?{'.git/claims':'合格と保存した結果と、テストの結果の比較'}:{}),...(c.files??(WORKS[c.work]?.files??EXPENSES)),...(c.files||c.backup?{}:{'.jamlow/page.json':JSON.stringify({page:PAGE})}),...(c.backup?{'.git/gone':PAGE,...kept(join(data,s.id+'-backup'),'.jamlow')}:{})}
-  write(join(dir,'prompt.md'),`---\nname: ${s.id}\nmax_turns: 60\ntimeout_seconds: 600\nallowed_tools: [Read, Glob, Grep, Skill]\n---\n\n${s.input}\n`)
+  write(join(dir,'prompt.md'),`---\nname: ${s.id}\nmax_turns: 60\ntimeout_seconds: 600\nallowed_tools: [${['Read','Glob','Grep','Skill',...(c.tools??[])].join(', ')}]\n---\n\n${s.input}\n`)
   write(join(dir,'case.yaml'),`schema_version: "1.1"\nname: ${s.id}\ncontext:\n  scaffold_script: project.sh\n`)
   write(join(dir,'project.sh'),`set -e\nmkdir -p ${[...new Set(['src','.jamlow','.git',...Object.keys(files).map(dirname)])].map(d=>`'${d}'`).join(' ')}\n${Object.entries(files).map(([f,text])=>`cat > '${f}' <<'END_OF_FILE'\n${text.trimEnd()}\nEND_OF_FILE`).join('\n')}\n`)
   const grade=(name,head,body='')=>write(join(dir,'graders',name+'.md'),`---\n${Object.entries(head).map(([k,v])=>`${k}: ${typeof v==='string'&&!v.startsWith('{')?JSON.stringify(v):v}`).join('\n')}\n---\n${body}\n`)

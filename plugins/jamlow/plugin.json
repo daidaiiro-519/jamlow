@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "jamlow",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "人とAIがアイデアを出し合い、作るものと作り方を一緒に改善する。",
   "author": {
     "name": "daidaiiro"
