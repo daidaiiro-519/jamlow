@@ -2,7 +2,6 @@ package rules
 
 import (
 	"encoding/json"
-	"slices"
 )
 
 // Press is one operation as a screen or a tool sends it.
@@ -44,7 +43,7 @@ func (s *State) press(p Press) Command {
 	case "adopt":
 		return s.Adopt(p.ID, p.Name, p.Text, p.Olds, p.Folds, p.T)
 	case "keep":
-		return s.Keep(p.ID, p.Old, p.T)
+		return s.Keep(p.ID, p.Old, p.Text, p.T)
 	case "mix":
 		return s.Mix(p.ID, p.What, p.T)
 	case "adoptMix":
@@ -102,6 +101,10 @@ type Facts struct {
 	Items map[string]Standing `json:"items"`
 	// Starts tells when the work on an adopted item can begin.
 	Starts map[string]Start `json:"starts"`
+	// Proof tells for each condition of an item which of its results stands for it, -1 where none does.
+	Proof map[string][]int `json:"proof"`
+	// Conditions tells where those of an item are written that took in others.
+	Conditions map[string][]Place `json:"conditions"`
 }
 
 // Standing is the stage of an item, and its name for the person.
@@ -129,7 +132,7 @@ type Progress struct {
 }
 
 func (s *State) Facts() Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}, map[string]Start{}}
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}, map[string]Start{}, map[string][]int{}, map[string][]Place{}}
 	f.Usual.Amount, f.Usual.Works = s.Loads()
 	for _, w := range s.Wishes {
 		if w.Of != "" && f.Held[w.Of] == nil {
@@ -153,10 +156,20 @@ func (s *State) Facts() Facts {
 		if l := s.Folds(e.ID); len(l) > 0 {
 			f.Folds[e.ID] = l
 		}
-		if w := s.Words[e.ID]; w != nil && len(e.Against) > 0 {
-			f.Clash[e.ID] = map[string][]string{}
+		if w := s.Words[e.ID]; w != nil {
+			all, any := map[string][]string{}, len(e.Against) > 0
 			for _, p := range w.Answers {
-				f.Clash[e.ID][p.Name] = s.Clash(e.ID, p.Name)
+				all[p.Name] = s.Clash(e.ID, p.Name)
+				any = any || len(all[p.Name]) > 0
+			}
+			if any {
+				f.Clash[e.ID] = all
+			}
+		}
+		f.Proof[e.ID] = i.proof()
+		if len(e.Took) > 0 {
+			for _, c := range s.conditions(e.ID) {
+				f.Conditions[e.ID] = append(f.Conditions[e.ID], c.Place)
 			}
 		}
 	}
@@ -171,10 +184,8 @@ func (s *State) Facts() Facts {
 			continue
 		}
 		i := s.item(id)
-		for n, c := range i.conditions {
-			if !slices.ContainsFunc(i.runs, func(r Run) bool { return r.Accept == n }) {
-				f.Left[id] = append(f.Left[id], Run{Accept: n, Rest: "「" + c + "」の検証"})
-			}
+		for _, n := range i.unchecked() {
+			f.Left[id] = append(f.Left[id], Run{Accept: n, Rest: "「" + i.conditions[n] + "」の検証"})
 		}
 	}
 	for _, m := range s.Mixes {

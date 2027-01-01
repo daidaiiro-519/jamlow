@@ -75,7 +75,7 @@ func (p *Principles) Active() []Principle {
 	return slices.DeleteFunc(slices.Clone(p.List), func(x Principle) bool { return !x.Active() })
 }
 
-// Principle adds a proposal to the principles, or leaves it out. One that is
+// Principle adds a proposal to the principles, leaves it out, or ends one in use. One that is
 // merged with another takes its place, so that their number stays the same.
 func (s *State) Principle(id, what string, t int64) Command {
 	if s.Principles == nil {
@@ -91,6 +91,13 @@ func (s *State) Principle(id, what string, t int64) Command {
 		return no("原則の追加案がありません。")
 	}
 	p := &list[i]
+	if what == "end" {
+		if !p.Active() {
+			return no("この原則は、使用中ではありません。")
+		}
+		p.Off = t
+		return Command{Text: "原則「" + p.Name + "」の使用をやめます。", Writes: []Write{update("product/principles", Doc{"list": list})}}
+	}
 	if !p.Open() {
 		return no("この追加案は、対応済みです。")
 	}

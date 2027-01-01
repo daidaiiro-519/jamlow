@@ -11,7 +11,7 @@ import (
 func checked(s *State, id string, conditions ...int) {
 	r := s.Runs[id]
 	for _, n := range conditions {
-		r.List = append(r.List, Run{Accept: n, Want: "出る", Got: "出る"})
+		r.List = append(r.List, Run{Accept: n, Want: "出る", Got: "出る", At: now + 100})
 	}
 	if s.Runs == nil {
 		s.Runs = map[string]struct {
@@ -90,7 +90,7 @@ func TestTheStatusFollowsTheWork(t *testing.T) {
 	refused(t, work(s, "B", "finish", now+6), "検証結果がない条件があります：消える")
 	s.Runs["B"] = struct {
 		List []Run `json:"list"`
-	}{append(s.Runs["B"].List, Run{Accept: 1, Want: "消える", Got: "残る"})}
+	}{append(s.Runs["B"].List, Run{Accept: 1, Want: "消える", Got: "残る", At: now + 101})}
 	refused(t, work(s, "B", "finish", now+6), "検証が終わっていない条件")
 	checked(s, "B", 1)
 	done(t, s, work(s, "B", "finish", now+7))

@@ -15,9 +15,7 @@ func acceptedOn(s *State, id string, t int64, log ...Past) {
 	title, asked := id+"の機能", id+"の機能"
 	s.Entries = append(s.Entries, &Entry{ID: id, Kind: "product", Title: &title, Usage: &Usage{Used: 1000000, Talks: []Talk{{ID: "a", Plan: 20, Build: 80, Checks: 600000, Runs: 2}}}})
 	w := &Words{Ask: &asked, Answers: []Plan{{"案1", "案1にします。"}}}
-	w.Accept = append(w.Accept, struct {
-		Name string `json:"name"`
-	}{"貸し出せる"})
+	w.Accept = append(w.Accept, Condition{Name: "貸し出せる"})
 	s.Words[id] = w
 	s.Sent[id] = &Status{Answer: "案1", State: "done", DoneAt: t, Log: append(log, Past{At: t, Said: "受け入れ"})}
 	s.Runs[id] = struct {

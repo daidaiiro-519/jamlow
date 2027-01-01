@@ -91,7 +91,7 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 				plan[k] = in.Plan[k]
 			}
 		}
-		writes = append(writes, Write{Op: "set", Path: "plans/" + id, Data: plan})
+		writes = append(writes, Write{Op: "set", Path: "plans/" + id, Data: p.numbered(id, plan)})
 	}
 	if bad, err := wrong(writes); err != nil || bad != "" {
 		return Result{Refused: bad, Writes: []Write{}}, err
