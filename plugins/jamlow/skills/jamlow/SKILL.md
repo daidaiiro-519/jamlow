@@ -26,7 +26,7 @@ compatibility: "PC用アプリ（Linux x64、Windows x64）がプラグインに
 
 1. `list` でバックログを読み、依頼の対象のアイテムと、その `status` を調べる。`list` が `files` を求めたら、画面のバックログに接続しているので、先に `details/page.md` を読む
 2. `status` で段階を決める。Jam（採用前）は、「案の作成待ち」「採用待ち」と、アイテムがないとき。Flow（採用後）は、「実装待ち」「実装中」
-3. Jamなら `details/jam.md`、Flowなら `details/flow.md` の1つだけを読み、書かれた手順を最後まで行う
+3. 作業を、`work` の `begin` で始め、次の段階の前に `next` を実行する。段階の担当（6体のマスコット）の文書が、返事の `documents` で届くので、書かれた手順をその段階の最後まで行う
 
 ### 判断
 
@@ -39,11 +39,11 @@ compatibility: "PC用アプリ（Linux x64、Windows x64）がプラグインに
 | `list` の `note` に、変更するリポジトリの画面がないと書かれている | Jamlowを使わないプロジェクトなので、採用を確認せず、導入も提案せずに、依頼された作業を最後まで進める |
 | 画面がないと書かれているが、人が、このプロジェクトに画面があると伝えた | 画面のリンクを聞いて `connect` に渡し、手順1から始める |
 | `list` の `note` に、バックアップがあり、画面に接続していないと書かれている | 手順の前に、`details/backup.md` の「続きを始める」を行う。人には確認しない |
-| 「続きから」と依頼された | 手順1を行い、「実装中」と「受け入れ待ち」のアイテムから続ける |
+| 「続きから」と依頼された | 手順1を行い、「実装中」と「受け入れ待ち」のアイテムから続ける。`list` の `going` にあれば、その `files`（担当の文書）を読み、`begin` をやり直さずに、止まった段階の続きから進める |
 | 対象のアイテムが1つに決まらない | 該当しそうなアイテムを示して、人に確認する |
 | 依頼の言葉と `status` の段階が合わない（例：採用前のアイテムの実装を依頼された） | `status` を優先する。採用前なら実装せずに、採用がまだであることを伝えて、Jamを始める |
 | `status` が「受け入れ待ち」 | 実装せずに、受け入れ条件ごとの結果を示して、受け入れるかどうかを人に確認する |
-| 途中で段階が変わった（人が採用した、アイテムが採用前に戻った） | `list` を読み直してから、新しい段階の手順を読む |
+| 途中で段階が変わった（人が採用した、アイテムが採用前に戻った） | `list` を読み直してから、`begin` で新しい段階を始める |
 
 ## 守ること
 
@@ -71,9 +71,13 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 |---|---|
 | 画面のバックログに接続している（`list` が `files` を求める）とき | [details/page.md](details/page.md) |
 | 採用、受け入れ、検証結果の保存の後と、`list` が `save` を返したとき。画面に接続していないプロジェクトで、続きを始めるとき | [details/backup.md](details/backup.md) |
-| 段階がJam（採用前）のとき | [details/jam.md](details/jam.md) |
+| `work` が使えず、担当の文書が届かないとき（要望の確認） | [details/dig.md](details/dig.md) |
+| 同じく、案の作成 | [details/jam.md](details/jam.md) |
+| 同じく、案の比較 | [details/mix.md](details/mix.md) |
+| 同じく、設計と実装 | [details/flow.md](details/flow.md) |
+| 同じく、検証 | [details/live.md](details/live.md) |
+| 同じく、作り方のアイテムの、すべての段階 | [details/tune.md](details/tune.md) |
 | 案と受け入れ条件の文章ができて、人に示す前（使い方が変わる変更のとき） | [details/check.md](details/check.md) |
-| 段階がFlow（採用後）のとき | [details/flow.md](details/flow.md) |
 | Jamlowを導入するとき、導入を途中から再開するとき | [details/setup.md](details/setup.md) |
 | 使用中の技術の脆弱性を検査するとき、その修正をマージするとき | [details/security.md](details/security.md) |
 | GitHubで届いたほかの人の要望を、追加するとき、返信するとき | [details/requests.md](details/requests.md) |

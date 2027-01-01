@@ -607,7 +607,7 @@
         },
         {
           "name": "work",
-          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. Give talk with each: the six tell on the stage what has just happened. Needs doing too, and finish with inside needs product. Refuses what does not fit the status. Nothing is stored yet.",
+          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. Needs doing too, and finish with inside needs product. Refuses what does not fit the status. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {

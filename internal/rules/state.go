@@ -193,6 +193,8 @@ type Command struct {
 	Text    string  `json:"text,omitempty"`
 	Writes  []Write `json:"writes,omitempty"`
 	Refused string  `json:"refused,omitempty"`
+	// Roles names the members whose documents the work goes on with from here.
+	Roles []string `json:"roles,omitempty"`
 }
 
 func no(why string) Command {

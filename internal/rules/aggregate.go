@@ -410,11 +410,8 @@ func builds(steps []string) bool {
 
 // usual are the steps of a work that names none.
 func (i *Item) usual() []string {
-	switch {
-	case i.held:
+	if i.held || i.Stage() == Planning {
 		return []string{"要望の確認", "案の作成", "案の比較"}
-	case i.Stage() == Planning:
-		return []string{"案の作成", "案の比較"}
 	}
 	return []string{"設計", "実装", "検証"}
 }
@@ -559,7 +556,9 @@ func (s *State) Work(o Operation) Command {
 		} else if st == "working" && i.status.Step != step || st == "check" && (i.unproven() != "" || builds(steps)) || st == "stopped" {
 			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "step": step, "note": ""}))
 		}
-		return done("の作業を開始します："+steps[0], all...)
+		c := done("の作業を開始します："+steps[0], all...)
+		c.Roles = s.roles(o.ID, w, Work.Arrives, true)
+		return c
 	}
 	if o.Do == "finish" {
 		switch {
@@ -619,5 +618,9 @@ func (s *State) Work(o Operation) Command {
 	if is && i.state() == "working" && i.status.Step < 2 && strings.Contains(w.Steps[w.Step], "検証") {
 		all = append(all, update("answers/"+o.ID, Doc{"step": 2}))
 	}
-	return done("の作業中："+w.Steps[w.Step], all...)
+	c := done("の作業中："+w.Steps[w.Step], all...)
+	if o.Do == "next" {
+		c.Roles = s.roles(o.ID, w, Work.Arrives, false)
+	}
+	return c
 }

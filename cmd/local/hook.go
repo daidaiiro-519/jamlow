@@ -16,21 +16,34 @@ import (
 // starts it after every operation, and it stops nothing: what could not be noted
 // is only missing in the sum. It speaks when the skill was taken up, so that the
 // last save and the principles are in the conversation without being asked for,
-// and once when a work on the page was not updated for some time.
+// once when a work on the page was not updated for some time, and with the
+// documents of the stage when the conversation was summarised.
 func hook(stdin io.Reader, stdout io.Writer) {
 	b, err := io.ReadAll(stdin)
 	if err != nil {
 		return
 	}
-	late := ""
+	late, event := "", "PostToolUse"
 	if c, err := readConnection(); err == nil && c != nil && (c.Page != "" || len(c.Among) > 0) {
-		_ = waste.Record(bytes.NewReader(b), time.Now())
-		late = remind(b, time.Now())
+		if late = again(b, time.Now()); late != "" {
+			event = "SessionStart"
+		} else if !starts(b) {
+			_ = waste.Record(bytes.NewReader(b), time.Now())
+			late = remind(b, time.Now())
+		}
 	}
 	if said := strings.TrimSpace(start(b) + "\n\n" + late); said != "" {
-		out := map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": "PostToolUse", "additionalContext": said}}
+		out := map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": event, "additionalContext": said}}
 		_ = json.NewEncoder(stdout).Encode(out)
 	}
+}
+
+// starts tells the event of a conversation that begins or goes on: no operation.
+func starts(b []byte) bool {
+	var e struct {
+		Event string `json:"hook_event_name"`
+	}
+	return json.Unmarshal(b, &e) == nil && e.Event == "SessionStart"
 }
 
 // start is what belongs to the skill of this plugin at the moment it was read.
