@@ -1,5 +1,6 @@
 import {mount} from 'svelte'
 import './design.css'
+import './stage.css'
 import './wide.css'
 import {arrive} from './start'
 import {listen} from './device'

@@ -46,7 +46,7 @@ func TestABacklogOnAPage(t *testing.T) {
 		t.Error(names)
 	}
 	files := []page.File{}
-	for _, n := range append([]string{"imports", "doing"}, page.Needs...) {
+	for _, n := range append([]string{"imports", "doing", "product"}, page.Needs...) {
 		path := filepath.Join(t.TempDir(), n)
 		if err := os.WriteFile(path, nil, 0600); err != nil {
 			t.Fatal(err)

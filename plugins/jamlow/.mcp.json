@@ -189,7 +189,7 @@
         },
         {
           "name": "press",
-          "description": "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), triage (id = a wish from GitHub, what = add or decline), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet.",
+          "description": "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), triage (id = a wish from GitHub, what = add or decline), keep, restore, reorder, mix, adoptMix, correct, hurry, scope (id, name = a part of its scope, moves it between change and keep), goOn (id, lets the work use more than estimated), resume (id), goal, principle (id, what = add or decline, the proposal of a principle; needs product), playback (what = cancel: the change that the last look back hands over; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -294,6 +294,12 @@
                   },
                   "t": {
                     "type": "integer"
+                  },
+                  "zone": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
                   }
                 },
                 "required": [
@@ -638,7 +644,7 @@
         },
         {
           "name": "work",
-          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. Needs doing too, and finish with inside needs product. Refuses what does not fit the status. Nothing is stored yet.",
+          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too. Refuses what does not fit the status. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -728,7 +734,218 @@
                     },
                     "description": "1 to 3 lines in which the six tell what has just happened, as the skill describes. Only what is true: after a failed check or a 差し戻し, one of them is sad"
                   },
+                  "felt": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "who": {
+                          "type": "string",
+                          "description": "whose stage ends: dig, jam, mix, flow, live or tune"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "description": "good (良かった), bad (だめだった) or see (気づいた)"
+                        },
+                        "say": {
+                          "type": "string",
+                          "description": "at most 40 letters, in the manner of who says it"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "description": "wish (要望), adopt (採用), return (差し戻し), result (検証結果) or usage (使用量)"
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "of the wish, or of the item"
+                            },
+                            "accept": {
+                              "type": [
+                                "null",
+                                "integer"
+                              ],
+                              "description": "only with result in felt: the condition, from 0. With bad it counts as a failed check"
+                            },
+                            "label": {
+                              "type": "string",
+                              "description": "leave out"
+                            }
+                          },
+                          "description": "needed: what it rests on. Without data it is not kept",
+                          "required": [
+                            "kind",
+                            "id"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "at": {
+                          "type": "integer",
+                          "description": "leave out"
+                        }
+                      },
+                      "required": [
+                        "who",
+                        "kind",
+                        "say"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "with next, finish and end, and with beat before compare: what whoever took the stage that ends makes of it, as playback.md describes. Every failed check is told here, as bad with result and accept"
+                  },
+                  "playback": {
+                    "type": [
+                      "null",
+                      "object"
+                    ],
+                    "properties": {
+                      "say": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "who": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "description": "good (良かった), bad (だめだった) or see (気づいた)"
+                            },
+                            "say": {
+                              "type": "string",
+                              "description": "at most 60 letters, in the manner of who says it"
+                            },
+                            "data": {
+                              "type": [
+                                "null",
+                                "array"
+                              ],
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "description": "wish (要望), adopt (採用), return (差し戻し), result (検証結果) or usage (使用量)"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "description": "of the wish, or of the item"
+                                  },
+                                  "accept": {
+                                    "type": [
+                                      "null",
+                                      "integer"
+                                    ],
+                                    "description": "only with result in felt: the condition, from 0. With bad it counts as a failed check"
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "description": "leave out"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "what it rests on, 1 to 6"
+                            }
+                          },
+                          "required": [
+                            "who",
+                            "kind",
+                            "say",
+                            "data"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "one word of each that playback.must of list names"
+                      },
+                      "tried": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "of the item"
+                            },
+                            "ok": {
+                              "type": "boolean",
+                              "description": "whether it was done as handed over"
+                            },
+                            "say": {
+                              "type": "string",
+                              "description": "at most 40 letters, by the one it was handed to"
+                            },
+                            "n": {
+                              "type": [
+                                "null",
+                                "number"
+                              ],
+                              "description": "leave out"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "ok",
+                            "say"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "one for each item of playback.tried"
+                      },
+                      "next": {
+                        "type": [
+                          "null",
+                          "object"
+                        ],
+                        "properties": {
+                          "who": {
+                            "type": "string",
+                            "description": "to whom it is handed"
+                          },
+                          "say": {
+                            "type": "string",
+                            "description": "at most 40 letters: what to do otherwise, so that one can tell whether it was done"
+                          },
+                          "measure": {
+                            "type": "string",
+                            "description": "the number that is to become smaller, one of playback.measures of list"
+                          }
+                        },
+                        "description": "the one thing to change; left out while one is being tried",
+                        "required": [
+                          "who",
+                          "say",
+                          "measure"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "description": "with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes",
+                    "required": [
+                      "say"
+                    ],
+                    "additionalProperties": false
+                  },
                   "t": {
+                    "type": "integer",
+                    "description": "leave out"
+                  },
+                  "zone": {
                     "type": "integer",
                     "description": "leave out"
                   }

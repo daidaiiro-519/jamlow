@@ -91,6 +91,7 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 | 画面か完成イメージを変更した後、人に見せる前 | [details/screen.md](details/screen.md) |
 | `list` が `principles`（プロダクトの原則）か `propose`（原則の追加案の対象）を返したとき | [details/principles.md](details/principles.md) |
 | 原則の追加案を考えるとき | [details/common.md](details/common.md) |
+| `list` が `playback`（6体の振り返り）か `proven` を返したとき、`work` が `handed` を返したとき、段階の終わりの感想を書くとき | [details/playback.md](details/playback.md) |
 | `list` が `review`（作業のデータ）を返したとき、改善案を実装するとき | [details/usage.md](details/usage.md) |
 | プロダクトかハーネスの構成、使用中の技術を保存するとき | [details/structure.md](details/structure.md) |
 | どの用語を使うかを調べるとき | [details/words.md](details/words.md) |

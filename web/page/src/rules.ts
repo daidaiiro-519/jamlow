@@ -4,11 +4,11 @@ import './wasm_exec.js'
 import packed from './rules.wasm.gz?url'
 import type {Goal,Press,Of} from './goal'
 import type {Words} from './words'
-import type {Update,Security,Principles,Doing} from './format'
+import type {Update,Security,Principles,Doing,Playback} from './format'
 import type {StatusName} from './statuses'
 import type {Stage} from './query'
 import type {Status,Entry,Order,Run,Mix,Wish} from './send'
-export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];order:Order;runs:{[id:string]:{list:Run[]}};goals:{[k in Of]?:Goal};mixes?:Mix[];wishes?:Wish[];doing?:{[id:string]:Doing};update?:Update;security?:Security;principles?:Principles}
+export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];order:Order;runs:{[id:string]:{list:Run[]}};goals:{[k in Of]?:Goal};mixes?:Mix[];wishes?:Wish[];doing?:{[id:string]:Doing};update?:Update;security?:Security;principles?:Principles;playback?:Playback}
 /** One document. `set` replaces it, `update` changes the given fields only, `delete` takes it away. */
 export type Write={op:'set'|'update'|'delete';path:string;data?:any}
 /** `text` is what Claude is told; the first of the writes goes with it, the others follow from it. */
@@ -39,7 +39,7 @@ export const mix=(s:Stored,id:string,what:'mix'|'apart'|'undo',t:number)=>press(
 export const adoptMix=(s:Stored,id:string,picks:{[id:string]:string},folds:{[id:string]:string[]},t:number)=>press(s,{do:'adoptMix',id,picks,each:folds,t})
 export const restore=(s:Stored,id:string,t:number)=>press(s,{do:'restore',id,t})
 export type Step='redo'|'undone'|'reopen'|'why'|'accept'|'refuse'
-export const step=(s:Stored,id:string,what:Step,{text,t}:{text?:string;t:number})=>press(s,{do:'step',id,what,text,t})
+export const step=(s:Stored,id:string,what:Step,{text,t}:{text?:string;t:number})=>press(s,{do:'step',id,what,text,t,zone:-new Date().getTimezoneOffset()})
 /** What the page itself has seen working ends the work on it, where every condition has its result. */
 export const finishWork=(s:Stored,id:string,t:number):Command|Refused=>ask({state:{...s,words:wordsOf(s.words)},work:{do:'finish',id,t}})
 export const reorder=(s:Stored,ids:string[],moved:string[],t:number)=>press(s,{do:'reorder',ids,moved,t})
@@ -52,6 +52,8 @@ export const guard=(s:Stored,t:number)=>press(s,{do:'guard',t})
 export const mend=(s:Stored,name:string,t:number)=>press(s,{do:'mend',name,t})
 /** Adds what is proposed to the product's principles, or leaves it out. `all` adds every proposal at once. */
 export const principle=(s:Stored,id:string,what:'add'|'decline'|'all',t:number)=>press(s,{do:'principle',id,what,t})
+/** Takes back what the last look back hands to the works that follow. */
+export const cancelNext=(s:Stored,t:number)=>press(s,{do:'playback',what:'cancel',t})
 export const takeBack=(s:Stored,id:string,t:number)=>press(s,{do:'takeBack',id,t})
 /** Puts what somebody sent on GitHub into the backlog, or leaves it out. */
 export const triage=(s:Stored,id:string,what:'add'|'decline',t:number)=>press(s,{do:'triage',id,what,t})

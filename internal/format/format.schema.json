@@ -167,7 +167,7 @@
    "x-name": "原則"
   },
   "product": {
-   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。scenesは、できることを使う場面で分けた「今のプロダクト」。widgetは、iPhoneのウィジェットの場所と、表示している内容。productsは、このプロダクトの名前と、ほかのプロダクトの画面",
+   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。playbackは、6体の振り返り。scenesは、できることを使う場面で分けた「今のプロダクト」。widgetは、iPhoneのウィジェットの場所と、表示している内容。productsは、このプロダクトの名前と、ほかのプロダクトの画面",
    "type": "object",
    "additionalProperties": false,
    "properties": {
@@ -322,6 +322,10 @@
     "scenes": {
      "$ref": "#/$defs/scenes",
      "x-name": "場面"
+    },
+    "playback": {
+     "$ref": "#/$defs/playback",
+     "x-name": "プレイバック"
     }
    },
    "x-name": "構成"
@@ -724,6 +728,20 @@
      },
      "x-name": "6体のセリフ",
      "description": "終わった作業の会話の、最後の24個。work が書く"
+    },
+    "felt": {
+     "type": "array",
+     "maxItems": 24,
+     "items": {
+      "$ref": "#/$defs/felt"
+     },
+     "x-name": "担当の感想",
+     "description": "段階の終わりの感想。work の felt が書く"
+    },
+    "given": {
+     "$ref": "#/$defs/given",
+     "x-name": "引き継いだ内容",
+     "description": "前の振り返りの「次に変えること」。work が書く"
     }
    },
    "x-output": "item",
@@ -944,6 +962,13 @@
     "log": {
      "$ref": "#/$defs/log",
      "x-name": "履歴"
+    },
+    "zone": {
+     "type": "integer",
+     "minimum": -900,
+     "maximum": 900,
+     "x-name": "時刻の差",
+     "description": "受け入れた人の、世界標準時との差（分）。画面が書く。1日の区切りに使う"
     }
    }
   },
@@ -3284,6 +3309,20 @@
      },
      "x-name": "今の段階の担当",
      "description": "会話が要約された後に、文書を読み直す担当。work が書く"
+    },
+    "felt": {
+     "type": "array",
+     "maxItems": 24,
+     "items": {
+      "$ref": "#/$defs/felt"
+     },
+     "x-name": "担当の感想",
+     "description": "段階の終わりの感想。work の felt が書く"
+    },
+    "given": {
+     "$ref": "#/$defs/given",
+     "x-name": "引き継いだ内容",
+     "description": "前の振り返りの「次に変えること」。work が書く"
     }
    }
   },
@@ -4339,6 +4378,12 @@
      "$ref": "#/$defs/ms",
      "x-name": "使い始めた日時",
      "description": "変更を使い始めた日時。この後に5件が完了すると、効果を確認する"
+    },
+    "tried": {
+     "type": "string",
+     "pattern": "^N-[0-9]{2,}$",
+     "x-name": "試した内容",
+     "description": "listのprovenから作成した改善案だけに書く。値は、provenのimproveをそのまま使う"
     }
    }
   },
@@ -4587,6 +4632,325 @@
      "x-name": "上から"
     }
    }
+  },
+  "based": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "id"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "wish",
+      "adopt",
+      "return",
+      "result",
+      "usage"
+     ],
+     "x-name": "データの種類",
+     "description": "wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量"
+    },
+    "id": {
+     "$ref": "#/$defs/ref",
+     "x-name": "要望かアイテム"
+    },
+    "accept": {
+     "type": "integer",
+     "minimum": 0,
+     "x-name": "条件の番号",
+     "description": "result で、段階の感想だけに書く。0から。bad と一緒に書くと、検証の失敗として数える"
+    },
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "x-name": "表示する文",
+     "description": "work が書く"
+    }
+   },
+   "description": "感想の元になるデータ。データがない感想は保存できない"
+  },
+  "felt": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "who",
+    "kind",
+    "say",
+    "data",
+    "at"
+   ],
+   "properties": {
+    "who": {
+     "enum": [
+      "dig",
+      "jam",
+      "mix",
+      "flow",
+      "live",
+      "tune"
+     ],
+     "x-name": "話す担当"
+    },
+    "kind": {
+     "enum": [
+      "good",
+      "bad",
+      "see"
+     ],
+     "x-name": "種類",
+     "description": "good は良かった、bad はだめだった、see は気づいた"
+    },
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "感想"
+    },
+    "data": {
+     "$ref": "#/$defs/based",
+     "x-name": "元になるデータ"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "話した日時"
+    }
+   }
+  },
+  "given": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "say"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^N-[0-9]{2,}$",
+     "x-name": "番号"
+    },
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "次に変えること"
+    }
+   }
+  },
+  "trial": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "ok",
+    "say"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/ref",
+     "x-name": "アイテム"
+    },
+    "ok": {
+     "type": "boolean",
+     "x-name": "できたか"
+    },
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "感想"
+    },
+    "n": {
+     "type": "number",
+     "minimum": 0,
+     "x-name": "数値",
+     "description": "work が計算する。データがなければ書かない"
+    }
+   }
+  },
+  "next": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "who",
+    "say",
+    "measure",
+    "base",
+    "at"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^N-[0-9]{2,}$",
+     "x-name": "番号"
+    },
+    "who": {
+     "enum": [
+      "dig",
+      "jam",
+      "mix",
+      "flow",
+      "live",
+      "tune"
+     ],
+     "x-name": "引き継ぐ担当"
+    },
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "次に変えること"
+    },
+    "measure": {
+     "enum": [
+      "requests",
+      "tokens",
+      "runs",
+      "checks",
+      "returns",
+      "failures"
+     ],
+     "x-name": "比べる数値",
+     "description": "requests は応答の回数、tokens は使用量、runs はGitHubでの検証の回数、checks はその使用量、returns は差し戻し、failures は検証の失敗"
+    },
+    "base": {
+     "type": "number",
+     "minimum": 0,
+     "x-name": "変える前の平均"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "決めた日時"
+    },
+    "tries": {
+     "type": "array",
+     "maxItems": 30,
+     "items": {
+      "$ref": "#/$defs/trial"
+     },
+     "x-name": "試した作業"
+    },
+    "off": {
+     "$ref": "#/$defs/ms",
+     "x-name": "取り消した日時"
+    },
+    "how": {
+     "enum": [
+      "improve",
+      "none",
+      "off"
+     ],
+     "x-name": "試した結果",
+     "description": "improve は効果あり、none は効果なし、off は取り消し"
+    }
+   }
+  },
+  "playback": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at",
+    "until",
+    "day",
+    "items",
+    "say"
+   ],
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "振り返った日時"
+    },
+    "until": {
+     "$ref": "#/$defs/ms",
+     "x-name": "対象の終わり",
+     "description": "この日時より前に受け入れたアイテムは、振り返り済み"
+    },
+    "day": {
+     "$ref": "#/$defs/text",
+     "x-name": "対象の日"
+    },
+    "items": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "対象のアイテム"
+    },
+    "say": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "who",
+       "kind",
+       "say",
+       "data"
+      ],
+      "properties": {
+       "who": {
+        "enum": [
+         "dig",
+         "jam",
+         "mix",
+         "flow",
+         "live",
+         "tune"
+        ],
+        "x-name": "話す担当"
+       },
+       "kind": {
+        "enum": [
+         "good",
+         "bad",
+         "see"
+        ],
+        "x-name": "種類",
+        "description": "good は良かった、bad はだめだった、see は気づいた"
+       },
+       "say": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "x-name": "感想"
+       },
+       "data": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 6,
+        "items": {
+         "$ref": "#/$defs/based"
+        },
+        "x-name": "元になるデータ"
+       }
+      }
+     },
+     "x-name": "6体の感想"
+    },
+    "tried": {
+     "$ref": "#/$defs/next",
+     "x-name": "前に引き継いだ内容の結果"
+    },
+    "next": {
+     "$ref": "#/$defs/next",
+     "x-name": "次に変えること"
+    },
+    "past": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {
+      "$ref": "#/$defs/next"
+     },
+     "x-name": "終了した内容"
+    }
+   },
+   "description": "1日1回の、6体の振り返り。work の playback が書く。書き方は playback.md"
   }
  }
 }
