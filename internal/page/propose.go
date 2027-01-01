@@ -4,10 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"maps"
-	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
@@ -25,27 +22,6 @@ type Proposal struct {
 	Plan    backup.Doc `json:"plan,omitempty" jsonschema:"accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), and with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change)"`
 }
 
-// The prefixes a new product starts with.
-var prefix = map[string]string{"product": "P", "harness": "HR"}
-var numbered = regexp.MustCompile(`^([A-Z]+)-([0-9]+)$`)
-
-// prefixOf is the prefix most items of this kind already have, so that a product keeps one series of numbers.
-func (p *Page) prefixOf(kind, first string) string {
-	seen := map[string]int{}
-	for id, e := range p.data["items"] {
-		if m := numbered.FindStringSubmatch(id); m != nil && field(e, "kind") == kind {
-			seen[m[1]]++
-		}
-	}
-	best := first
-	for _, pre := range slices.Sorted(maps.Keys(seen)) {
-		if seen[pre] > seen[best] {
-			best = pre
-		}
-	}
-	return best
-}
-
 // Propose adds an item under the next free number.
 func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 	for _, v := range []string{in.Title, in.Trouble, in.Rank} {
@@ -53,8 +29,7 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 			return Result{}, errors.New("title、trouble、rank を入力してください")
 		}
 	}
-	pre := prefix[in.Kind]
-	if pre == "" {
+	if in.Kind != "product" && in.Kind != "harness" {
 		return Result{}, errors.New("kind は product か harness を指定してください")
 	}
 	for id, e := range p.data["items"] {
@@ -78,16 +53,7 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 			return Result{Refused: why, Writes: []Write{}}, nil
 		}
 	}
-	pre = p.prefixOf(in.Kind, pre)
-	last := 0
-	// A number that a plan or a former item has is not given again.
-	for _, id := range slices.AppendSeq(slices.Collect(maps.Keys(p.data["items"])), maps.Keys(p.rules.Words)) {
-		if m := numbered.FindStringSubmatch(id); m != nil && m[1] == pre {
-			n, _ := strconv.Atoi(m[2])
-			last = max(last, n)
-		}
-	}
-	id := fmt.Sprintf("%s-%02d", pre, last+1)
+	id := p.rules.NextID(in.Kind)
 	item := backup.Doc{"title": in.Title, "kind": in.Kind, "trouble": in.Trouble, "rank": in.Rank, "at": t}
 	if in.Scope != nil {
 		item["scope"] = map[string]any(in.Scope)
