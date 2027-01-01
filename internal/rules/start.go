@@ -149,13 +149,16 @@ func (s *State) Circle(id string) []string {
 			return nil
 		}
 		seen[e.ID] = true
-		for _, x := range e.After {
-			// What it took in is not waited for any more.
-			if o := s.final(x); x != e.ID && o != nil && o.ID == e.ID {
-				continue
-			}
-			if l := walk(x, append(slices.Clone(way), e.ID)); l != nil {
-				return l
+		// It waits for the same as start() does: also for what the items that it took in waited for.
+		for _, p := range s.parts(e.ID) {
+			for _, x := range p.After {
+				// What it took in is not waited for any more.
+				if o := s.final(x); o != nil && o.ID == e.ID && (p.ID != e.ID || x != e.ID) {
+					continue
+				}
+				if l := walk(x, append(slices.Clone(way), e.ID)); l != nil {
+					return l
+				}
 			}
 		}
 		return nil
