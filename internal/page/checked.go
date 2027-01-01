@@ -120,7 +120,7 @@ func (p *Page) aimless(plan backup.Doc) string {
 		}
 	}
 	if len(l) > 0 {
-		return "使う場面の確認：完成イメージをその場面で操作し、aim の scenes の tried に、操作と結果を書く：" + strings.Join(l, "、")
+		return "使う場面の確認：完成イメージをその場面で操作し、aim の scenes の tried に、操作と結果を書く：" + strings.Join(l, "、") + "。操作できない環境では止まらずに、HTMLで結果をたどり、先頭に「表示は未検証：」と付ける"
 	}
 	for _, w := range values(a, "from") {
 		if s, _ := w.(string); p.data["wishes"][s] == nil {
