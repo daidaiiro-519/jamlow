@@ -917,6 +917,20 @@
      "$ref": "#/$defs/ms",
      "x-name": "採用した日時"
     },
+    "since": {
+     "$ref": "#/$defs/ms",
+     "x-name": "結果を数え始める日時",
+     "description": "最後の採用か差し戻しの日時。この後に確かめた検証結果だけを数える。同じ案の条件だけを変えて採用し直したときは、変わらない。採用の操作が書く"
+    },
+    "accept": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^c[0-9]+$"
+     },
+     "x-name": "採用した条件のID",
+     "description": "採用したときの、案の受け入れ条件。採用の操作が書く"
+    },
     "state": {
      "enum": [
       "working",
@@ -1310,6 +1324,10 @@
     "ids"
    ],
    "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "変更した日時"
+    },
     "ids": {
      "type": "array",
      "uniqueItems": true,
@@ -2140,6 +2158,12 @@
     "see"
    ],
    "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^c[0-9]+$",
+     "x-name": "条件のID",
+     "description": "文が変わらない間は、同じID。書かない（store が付ける）"
+    },
     "name": {
      "$ref": "#/$defs/text",
      "x-name": "条件",
@@ -2509,6 +2533,12 @@
      "examples": [
       0
      ]
+    },
+    "of": {
+     "type": "string",
+     "pattern": "^[A-Z]+-[0-9]+/c[0-9]+$",
+     "x-name": "受け入れ条件のID",
+     "description": "検証した受け入れ条件。条件の順序が変わっても、結果がずれない。書かない（store と work が付ける）"
     },
     "label": {
      "enum": [

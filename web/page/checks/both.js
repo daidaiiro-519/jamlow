@@ -15,7 +15,7 @@ const file=(n,x)=>{const f=path.join(T,n+'.json');fs.writeFileSync(f,JSON.string
 const press=p=>{const r=ask('press','--press',file('press',p),'--files',...files());if(r.refused)console.log('FAIL both refused',p.what??p.do,r.refused);return r.writes};
 const claude=x=>store([{op:'update',path:'answers/P-91',ifVersion:v['answers/P-91'],data:x}]);
 // The zone is that of the person, which only the page knows.
-const flat=(o,t)=>JSON.stringify(o,(k,v)=>['zone','at','t','seen','build','doneAt','madeAt'].includes(k)?undefined:v===null?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const flat=(o,t)=>JSON.stringify(o,(k,v)=>['zone','at','since','t','seen','build','doneAt','madeAt'].includes(k)?undefined:v===null?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
 require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8329,async()=>{const b=await chromium.launch(),given=JSON.stringify(D),done=[];
 const base=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${given});D.talk={};window.D=D;`);
 const p=await b.newPage({viewport:{width:390,height:760}});p.setDefaultTimeout(15000);require('./at').tabs(p);p.on('pageerror',e=>console.log('ERR both',e.message));await p.addInitScript('('+base+')(false)');

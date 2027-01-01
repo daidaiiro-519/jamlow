@@ -263,7 +263,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	o.T = t
 	_, east := time.UnixMilli(t).Zone()
 	o.Zone = east / 60
-	then, all := p.rules, []Change{}
+	then, all, own := p.rules, []Change{}, map[string]bool{}
 	if result != nil {
 		if o.Do != "finish" {
 			return Result{}, errors.New("result は、finish のときだけ指定してください")
@@ -271,6 +271,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		if bad, err := wrong([]Write{{Op: "set", Path: "runs/" + o.ID, Data: result}}); err != nil || bad != "" {
 			return Result{Refused: bad, Writes: []Write{}}, err
 		}
+		result = p.referred(o.ID, result, p.rules.Refs(o.ID))
 		data := maps.Clone(p.data)
 		data["runs"] = maps.Clone(data["runs"])
 		data["runs"][o.ID] = result
@@ -296,7 +297,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		if w.Op == "update" {
 			w.Op = "merge"
 		}
-		all = append(all, Change{Op: w.Op, Path: w.Path, Data: d})
+		all, own[w.Path] = append(all, Change{Op: w.Op, Path: w.Path, Data: d}), true
 	}
 	// Whoever makes the plan starts from what was learned before.
 	var known []Known
@@ -313,7 +314,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	} else if len(o.Past) > 0 {
 		return Result{Refused: "past は、案の作成を始めるときだけ指定できます。", Writes: []Write{}}, nil
 	}
-	r, err := p.Store(all)
+	r, err := p.store(all, own)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
 		if known != nil && o.Past == nil && len(p.data["items"]) > 1 {

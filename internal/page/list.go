@@ -52,6 +52,8 @@ type Listed struct {
 	Going []Going `json:"going,omitempty" jsonschema:"work that was begun: to go on with one in a new conversation, or after this one was summarised, read its files first and go on from the step named, without begin"`
 	// Faults is what is wrong with the form of the data that was read.
 	Faults []string `json:"faults,omitempty" jsonschema:"what is wrong with the form of the data that was read: correct it with store"`
+	// Broken is what does not hold in the data, because something was written past the checks.
+	Broken []string `json:"broken,omitempty" jsonschema:"what contradicts itself in the data, because it was written past store: do what each line says before you work on these items"`
 	// Returned is what the person sent back before, the newest first. Claude
 	// reads it before it builds the next item.
 	Returned []Returned `json:"returned,omitempty"`
@@ -240,7 +242,7 @@ func (p *Page) going() (l []Going) {
 
 // Listed is the list, with what was sent back before.
 func (p *Page) Listed(ids ...string) Listed {
-	l := Listed{Items: p.List(ids...), Faults: p.bad}
+	l := Listed{Items: p.List(ids...), Faults: p.bad, Broken: p.rules.Unsound()}
 	l.Principles, l.Propose = p.principles()
 	l.Review = p.review()
 	l.Going = p.going()
@@ -415,8 +417,8 @@ func (p *Page) List(ids ...string) []Item {
 		}
 		if len(ids) > 0 {
 			i.Trouble = field(doc, "trouble")
-			for _, c := range array(p.data["plans"][e.ID], "accept") {
-				i.Accept = append(i.Accept, Condition{field(c, "name"), field(c, "given"), field(c, "do"), field(c, "see")})
+			for _, c := range p.rules.Conditions(e.ID) {
+				i.Accept = append(i.Accept, Condition{c.Name, c.Given, c.Do, c.See})
 			}
 			i.Clash, i.Folds = facts.Clash[e.ID], facts.Folds[e.ID]
 			for _, r := range facts.Left[e.ID] {

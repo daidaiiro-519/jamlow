@@ -55,7 +55,7 @@ func (d Data) State() (*rules.State, error) {
 			*k.to = append(*k.to, e)
 		}
 	}
-	b, err := json.Marshal(Doc{"review": d["product"]["review"], "playback": d["product"]["playback"], "words": d["plans"], "sent": d["answers"], "runs": d["runs"], "order": d["order"]["now"], "goals": d["goals"], "entries": entries, "mixes": mixes, "wishes": wishes, "doing": d["doing"], "principles": d["product"]["principles"]})
+	b, err := json.Marshal(Doc{"review": d["product"]["review"], "playback": d["product"]["playback"], "security": d["product"]["security"], "words": d["plans"], "sent": d["answers"], "runs": d["runs"], "order": d["order"]["now"], "goals": d["goals"], "entries": entries, "mixes": mixes, "wishes": wishes, "doing": d["doing"], "principles": d["product"]["principles"]})
 	if err != nil {
 		return nil, err
 	}
@@ -77,6 +77,9 @@ func (d Data) Form() ([]string, error) {
 	}
 	return bad, nil
 }
+
+// Unread ends the line about two items that nobody has compared as they are now.
+const Unread = "との重複を照合していない"
 
 // Faults checks what a schema can't tell: that what a document points to is
 // there, and that no status is further than the work.
@@ -248,7 +251,7 @@ func (d Data) Faults() ([]string, error) {
 	unread := s.Unread()
 	for _, b := range slices.Sorted(maps.Keys(unread)) {
 		for _, a := range unread[b] {
-			say("items/"+b, "「"+str(items[a], "title")+"」（"+a+"）との重複を照合していない")
+			say("items/"+b, "「"+str(items[a], "title")+"」（"+a+"）"+Unread)
 		}
 	}
 	for _, i := range texts(d["order"]["now"], "ids") {

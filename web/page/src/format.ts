@@ -580,6 +580,10 @@ export interface Pick {
  */
 export interface Accept {
   /**
+   * 条件のID。文が変わらない間は、同じID。書かない（store が付ける）
+   */
+  id?: string
+  /**
    * 条件。満たしたかどうかを、はいかいいえで判断できる文で書く。「適切に」「分かりやすい」は使わない
    */
   name: Text
@@ -700,6 +704,14 @@ export interface Answer {
    * 採用した日時
    */
   at: Ms
+  /**
+   * 結果を数え始める日時。最後の採用か差し戻しの日時。この後に確かめた検証結果だけを数える。同じ案の条件だけを変えて採用し直したときは、変わらない。採用の操作が書く
+   */
+  since?: Ms
+  /**
+   * 採用した条件のID。採用したときの、案の受け入れ条件。採用の操作が書く
+   */
+  accept?: string[]
   /**
    * ステータス。working で step 0 は実装待ち、1以上は実装中。check は受け入れ待ち、done は完了、open は採用待ち、redo は案の作成待ち、void は無効
    */
@@ -1003,6 +1015,10 @@ export interface Checked {
   meant?: Row[]
 }
 export interface Order {
+  /**
+   * 変更した日時
+   */
+  at?: Ms
   /**
    * アイテムの順序
    */
