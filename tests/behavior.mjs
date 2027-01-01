@@ -267,7 +267,7 @@ if(todo.length&&actions&&(outside||!process.env.CLAUDE_CODE_OAUTH_TOKEN)){
  const why=outside?'ほかの人のリポジトリからのPRでは、評価を実行しない。内容を確認し、このリポジトリのブランチで評価する':'評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）が登録されていない。AGENTS.md の手順で登録する'
  console.log(`::error title=動作の評価::${why}`);tell(['## 動作の評価：未実行','',`${why}。`,'',`評価が必要な依頼：${todo.map(s=>CASES[s.id].name).join('、')}`]);process.exit(1)}
 
-const KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','product','doing','imports','remarks','shots','screens','talk']
+const KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','events','product','doing','imports','remarks','shots','screens','talk']
 /** The documents as the files that the app reads, as if they came from the page. */
 const store=(docs,at)=>KINDS.map(c=>{const f=join(at,c+'.jsonl');write(f,Object.entries(docs).filter(([p])=>p.startsWith(c+'/')).map(([p,data])=>JSON.stringify({id:p.slice(c.length+1),data,version:1})).join('\n'));return`${c}=${f}`})
 /** The backlog of one case, made by the app itself with the rules of the page. */
@@ -276,7 +276,7 @@ function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支�
  try{
   write(join(project,'.jamlow/page.json'),JSON.stringify({page:PAGE}));mkdirSync(join(project,'.git'))
   const save=()=>store(docs,at)
-  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],a[0]==='propose'?'--item':'--press',f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)docs[w.path]=w.op==='set'?w.data:{...docs[w.path],...w.data};return r}
+  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],a[0]==='propose'?'--item':'--press',f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)docs[w.path]=w.op==='set'?w.data:{...docs[w.path],...w.data};return r}
   if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan})
   const id=Object.keys(docs).find(p=>p.startsWith('items/'))?.slice(6);if(item)Object.assign(docs['items/'+id],item)
   if(state==='adopted'||state==='started')app('press',{do:'adopt',id,name:plan.pick.name})

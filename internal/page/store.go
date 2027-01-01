@@ -22,11 +22,13 @@ type Change struct {
 
 // Store checks what Claude wrote before it goes to the database: the form of
 // each document, and that the backlog has no fault it did not have before.
-func (p *Page) Store(all []Change) (Result, error) { return p.store(all, nil) }
+func (p *Page) Store(all []Change, t int64) (Result, error) {
+	return p.store(all, nil, rules.Event{At: t, Kind: "store", By: rules.Claude})
+}
 
 // store takes, beside what Claude wrote, what an operation has already decided:
-// own names these documents.
-func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
+// own names these documents, and x is the operation.
+func (p *Page) store(all []Change, own map[string]bool, x rules.Event) (Result, error) {
 	if len(all) == 0 {
 		return Result{}, fmt.Errorf("docs に、保存するデータを指定してください")
 	}
@@ -44,6 +46,9 @@ func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 		c, id, _ := strings.Cut(w.Path, "/")
 		if id == "" || !slices.Contains(format.Collections(), c) {
 			return Result{}, fmt.Errorf("path は「種類/ID」で指定してください: %q", w.Path)
+		}
+		if c == "events" {
+			return Result{Refused: "イベントは、変更も削除もできません。操作のたびに、自動で追加されます：" + w.Path, Writes: []Write{}}, nil
 		}
 		if then[c] == nil {
 			return Result{}, fmt.Errorf("%s の一覧も files に指定してください", c)
@@ -107,7 +112,15 @@ func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 	if len(again) > 0 {
 		text += "\n内容が変わったため、保存の後に、重複と矛盾を、もう一度 compare で照合してください：" + strings.Join(again, "、")
 	}
-	return p.settled(Result{Text: text, Writes: p.writes(writes...)}.spoken(writes))
+	if x.Kind == "store" {
+		x = p.stored(x, writes)
+	}
+	x.Failed = p.failed(writes, then)
+	kept, err := p.evented(x, writes...)
+	if err != nil {
+		return Result{}, err
+	}
+	return p.settled(Result{Text: text, Writes: kept}.spoken(writes))
 }
 
 const formed = "%d件のデータの形式を確認しました。"

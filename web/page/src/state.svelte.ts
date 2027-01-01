@@ -1,4 +1,4 @@
-import type {Update,Remark,Security,Principles,Scenes,Playback,Shown,Data} from './format'
+import type {Update,Remark,Security,Principles,Scenes,Playback,Shown,Data,Events} from './format'
 import {later,used} from './commit'
 import {wholeName} from './shape'
 import {view,stateOf,type Kind} from './query'
@@ -119,8 +119,10 @@ export class App{
  me=$state.raw<Me>()
  asked=$state.raw<Asked>()
  wishDoing=$derived(Object.fromEntries(this.wishes.flatMap(x=>{const d=wishWork(x,this.doing);return d?[[x.id,lineOf(d,this.clock)]]:[]})))
+ // What happened, a document for each item.
+ events=$state.raw<{[id:string]:Events}>({})
  drafting=$derived(draftWork(this.kind,this.goal,this.doing))
- v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))
+ v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks,events:this.events},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))
  // The work of the session: that of both backlogs, since one character may work on either.
  works=$derived(worksOf({list:this.v.list,shaped:this.v.shaped,goals:this.goals,doing:this.doing,leftOf:this.v.leftOf,testing:this.v.testing,heldBy:this.v.heldBy,planned:id=>!!this.words[id],ripe:this.v.both.filter(b=>b.ripe).map(b=>b.kind)},this.clock))
  old=$derived(this.v.back.filter(i=>!this.fresh.includes(i.id)))

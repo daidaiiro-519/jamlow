@@ -1,6 +1,6 @@
 // A wish about an item puts it back to Claude (P-50): from 採用待ち to 案の作成待ち, from 受け入れ待ち to 実装中, sent the way a person sends it. The app for the PC says the same and refuses the same.
 const{chromium}=require('playwright'),{execFileSync:run}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');const at=require('./at'),R=at.OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8');
-const T=fs.mkdtempSync(path.join(os.tmpdir(),'held-')),app=path.join(T,'jamlow'+(process.platform==='win32'?'.exe':'')),C=['items','plans','answers','runs','mixes','order','goals','wishes','doing'];
+const T=fs.mkdtempSync(path.join(os.tmpdir(),'held-')),app=path.join(T,'jamlow'+(process.platform==='win32'?'.exe':'')),C=['items','plans','answers','runs','mixes','order','goals','wishes','events','doing'];
 run('go',['build','-o',app,'./cmd/local'],{cwd:path.join(__dirname,'../../..')});const env={...process.env,HOME:T,USERPROFILE:T,CLAUDE_PROJECT_DIR:path.join(T,'project')};fs.mkdirSync(env.CLAUDE_PROJECT_DIR);run(app,['connect','--page','https://claude.ai/artifact/test'],{env});
 const plan=ask=>({ask,trouble:'x',art:9,pick:{name:'案A',why:'w'},accept:[{name:'表示する',given:'a',do:'b',see:'c'}],answers:[{name:'案A',out:'o',said:'案Aにする',picture:'<p>A</p>'},{name:'案B',out:'o',said:'案Bにする',picture:'<p>B</p>'}]}),item=title=>({title,kind:'product',trouble:'x',rank:'r',art:9,at:9,madeAt:9,seen:10,from:[]});
 const D={plans:{'P-92':plan('検索の追加'),'P-93':plan('通知の追加')},items:{'P-92':item('検索の追加'),'P-93':item('通知の追加')},answers:{'P-93':{answer:'案A',at:5,state:'check',step:2,note:'',doneAt:6,seen:9,log:[]}},runs:{'P-93':{list:[{accept:0,want:'c',got:'c',by:'x',at:6}]}},wishes:{}};
@@ -22,7 +22,7 @@ for(const[id,was,held,button,press1]of[['P-92','採用待ち','案の作成待�
   const t=await there(id),r=await press(press1);ok(`${id} app ${t.status} ${r.refused}`,t.status===held&&t.held.length===1&&/要望の対応中/.test(r.refused)&&!r.writes.length);
   if(end==='taken back'){await p.click('button:has-text("要望を取り消す")');await w();ok(id+' told',(await p.evaluate(()=>sentTexts.at(-1))).includes('への要望を取り消します。\n要望：文字を大きく'))}else{await answer();await w();ok(id+' says what changed',(await text()).includes('文字を18pxに変更しました。'));await shot(`${id}-answered`)}
   ok(`${id} ${end} ${await status()}`,await status()===was&&await p.locator(button).count()===1&&(await there(id)).status===was)}
- if(id==='P-92')ok('app adopts',(await press(press1)).writes.length===1);else ok('app accepts',(await press(press1)).writes.length===1);
+ if(id==='P-92')ok('app adopts',(await press(press1)).writes.filter(w=>!w.path.startsWith('events/')).length===1);else ok('app accepts',(await press(press1)).writes.filter(w=>!w.path.startsWith('events/')).length===1);
  await p.click('.back');await w()}
 await open('P-92');await p.locator('.deck .go').click();await w(200);await p.locator('.sheet .go').last().click();await w();ok('adopted after the answer',await status()==='実装待ち');
 // While Claude works on the wish in stages, one card says it all once, whole at every width; while the person is waited for, only that card (JP-79).

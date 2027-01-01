@@ -88,9 +88,39 @@ func (l *shelf) takes(r Result) string {
 		}
 		n[c][id] = d
 	}
+	was := l.events()
 	l.data = n
 	l.at += 1000
+	// An operation adds one event at the most, and none of before changes.
+	now := l.events()
+	for id, x := range was {
+		if now[id] != x {
+			l.t.Fatalf("an event changed: %s\n%s\n%s", id, x, now[id])
+		}
+	}
+	added := 0
+	for id, x := range now {
+		// The history of before comes along, without what it changed.
+		if was[id] == "" && strings.Contains(x, `"changes"`) {
+			added++
+		}
+	}
+	if added > 1 {
+		l.t.Fatalf("%d events of one operation", added)
+	}
 	return ""
+}
+
+// events are all events that were kept, each as it is stored.
+func (l *shelf) events() map[string]string {
+	all := map[string]string{}
+	for of, d := range l.data["events"] {
+		for id, x := range object(d, "list") {
+			b, _ := json.Marshal(x)
+			all[of+"/"+id] = string(b)
+		}
+	}
+	return all
 }
 
 func (l *shelf) press(p rules.Press) string { return l.takes(l.page().Press(p, l.at)) }
@@ -103,7 +133,7 @@ func (l *shelf) store(op, path, doc string) string {
 			l.t.Fatal(err)
 		}
 	}
-	r, err := l.page().Store([]Change{{Op: op, Path: path, Data: d}})
+	r, err := l.page().Store([]Change{{Op: op, Path: path, Data: d}}, l.at)
 	if err != nil {
 		l.t.Fatal(err)
 	}
@@ -115,7 +145,7 @@ func (l *shelf) compare() {
 	l.t.Helper()
 	for _, id := range []string{"P-01", "P-02", "P-03"} {
 		if with := l.page().rules.Uncompared(id); len(with) > 0 {
-			r, err := l.page().Compared(id, with)
+			r, err := l.page().Compared(id, with, l.at)
 			if err != nil {
 				l.t.Fatal(err)
 			}
@@ -215,7 +245,7 @@ func TestWhatThePersonDecidedStays(t *testing.T) {
 		{"merge", "wishes/W-01", `{"off":1790000000005}`, "press の takeBack"},
 		{"delete", "wishes/W-01", "", "新しい要望"},
 		{"merge", "answers/P-01", `{"answer":"メール"}`, "press の adopt"},
-		{"merge", "answers/P-01", `{"log":[]}`, "press の adopt か step"},
+		{"merge", "answers/P-01", `{"log":[{"at":1790000000001,"said":"受け入れ"}]}`, "press の adopt か step"},
 		{"merge", "answers/P-01", `{"reason":"書き換え"}`, "press の adopt か step"},
 		{"merge", "answers/P-01", `{"since":1790000000001}`, "press の adopt か step"},
 		{"merge", "answers/P-01", `{"state":"done"}`, "press"},
@@ -324,7 +354,7 @@ func TestEverythingIsVerifiedAgainAfterItWasSentBack(t *testing.T) {
 	// What went straight to the database is found at the next look.
 	l.fine(l.press(rules.Press{Do: "step", ID: "P-01", What: "refuse", Text: "届かない"}))
 	l.data["answers"]["P-01"]["state"] = "check"
-	if b := l.page().Listed().Broken; len(b) != 1 || !strings.Contains(b[0], "P-01：受け入れ待ちですが") {
+	if b := l.page().Listed().Broken; len(b) != 2 || !strings.Contains(b[0], "P-01：受け入れ待ちですが") || !strings.Contains(b[1], "「予約の通知」の採用と受け入れの記録（answers/P-01）を、操作を使わずに直接変更した跡") {
 		t.Fatal(b)
 	}
 }
@@ -392,12 +422,10 @@ func TestNothingBreaksInAnyOrder(t *testing.T) {
 		s := l.page().rules
 		l.data["mixes"]["M-01"] = stored(t, fmt.Sprintf(`{"ids":["P-02","P-03"],"kind":"same","into":"P-02","name":"n","shared":"s","why":"w","at":1790000000001,"marks":{"P-02":"%s","P-03":"%s"}}`, s.Mark("P-02"), s.Mark("P-03")))
 		l.data["mixes"]["M-02"] = stored(t, fmt.Sprintf(`{"ids":["P-01","P-02"],"kind":"same","into":"P-01","name":"n","shared":"s","why":"w","at":1790000000001,"accept":{"P-02":[2]},"marks":{"P-01":"%s","P-02":"%s"}}`, s.Mark("P-01"), s.Mark("P-02")))
+		l.data["events"] = map[string]backup.Doc{}
 		for range 45 {
 			id, why, op := pick(ids...), "", ""
-			logs := map[string]int{}
-			for _, x := range ids {
-				logs[x] = len(values(l.data["answers"][x], "log"))
-			}
+			had := len(l.events())
 			switch p := l.page().rules; r.Intn(9) {
 			case 0, 1:
 				n := pick("一覧", "メール")
@@ -440,8 +468,11 @@ func TestNothingBreaksInAnyOrder(t *testing.T) {
 			kinds[op]++
 			say := func(what string) { t.Fatalf("%s\n%s", what, strings.Join(path, " → ")) }
 			now := l.page().rules
-			if b := now.Unsound(); len(b) > 0 {
+			if b := append(now.Unsound(), l.page().bypassed()...); len(b) > 0 {
 				say(strings.Join(b, "\n"))
+			}
+			if len(l.events()) == had {
+				say("イベントが増えない")
 			}
 			f := now.Facts()
 			for _, x := range ids {
@@ -455,9 +486,6 @@ func TestNothingBreaksInAnyOrder(t *testing.T) {
 				}
 				if into := field(object(e, "merged"), "into"); into != "" && !slices.Contains(now.Refs(into), x+"/c2") && field(object(e, "merged"), "kind") == "in" && len(now.Refs(x)) == 0 {
 					say(x + "：条件がない")
-				}
-				if len(values(l.data["answers"][x], "log")) < logs[x] {
-					say(x + "：履歴が減った")
 				}
 			}
 		}

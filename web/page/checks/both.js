@@ -1,6 +1,6 @@
 // The same presses on the page and in the app for the PC, on the same data: what is stored, the history and the status shown must be the same (P-40).
 const{chromium}=require('playwright'),{execFileSync:run}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');const at=require('./at'),R=at.OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8');
-const T=fs.mkdtempSync(path.join(os.tmpdir(),'both-')),app=path.join(T,'jamlow'+(process.platform==='win32'?'.exe':'')),C=['items','plans','answers','runs','mixes','order','goals','wishes','doing'];
+const T=fs.mkdtempSync(path.join(os.tmpdir(),'both-')),app=path.join(T,'jamlow'+(process.platform==='win32'?'.exe':'')),C=['items','plans','answers','runs','mixes','order','goals','wishes','events','doing'];
 run('go',['build','-o',app,'./cmd/local'],{cwd:path.join(__dirname,'../../..')});
 const env={...process.env,HOME:T,USERPROFILE:T,CLAUDE_PROJECT_DIR:path.join(T,'project'),CLAUDE_CODE_SESSION_ID:''};fs.mkdirSync(env.CLAUDE_PROJECT_DIR);run(app,['connect','--page','https://claude.ai/artifact/test'],{env});
 const D={};for(const c of C){D[c]={};const d=path.join(at.DATA,c);if(fs.existsSync(d))for(const f of fs.readdirSync(d))if(f.endsWith('.json'))D[c][f.slice(0,-5)]=JSON.parse(fs.readFileSync(path.join(d,f),'utf8'))}
@@ -9,25 +9,29 @@ D.plans['P-91']=plan;D.items['P-91']={title:plan.ask,kind:'product',trouble:'x',
 const v={};for(const c of C)for(const id in D[c])v[c+'/'+id]=1;
 const files=()=>C.map(c=>{const f=path.join(T,c);fs.writeFileSync(f,Object.entries(D[c]).map(([id,data])=>JSON.stringify({id,data,version:v[c+'/'+id]})).join('\n'));return c+'='+f});
 const ask=(...a)=>JSON.parse(run(app,a,{env,maxBuffer:1e8}));
-// The database: a document that exists is only written on the version that was read.
-const store=ws=>{for(const w of ws)if((v[w.path]??0)!==(w.ifVersion??0))return false;for(const w of ws){const[c,id]=w.path.split('/');if(w.op==='delete'){delete D[c][id];delete v[w.path];continue}D[c][id]=w.op==='set'?w.data:{...D[c][id],...w.data};v[w.path]=(v[w.path]??0)+1}return true};
+// The database: a document that exists is only written on the version that was read, and an update is merged into the objects it holds.
+const merge=(a,b)=>{const m={...a};for(const k in b)m[k]=[a?.[k],b[k]].every(x=>x&&typeof x==='object'&&!Array.isArray(x))?merge(a[k],b[k]):b[k];return m};
+const store=ws=>{for(const w of ws)if((v[w.path]??0)!==(w.ifVersion??0))return false;for(const w of ws){const[c,id]=w.path.split('/');if(w.op==='delete'){delete D[c][id];delete v[w.path];continue}D[c][id]=w.op==='set'?w.data:merge(D[c][id],w.data);v[w.path]=(v[w.path]??0)+1}return true};
 const file=(n,x)=>{const f=path.join(T,n+'.json');fs.writeFileSync(f,JSON.stringify(x));return f};
 const press=p=>{const r=ask('press','--press',file('press',p),'--files',...files());if(r.refused)console.log('FAIL both refused',p.what??p.do,r.refused);return r.writes};
 const claude=x=>store([{op:'update',path:'answers/P-91',ifVersion:v['answers/P-91'],data:x}]);
+// What an event says happened: when and from where differ between the two.
+const told=e=>Object.entries(e?.list??{}).sort(([a],[b])=>a<b?-1:1).map(([,x])=>`${x.kind} ${x.from??''}>${x.to??''}`).join('、');
 // The zone is that of the person, which only the page knows.
 const flat=(o,t)=>JSON.stringify(o,(k,v)=>['zone','at','since','t','seen','build','doneAt','madeAt'].includes(k)?undefined:v===null?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
 require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8329,async()=>{const b=await chromium.launch(),given=JSON.stringify(D),done=[];
 const base=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${given});D.talk={};window.D=D;`);
 const p=await b.newPage({viewport:{width:390,height:760}});p.setDefaultTimeout(15000);require('./at').tabs(p);p.on('pageerror',e=>console.log('ERR both',e.message));await p.addInitScript('('+base+')(false)');
 const w=t=>p.waitForTimeout(t??400);
-const same=async name=>{await w();const there=await p.evaluate(()=>({answers:D.answers,items:D.items,order:D.order,goals:D.goals,mixes:D.mixes})),status=(await p.locator('.fixed h2 i').first().innerText()).trim(),i=ask('list','--ids','P-91','--files',...files()).items[0];
- for(const c of Object.keys(there))if(flat(there[c]??{})!==flat(D[c]))console.log('FAIL both',name,c,flat(there[c]['P-91']??{}),flat(D[c]['P-91']??{}));
+const same=async name=>{await w();const there=await p.evaluate(()=>({answers:D.answers,items:D.items,order:D.order,events:D.events,goals:D.goals,mixes:D.mixes})),status=(await p.locator('.fixed h2 i').first().innerText()).trim(),i=ask('list','--ids','P-91','--files',...files()).items[0];
+ for(const c of Object.keys(there))if(c!=='events'&&flat(there[c]??{})!==flat(D[c]))console.log('FAIL both',name,c,flat(there[c]['P-91']??{}),flat(D[c]['P-91']??{}));
  if(status!==i.status)console.log('FAIL both',name,'status',status,i.status);
- if(there.answers['P-91'].log.length!==i.log.length)console.log('FAIL both',name,'history');
+ const[pe,ae]=[there.events?.['P-91'],D.events?.['P-91']];if(!ae||told(pe)!==told(ae)||pe.pending||ae.pending)console.log('FAIL both',name,'events',told(pe),'/',told(ae));
+ if(Object.keys(ae?.list??{}).length!==i.log.length)console.log('FAIL both',name,'history',i.log.length);
  done.push(name+'：'+i.status)};
 const claudeBoth=async x=>{claude(x);await p.evaluate(x=>claudeWrites('P-91',x),x);if(x.state==='check')D.runs['P-91']=await p.evaluate(()=>D.runs['P-91']);await w()};
 // One operation of Claude for each step is all there is: what it wrote is shown to the page as it is.
-const work=async(want,x,result)=>{const r=ask('work','--work',file('work',x),...(result?['--result',file('result',result)]:[]),'--files',...files(),'product=');if(r.refused||!store(r.writes))console.log('FAIL both work',x.do,r.refused);await p.evaluate(([d,a,r,i])=>{D.doing=d;D.runs=r;D.items=i;claudeWrites('P-91',{...a,log:D.answers['P-91'].log})},[D.doing,D.answers['P-91'],D.runs,D.items]);await same(want);
+const work=async(want,x,result)=>{const r=ask('work','--work',file('work',x),...(result?['--result',file('result',result)]:[]),'--files',...files(),'product=');if(r.refused||!store(r.writes))console.log('FAIL both work',x.do,r.refused);await p.evaluate(([d,a,r,i,e])=>{D.doing=d;D.runs=r;D.items=i;D.events=e;claudeWrites('P-91',a)},[D.doing,D.answers['P-91'],D.runs,D.items,D.events]);await same(want);
  const shown=(await p.locator('.doing li.cur').first().innerText().catch(()=>'')).trim();if(shown!==want)console.log('FAIL both work',want,shown)};
 try{await p.goto('http://localhost:8329/');await p.waitForSelector('.ask');await p.click('button[data-id]:has-text("両方で操作するアイテム")');await w();
 await p.locator('.deck .go').last().click();await w(200);await p.locator('.sheet .go').last().click();store(press({do:'adopt',id:'P-91',name:'案A'}));await same('採用');

@@ -10,7 +10,7 @@ export const place:Promise<string>=fetch('place.json').then(async r=>{const u=r.
 const say=(text:string)=>{const s=screen();if(!s)return;s.querySelector('p')!.textContent=text;(s.querySelector('button') as HTMLElement).hidden=false}
 /** Everything that is asked for before the page is built. */
 export async function arrive():Promise<boolean>{
- const names=['answers','items','plans','wishes','runs','goals','order','mixes','product','talk','doing','remarks'].map(n=>begin(n).first)
+ const names=['answers','items','plans','wishes','runs','goals','order','mixes','product','talk','doing','remarks','events'].map(n=>begin(n).first)
  screen()?.querySelector('button')?.addEventListener('click',()=>location.reload())
  const slow=setTimeout(()=>say('読み込みに時間がかかっています'),20000)
  const all=await Promise.all([Promise.all(names),ready.then(()=>true),within(Promise.allSettled([canSend(),place]),8000)]).catch(()=>null)

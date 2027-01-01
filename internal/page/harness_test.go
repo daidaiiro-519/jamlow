@@ -54,11 +54,11 @@ func TestThePictureIsComparedWithThePlugins(t *testing.T) {
 	if h := at(area("1.10.0", `"clerk","lend"`, "")); h != nil {
 		t.Fatalf("nothing differs: %+v", h)
 	}
-	if h := at(area("1.9.0", `"clerk","lend"`, "")); h == nil || len(h.Gaps) != 0 || len(h.Writes) != 1 || !strings.Contains(fmt.Sprint(h.Writes[0].Data), "version:1.10.0") || fmt.Sprint(h.Writes[0].Version) != "4" {
+	if h := at(area("1.9.0", `"clerk","lend"`, "")); h == nil || len(h.Gaps) != 0 || len(stateOf(h.Writes)) != 1 || !strings.Contains(fmt.Sprint(h.Writes[0].Data), "version:1.10.0") || fmt.Sprint(h.Writes[0].Version) != "4" {
 		t.Fatalf("only the version: %+v", h)
 	}
 	h := at(area("1.9.0", `"clerk","old"`, ""))
-	if h == nil || fmt.Sprint(h.Gaps) != "[lend：構成図にない old：プラグインにない]" || len(h.Writes) != 1 || !strings.Contains(fmt.Sprint(h.Writes[0].Data), "version:1.9.0") {
+	if h == nil || fmt.Sprint(h.Gaps) != "[lend：構成図にない old：プラグインにない]" || len(stateOf(h.Writes)) != 1 || !strings.Contains(fmt.Sprint(h.Writes[0].Data), "version:1.9.0") {
 		t.Fatalf("both ways: %+v", h)
 	}
 	if h = at(area("1.9.0", `"clerk","old"`, `,"gaps":["lend：構成図にない","old：プラグインにない"]`)); h == nil || len(h.Gaps) != 2 || h.Writes != nil {
@@ -79,10 +79,10 @@ func TestWhatIsComparedIsDrawn(t *testing.T) {
 		return map[string]any{"at": 1798000000000.0, "links": []any{}, "parts": []any{map[string]any{"id": "a", "name": "Skill", "box": []any{0.0, 0.0, 1.0, 1.0}, "made": []any{map[string]any{"name": "手順", "rows": []any{map[string]any{"name": made}}}}}}, "areas": []any{map[string]any{"name": "図書館", "box": []any{0.0, 0.0, 1.0, 1.0}, "plugin": "library", "has": []any{"lend"}}}}
 	}
 	p := read(t, map[string]string{"items": item, "plans": plan, "product": `{"id":"page","version":1,"data":{"version":"0.1.0","at":1}}`})
-	if r, err := p.Store([]Change{{"set", "product/harness", doc("lend")}}); err != nil || r.Refused != "" {
+	if r, err := p.Store([]Change{{"set", "product/harness", doc("lend")}}, now0); err != nil || r.Refused != "" {
 		t.Fatal(r, err)
 	}
-	if r, err := p.Store([]Change{{"set", "product/harness", doc("other")}}); err != nil || !strings.Contains(r.Refused, "「lend」が、部分の made にない") {
+	if r, err := p.Store([]Change{{"set", "product/harness", doc("other")}}, now0); err != nil || !strings.Contains(r.Refused, "「lend」が、部分の made にない") {
 		t.Fatal(r, err)
 	}
 }

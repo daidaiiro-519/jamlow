@@ -354,7 +354,7 @@ func TestOnePlanHasNoRecommendation(t *testing.T) {
 	one := p.data["plans"]["P-90"]
 	for _, k := range []string{"pick", "table"} {
 		v := map[string]any{"pick": map[string]any{"name": "一覧", "why": "w"}, "table": map[string]any{"head": []any{"一覧"}, "rows": []any{}}}[k]
-		r, err := p.Store([]Change{{Op: "merge", Path: "plans/P-90", Data: backup.Doc{k: v}}})
+		r, err := p.Store([]Change{{Op: "merge", Path: "plans/P-90", Data: backup.Doc{k: v}}}, now0)
 		if err != nil || !strings.Contains(r.Refused, "案が1つ") {
 			t.Errorf("%s: %+v %v", k, r, err)
 		}

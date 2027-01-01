@@ -73,7 +73,7 @@ func TestThreeEqualRemarksAreProposedOnce(t *testing.T) {
 		for k, v := range with {
 			d[k] = v
 		}
-		r, err := p.Store([]Change{{"set", "product/principles", backup.Doc{"list": append(list[:len(list):len(list)], map[string]any(d))}}})
+		r, err := p.Store([]Change{{"set", "product/principles", backup.Doc{"list": append(list[:len(list):len(list)], map[string]any(d))}}}, now0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -105,14 +105,14 @@ func TestAResultTellsOfEveryPrinciple(t *testing.T) {
 		kept []any
 		want string
 	}{{[]any{}, "PR-01「文字は14px以上にする」への対応がない"}, {[]any{line}, ""}, {[]any{line, map[string]any{"id": "PR-02", "how": "x"}}, "PR-02 は、使用中の原則ではない"}} {
-		r, err := read(t, sent).Store(inside(x.kept...))
+		r, err := read(t, sent).Store(inside(x.kept...), now0)
 		if err != nil || (x.want == "") != (r.Refused == "") || !strings.Contains(r.Refused, x.want) {
 			t.Errorf("%s: %+v %v", x.want, r, err)
 		}
 	}
 	// What was accepted before the principle stays as it is.
 	sent["answers"] = `{"id":"P-90","version":1,"data":{"answer":"一覧","at":1767000000001,"state":"done"}}`
-	if r, err := read(t, sent).Store(inside([]any{}...)); err != nil || r.Refused != "" {
+	if r, err := read(t, sent).Store(inside([]any{}...), now0); err != nil || r.Refused != "" {
 		t.Errorf("%+v %v", r, err)
 	}
 	files := []File{}
@@ -125,7 +125,7 @@ func TestAResultTellsOfEveryPrinciple(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = p.Store(inside(line)); err == nil {
+	if _, err = p.Store(inside(line), now0); err == nil {
 		t.Error("the principles were not read")
 	}
 }
@@ -136,7 +136,7 @@ func TestAnItemWaitsForAcceptanceOnlyWithEveryPrinciple(t *testing.T) {
 	inside := `,"inside":{"parts":["page"],"how":[{"name":"検索"}],"tech":[],"made":[{"name":"検索の画面"}],"principles":[{"id":"PR-01","how":"14px以上にした"}]}`
 	for _, with := range []string{"", inside} {
 		p := read(t, map[string]string{"items": item, "plans": plan, "answers": answer, "runs": fmt.Sprintf(run, with), "product": principles(used)})
-		r, err := p.Store([]Change{{"merge", "answers/P-90", backup.Doc{"state": "check", "doneAt": float64(1767000000002)}}})
+		r, err := p.Store([]Change{{"merge", "answers/P-90", backup.Doc{"state": "check", "doneAt": float64(1767000000002)}}}, now0)
 		if err != nil || (with == "") != strings.Contains(r.Refused, "受け入れ待ちにする") || (with != "") != (r.Refused == "") {
 			t.Errorf("%q: %+v %v", with, r, err)
 		}
@@ -175,7 +175,7 @@ func TestAPrincipleThatDidNotPreventTheRemarkIsProposedAgain(t *testing.T) {
 			d["with"] = with
 		}
 		now := p.data["product"]["principles"]["list"].([]any)
-		r, err := p.Store([]Change{{"set", "product/principles", backup.Doc{"list": append(now[:len(now):len(now)], d)}}})
+		r, err := p.Store([]Change{{"set", "product/principles", backup.Doc{"list": append(now[:len(now):len(now)], d)}}}, now0)
 		if err != nil || (want == "") != (r.Refused == "") || !strings.Contains(r.Refused, want) {
 			t.Errorf("%q: %+v %v", with, r, err)
 		}
@@ -208,7 +208,7 @@ func TestAProposalSaysWhatComesFirstAndWhereItDecides(t *testing.T) {
 		d := map[string]any{"id": "PR-02", "name": "見るだけで伝わる", "short": "伝わる", "aim": "迷わず進められる", "first": "情報の多さより、見やすさを優先する", "never": "説明で補う", "scenes": []any{"一覧", "詳細", "通知"}, "from": "R-01", "at": float64(1767000000003)}
 		delete(d, x.field)
 		now := p.data["product"]["principles"]["list"].([]any)
-		r, err := p.Store([]Change{{"set", "product/principles", backup.Doc{"list": append(now[:len(now):len(now)], d)}}})
+		r, err := p.Store([]Change{{"set", "product/principles", backup.Doc{"list": append(now[:len(now):len(now)], d)}}}, now0)
 		if err != nil || (x.want == "") != (r.Refused == "") || !strings.Contains(r.Refused, x.want) {
 			t.Errorf("%s: %+v %v", x.field, r, err)
 		}

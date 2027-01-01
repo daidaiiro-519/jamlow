@@ -23,6 +23,8 @@ type Item struct {
 	runs []Run
 	// conditions are the names of all of them, also those taken in from other items.
 	conditions []string
+	// past is what happened to it, the oldest first.
+	past []Moment
 	// held tells that a wish about it is not answered yet, alone that it was not compared with the others.
 	held, alone bool
 }
@@ -146,7 +148,7 @@ var statuses = map[string]string{Planning: "案の作成待ち", Choosing: "採�
 
 func (s *State) item(id string) *Item {
 	e := s.find(id)
-	i := &Item{ID: id, title: s.title(id), entry: e, words: s.Words[id], status: s.Sent[id], work: s.Doing[id], held: len(s.waiting(id)) > 0}
+	i := &Item{ID: id, title: s.title(id), entry: e, words: s.Words[id], status: s.Sent[id], work: s.Doing[id], held: len(s.waiting(id)) > 0, past: s.History(id)}
 	if i.words == nil {
 		i.runs = s.Runs[id].List
 		return i
@@ -179,9 +181,9 @@ func (i *Item) since() int64 {
 	if from == 0 {
 		from = st.At
 	}
-	for _, p := range st.Log {
-		if p.Said == "差し戻し" {
-			from = max(from, p.At)
+	for _, m := range i.past {
+		if m.Kind == SentBack {
+			from = max(from, m.At)
 		}
 	}
 	return from
@@ -297,24 +299,6 @@ func (i *Item) unproven() string {
 	return ""
 }
 
-// logged is every decision so far and one more. An adoption stored before there
-// was a log stands for itself.
-func (i *Item) logged(t int64, said, reason string) []Past {
-	log := []Past{}
-	if st := i.status; st != nil {
-		if st.Log != nil {
-			log = append(log, st.Log...)
-		} else if p := i.plan(st.Answer); p != nil {
-			was := ""
-			if st.Reason != nil {
-				was = *st.Reason
-			}
-			log = append(log, Past{st.At, p.Said, &was})
-		}
-	}
-	return append(log, Past{t, said, &reason})
-}
-
 // decided writes a decision of the person. The work that went on until then was
 // for the decision before it, so that it ends with it.
 func (i *Item) decided(w Write) []Write { return append([]Write{w}, i.rested()...) }
@@ -334,7 +318,7 @@ func (i *Item) adopt(p *Plan, reason string, t int64) []Write {
 	if i.again(p) {
 		from, step = i.since(), i.status.Step
 	}
-	return i.decided(set("answers/"+i.ID, Doc{"answer": p.Name, "at": t, "since": from, "accept": i.words.keys(), "note": "", "reason": reason, "log": i.logged(t, p.Said, reason), "state": "working", "step": step}))
+	return i.decided(set("answers/"+i.ID, Doc{"answer": p.Name, "at": t, "since": from, "accept": i.words.keys(), "note": "", "reason": reason, "state": "working", "step": step}))
 }
 
 // keys are the IDs of the conditions of a plan.
@@ -349,16 +333,16 @@ func (w *Words) keys() []string {
 // again tells whether a plan is the one that was adopted last, in the same words.
 func (i *Item) again(p *Plan) bool {
 	st := i.status
-	return st != nil && st.State == "open" && st.Answer == p.Name && slices.ContainsFunc(st.Log, func(l Past) bool { return l.At == st.At && l.Said == p.Said })
+	return st != nil && st.State == "open" && st.Answer == p.Name && slices.ContainsFunc(i.past, func(m Moment) bool { return m.Kind == Adopted && m.At == st.At && m.Said == p.Said })
 }
 
 // replaced takes the force from an adoption, because another one contradicts it.
-func (i *Item) replaced(by, title string, t int64) []Write {
+func (i *Item) replaced(by string) []Write {
 	was := i.state()
 	if was == "" {
 		was = "done"
 	}
-	return i.decided(update("answers/"+i.ID, Doc{"state": "void", "was": was, "by": by, "log": i.logged(t, "「"+title+"」の採用により無効", "")}))
+	return i.decided(update("answers/"+i.ID, Doc{"state": "void", "was": was, "by": by}))
 }
 
 // before is the state an adoption had when a new plan was asked for. Where that
@@ -367,9 +351,9 @@ func (i *Item) before() string {
 	if i.status.Was != "" {
 		return i.status.Was
 	}
-	said, at := i.verdict()
+	kind, at := i.verdict()
 	switch {
-	case said == "受け入れ":
+	case kind == Accepted:
 		return "done"
 	case i.status.DoneAt > at && i.unproven() == "":
 		return "check"
@@ -380,9 +364,9 @@ func (i *Item) before() string {
 // verdict is what the person last said about the result since the adoption, and
 // when. Without a word of theirs it is the adoption.
 func (i *Item) verdict() (string, int64) {
-	for _, p := range slices.Backward(i.status.Log) {
-		if (p.Said == "受け入れ" || p.Said == "差し戻し") && p.At >= i.status.At {
-			return p.Said, p.At
+	for _, m := range slices.Backward(i.past) {
+		if (m.Kind == Accepted || m.Kind == SentBack) && m.At >= i.status.At {
+			return m.Kind, m.At
 		}
 	}
 	return "", i.status.At
@@ -403,9 +387,9 @@ func (i *Item) planned(more []Line, felt []Felt) []Write {
 
 // sentBack is what the person said when they last sent the result back.
 func (i *Item) sentBack() string {
-	for _, p := range slices.Backward(i.status.Log) {
-		if p.Said == "差し戻し" && p.At >= i.status.At && p.Reason != nil {
-			return *p.Reason
+	for _, m := range slices.Backward(i.past) {
+		if m.Kind == SentBack && m.At >= i.status.At {
+			return m.Reason
 		}
 	}
 	return ""
@@ -436,8 +420,7 @@ func (i *Item) step(what, words string, t int64) Command {
 	if what == "undone" && st != "redo" || what != "undone" && (st == "redo" || st == "open") {
 		return no(elsewhere)
 	}
-	with := func(tail, said, reason string, d Doc) Command {
-		d["log"] = i.logged(t, said, reason)
+	with := func(tail string, d Doc) Command {
 		c := Command{Text: "「" + text(i.words.Ask) + "」" + tail, Writes: []Write{update("answers/"+i.ID, d)}}
 		if what != "why" {
 			c.Writes = append(c.Writes, i.rested()...)
@@ -446,24 +429,24 @@ func (i *Item) step(what, words string, t int64) Command {
 	}
 	switch what {
 	case "redo":
-		return with("の新しい案を依頼します。\nフィードバック："+say, "新しい案を依頼", say, Doc{"state": "redo", "was": st, "miss": say, "note": ""})
+		return with("の新しい案を依頼します。\nフィードバック："+say, Doc{"state": "redo", "was": st, "miss": say, "note": ""})
 	case "undone":
-		return with("の新しい案の依頼を取り消します。", "新しい案の依頼を取り消し", "", Doc{"state": i.before(), "was": nil, "miss": i.sentBack()})
+		return with("の新しい案の依頼を取り消します。", Doc{"state": i.before(), "was": nil, "miss": i.sentBack()})
 	case "reopen":
 		tail := "の採用を取り消し、採用待ちに戻します。"
 		if say != "" {
 			tail += "\n理由：" + say
 		}
-		return with(tail, "採用待ちに戻す", say, Doc{"state": "open"})
+		return with(tail, Doc{"state": "open"})
 	case "why":
-		return with("の採用理由："+say, "採用理由を更新", say, Doc{"reason": say})
+		return with("の採用理由："+say, Doc{"reason": say})
 	case "refuse":
-		return with("を差し戻します。\nフィードバック："+say, "差し戻し", say, Doc{"state": "working", "step": 0, "since": t, "miss": say, "note": ""})
+		return with("を差し戻します。\nフィードバック："+say, Doc{"state": "working", "step": 0, "since": t, "miss": say, "note": ""})
 	case "accept":
 		if why := i.unproven(); why != "" {
 			return no(why)
 		}
-		return with("を受け入れます。", "受け入れ", "", Doc{"state": "done", "doneAt": t, "seen": t, "note": ""})
+		return with("を受け入れます。", Doc{"state": "done", "doneAt": t, "seen": t, "note": ""})
 	}
 	return no("この操作はありません。")
 }
@@ -546,6 +529,15 @@ type Operation struct {
 // Work moves the work on. The status of the item and the work itself are
 // written together, so that neither can be ahead of the other.
 func (s *State) Work(o Operation) Command {
+	c := s.work(o)
+	if c.Refused == "" {
+		x := o.event(c.Writes)
+		c.Event = &x
+	}
+	return c
+}
+
+func (s *State) work(o Operation) Command {
 	i, now := s.item(o.ID), s.Doing[o.ID]
 	is := s.find(o.ID) != nil
 	path := "doing/" + o.ID

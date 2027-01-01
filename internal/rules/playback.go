@@ -279,16 +279,8 @@ func cut(s string, n int) string {
 
 // returns are the words with which the person sent an item back.
 func (s *State) returns(id string) (l []string) {
-	if st := s.Sent[id]; st != nil {
-		for _, p := range st.Log {
-			if p.Said == "差し戻し" {
-				why := ""
-				if p.Reason != nil {
-					why = *p.Reason
-				}
-				l = append(l, why)
-			}
-		}
+	for _, m := range s.Returns(id) {
+		l = append(l, m.Reason)
 	}
 	return l
 }

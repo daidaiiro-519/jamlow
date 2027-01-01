@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
+import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Events,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
 import type {Goal,Structure,Scenes,Mix,Shown,Made} from './format-goal'
 
 export type Text = string
@@ -12,6 +12,9 @@ export type Ms = number
  */
 export type Ref = string
 export type Indexes = number[]
+/**
+ * イベントを保存する前の履歴。追加しない。今の履歴は events
+ */
 export type Log = Past[]
 /**
  * アーティファクトのデータベースにあるコレクションと、1文書の形式。properties の名前が、コレクションの名前。版は x-version。
@@ -302,6 +305,12 @@ export interface Data {
    */
   device?: {
     [k: string]: Device
+  }
+  /**
+   * 操作ごとのイベント。アイテム、要望、ゴールごとに1つの文書（idは同じ）。どれにも当てはまらない操作は backlog-年-月。操作が自動で追加し、変更も削除もしない
+   */
+  events?: {
+    [k: string]: Events
   }
 }
 /**
@@ -741,7 +750,7 @@ export interface Answer {
    */
   seen?: Ms
   /**
-   * 履歴
+   * イベントを保存する前の履歴。追加しない。今の履歴は events
    */
   log?: Log
   /**

@@ -387,6 +387,39 @@ type FileWrite struct {
 	File string `json:"file_path"`
 }
 
+// filed are documents written to files, in as many calls as it takes.
+type filed struct {
+	dir     string
+	n, size int
+	calls   [][]FileWrite
+}
+
+// files starts with an empty folder.
+func files(dir string) (*filed, error) { return &filed{dir: dir, size: callBytes}, os.RemoveAll(dir) }
+
+func (f *filed) add(path string, doc any) error {
+	b, err := json.Marshal(doc)
+	if err != nil {
+		return err
+	}
+	if f.n == 0 {
+		if err := unseen(f.dir); err != nil {
+			return err
+		}
+	}
+	f.n++
+	file := filepath.Join(f.dir, strconv.Itoa(f.n)+".json")
+	if err := os.WriteFile(file, b, 0o644); err != nil {
+		return err
+	}
+	if last := len(f.calls) - 1; last < 0 || f.size+len(b) > callBytes || len(f.calls[last]) == callFiles {
+		f.calls, f.size = append(f.calls, nil), 0
+	}
+	f.size += len(b)
+	f.calls[len(f.calls)-1] = append(f.calls[len(f.calls)-1], FileWrite{"set", path, file})
+	return nil
+}
+
 const (
 	callFiles = 50
 	callBytes = 900 << 10
@@ -433,10 +466,10 @@ func Restore(top, link, repository string, p *Page) (Restored, error) {
 		return r, nil
 	}
 	out := filepath.Join(top, ".jamlow", "restore")
-	if err := os.RemoveAll(out); err != nil {
+	f, err := files(out)
+	if err != nil {
 		return Restored{}, err
 	}
-	size, n := callBytes, 0
 	// The items go first: a page that holds the rest without them can't be read,
 	// and a restore that stopped there could not go on.
 	for _, c := range Whole {
@@ -447,27 +480,13 @@ func Restore(top, link, repository string, p *Page) (Restored, error) {
 				}
 				continue
 			}
-			b, err := json.Marshal(all[c][id])
-			if err != nil {
+			if err := f.add(c+"/"+id, all[c][id]); err != nil {
 				return Restored{}, err
 			}
-			if n == 0 {
-				if err := unseen(out); err != nil {
-					return Restored{}, err
-				}
-			}
-			n++
-			file := filepath.Join(out, strconv.Itoa(n)+".json")
-			if err := os.WriteFile(file, b, 0o644); err != nil {
-				return Restored{}, err
-			}
-			if last := len(r.Calls) - 1; last < 0 || size+len(b) > callBytes || len(r.Calls[last]) == callFiles {
-				r.Calls, size = append(r.Calls, nil), 0
-			}
-			size += len(b)
-			r.Calls[len(r.Calls)-1] = append(r.Calls[len(r.Calls)-1], FileWrite{"set", c + "/" + id, file})
 		}
 	}
+	n := f.n
+	r.Calls = f.calls
 	r.Left = n
 	switch {
 	case n > 0:

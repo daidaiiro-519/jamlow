@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,7 +43,7 @@ func read(t *testing.T, with map[string]string) *Page {
 func TestAWriteNamesTheVersionItWasDecidedOn(t *testing.T) {
 	p := read(t, map[string]string{"items": item, "plans": plan})
 	r := p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, 7)
-	if r.Refused != "" || len(r.Writes) != 1 || r.Writes[0].Version != nil {
+	if r.Refused != "" || len(stateOf(r.Writes)) != 1 || r.Writes[0].Version != nil {
 		t.Fatalf("a new adoption: %+v", r)
 	}
 	p = read(t, map[string]string{"items": item, "plans": plan, "answers": `{"id":"P-90","version":9,"data":{"answer":"一覧","at":1,"state":"check","step":2,"log":[]}}`, "runs": `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"want":"s","got":"s"}]}}`})
@@ -104,7 +105,7 @@ func TestTheFirstItemOfANewProduct(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, err := read(t, nil).Propose(Proposal{Title: "支出の入力", Kind: "product", Trouble: "x", Rank: "y", Plan: plan}, now)
-	if err != nil || len(r.Writes) != 2 || r.Writes[0].Path != "items/P-01" {
+	if err != nil || len(stateOf(r.Writes)) != 2 || r.Writes[0].Path != "items/P-01" {
 		t.Errorf("%+v %v", r, err)
 	}
 	plan["answers"].([]any)[0].(map[string]any)["picture"] = nil
@@ -128,20 +129,20 @@ func TestWhatClaudeWritesIsCheckedBeforeItIsStored(t *testing.T) {
 		}
 		return strings.Replace(run, `"by"`, points+`"view":{"alt":"会話","panes":[{"title":"会話","look":"talk","lines":[{"t":"表示して","k":"you"},{"t":"2件です"}]}]},"by"`, 1)
 	}
-	if r, err := p.Store([]Change{{"set", "runs/P-90", doc(`{"list":[` + marked(`{"line":1,"text":"2件と答えている"}`) + `]}`)}}); err != nil || r.Refused != "" {
+	if r, err := p.Store([]Change{{"set", "runs/P-90", doc(`{"list":[` + marked(`{"line":1,"text":"2件と答えている"}`) + `]}`)}}, now0); err != nil || r.Refused != "" {
 		t.Errorf("a marked picture: %+v %v", r, err)
 	}
 	// A picture stored before may be stored again as it is.
 	p.data["runs"] = map[string]backup.Doc{"P-90": doc(`{"list":[` + marked("") + `]}`)}
-	if r, err := p.Store([]Change{{"set", "runs/P-90", doc(`{"list":[` + marked("") + `]}`)}}); err != nil || r.Refused != "" {
+	if r, err := p.Store([]Change{{"set", "runs/P-90", doc(`{"list":[` + marked("") + `]}`)}}, now0); err != nil || r.Refused != "" {
 		t.Errorf("an earlier picture: %+v %v", r, err)
 	}
 	delete(p.data["runs"], "P-90")
 	// The third write says that the usage is known not to have been measured.
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
 	results, check := Change{"set", "runs/P-90", doc(`{"list":[` + run + `]}`)}, Change{"merge", "answers/P-90", doc(`{"state":"check","step":2}`)}
-	r, err := p.Store([]Change{results, check})
-	if err != nil || r.Refused != "" || len(r.Writes) != 3 || r.Writes[0].Version != nil || r.Writes[1].Version == nil || r.Writes[1].Op != "merge" {
+	r, err := p.Store([]Change{results, check}, now0)
+	if err != nil || r.Refused != "" || len(stateOf(r.Writes)) != 3 || r.Writes[0].Version != nil || r.Writes[1].Version == nil || r.Writes[1].Op != "merge" {
 		t.Errorf("a result: %+v %v", r, err)
 	}
 	for name, c := range map[string]struct {
@@ -160,7 +161,7 @@ func TestWhatClaudeWritesIsCheckedBeforeItIsStored(t *testing.T) {
 		"marks without a picture": {[]Change{{"set", "runs/P-90", doc(`{"list":[` + strings.Replace(run, `"by"`, `"points":[{"line":0,"text":"2件ある"}],"by"`, 1) + `]}`)}}, "絵（view）がないため"},
 		"a required value goes":   {[]Change{{"merge", "answers/P-90", doc(`{"at":{"__delete__":true}}`)}}, "「採用した日時」（at）を入力してください"},
 	} {
-		if r, err := p.Store(c.docs); err != nil || !strings.Contains(r.Refused, c.want) || len(r.Writes) != 0 {
+		if r, err := p.Store(c.docs, now0); err != nil || !strings.Contains(r.Refused, c.want) || len(r.Writes) != 0 {
 			t.Errorf("%s: %+v %v", name, r, err)
 		}
 	}
@@ -172,10 +173,10 @@ func TestWhatClaudeWritesIsCheckedBeforeItIsStored(t *testing.T) {
 		return Change{"set", "remarks/R-01", doc(`{"name":"文字の小ささ","at":1798423115492,"list":[` + list + `]}`)}
 	}
 	two := []Change{wish("W-91", "文字が小さい"), wish("W-92", "読みにくい。文字も小さい")}
-	if r, err := p.Store(two); err != nil || !strings.Contains(r.Text, "W-91、W-92：過去の要望に同じ内容の指摘があれば") {
+	if r, err := p.Store(two, now0); err != nil || !strings.Contains(r.Text, "W-91、W-92：過去の要望に同じ内容の指摘があれば") {
 		t.Errorf("a wish alone: %+v %v", r, err)
 	}
-	if r, err := p.Store(append(two, group(`{"wish":"W-91"},{"wish":"W-92","said":"文字も小さい"}`))); err != nil || r.Refused != "" || len(r.Writes) != 3 || strings.Contains(r.Text, "remarks") {
+	if r, err := p.Store(append(two, group(`{"wish":"W-91"},{"wish":"W-92","said":"文字も小さい"}`)), now0); err != nil || r.Refused != "" || len(stateOf(r.Writes)) != 3 || strings.Contains(r.Text, "remarks") {
 		t.Errorf("the same remark: %+v %v", r, err)
 	}
 	for list, want := range map[string]string{
@@ -184,11 +185,11 @@ func TestWhatClaudeWritesIsCheckedBeforeItIsStored(t *testing.T) {
 		`{"wish":"W-91"},{"wish":"W-91"}`:                "同じ要望が重複：W-91",
 		`{"wish":"W-91"},{"wish":"W-92","said":"字が細かい"}`: "要望の原文と異なる：W-92",
 	} {
-		if r, err := p.Store(append(two, group(list))); err != nil || !strings.Contains(r.Refused, want) {
+		if r, err := p.Store(append(two, group(list)), now0); err != nil || !strings.Contains(r.Refused, want) {
 			t.Errorf("%s: %+v %v", want, r, err)
 		}
 	}
-	if _, err := p.Store([]Change{{"set", "talk/x", doc(`{}`)}}); err == nil || !strings.Contains(err.Error(), "talk の一覧も") {
+	if _, err := p.Store([]Change{{"set", "talk/x", doc(`{}`)}}, now0); err == nil || !strings.Contains(err.Error(), "talk の一覧も") {
 		t.Error("a collection that wasn't read:", err)
 	}
 }
@@ -228,7 +229,7 @@ func TestFoldersAreWrittenBackWithTheOtherTool(t *testing.T) {
 		}
 		l = append(l, File{c, filepath.Join(dir, c)})
 	}
-	for _, c := range []string{"runs", "mixes", "order", "goals", "wishes"} {
+	for _, c := range []string{"runs", "mixes", "order", "goals", "wishes", "events"} {
 		l = append(l, File{c, ""})
 	}
 	p, err := Read(l)
@@ -236,7 +237,7 @@ func TestFoldersAreWrittenBackWithTheOtherTool(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := json.Marshal(p.Press(rules.Press{Do: "step", ID: "P-90", What: "refuse", Text: "遅い"}, 7).Writes)
-	if s := string(b); !strings.Contains(s, `"collection":"answers","doc_id":"P-90"`) || !strings.Contains(s, `"if_version":"`+Shown) || strings.Contains(s, "path") {
+	if s := string(b); !strings.Contains(s, `"collection":"answers","doc_id":"P-90"`) || !strings.Contains(s, `"if_version":"`+Shown) || strings.Contains(s, `,"path":"answers/P-90","data"`) {
 		t.Error(s)
 	}
 	r, _ := p.Propose(Proposal{Title: "並べ替え", Kind: "product", Trouble: "遅い", Rank: "r"}, 7)
@@ -273,7 +274,7 @@ func TestAnItemWithAnOpenWishGoesBackToClaude(t *testing.T) {
 	if r := p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, 7); !strings.Contains(r.Refused, "要望の対応中") || len(r.Writes) != 0 {
 		t.Errorf("%+v", r)
 	}
-	if r := p.Press(rules.Press{Do: "takeBack", ID: "P-90"}, 7); len(r.Writes) != 1 || r.Writes[0].Path != "wishes/m1" || r.Writes[0].Version == nil {
+	if r := p.Press(rules.Press{Do: "takeBack", ID: "P-90"}, 7); len(stateOf(r.Writes)) != 1 || r.Writes[0].Path != "wishes/m1" || r.Writes[0].Version == nil {
 		t.Errorf("%+v", r)
 	}
 	p = read(t, map[string]string{"items": item, "plans": plan, "wishes": wish, "answers": `{"id":"P-90","version":1,"data":{"answer":"一覧","at":1,"state":"check","step":2,"log":[]}}`})
@@ -299,7 +300,7 @@ func TestANewerPageIsOffered(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := at("0.9.3").Newer("0.10.0", file)
-	if u.Asked || len(u.Writes) != 1 || u.Writes[0].Path != "product/update" {
+	if u.Asked || len(stateOf(u.Writes)) != 1 || u.Writes[0].Path != "product/update" {
 		t.Fatalf("%+v", u)
 	}
 	if list := u.Writes[0].Data.(rules.Doc)["list"].([]map[string]any); len(list) != 2 || list[1]["version"] != "0.9.4" {
@@ -309,7 +310,7 @@ func TestANewerPageIsOffered(t *testing.T) {
 	if u := told.Newer("0.10.0", file); !u.Asked || len(u.Writes) != 0 {
 		t.Errorf("%+v", u)
 	}
-	if u := told.Newer("0.10.1", file); u.Asked || len(u.Writes) != 1 || fmt.Sprint(u.Writes[0].Version) != "2" {
+	if u := told.Newer("0.10.1", file); u.Asked || len(stateOf(u.Writes)) != 1 || fmt.Sprint(u.Writes[0].Version) != "2" {
 		t.Errorf("%+v", u)
 	}
 	for _, same := range []string{"0.10.0", "0.10.1", "1.0.0"} {
@@ -345,7 +346,7 @@ func TestAFaultInWhatWasReadIsNamed(t *testing.T) {
 	if l := p.Listed(); len(l.Items) != 1 || len(l.Faults) != 1 || !strings.HasPrefix(l.Faults[0], "アイテム P-90：") || !strings.Contains(l.Faults[0], "（rank）を入力してください") {
 		t.Errorf("%+v", l)
 	}
-	if r := press(p); len(r.Writes) != 1 || len(r.Faults) != 1 {
+	if r := press(p); len(stateOf(r.Writes)) != 1 || len(r.Faults) != 1 {
 		t.Errorf("%+v", r)
 	}
 	// They can't read this one: nothing is decided until it is corrected, and store takes the correction.
@@ -360,7 +361,15 @@ func TestAFaultInWhatWasReadIsNamed(t *testing.T) {
 	if err := json.Unmarshal([]byte(plan), &right); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := p.Store([]Change{{"set", "plans/P-90", right.Data}}); err != nil || r.Refused != "" || len(r.Writes) != 1 {
+	if r, err := p.Store([]Change{{"set", "plans/P-90", right.Data}}, now0); err != nil || r.Refused != "" || len(stateOf(r.Writes)) != 1 {
 		t.Errorf("%+v %v", r, err)
 	}
+}
+
+// now0 is the time of the operations that do not ask for one.
+const now0 = int64(1798800000000)
+
+// stateOf are the writes without the event that goes with them.
+func stateOf(all []Write) []Write {
+	return slices.DeleteFunc(slices.Clone(all), func(w Write) bool { return strings.HasPrefix(w.Path, "events/") || w.Collection == "events" })
 }

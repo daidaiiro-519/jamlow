@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
 // Proposal is a new item. Without a plan it waits for one.
@@ -100,7 +101,11 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 	if len(p.data["items"]) > 0 {
 		text += "採用の前に、ほかのアイテムとの重複の照合が必要です。"
 	}
-	return p.settled(Result{Text: text, Writes: p.writes(writes...)}.spoken(writes))
+	kept, err := p.evented(rules.Event{At: t, Kind: "propose", By: rules.Claude, Of: id, Said: in.Title}, writes...)
+	if err != nil {
+		return Result{}, err
+	}
+	return p.settled(Result{Text: text, Writes: kept}.spoken(writes))
 }
 
 // unpictured are the parts that change and that the picture after the change does

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
 	"github.com/daidaiiro-519/jamlow/internal/rules"
@@ -37,9 +38,9 @@ type Item struct {
 	// Waits is what an adopted item waits for before its work begins.
 	Waits string `json:"waits,omitempty" jsonschema:"what the adopted item waits for: do not begin it before. Without it, begin it at once"`
 	// Scope is what the work changes and what it leaves as it is.
-	Scope *rules.Scope `json:"scope,omitempty" jsonschema:"change only what change names; what keep names must stay as it is"`
-	Usage *Usage       `json:"usage,omitempty"`
-	Log   []rules.Past `json:"log,omitempty"`
+	Scope *rules.Scope   `json:"scope,omitempty" jsonschema:"change only what change names; what keep names must stay as it is"`
+	Usage *Usage         `json:"usage,omitempty"`
+	Log   []rules.Moment `json:"log,omitempty"`
 }
 
 // Listed is the backlog in its order.
@@ -54,6 +55,10 @@ type Listed struct {
 	Faults []string `json:"faults,omitempty" jsonschema:"what is wrong with the form of the data that was read: correct it with store"`
 	// Broken is what does not hold in the data, because something was written past the checks.
 	Broken []string `json:"broken,omitempty" jsonschema:"what contradicts itself in the data, because it was written past store: do what each line says before you work on these items"`
+	// Halfway are operations of the page that were not written to the end.
+	Halfway []Halfway `json:"halfway,omitempty" jsonschema:"what the person pressed on the page is kept only in part, because the page was closed or the connection was lost: it is finished when the page is opened again"`
+	// Move tells that the history is still kept in the older form.
+	Move string `json:"move,omitempty" jsonschema:"do this once, before the work that was asked for"`
 	// Returned is what the person sent back before, the newest first. Claude
 	// reads it before it builds the next item.
 	Returned []Returned `json:"returned,omitempty"`
@@ -242,7 +247,10 @@ func (p *Page) going() (l []Going) {
 
 // Listed is the list, with what was sent back before.
 func (p *Page) Listed(ids ...string) Listed {
-	l := Listed{Items: p.List(ids...), Faults: p.bad, Broken: p.rules.Unsound()}
+	l := Listed{Items: p.List(ids...), Faults: p.bad, Broken: append(p.rules.Unsound(), p.bypassed()...), Halfway: p.halfway()}
+	if p.unmoved() {
+		l.Move = "今までの履歴が、まだイベントに移されていません。store を move だけで実行し、返された calls を保存してください。"
+	}
 	l.Principles, l.Propose = p.principles()
 	l.Review = p.review()
 	l.Going = p.going()
@@ -259,10 +267,8 @@ func (p *Page) Listed(ids ...string) Listed {
 		if st == nil {
 			continue
 		}
-		for _, past := range st.Log {
-			if past.Said == "差し戻し" && past.Reason != nil {
-				l.Returned = append(l.Returned, Returned{e.ID, field(p.data["items"][e.ID], "title"), past.At, *past.Reason})
-			}
+		for _, m := range p.rules.Returns(e.ID) {
+			l.Returned = append(l.Returned, Returned{e.ID, field(p.data["items"][e.ID], "title"), m.At, m.Reason})
 		}
 	}
 	slices.SortStableFunc(l.Returned, func(a, b Returned) int { return cmp.Compare(b.At, a.At) })
@@ -312,7 +318,8 @@ func (p *Page) Newer(version, file string) *Update {
 		return u
 	}
 	if news := changes(file, now); len(news) > 0 {
-		u.Writes = p.writes(Write{Op: "set", Path: "product/update", Data: rules.Doc{"version": version, "at": news[0]["at"], "list": news}})
+		// Where no event can be made of it, the next list tells of the update again.
+		u.Writes, _ = p.evented(rules.Event{At: time.Now().UnixMilli(), Kind: "store", By: rules.Claude}, Write{Op: "set", Path: "product/update", Data: rules.Doc{"version": version, "at": news[0]["at"], "list": news}})
 	}
 	return u
 }
@@ -425,7 +432,7 @@ func (p *Page) List(ids ...string) []Item {
 				i.Left = append(i.Left, fmt.Sprintf("%d", r.Accept+1))
 			}
 			if st != nil {
-				i.Log = st.Log
+				i.Log = p.rules.History(e.ID)
 			}
 		}
 		l = append(l, i)

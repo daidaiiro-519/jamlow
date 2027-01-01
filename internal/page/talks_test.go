@@ -75,7 +75,7 @@ func TestTheRequestsOfACloudConversationAreStoredAndCountedOnAfterwards(t *testi
 	r, err := p.Store([]Change{
 		{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)},
 		{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}},
-	})
+	}, now0)
 	if err != nil || r.Refused != "" {
 		t.Fatalf("%v %+v", err, r)
 	}

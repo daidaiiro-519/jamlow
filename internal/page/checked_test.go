@@ -62,7 +62,7 @@ func TestAPlanIsNotShownBeforeItWasChecked(t *testing.T) {
 		if s := p.List("P-95")[0].Status; s != "案の作成待ち" {
 			t.Fatal(name, s)
 		}
-		r, err := p.Compared("P-95", []string{"P-90"})
+		r, err := p.Compared("P-95", []string{"P-90"}, now0)
 		if err != nil {
 			t.Fatal(name, err)
 		}
@@ -85,11 +85,11 @@ func TestEveryWayToShowAPlanIsChecked(t *testing.T) {
 	p := learned(t, map[string]string{"items": strings.Replace(item, `"at":1`, `"at":1767000000000`, 1), "plans": ""})
 	d := document(t, plan)["data"].(map[string]any)
 	change := []Change{{Op: "set", Path: "plans/P-90", Data: d}}
-	if r, err := p.Store(change); err != nil || !strings.Contains(r.Refused, "足りない確認") {
+	if r, err := p.Store(change, now0); err != nil || !strings.Contains(r.Refused, "足りない確認") {
 		t.Errorf("%+v %v", r, err)
 	}
 	d["checked"] = map[string]any(document(t, "{"+looked+","+uses+"}"))
-	if r, err := p.Store(change); err != nil || r.Refused != "" {
+	if r, err := p.Store(change, now0); err != nil || r.Refused != "" {
 		t.Errorf("%+v %v", r, err)
 	}
 	p = learned(t, map[string]string{"items": "", "plans": "", "runs": "", "product": ""})
@@ -113,16 +113,16 @@ func TestAPictureIsComparedAgainAfterAChange(t *testing.T) {
 	p := learned(t, map[string]string{"plans": checkedPlan(looked + "," + uses)})
 	d := merged(p.data["plans"]["P-95"], document(t, `{"answers":[{"name":"一覧","out":"o","said":"一覧で予約","picture":"<b>新しい絵</b>"}]}`))
 	change := []Change{{Op: "set", Path: "plans/P-95", Data: d}}
-	if r, err := p.Store(change); err != nil || !strings.Contains(r.Refused, "もう一度比べて") {
+	if r, err := p.Store(change, now0); err != nil || !strings.Contains(r.Refused, "もう一度比べて") {
 		t.Errorf("%+v %v", r, err)
 	}
 	// The picture of what changes counts too, not only those of the answers.
 	c := merged(p.data["plans"]["P-95"], document(t, `{"change":{"was":"<p>前</p>","now":"<p>別の絵</p>"}}`))
-	if r, err := p.Store([]Change{{Op: "set", Path: "plans/P-95", Data: c}}); err != nil || !strings.Contains(r.Refused, "もう一度比べて") {
+	if r, err := p.Store([]Change{{Op: "set", Path: "plans/P-95", Data: c}}, now0); err != nil || !strings.Contains(r.Refused, "もう一度比べて") {
 		t.Errorf("%+v %v", r, err)
 	}
 	d["checked"] = map[string]any(document(t, "{"+strings.Replace(looked, "1811811600000", "1811811700000", 1)+","+uses+"}"))
-	if r, err := p.Store(change); err != nil || r.Refused != "" {
+	if r, err := p.Store(change, now0); err != nil || r.Refused != "" {
 		t.Errorf("%+v %v", r, err)
 	}
 }

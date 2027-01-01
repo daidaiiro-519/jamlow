@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 const root=join(import.meta.dirname,'..'),{chromium}=createRequire(join(root,'web/page/package.json'))('playwright')
 const app=resolve(process.argv[2]??join(root,'plugins/jamlow/skills/jamlow/scripts',process.platform==='win32'?'jamlow.exe':'jamlow')),home=mkdtempSync(join(tmpdir(),'whole-')),project=join(home,'app')
-const LINK='https://claude.ai/artifact/new',KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','product','remarks'],GOAL='毎月の支出を把握できる。'
+const LINK='https://claude.ai/artifact/new',KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','events','product','remarks'],GOAL='毎月の支出を把握できる。'
 let step='準備'
 const must=(ok,said)=>{if(!ok)throw Error(said)}
 const writeTemp=text=>{const f=join(home,'input.json');writeFileSync(f,text);return f}
