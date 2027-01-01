@@ -26,9 +26,9 @@ export const describeAll=(s?:Structure)=>s&&{アーキテクチャ:s.style,部�
 /** Where the picture and the plugins in use don't agree. */
 export const differs=(s:Structure)=>(s.areas??[]).flatMap(a=>a.gaps??[])
 const way=(f:Step[][])=>f.map(c=>c.map(s=>s.sub?`${s.name}（${s.sub}）`:s.name).join('、')).join(' → ')
-export const describeInside=(i?:Inside,kept:Principle[]=[])=>i&&{...(i.diff&&{変更前:`${i.diff.was.says}：${way(i.diff.was.flow)}`,変更後:`${i.diff.now.says}：${way(i.diff.now.flow)}`}),仕組み:i.how.map(line),追加した技術:i.tech.map(line),成果物:i.made.map(thing),原則の確認:checked(i,kept).map(line),...(i.keeps&&{変更しない範囲の確認の結果:i.keeps.map(line)}),...(i.screens&&{画面の確認の結果:[...screened(i).map(line),...(i.beside?[i.beside.alt]:[])]})}
+export const describeInside=(i?:Inside,kept:Principle[]=[])=>i&&{...(i.diff&&{変更前:`${i.diff.was.says}：${way(i.diff.was.flow)}`,変更後:`${i.diff.now.says}：${way(i.diff.now.flow)}`}),仕組み:i.how.map(line),追加した技術:i.tech.map(line),成果物:i.made.map(thing),原則の確認:checked(i,kept).map(line),...(i.keeps&&{変更しない範囲の確認の結果:i.keeps.map(line)}),...(i.screens&&{画面の確認の結果:[...screened(i).map(line),...(i.devices?[i.devices.alt]:[]),...(i.beside?[i.beside.alt]:[])]})}
 /** The screens that were checked before the item was handed over: at which widths, and what was put right. */
-export const screened=(i:Inside):Row[]=>(i.screens??[]).map(s=>({name:s.name,note:`幅${s.wide.join('、')}pxで、崩れ0件${s.fixed?`（${s.fixed}件を修正）`:''}`}))
+export const screened=(i:Inside):Row[]=>(i.screens??[]).flatMap(s=>[{name:s.name,note:`幅${s.wide.join('、')}pxで、崩れ0件${s.fixed?`（${s.fixed}件を修正）`:''}`},...(s.meant??[]).map(m=>({name:m.name,note:`採用した案どおりの配置。${m.note}`}))])
 /** What the change does about each principle of the product, under the principle's short name. One that stands only in a document has its own name. */
 export const checked=(i:Inside,kept:Principle[]):Row[]=>(i.principles??[]).flatMap(k=>{if(k.name)return[{name:k.name,note:k.how}];const p=kept.find(p=>p.id===k.id);return p?[{name:p.short,note:k.how}]:[]})
 /** The daily check for vulnerabilities, with everything the technology stack shows of it. */
