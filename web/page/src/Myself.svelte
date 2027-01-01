@@ -19,7 +19,7 @@
 <section class="myself" aria-label="あなたの名前とアイコン">
  <label>表示する名前<input maxlength="12" placeholder="あなた" value={app.me?.name??''} onchange={rename}></label>
  <h2>アイコン</h2>
- <div class="ways" role="group" aria-label="アイコン"><button aria-pressed={use==='github'} disabled={busy} onclick={github}>GitHubのアイコン</button><button aria-pressed={use==='photo'} disabled={busy} onclick={()=>file?.click()}>写真を選択</button><button aria-pressed={use==='drawing'} disabled={busy} onclick={drawing}>イラスト</button></div>
+ <div class="ways" role="group" aria-label="アイコン"><button aria-pressed={use==='github'} disabled={busy} onclick={github}>GitHubのアイコン</button><button aria-pressed={use==='photo'} disabled={busy} onclick={()=>file?.click()}>写真を使う</button><button aria-pressed={use==='drawing'} disabled={busy} onclick={drawing}>イラスト</button></div>
  <input type="file" accept="image/*" hidden bind:this={file} onchange={photo}>
  {#if app.asked?.why}<p class="warn" role="status">GitHubのアイコンを取得できませんでした。{app.asked.why}</p>{:else if app.asked}<p role="status">GitHubのアイコンは、次の作業で取得</p>{/if}
  {#if bad}<p class="warn" role="alert">{bad}</p>{/if}
