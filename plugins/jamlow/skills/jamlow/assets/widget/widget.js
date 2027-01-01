@@ -7,8 +7,11 @@ const MIN = 60000, HOUR = 60 * MIN, SIX = ["dig", "jam", "mix", "flow", "live", 
 const str = v => (typeof v === "string" ? v.trim() : ""), list = v => (Array.isArray(v) ? v : []), one = v => (SIX.includes(v) ? v : "");
 const t = (s, font, weight, o = {}) => Text(s, { font, weight, color: INK, lineLimit: 1, ...o });
 const talks = l => list(l).filter(x => one(x?.who) && str(x.say)).slice(-2).map(x => ({ who: x.who, to: one(x.to), say: str(x.say), look: str(x.look) }));
+// セリフがまだないアイテムでは、ステータスをそのまま話す。
+const SAY = { 採用待ち: "案が、そろいました", 受け入れ待ち: "できたよ。使ってみて！", 操作待ち: "操作を、お願い！", 実装中: "実装、進めてる", 案の作成中: "案を、作成中！", 要望の確認中: "要望を、確認中だ" };
+const talked = i => { const l = talks(i.talk); return l.length || !SAY[i.line] ? l : [{ who: i.who, to: "", say: SAY[i.line], look: "" }]; };
 const works = (l, you) => list(l).filter(i => /^[A-Za-z]+(-?\d+)?$/.test(str(i?.id))).slice(0, 20)
-  .map(i => ({ id: i.id, to: /^[a-z-]+$/.test(str(i.to)) ? i.to : i.id, title: str(i.title), line: str(i.status), who: one(i.who) || "flow", talk: talks(i.talk), you }));
+  .map(i => ({ id: i.id, to: /^[a-z-]+$/.test(str(i.to)) ? i.to : i.id, title: str(i.title), line: str(i.status), who: one(i.who) || "flow", talk: i.talk, you })).map(i => ({ ...i, talk: talked(i) }));
 // 休憩中の会話。画面のステージと同じ。
 const BREAK = [["jam", "dig", "次の曲、何がいいかな？"], ["dig", "jam", "弦を替えてからね"], ["mix", "jam", "お茶でも、いかがですか？"], ["flow", "live", "バチ、いい音だ"], ["live", "flow", "マイクも、ピカピカ！"], ["tune", "live", "音、合ってるね"]];
 // 更新からの時間。1時間までは10分ごと、その後は1時間ごとに変わる。
@@ -68,7 +71,7 @@ widget = {
     s.you = works(d?.you, true); s.play = works(d?.play, false); s.wait = Number.isInteger(d?.wait) && d.wait >= s.you.length ? d.wait : s.you.length; s.n = {};
   },
   actions: {
-    turn(ctx, { by }) { const s = ctx.state, l = s.you.length + s.play.length; s.n = { ...s.n, [ctx.family]: ((s.n?.[ctx.family] ?? 0) + by + l) % Math.max(1, l) }; },
+    turn(ctx) { const s = ctx.state, l = s.you.length + s.play.length; s.n = { ...s.n, [ctx.family]: ((s.n?.[ctx.family] ?? 0) + 1) % Math.max(1, l) }; },
   },
   timeline(ctx) {
     const age = ctx.now - ctx.state.at, next = [10, 20, 30, 40, 50, 60, 120, 180].map(m => m * MIN), out = [];
@@ -83,9 +86,8 @@ widget = {
     const all = [...you, ...play], none = !at || (!wait && !big) || !all.length, n = Math.min(ctx.state.n?.[f] ?? 0, Math.max(0, all.length - 1)), word = at ? "操作待ちなし" : "未更新";
     const pause = BREAK[Math.floor(ctx.now / HOUR) % 6], i = none ? { who: "", talk: at ? [{ who: pause[0], to: pause[1], say: pause[2], look: "" }] : [], you: true } : all[n], look = looks(i, none);
     const gold = (s, font) => t(s, font, "bold", { color: GOLD, accentable: true });
-    const turn = (by, icon, label) => Button({ action: "turn", args: { by }, style: "plain", width: 32, height: 32 }, Icon(icon, { font: 17, weight: "bold", color: MAIN, label }));
     const head = HStack({ spacing: 6, height: 32, width: W }, none || !wait ? sign([gold(word, 15)]) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)]), Spacer({ minLength: 0 }), small ? null : ago(),
-      !none && all.length > 1 ? HStack({ spacing: small ? 4 : 8 }, turn(-1, "caret-left", "前のアイテム"), turn(1, "caret-right", "次のアイテム")) : null);
+      !none && all.length > 1 ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次のアイテム" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
     const slip = (x, w, h, font) => open(x.to, ticket(w, h, h - 4, false, x.you ? PEACH : BLANK, HStack({ spacing: 0, width: w, height: h }, VStack({ width: h - 4, height: h }, face(x.who, h - 18)), VStack({ align: "leading", spacing: 3, padding: { leading: 12, trailing: 10 }, ...LEFT }, name(x, font, 2), line(x, font)))));
     const tall = (x, w, h) => open(x.to, ticket(w, h, h - 42, true, x.you ? PEACH : BLANK, VStack({ align: "leading", spacing: 0, width: w, height: h, padding: { leading: 8, trailing: 4 } }, VStack({ height: h - 42, ...LEFT }, name(x, 13, 3)),
