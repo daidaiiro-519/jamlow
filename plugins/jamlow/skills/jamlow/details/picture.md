@@ -93,8 +93,10 @@ cat assets/parts.html 完成イメージ.html > 確認.html
 次に、[screen.md](screen.md) に従い、できたファイルを検査する。ボタンで切り替わる状態も、` >> ` で指定する。
 
 ```sh
-node scripts/screen.mjs --wide 320,360,390 '現在=確認.html >> .jam-tabs button:first-child' '変更後=確認.html'
+node scripts/screen.mjs --wide 320,360,390 '現在=確認.html >> .jam-tabs button:first-child' '変更後=確認.html' --beside 'ホーム=http://localhost:3000/' --sheet 並べた画像.webp
 ```
 
-- 崩れが0件になるまで直す。操作して結果が変わることも確認する。今ある画面と並べて比較し、依頼のない違いを直す。
+- 崩れと見た目の違いが0件になるまで直す。操作して結果が変わることも確認する。`--beside` には、screen.md の「ほかの画面と比べる」に従い、今の画面を指定する。今の画面がない案では付けない。
+- 違いが0件になると、案の `checked` に書く `looked` が表示される。並べた画像を開いて確かめてから、`plans/<ID>` に書き、画像は `shots/<ID>` に保存する。IDは、新しいアイテムでは `propose` の後に決まる。
+- PCやiPadの配置を変える案は、`--wide` を付けずに、もう一度検査する。
 - 「未検証」と表示されたら、「表示は未検証」と伝える。

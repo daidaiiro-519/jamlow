@@ -1,0 +1,143 @@
+package page
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
+)
+
+// The library app has screens, a change that is being tried and a remark made three times.
+func learned(t *testing.T, more map[string]string) *Page {
+	t.Helper()
+	w, r := wishes(3)
+	with := map[string]string{
+		"items":   strings.Replace(item, `"at":1`, `"at":1767000000000`, 1) + "\n" + strings.NewReplacer("P-90", "P-95", "検索", "予約", `"at":1`, `"at":1811811000000,"madeAt":1811811000000`).Replace(item),
+		"plans":   plan + "\n" + strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan),
+		"wishes":  w,
+		"remarks": r,
+		"runs":    `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"label":"操作","act":"開く","want":"s","got":"s","at":1811811600000,"by":"確認"}],"inside":{"screens":[{"name":"ホーム","wide":[390]}]}}}`,
+		"product": `{"id":"playback","version":1,"data":{"at":1811811600000,"until":1811811600000,"day":"1日","items":["P-90"],"say":[],"next":{"id":"N-01","who":"jam","say":"並べて比べる","measure":"returns","base":1,"at":1811811600000}}}`,
+	}
+	for k, v := range more {
+		with[k] = v
+	}
+	return read(t, with)
+}
+
+func document(t *testing.T, s string) (d backup.Doc) {
+	t.Helper()
+	if err := json.Unmarshal([]byte(s), &d); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+const looked = `"looked":{"screens":["予約"],"with":["ホーム"],"at":1811811600000,"view":{"alt":"並べた画像","shot":"beside","size":[696,900]}}`
+const uses = `"uses":[{"id":"N-01","how":"ホームと並べた"},{"id":"R-01","how":"文字を16pxにした"}]`
+
+func checkedPlan(c string) string {
+	return plan + "\n" + strings.Replace(strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan), `"ask"`, `"checked":{`+c+`},"ask"`, 1)
+}
+
+func TestAPlanIsNotShownBeforeItWasChecked(t *testing.T) {
+	for name, c := range map[string]struct {
+		plans string
+		names []string
+	}{
+		"nothing":   {"", []string{"今の画面との比較", "N-01「並べて比べる」", "R-01「文字の小ささ」"}},
+		"no uses":   {checkedPlan(looked), []string{"N-01「並べて比べる」、R-01「文字の小ささ」"}},
+		"one use":   {checkedPlan(looked + `,"uses":[{"id":"N-01","how":"ホームと並べた"}]`), []string{"：R-01「文字の小ささ」"}},
+		"no screen": {checkedPlan(uses), []string{"今の画面との比較"}},
+		"all":       {checkedPlan(looked + "," + uses), nil},
+		"no change": {checkedPlan(`"none":"画面は変わらない",` + uses), nil},
+	} {
+		more := map[string]string{}
+		if c.plans != "" {
+			more["plans"] = c.plans
+		}
+		p := learned(t, more)
+		if s := p.List("P-95")[0].Status; s != "案の作成待ち" {
+			t.Fatal(name, s)
+		}
+		r, err := p.Compared("P-95", []string{"P-90"})
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		if c.names == nil {
+			if n, _ := p.with(r.Writes); r.Refused != "" || n.List("P-95")[0].Status != "採用待ち" {
+				t.Errorf("%s: %+v", name, r)
+			}
+			continue
+		}
+		for _, x := range c.names {
+			if !strings.Contains(r.Refused, x) || len(r.Writes) > 0 {
+				t.Errorf("%s: %q is not told: %+v", name, x, r)
+			}
+		}
+	}
+}
+
+func TestEveryWayToShowAPlanIsChecked(t *testing.T) {
+	// Without another unfinished item nothing has to be compared, and the plan is seen as soon as it is stored.
+	p := learned(t, map[string]string{"items": strings.Replace(item, `"at":1`, `"at":1767000000000`, 1), "plans": ""})
+	d := document(t, plan)["data"].(map[string]any)
+	change := []Change{{Op: "set", Path: "plans/P-90", Data: d}}
+	if r, err := p.Store(change); err != nil || !strings.Contains(r.Refused, "足りない確認") {
+		t.Errorf("%+v %v", r, err)
+	}
+	d["checked"] = map[string]any(document(t, "{"+looked+","+uses+"}"))
+	if r, err := p.Store(change); err != nil || r.Refused != "" {
+		t.Errorf("%+v %v", r, err)
+	}
+	p = learned(t, map[string]string{"items": "", "plans": "", "runs": "", "product": ""})
+	in := Proposal{Title: "予約", Kind: "product", Trouble: "x", Rank: "y", Plan: backup.Doc{"accept": d["accept"], "answers": d["answers"]}}
+	if r, err := p.Propose(in, now); err != nil || !strings.Contains(r.Refused, "R-01") || strings.Contains(r.Refused, "今の画面") {
+		t.Errorf("a product without a screen: %+v %v", r, err)
+	}
+	// A new plan that the person asked for is seen with the end of the work.
+	p = learned(t, map[string]string{
+		"items":   strings.Replace(item, `"at":1`, `"at":1767000000000`, 1),
+		"plans":   plan,
+		"answers": `{"id":"P-90","version":9,"data":{"answer":"一覧","at":1811811600000,"state":"redo","was":"open","miss":"小さい","step":0,"log":[]}}`,
+		"doing":   `{"id":"P-90","version":1,"data":{"steps":["案の作成","案の比較"],"step":1,"at":1811811600000,"beat":1811811600000}}`,
+	})
+	if r, err := p.Work(rules.Operation{Do: "end", ID: "P-90"}, nil, now); err != nil || !strings.Contains(r.Refused, "足りない確認") {
+		t.Errorf("%+v %v", r, err)
+	}
+}
+
+func TestAPictureIsComparedAgainAfterAChange(t *testing.T) {
+	p := learned(t, map[string]string{"plans": checkedPlan(looked + "," + uses)})
+	d := merged(p.data["plans"]["P-95"], document(t, `{"answers":[{"name":"一覧","out":"o","said":"一覧で予約","picture":"<b>新しい絵</b>"}]}`))
+	change := []Change{{Op: "set", Path: "plans/P-95", Data: d}}
+	if r, err := p.Store(change); err != nil || !strings.Contains(r.Refused, "もう一度比べて") {
+		t.Errorf("%+v %v", r, err)
+	}
+	d["checked"] = map[string]any(document(t, "{"+strings.Replace(looked, "1811811600000", "1811811700000", 1)+","+uses+"}"))
+	if r, err := p.Store(change); err != nil || r.Refused != "" {
+		t.Errorf("%+v %v", r, err)
+	}
+}
+
+func TestWhoMakesThePlanLearnsWhatWasLearned(t *testing.T) {
+	p := learned(t, map[string]string{"plans": ""})
+	r, err := p.Work(rules.Operation{Do: "begin", ID: "P-95"}, nil, now)
+	if err != nil || r.Refused != "" || len(r.Known) > 0 {
+		t.Fatalf("before the plan is made: %+v %v", r, err)
+	}
+	n, err := p.with(r.Writes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err = n.Work(rules.Operation{Do: "next", ID: "P-95"}, nil, now)
+	if b, _ := json.Marshal(r.Known); err != nil || string(b) != `[{"id":"N-01","say":"並べて比べる"},{"id":"R-01","say":"文字の小ささ","count":3}]` {
+		t.Errorf("%s %+v %v", b, r, err)
+	}
+	delete(n.data, "remarks")
+	if _, err = n.Work(rules.Operation{Do: "next", ID: "P-95"}, nil, now); err == nil || !strings.Contains(err.Error(), "remarks") {
+		t.Error("the remarks were not asked for:", err)
+	}
+}

@@ -1,0 +1,5 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>図書館</title>
+<!-- 部品の見た目の検査に使う画面。?other（1枚の色と角の丸みが違う）、?chosen（選択中の1枚だけ色が違う）で、違いを作る -->
+<style>body{margin:0;background:#f3f6fb;font:16px/1.6 sans-serif;color:#1c2b40}main{padding:16px}h1{font-size:20px;margin:0 0 12px}.ticket{display:block;box-sizing:border-box;width:100%;min-height:60px;margin:12px 0 0;padding:12px;border:1px solid #9db2cf;border-radius:14px;background:#fff;text-align:left;color:inherit;font:inherit}.other .ticket:first-of-type{background:#ffe2b8;border-radius:4px}.ticket.chosen{background:#dfe8f5}</style>
+<main><h1>図書館</h1><button class="ticket"><b>星の図鑑</b></button><button class="ticket"><b>海の図鑑</b></button><button class="ticket"><b>山の図鑑</b></button></main>
+<script>const q=location.search.slice(1);document.documentElement.className=q;if(q==='chosen'){const b=document.querySelector('.ticket');b.classList.add('chosen');b.firstChild.textContent='森の図鑑'}</script></html>

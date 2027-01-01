@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Line,Felt,Given,Run,View} from './format-run'
-import type {Goal,Structure,Scenes,Mix,Shown,Row,Made} from './format-goal'
+import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Line,Felt,Given,Run} from './format-run'
+import type {Goal,Structure,Scenes,Mix,Shown,Made} from './format-goal'
 
 export type Text = string
 /**
@@ -12,6 +12,95 @@ export type Ms = number
  */
 export type Ref = string
 export type Indexes = number[]
+/**
+ * 実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）
+ */
+export type View = {
+  /**
+   * 内容の説明
+   */
+  alt: Text
+  /**
+   * 画面の画像
+   */
+  shot?: string
+  /**
+   * 画像の大きさ
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  size?: [number, number]
+  /**
+   * 注目する場所
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  mark?: [number, number, number, number]
+  /**
+   * 文字の結果
+   */
+  panes?: {
+    /**
+     * 表示の種類
+     */
+    look: 'term' | 'talk' | 'files' | 'plain'
+    /**
+     * 行
+     */
+    lines: {
+      /**
+       * 文
+       */
+      t: string
+      /**
+       * 種類
+       */
+      k?: 'in' | 'bad' | 'good' | 'you' | 'new'
+    }[]
+    title: unknown
+  }[]
+} & View1
+export type View1 =
+  | {
+      /**
+       * 画面の画像
+       */
+      shot: string
+      /**
+       * 画像の大きさ
+       *
+       * @minItems 2
+       * @maxItems 2
+       */
+      size: [number, number]
+    }
+  | {
+      /**
+       * 文字の結果
+       */
+      panes: {
+        /**
+         * 表示の種類
+         */
+        look: 'term' | 'talk' | 'files' | 'plain'
+        /**
+         * 行
+         */
+        lines: {
+          /**
+           * 文
+           */
+          t: string
+          /**
+           * 種類
+           */
+          k?: 'in' | 'bad' | 'good' | 'you' | 'new'
+        }[]
+        title: unknown
+      }[]
+    }
 export type Log = Past[]
 /**
  * アーティファクトのデータベースにあるコレクションと、1文書の形式。properties の名前が、コレクションの名前。版は x-version。
@@ -592,6 +681,10 @@ export interface Plan {
    * 変更前と変更後の絵。アイテムにscopeがあるときに書く。画面の「変更する範囲」に並べて表示され、変わる部分に名前の付いた枠が付く
    */
   change?: Change
+  /**
+   * 見せる前の確認。案を見せる前に確かめたこと。足りない間は「採用待ち」に進めない。画面には表示しない
+   */
+  checked?: Ready
 }
 /**
  * 推奨する案と、その理由
@@ -707,6 +800,68 @@ export interface Change {
    * 同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope="同じ文" を付ける。wasの同じ部分にも付ける
    */
   now: string
+}
+/**
+ * looked か none のどちらか1つと、uses を書く。画面のないプロダクトでは looked も none も書かない
+ */
+export interface Ready {
+  /**
+   * 今の画面との比較
+   */
+  looked?: Looked
+  /**
+   * 今の画面と比べない理由。画面が変わらない案だけに書く（例：手順だけの変更で、画面は変わらない）
+   */
+  none?: string
+  /**
+   * 学びと指摘の使い方
+   */
+  uses?: Use[]
+}
+/**
+ * scripts/screen.mjs の --beside が、違い0件のときに表示した値をそのまま書く。絵を直したら、もう一度比べて書き直す
+ */
+export interface Looked {
+  /**
+   * 比べた完成イメージの画面
+   */
+  screens: Text[]
+  /**
+   * 比べた今の画面
+   */
+  with: Text[]
+  /**
+   * 比べた日時
+   */
+  at: Ms
+  /**
+   * 並べた画像
+   */
+  view: View
+  /**
+   * 依頼どおりの違い。nameは部品、noteは理由
+   */
+  meant?: Row[]
+}
+export interface Row {
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 説明
+   */
+  note?: Text
+}
+export interface Use {
+  /**
+   * 学びか指摘のID
+   */
+  id: string
+  /**
+   * この案での使い方。案のどこで、どう使ったか。当てはまらない指摘は、その理由
+   */
+  how: string
 }
 export interface Answer {
   /**

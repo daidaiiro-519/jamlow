@@ -228,7 +228,7 @@ func Page(project Project) (*mcp.Server, error) {
 		out.Publish, err = page.Together(in.File, in.Live, filepath.Join(filepath.Dir(Bundled()), "..", "widget", "widget.js"), in.Stop)
 		return nil, out, err
 	})
-	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too, and remarks where the plan is made: known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Work   rules.Operation `json:"work"`
 		Result map[string]any  `json:"result,omitempty" jsonschema:"for finish: the whole document runs/<id>; left out where it is stored already"`
@@ -255,12 +255,12 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		return show(p)(p.Store(in.Docs))
 	})
-	mcp.AddTool(s, tool("compare", "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Needs doing too."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("compare", "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Refuses a plan whose checks (checked) are not complete, and tells which are missing. Needs doing, product and remarks too."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		ID   string   `json:"id"`
 		With []string `json:"with" jsonschema:"the ids you compared it with"`
 	}) (*mcp.CallToolResult, page.Result, error) {
-		p, err := read(in.Files, "doing")
+		p, err := read(in.Files, "doing", "product", "remarks")
 		if err != nil {
 			return nil, page.Result{}, err
 		}

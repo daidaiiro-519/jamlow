@@ -8,7 +8,7 @@
       "toolListing": [
         {
           "name": "compare",
-          "description": "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Needs doing too.",
+          "description": "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Refuses a plan whose checks (checked) are not complete, and tells which are missing. Needs doing, product and remarks too.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -22,7 +22,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -106,7 +106,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -148,7 +148,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -203,7 +203,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -336,7 +336,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -404,7 +404,7 @@
                   },
                   "plan": {
                     "type": "object",
-                    "description": "accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), and with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change)",
+                    "description": "accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), and with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change), and checked (looked or none, and uses), which has to be there before the person sees the plan",
                     "additionalProperties": true
                   }
                 },
@@ -445,7 +445,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -493,7 +493,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -556,7 +556,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
@@ -644,7 +644,7 @@
         },
         {
           "name": "work",
-          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too. Refuses what does not fit the status. Nothing is stored yet.",
+          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too, and remarks where the plan is made: known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -658,7 +658,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
                     },
                     "path": {
                       "type": "string",
