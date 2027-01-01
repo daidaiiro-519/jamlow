@@ -89,6 +89,7 @@ type Wish struct {
 	Said     string `json:"said"`
 	Name     string `json:"name"`
 	Art      int    `json:"art"`
+	At       int64  `json:"at"`
 	Done     bool   `json:"done"`
 	Answered int64  `json:"answered"`
 	Off      int64  `json:"off"`

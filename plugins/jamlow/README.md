@@ -9,6 +9,7 @@
 - バックログは、リポジトリごとの `.jamlow/page.json` で決まります。複数のリポジトリがあるフォルダ（クラウドなど）では、画面のあるリポジトリの名前とリンクを `list` が返します。
 - PC用アプリ（Linux x64とWindows x64）は `skills/jamlow/scripts/` にあります。インストールは不要です。
 - 画面は `skills/jamlow/assets/page/` にあります。導入と、新しい版への更新に使います。
+- iPhoneのウィジェットは `skills/jamlow/assets/widget/` にあります。
 - Goか `web/` を変更したら、`node plugins/build.mjs` で、画面、PC用アプリ、スキーマ、用語集とMCPのツールの一覧を作成し直します。
 - プラグインを変更したら、`plugin.json` の版の番号を上げます。`.claude-plugin/plugin.json` と `mcp.json` は、`plugin.json` から作成されるので、直接編集しません。
 

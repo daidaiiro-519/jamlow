@@ -18,6 +18,7 @@
 | `wide.css` | 幅1024px以上の横向きの画面での見た目 |
 | `land.ts` | 丘と道の絵を、カードの幅に合わせて長くする計算 |
 | `state.svelte.ts`、`sync.svelte.ts` | 画面のデータと、保存先との同期 |
+| `link.ts` | リンクで指定されたアイテムやゴールを直接開く処理。iPhoneのウィジェットで使う |
 | `go.svelte.ts`、`act.svelte.ts`、`check.svelte.ts` | 画面の移動、採用などの操作、受け入れの確認 |
 | `operate.ts` | 操作の保存、再試行、元に戻す処理と、Claudeへの送信の順番（ユースケース） |
 | `principles/` | 画面に表示する15の原則。`docs/PRINCIPLES.md` と同じ文 |
@@ -27,6 +28,7 @@
 - 業務ルールは `internal/rules`（Go）で、画面の作成時にWebAssemblyに変換する。
 - `node tests/run.mjs --base origin/main` で、変更前後の全画面の比較と動作の検査を実行する。
 - `checks/data` は、架空のプロダクト（図書館アプリ）のデータ。実際のデータで検査するときは、`JAMLOW_DATA` にバックアップのフォルダを指定する。実際のデータはコミットしない。
+- iPhoneのウィジェットで使うマスコットの絵は、`node widget.mjs` で `assets/widget/` に作成する。`widget.js` は、絵をコミットの番号で指定してGitHubから読む。絵を変えたら、コミットしてから番号を更新する。
 - プラグインに入れる画面は、`node plugins/build.mjs` で作成する。コミットの番号の代わりに、プラグインの版を表示する。
 - 「構成」のデータの関係図は、`product/structure` の成果物の `data` に保存する。スキーマの部分は、JSON Schemaから `tables.mjs` で作成する（使い方はファイルの先頭）。形式の定義を変えたら、作り直して保存する。
 - 新しいプロダクトの画面には、`index.html` だけを置く。空のデータで始まる。

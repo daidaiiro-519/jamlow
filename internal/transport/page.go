@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
@@ -125,6 +126,36 @@ func Page(project Project) (*mcp.Server, error) {
 		return &mcp.Tool{Name: name, Description: description, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closed}}
 	}
 	now := func() int64 { return time.Now().UnixMilli() }
+	// keep writes the file of a widget into the folder of its product. A widget
+	// is no reason to stop the work: one that can't be written is left out, and
+	// told again at the next operation.
+	keep := func(w *page.Widget) *page.Widget {
+		if w == nil {
+			return nil
+		}
+		dir := ""
+		if link, repos, err := project.Find(); err != nil {
+			return nil
+		} else if link == w.Page {
+			dir = top("")
+		} else if i := slices.IndexFunc(repos, func(r page.Repository) bool { return r.Page == w.Page }); i >= 0 {
+			dir = repos[i].Dir
+		}
+		if w.Keep(dir) != nil && w.Keep("") != nil {
+			return nil
+		}
+		return w
+	}
+	// show adds to the result of an operation what it changes on the widget.
+	show := func(p *page.Page) func(page.Result, error) (*mcp.CallToolResult, page.Result, error) {
+		return func(r page.Result, err error) (*mcp.CallToolResult, page.Result, error) {
+			if err == nil {
+				r, err = p.Shown(r, now())
+			}
+			r.Widget = keep(r.Widget)
+			return nil, r, err
+		}
+	}
 	mcp.AddTool(s, tool("list", "Read the backlog in its order, with the status of every item. Pass product, remarks and doing too: principles then names what every work on this product keeps to, propose what the person said often enough to become one, update a newer page. faults names what is wrong with the form of the data: correct it with store. Name ids to read their conditions, plans and history too."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		IDs     []string `json:"ids,omitempty"`
@@ -149,6 +180,7 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		l := p.Listed(in.IDs...)
 		l.Stopped = p.Stopped(now())
+		l.Widget = keep(p.Widget(now()))
 		l.Playback, l.Proven = p.Looked(now())
 		for k, g := range l.Going {
 			for _, m := range g.Roles {
@@ -170,8 +202,7 @@ func Page(project Project) (*mcp.Server, error) {
 		if err != nil {
 			return nil, page.Result{}, err
 		}
-		r, err := p.Told(func() (page.Result, error) { return p.Press(in.Press, now()), nil })
-		return nil, r, err
+		return show(p)(p.Told(func() (page.Result, error) { return p.Press(in.Press, now()), nil }))
 	})
 	mcp.AddTool(s, tool("propose", "Work out the writes for a new item, with or without its plan, when the person asked for it. Does not adopt."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
@@ -181,8 +212,7 @@ func Page(project Project) (*mcp.Server, error) {
 		if err != nil {
 			return nil, page.Result{}, err
 		}
-		r, err := p.Told(func() (page.Result, error) { return p.Propose(in.Item, now()) })
-		return nil, r, err
+		return show(p)(p.Told(func() (page.Result, error) { return p.Propose(in.Item, now()) }))
 	})
 	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
@@ -199,7 +229,7 @@ func Page(project Project) (*mcp.Server, error) {
 			b, _ := os.ReadFile(Role(m))
 			r.Documents = append(r.Documents, page.Document{Member: m, File: Role(m), Text: string(b)})
 		}
-		return nil, r, err
+		return show(p)(r, err)
 	})
 	mcp.AddTool(s, tool("store", "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
@@ -209,8 +239,7 @@ func Page(project Project) (*mcp.Server, error) {
 		if err != nil {
 			return nil, page.Result{}, err
 		}
-		r, err := p.Store(in.Docs)
-		return nil, r, err
+		return show(p)(p.Store(in.Docs))
 	})
 	mcp.AddTool(s, tool("compare", "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Needs doing too."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
@@ -221,8 +250,7 @@ func Page(project Project) (*mcp.Server, error) {
 		if err != nil {
 			return nil, page.Result{}, err
 		}
-		r, err := p.Told(func() (page.Result, error) { return p.Compared(in.ID, in.With) })
-		return nil, r, err
+		return show(p)(p.Told(func() (page.Result, error) { return p.Compared(in.ID, in.With) }))
 	})
 	mcp.AddTool(s, tool("import", "Work out the writes that bring what the app had stored on this PC to the page, when the person asked for it. Also needs the collection imports. Changes nothing on this PC and can be repeated: then it tells how many rows are the same."), func(ctx context.Context, _ *mcp.CallToolRequest, in files) (*mcp.CallToolResult, page.Result, error) {
 		p, err := read(in.Files, "imports")
