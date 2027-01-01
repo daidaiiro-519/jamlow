@@ -49,7 +49,7 @@ export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:
  }
  for(const w of shaped){
   if(held.has(w.id))continue
-  const d=wishWork(w,doing),title=w.name??w.said,kind:Kind=w.of==='harness'?'harness':'product'
+  const d=wishWork(w,doing),title=w.name||brief(w.said),kind:Kind=w.of==='harness'?'harness':'product'
   if(d&&!w.done&&!w.off)out.push({id:w.id,title,kind,who:takes(d,'wish'),...told(d,'')})
   else if(w.state==='整理中')out.push({id:w.id,title,kind,who:'dig',state:'wait',task:'要望の確認',line:'要望の確認は未開始',at:w.at})
  }
@@ -61,5 +61,7 @@ export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned}:
 }
 export const count=(l:Work[],...s:State[])=>l.filter(w=>s.includes(w.state)).length
 export const signOf=(w:Work)=>w.state==='you'?`${w.turn}待ち`:w.state==='stop'?`${w.task}・更新なし`:w.task
+/** What the person wrote is no title: it may be as long as they like, so that only its beginning stands for it. */
+const brief=(t:string)=>{const l=[...t.trim().split('\n')[0]];return l.length>20?l.slice(0,20).join('')+'…':l.join('')}
 /** The page's title is the name of the product, or 「Jamlow」 until somebody gives it another one. */
 export const sessionName=()=>document.title.replace(/の?\s*[（(]?検証環境[）)]?/,'').replace(/(.)の?\s*Jamlow\s*$/,'$1').trim()||'Jamlow'

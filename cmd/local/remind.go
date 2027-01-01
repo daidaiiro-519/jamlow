@@ -30,6 +30,8 @@ type going struct {
 	Steps []string `json:"steps,omitempty"`
 	Step  int      `json:"step,omitempty"`
 	Roles []string `json:"roles,omitempty"`
+	// Given is what the last look back handed to it.
+	Given string `json:"given,omitempty"`
 }
 
 var session = regexp.MustCompile(`^[0-9A-Za-z_-]+$`)
@@ -98,13 +100,16 @@ func again(b []byte, now time.Time) string {
 		return ""
 	}
 	_, all := works(e.Session)
-	at, roles := []string{}, []string{}
+	at, roles, handed := []string{}, []string{}, ""
 	for _, id := range slices.Sorted(maps.Keys(all)) {
 		w := all[id]
 		if w.Step < 0 || w.Step >= len(w.Steps) || now.UnixMilli()-w.Beat > day.Milliseconds() {
 			continue
 		}
 		at = append(at, id+"（"+w.Steps[w.Step]+"）")
+		if w.Given != "" {
+			handed += id + " には、前の振り返りから「" + w.Given + "」を引き継いでいます。"
+		}
 		for _, m := range w.Roles {
 			if !slices.Contains(roles, m) {
 				roles = append(roles, m)
@@ -114,7 +119,7 @@ func again(b []byte, now time.Time) string {
 	if len(at) == 0 {
 		return ""
 	}
-	said := fmt.Sprintf("Jamlow：会話が要約されました。作業中の %s は、次の担当の文書に従い、今の段階の続きから進めてください。begin はやり直しません。", strings.Join(at, "、"))
+	said := fmt.Sprintf("Jamlow：会話が要約されました。作業中の %s は、次の担当の文書に従い、今の段階の続きから進めてください。begin はやり直しません。", strings.Join(at, "、")) + handed
 	if len(roles) == 0 {
 		said += "担当の文書は、list の going の files にあります。"
 	}
@@ -160,7 +165,7 @@ func note(v any, all map[string]going, now int64) {
 			}
 			w := going{Beat: now, Waits: op != "set" && all[id].Waits}
 			if op != "set" {
-				w.Steps, w.Step, w.Roles = all[id].Steps, all[id].Step, all[id].Roles
+				w.Steps, w.Step, w.Roles, w.Given = all[id].Steps, all[id].Step, all[id].Roles, all[id].Given
 			}
 			for k, to := range map[string]*[]string{"steps": &w.Steps, "roles": &w.Roles} {
 				if v, is := data[k].([]any); is {
@@ -173,6 +178,9 @@ func note(v any, all map[string]going, now int64) {
 			}
 			if n, is := data["step"].(float64); is {
 				w.Step = int(n)
+			}
+			if g, is := data["given"].(map[string]any); is {
+				w.Given, _ = g["say"].(string)
 			}
 			if v, there := data["wait"]; there {
 				wait, _ := v.(map[string]any)

@@ -39,6 +39,8 @@ type State struct {
 	Principles *Principles `json:"principles"`
 	// Review is the last look at the data of the work.
 	Review *Review `json:"review"`
+	// Playback is the last time the six looked back.
+	Playback *Playback `json:"playback"`
 }
 
 // Words are the plans and conditions of an item.
@@ -75,6 +77,8 @@ type Status struct {
 	Step   int     `json:"step"`
 	Miss   string  `json:"miss"`
 	DoneAt int64   `json:"doneAt"`
+	// Zone is where the person was when they accepted it, in minutes east of UTC.
+	Zone *int `json:"zone,omitempty"`
 }
 
 // Wish is what the person asked for. One that was sent about an item (Of)
@@ -152,6 +156,9 @@ type Entry struct {
 	Improve  *Improve          `json:"improve,omitempty"`
 	Compared map[string]string `json:"compared"`
 	Lines    []Line            `json:"lines,omitempty"`
+	// Felt is what the six said at the end of their stages, Given the change handed to them.
+	Felt  []Felt `json:"felt,omitempty"`
+	Given *Given `json:"given,omitempty"`
 	// After are the items whose completion the work waits for, once a plan is
 	// adopted. Until is what only the person can decide before it begins.
 	After []string `json:"after,omitempty"`
@@ -195,6 +202,8 @@ type Command struct {
 	Refused string  `json:"refused,omitempty"`
 	// Roles names the members whose documents the work goes on with from here.
 	Roles []string `json:"roles,omitempty"`
+	// Handed is what to do otherwise in the stage that begins.
+	Handed string `json:"handed,omitempty"`
 }
 
 func no(why string) Command {

@@ -62,6 +62,10 @@ type Listed struct {
 	Propose *Often `json:"propose,omitempty" jsonschema:"said several times and dealt with nowhere yet, or again after its principle was added: at a break of the work, decide as principles.md describes whether it becomes a principle of the product, and store the proposal or where else it was dealt with"`
 	// Review is the data of the work since the last look, when it is time to look for ways to work better.
 	Review *Review `json:"review,omitempty" jsonschema:"the data of the work since the last look: after the work that was asked for, look for what to improve and what came of the improvements before, and propose items for it, as usage.md describes"`
+	// Playback is asked for once a day, before the first work.
+	Playback *rules.Due `json:"playback,omitempty" jsonschema:"works were accepted before today and the six have not looked back at them yet: read playback.md, and give playback with the first begin of today"`
+	// Proven are changes of a look back that worked and are to become an improvement.
+	Proven []rules.Proven `json:"proven,omitempty" jsonschema:"a change that was tried in three works and made the number smaller: after the work that was asked for, propose an item with this improve, as playback.md describes"`
 	// Unplaced are accepted items of the product that no scene names yet.
 	Unplaced []string `json:"unplaced,omitempty" jsonschema:"accepted items that the picture of the product does not show yet: after the work that was asked for, add them to product/scenes as structure.md describes"`
 	// Harness is where the picture of the harness differs from the plugins in use.
@@ -213,6 +217,8 @@ type Going struct {
 	ID    string   `json:"id"`
 	Step  string   `json:"step"`
 	Files []string `json:"files"`
+	// Given is the change that the work got from the last look back.
+	Given string   `json:"given,omitempty" jsonschema:"what the last look back handed to this work: do it"`
 	Roles []string `json:"-"`
 }
 
@@ -220,7 +226,11 @@ type Going struct {
 func (p *Page) going() (l []Going) {
 	for _, id := range slices.Sorted(maps.Keys(p.rules.Doing)) {
 		if w := p.rules.Doing[id]; w != nil && w.Step >= 0 && w.Step < len(w.Steps) {
-			l = append(l, Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id)})
+			g := Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id)}
+			if w.Given != nil {
+				g.Given = w.Given.Say
+			}
+			l = append(l, g)
 		}
 	}
 	return l

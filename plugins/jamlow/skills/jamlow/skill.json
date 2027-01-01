@@ -155,6 +155,10 @@
       "file": "details/common.md"
     },
     {
+      "when": "`list` が `playback`（6体の振り返り）か `proven` を返したとき、`work` が `handed` を返したとき、段階の終わりの感想を書くとき",
+      "file": "details/playback.md"
+    },
+    {
       "when": "`list` が `review`（作業のデータ）を返したとき、改善案を実装するとき",
       "file": "details/usage.md"
     },

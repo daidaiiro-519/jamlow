@@ -4,7 +4,7 @@
 
 ## 読み書きの手順
 
-1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press`、`compare`、`work` では `doing`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
+1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press`、`compare` では `doing`、`work` では `doing` と `product`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
    - `db_list`：`as_file` と `limit` 1000で呼び、できたファイルを渡す。
    - `ArtifactData`：`db_op` は `list`、`out_dir` は毎回新しい空のフォルダにして、できた種類ごとのフォルダを渡す。一覧に表示された版は、保存に使う。
    - 画面が見つからないためにデータを読めないときは、[backup.md](backup.md) の「続きを始める」を行う。
@@ -23,6 +23,7 @@
 |---|---|
 | `principles`、`propose`、`document` | [principles.md](principles.md) に従う |
 | `save` | 依頼された作業の後に、[backup.md](backup.md) の「保存する」を行う。人に知らせず、確認もしない |
+| `playback`、`proven` | 依頼された作業の前に [playback.md](playback.md) を読み、6体の振り返りを、次の `begin` に付ける。`proven` は、依頼された作業の後に改善案にする |
 | `review` | 依頼された作業の後に、[usage.md](usage.md) に従って作業を振り返る |
 | `unplaced` | 依頼された作業の後に、[structure.md](structure.md) の「今のプロダクト」に従って場面に加える。人に知らせず、確認もしない |
 | `update` | 下の「画面の更新」に従う |
@@ -67,6 +68,7 @@
 - 同じ段階が続くときの更新は、`db_write` の `update` で、`doing/<ID>` の `beat` に今の時刻（ミリ秒）を書くだけでもよい。`doing/<ID>` がなければ、人の採用や差し戻しで作業が終わっているので、更新しない。10分を過ぎると、画面に「更新がありません」と表示される。
 - `refused` が返ったら、アイテムのステータスと合っていない。ステータスを直接書き換えずに、理由に従う。
 - `list` が `stopped`（止まった作業）を返したら、別の作業を依頼されたときも、最後の返信で、アイテムの名前と、止まった段階か待っている操作を伝える。`asked` があれば、人が「再開を依頼」を押しているので、`beat` で更新してから、止まった段階から続ける。ほかの作業は、依頼されるまで始めない。
+- `next`、`finish`、`end` には、終えた段階の担当の感想（`felt`）を付ける。書き方と、返事の `handed`（引き継いだ内容）への対応は、[playback.md](playback.md) にある。
 
 ### 6体のセリフ
 
