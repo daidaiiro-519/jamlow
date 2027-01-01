@@ -1,4 +1,4 @@
-// 配布する画面の検査（scripts/screen.mjs）が、わざと崩した画面の崩れを見つけ、崩れのない画面では何も見つけないことを確かめる。
+// 配布する画面の検査（scripts/screen.mjs）が、わざと崩した画面の崩れを見つけ、崩れのない画面では何も見つけないことを確かめる。ほかの画面との見た目の違いと、iPadの向きも確かめる。
 import {execFile} from 'node:child_process'
 import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {createRequire} from 'node:module'
@@ -23,6 +23,14 @@ ok('別の場所の、同じ大きさのずれを見つけない',twice.code===1
 ok('採用した案どおりの配置を、理由と一緒に合格にしない',kept.code===0&&/採用した案どおり（div\.top div\.card svg\.way）.*理由：絵を主役にする案のため（幅=広い）/.test(kept.s),kept)
 ok('幅の狭い完成イメージで、端末ごとの配置を検査した',narrow.code===0&&!/配置/.test(narrow.s),narrow)
 ok('ない画面を、検査済みにした',none.code===2&&!/崩れ0件/.test(none.s),none)
+// 同じ部品の色と形の違い：チケットの色だけを変えた画面は不合格、ホームと同じ画面は合格。iPadの向き：通知だけに頼る画面は不合格
+const look=q=>[`予約=${pathToFileURL(at('ticket')).href}?${q}`,'--wide','390','--beside',`ホーム=${at('ticket')}`],[same,other,meantLook,chosen,stuck,turns]=await Promise.all([run([...look('same'),'--sheet',join(out,'同じ.webp')]),run(look('other')),run([...look('other'),'--meant','button.ticket=返却が遅れた本を目立たせる案のため']),run(look('chosen')),run([`図書館=${pathToFileURL(at('turn')).href}?notice`]),run([`図書館=${pathToFileURL(at('turn')).href}?resize`])])
+ok('ホームと同じ部品の画面を、違うと判定した',same.code===0&&/同じ部品3件を比べて、見た目の違い0件/.test(same.s)&&/"looked":\{"screens":\["予約"\],"with":\["ホーム"\],"at":\d{13},"view":\{/.test(same.s),same)
+ok('ホームと違う部品の、色と角の丸みの差を表示しない',other.code===1&&/見た目の違い（button\.ticket）「星の図鑑」の面の色が#ffe2b8（ホームは#ffffff）、角の丸みが4px（ホームは14px）/.test(other.s)&&!/looked/.test(other.s),other)
+ok('依頼どおりの違いを、理由と一緒に合格にしない',meantLook.code===0&&/依頼どおり（button\.ticket）.*理由：返却が遅れた本を目立たせる案のため/.test(meantLook.s),meantLook)
+ok('比べる画面にない状態の色を、部品の違いと判定した',chosen.code===0&&/比べる画面にない状態（button\.chosen）/.test(chosen.s),chosen)
+ok('iPadの向きを変えても、前の向きの配置が残る画面を見つけない',stuck.code===1&&/配置が変わらない（iPadの向き）横に向けると、\d+か所/.test(stuck.s),stuck)
+ok('iPadの向きに合わせて配置が変わる画面を、崩れと判定した',turns.code===0&&/配置の崩れ0件/.test(turns.s),turns)
 const shown=n=>{const f=join(out,'画像','P-12-'+n+'.json');return existsSync(f)?JSON.parse(readFileSync(f,'utf8')):{}},webp=/^data:image\/webp;base64,/
 ok('今の画面の画像を、モバイルとPCの大きさで保存しない',now.code===0&&['search','ask'].every(n=>shown(n).at>0&&shown(n).screen===n&&webp.test(shown(n).mobile)&&webp.test(shown(n).pc)),now)
 ok('保存できない名前の画面を撮った',odd.code===2,odd)

@@ -88,7 +88,7 @@ func (p *Page) Store(all []Change) (Result, error) {
 	}
 	writes = p.counted(p.ended(writes, then), then)
 	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unmeasured(writes, then)
-	return Result{Text: text, Writes: p.writes(writes...)}.spoken(writes), nil
+	return p.settled(Result{Text: text, Writes: p.writes(writes...)}.spoken(writes))
 }
 
 const formed = "%d件のデータの形式を確認しました。"
@@ -222,6 +222,9 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 			if why := alone(then[c][id]); why != "" && !reflect.DeepEqual(then[c][id], p.data[c][id]) {
 				bad = append(bad, fmt.Sprintf("plans/%s：%s", id, why))
 			}
+		}
+		if c == "plans" && stale(p.data[c][id], then[c][id]) {
+			bad = append(bad, fmt.Sprintf("plans/%s：絵を変えた後に、今の画面と比べていない。もう一度比べて、checked の looked を書き直す", id))
 		}
 		// The person sees what changes only in the pictures.
 		if st := field(then["answers"][id], "state"); c == "plans" && object(then[c][id], "change") == nil && object(then["items"][id], "scope") != nil && (st == "" || st == "open") {

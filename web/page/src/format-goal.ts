@@ -1,21 +1,11 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Ms,Ref,Indexes} from './format'
+import type {Text,Row,Ms,Ref,Indexes} from './format'
 
 /**
  * @minItems 4
  * @maxItems 4
  */
 export type Box = [number, number, number, number]
-export interface Row {
-  /**
-   * 名前
-   */
-  name: Text
-  /**
-   * 説明
-   */
-  note?: Text
-}
 export interface Made {
   /**
    * 名前

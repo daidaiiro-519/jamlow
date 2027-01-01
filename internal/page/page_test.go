@@ -18,7 +18,7 @@ const plan = `{"id":"P-90","version":2,"data":{"ask":"検索","trouble":"見つ�
 func rows(t *testing.T, with map[string]string) []File {
 	t.Helper()
 	dir, l := t.TempDir(), []File{}
-	for _, c := range append([]string{"imports", "product", "doing"}, Needs...) {
+	for _, c := range append([]string{"imports", "product", "doing", "remarks"}, Needs...) {
 		path := filepath.Join(dir, c)
 		if err := os.WriteFile(path, []byte(with[c]), 0600); err != nil {
 			t.Fatal(err)

@@ -1,6 +1,7 @@
-// プロダクトの画面を、3つの幅で実際に表示し、文字のはみ出し、ボタンの間隔、横スクロールを検査する。続けて4つの端末で表示し、絵の広がりと、横に並ぶ枠と絵のずれを検査する。使い方は details/screen.md。
+// プロダクトの画面を、3つの幅で実際に表示し、文字のはみ出し、ボタンの間隔、横スクロールを検査する。続けて4つの端末で表示し、絵の広がりと、横に並ぶ枠と絵のずれ、iPadの向きを変えた後の配置を検査する。使い方は details/screen.md。
 //   node screen.mjs '本の検索=http://localhost:3000/' '予約の完了=http://localhost:3000/book/1 >> button.reserve'
 //   node screen.mjs '本の検索=http://localhost:3000/' --devices 端末.webp   4つの端末の画面を、1枚に並べた画像も作る
+//   node screen.mjs '予約の完了=確認.html' --beside 'ホーム=http://localhost:3000/' --sheet 並べた画像.webp   同じ部品の色と角の丸みを、ほかの画面と比べる
 //   node screen.mjs --now 'search=http://localhost:3000/' --id P-12 --into 画像   今の画面を、モバイルとPCの大きさで撮り、画像/P-12-search.json を作る
 // 終了コード：0 崩れなし、1 崩れあり、2 検査できない
 import {execFileSync} from 'node:child_process'
@@ -18,9 +19,10 @@ const screens=positionals.map(s=>target(s,false)),others=o.beside.map(s=>target(
 if(!screens.length&&!now.length||wide.some(w=>!(w>=200)))stop('検査する画面を「名前=場所」で、幅を200以上の数で指定する')
 // 幅を狭い物だけに指定したとき（完成イメージなど）は、端末ごとの配置を検査しない
 const DEVICES=[['スマートフォン',390,844],['iPad縦',820,1180],['iPad横',1180,820],['PC',1440,900]],layout=screens.length>0&&wide.some(w=>w>=700)
-const meant=o.meant.map(m=>{const at=m.indexOf('=');if(at<1||!m.slice(at+1).trim())stop(`採用した案どおりの配置は「部品=理由」の形で指定する：${m}`);return{name:m.slice(0,at).trim(),note:m.slice(at+1).trim()}})
+const meant=o.meant.map(m=>{const at=m.indexOf('=');if(at<1||!m.slice(at+1).trim())stop(`依頼どおりの違いは「部品=理由」の形で指定する：${m}`);return{name:m.slice(0,at).trim(),note:m.slice(at+1).trim()}})
 if(o.devices&&(!/\.webp$/.test(o.devices)||!layout||screens.length>3))stop('4つの端末の画像は、名前を .webp にし、検査する画面を1〜3つ指定する（--wide は、700以上の幅を含める）')
 if(o.sheet&&!screens.length)stop('並べた画像には、検査する画面を「名前=場所」で指定する')
+if(others.length&&!screens.length)stop('比べるときは、検査する画面を「名前=場所」で指定する')
 if(now.length&&(!/^[A-Z]{1,4}-[0-9]{2,}$/.test(o.id??'')||!o.into))stop('今の画面を撮るときは、--id にアイテムのID、--into にフォルダを指定する')
 for(const s of now)if(!/^[a-z][a-z0-9-]*$/.test(s.name)||now.filter(x=>x.name===s.name).length>1)stop(`今の画面の名前は、重複しない英小文字、数字、- にする：${s.name}`)
 if(o.sheet&&!/\.webp$/.test(o.sheet))stop('並べた画像の名前は .webp にする')
@@ -68,6 +70,32 @@ const placed=()=>{const seen=e=>e.checkVisibility({contentVisibilityAuto:true,op
  pairs(boxes,(a,b)=>{const t=Math.abs(a.top-b.top);return t>2&&t<40&&{edge:'上',far:Math.round(t)}})
  pairs(pictures.filter(x=>large(x)&&!fixed(x.e)),(a,b)=>{if(Math.max(a.width,b.width)/Math.min(a.width,b.width)>1.25)return;const t=Math.abs(a.top-b.top),l=Math.abs(a.bottom-b.bottom);return Math.max(t,l)>2&&Math.max(t,l)<40&&(t>=l?{edge:'上',far:Math.round(t)}:{edge:'下',far:Math.round(l)})})
  return{size,off:off.map(({in:_,...o})=>o)}}
+/** Runs inside the page of one device: where its blocks stand. */
+const blocks=()=>{const seen=e=>e.checkVisibility({contentVisibilityAuto:true,opacityProperty:true,visibilityProperty:true})
+ const path=e=>{const p=[];for(;e&&e!==document.body&&p.length<3;e=e.parentElement){p.unshift(e.id?'#'+e.id:e.tagName.toLowerCase()+[...e.classList].filter(c=>!/\d|^(svelte|css|sc)-/.test(c)).slice(0,1).map(c=>'.'+c).join(''));if(e.id)break}return p.join(' ')}
+ return[...document.body.querySelectorAll('*')].filter(e=>!e.parentElement?.closest('svg')&&getComputedStyle(e).display!=='inline'&&seen(e)).map(e=>{const r=e.getBoundingClientRect();return{name:path(e),box:[r.left,r.top+scrollY,r.width].map(Math.round)}}).filter(b=>b.box[2]>innerWidth*.05)}
+/** The blocks of one list that stand nowhere in the other. */
+const away=(a,b)=>{const by={};for(const y of b)(by[y.name]??=[]).push(y);return a.filter(x=>!by[x.name]?.some(y=>y.box.every((v,i)=>Math.abs(v-x.box[i])<=3)))}
+
+/** Runs inside the page: the parts with a colour or a frame, as the person would see them. */
+const parts=()=>{const seen=e=>e.checkVisibility({contentVisibilityAuto:true,opacityProperty:true,visibilityProperty:true}),cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+ const hex=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return d[3]<8?'':'#'+[...d.slice(0,3)].map(x=>x.toString(16).padStart(2,'0')).join('')+(d[3]<250?'（濃さ'+Math.round(d[3]/2.55)+'%）':'')}
+ const face=s=>[...new Set([hex(s.backgroundColor),...[...s.backgroundImage.matchAll(/(?:rgba?|color|oklch|hsla?)\([^()]*\)/g)].map(m=>hex(m[0]))].filter(Boolean))].sort().join('+')
+ return[...document.body.querySelectorAll('*')].filter(e=>!e.closest('svg')&&seen(e)).flatMap(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();if(r.width<24||r.height<14)return[]
+  const color=face(s),line=parseFloat(s.borderTopWidth)>0&&s.borderTopStyle!=='none'?hex(s.borderTopColor):'';if(!color&&!line)return[]
+  const title=(e.querySelector('b,strong,h1,h2,h3,h4')?.textContent??(e.children.length<3?e.textContent:'')).replace(/\s+/g,' ').trim(),kinds=[...e.classList].filter(c=>!/\d{2}|^(svelte|css|sc)-/.test(c)),tag=e.tagName.toLowerCase()
+  return[{name:tag+kinds.slice(0,2).map(c=>'.'+c).join(''),tag,kinds,title,color,line,round:Math.min(Math.round(parseFloat(s.borderTopLeftRadius)||0),Math.round(r.height/2))}]})}
+const ROUND=3
+/** What differs from every part of the same title or of the same class on the other screens. It is told against the one of the same title. */
+function differs(mine,theirs){const bad=[],other=new Set(),none='なし',same=(a,b)=>a.color===b.color&&a.line===b.line&&Math.abs(a.round-b.round)<=ROUND;let count=0
+ for(const t of mine){const titled=theirs.filter(h=>t.title&&h.title===t.title&&h.tag===t.tag),kind=theirs.filter(h=>h.tag===t.tag&&h.kinds.some(k=>t.kinds.includes(k))),like=titled.length?titled:kind;if(!like.length)continue
+  // 比べる画面にない状態（選択中、操作待ちなど）の色は、部品の違いではない。形だけを比べる
+  const state=t.kinds.filter(k=>!kind.some(h=>h.kinds.includes(k))),as=[...titled,...kind].some(h=>same(t,h)),shape=h=>Math.abs(h.round-t.round)<=ROUND&&!h.line===!t.line;if(!as&&state.length&&kind.some(shape)){other.add(t.tag+state.map(k=>'.'+k).join(''));continue}
+  count++;if(as)continue
+  const far=h=>(h.color!==t.color)+(h.line!==t.line)+(Math.abs(h.round-t.round)>ROUND),h=like.reduce((a,b)=>far(b)<far(a)?b:a),by=[h.color!==t.color&&`面の色が${t.color||none}（${h.on}は${h.color||none}）`,h.line!==t.line&&`枠の色が${t.line||none}（${h.on}は${h.line||none}）`,Math.abs(h.round-t.round)>ROUND&&`角の丸みが${t.round}px（${h.on}は${h.round}px）`].filter(Boolean).join('、')
+  const was=bad.find(b=>b.name===t.name&&b.by===by);if(was)was.count++;else bad.push({name:t.name,title:t.title.length>20?t.title.slice(0,20)+'…':t.title,by,count:1})}
+ return{bad,count,other:[...other]}}
+
 /** A picture that is this many times as large as on the phone grew with the screen instead of staying a part of it. */
 const GROWN=1.8
 
@@ -75,19 +103,31 @@ const GROWN=1.8
 const settled=async()=>{const now=()=>document.getElementsByTagName('*').length+' '+document.body.innerText.length+' '+document.documentElement.scrollHeight,wait=()=>new Promise(r=>setTimeout(()=>requestIdleCallback(r,{timeout:1000}),300));await document.fonts.ready;for(let i=0,was=now();i<8;i++){await wait();const is=now();if(is===was)break;was=is}}
 
 const ready=o.start&&(await import(pathToFileURL(resolve(o.start)).href)).default
-async function open(s,width,height=width<700?844:820){const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});p.setDefaultTimeout(15000);try{await ready?.(p);await p.goto(s.url,{waitUntil:'load'});await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});if(s.press.length)await p.evaluate(settled);for(const q of s.press){await p.locator(q).first().click();await p.waitForTimeout(300)}await p.evaluate(settled);return p}catch(e){await p.close();throw Error(`${s.name}（幅${width}）を表示できない：${e.message.split('\n')[0]}`)}}
+async function open(s,width,height=width<700?844:820,still=false){const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});p.setDefaultTimeout(15000);try{/* 端末の中には、画面の向きを変えても、matchMedia の通知が届かない物がある */if(still)await p.addInitScript(()=>{const m=window.matchMedia;window.matchMedia=q=>{const r=m.call(window,q);r.addEventListener=r.addListener=()=>{};Object.defineProperty(r,'onchange',{set(){},get:()=>null});return r}});await ready?.(p);await p.goto(s.url,{waitUntil:'load'});await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});if(s.press.length)await p.evaluate(settled);for(const q of s.press){await p.locator(q).first().click();await p.waitForTimeout(300)}await p.evaluate(settled);return p}catch(e){await p.close();throw Error(`${s.name}（幅${width}）を表示できない：${e.message.split('\n')[0]}`)}}
 
 const found=await Promise.all(screens.map(async s=>{const bad=[];for(const w of wide){const p=await open(s,w);for(const b of await p.evaluate(inspect)){const key=JSON.stringify([b.kind,b.text,b.at]),same=bad.find(x=>x.key===key);if(same)same.wide.push(w);else bad.push({...b,key,wide:[w]})}await p.close()}return{s,bad}})).catch(async e=>{await browser.close();stop(`未検証：${e.message}`)})
 for(const{s,bad}of found){console.log(`${s.name}：幅${wide.join('、')}pxで、崩れ${bad.length}件`);for(const b of bad)console.log(`  ${b.kind}${b.text?`「${b.text}」`:''}（${b.at}、幅${b.wide.join('、')}px）${b.by}`)}
+
+const TURNS=[[820,1180],[1180,820]]
+/** Turns an iPad both ways, and tells what does not stand where it does when the screen is opened that way. */
+async function turned(s){return(await Promise.all(['横','縦'].map(async(to,i)=>{const from=TURNS[i],at=TURNS[1-i],p=await open(s,...from,true);await p.setViewportSize({width:at[0],height:at[1]});await p.waitForTimeout(300);await p.evaluate(settled);const now=await p.evaluate(blocks);await p.close()
+  const look=async()=>{const q=await open(s,...at),b=await q.evaluate(blocks);await q.close();return b},first=await look();if(!away(first,now).length)return[]
+  // 開くたびに位置が変わる部品は、向きが原因ではない
+  const second=await look(),off=away(first,now).filter(x=>!away([x],second).length);return off.length?[{to,count:off.length,names:[...new Set(off.map(x=>x.name))].slice(0,3)}]:[]}))).flat()}
 
 const used=new Set(),uneven=!layout?[]:await Promise.all(screens.map(async s=>{const on=await Promise.all(DEVICES.map(async([device,w,h])=>{const p=await open(s,w,h),r=await p.evaluate(placed),shot=o.devices?'data:image/png;base64,'+(await p.screenshot()).toString('base64'):'';await p.close();return{device,w,h,src:shot,...r}})),phone=on[0].size,bad=[]
  const add=(name,device,kind,by)=>{const same=bad.find(b=>b.name===name&&b.kind===kind);if(same)same.on.push(`${device}${by}`);else bad.push({name,kind,on:[`${device}${by}`]})}
  for(const{device,size}of on.slice(1))for(const k in size){const n=size[k]/phone[k];if(n>=GROWN&&!(k.endsWith(' の丸')&&size[k.slice(0,-3)]/phone[k.slice(0,-3)]>=GROWN))add(k,device,'絵の広がり',`で${Math.round(phone[k])}px→${Math.round(size[k])}px（${n.toFixed(1)}倍）`)}
  for(const{device,off}of on)for(const x of off)add(`${x.a} と ${x.b}`,device,'横の並びのずれ',`で${x.edge}の端が${x.far}px`)
+ for(const t of await turned(s))add('iPadの向き',`${t.to}に向けると`,'配置が変わらない',`、${t.count}か所が、最初から${t.to}で開いた画面と違う（${t.names.join('、')}など）`)
  for(const b of bad){b.why=meant.find(m=>m.name===b.name)?.note;if(b.why)used.add(b.name)}
  return{s,shots:on,bad:bad.filter(b=>!b.why),kept:bad.filter(b=>b.why)}})).catch(async e=>{await browser.close();stop(`未検証：${e.message}`)})
 for(const{s,bad,kept}of uneven){console.log(`${s.name}：${DEVICES.map(d=>d[0]).join('、')}で、配置の崩れ${bad.length}件`);for(const b of bad)console.log(`  ${b.kind}（${b.name}）${b.on.join('、')}`);for(const b of kept)console.log(`  採用した案どおり（${b.name}）${b.on.join('、')}　理由：${b.why}`)}
-for(const m of meant)if(!used.has(m.name)&&layout)console.log(`当てはまる配置がない理由：${m.name}（検査の結果にある部品の名前を、そのまま書く）`)
+// ほかの画面と、同じ部品の色と形を比べる
+const looked=!others.length?[]:await (async()=>{const look=async s=>{const p=await open(s,390),l=await p.evaluate(parts);await p.close();return l.map(x=>({...x,on:s.name}))},theirs=(await Promise.all(others.map(look))).flat()
+ return Promise.all(screens.map(async s=>{const{bad,count,other}=differs(await look(s),theirs);for(const b of bad){b.why=meant.find(m=>m.name===b.name)?.note;if(b.why)used.add(b.name)}return{s,count,other,bad:bad.filter(b=>!b.why),kept:bad.filter(b=>b.why)}}))})().catch(async e=>{await browser.close();stop(`未検証：${e.message}`)})
+for(const{s,count,other,bad,kept}of looked){const say=b=>`（${b.name}）${b.title&&`「${b.title}」`}${b.count>1?`など${b.count}か所`:''}${b.title||b.count>1?'の':''}${b.by}`;console.log(`${s.name}：${others.map(x=>x.name).join('、')}と同じ部品${count}件を比べて、見た目の違い${bad.reduce((n,b)=>n+b.count,0)}件`);for(const b of bad)console.log(`  見た目の違い${say(b)}`);for(const b of kept)console.log(`  依頼どおり${say(b)}　理由：${b.why}`);if(other.length)console.log(`  比べる画面にない状態（${other.join('、')}）：同じ状態の画面を --beside に加えるか、並べた画像で色を確かめる`)}
+for(const m of meant)if(!used.has(m.name)&&(layout||others.length))console.log(`当てはまる違いがない理由：${m.name}（検査の結果にある部品の名前を、そのまま書く）`)
 
 /** 画面のデータベースに保存できる大きさまで、画質を下げた webp */
 const small=(p,src,w,h,most,from=.85)=>p.evaluate(async([src,w,h,most,from])=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);let d='';for(const q of[.85,.7,.55,.4,.25].filter(q=>q<=from)){d=c.toDataURL('image/webp',q);if(d.length<most)break}return d},[src,w,h,most,from])
@@ -109,5 +149,5 @@ if(o.sheet){// ほかの画面と1枚に並べた画像。検査した画面に�
   await p.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));const size=await p.evaluate(()=>[document.body.offsetWidth,document.body.offsetHeight]),shot='data:image/png;base64,'+(await p.screenshot({clip:{x:0,y:0,width:size[0],height:size[1]},fullPage:true})).toString('base64')
   const data=await small(p,shot,...size,180000)
   writeFileSync(o.sheet,Buffer.from(data.split(',')[1],'base64'));writeFileSync(o.sheet.replace(/webp$/,'json'),JSON.stringify({beside:data}))
-  console.log(`並べた画像：${o.sheet}（${size.join('×')}）\n次に行うこと：画像を開いて比べる。直した後に、${o.sheet.replace(/webp$/,'json')} を、内容を会話に書かずに shots/<ID> へ merge で保存し、runs/<ID> の inside.beside に {"alt":"並べた画像の説明","shot":"beside","size":[${size.join(',')}]} を書く`)}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
-await browser.close();process.exit([...found,...uneven].some(f=>f.bad.length)?1:0)
+  console.log(`並べた画像：${o.sheet}（${size.join('×')}）\n次に行うこと：画像を開いて比べる（名前も種類も違う部品の違いは、画像でしか見つからない）。${looked.some(l=>l.bad.length)?'見た目の違いを直し、もう一度実行する。':''}直した後に、${o.sheet.replace(/webp$/,'json')} を、内容を会話に書かずに shots/<ID> へ merge で保存する。受け入れの前は、runs/<ID> の inside.beside に {"alt":"並べた画像の説明","shot":"beside","size":[${size.join(',')}]} を書く${others.length&&!looked.some(l=>l.bad.length)?`。案では、plans/<ID> の checked に ${JSON.stringify({looked:{screens:screens.map(s=>s.name),with:others.map(s=>s.name),at:Date.now(),view:{alt:'並べた画像の説明',shot:'beside',size},...(k=>k.length?{meant:k}:{})([...new Map(looked.flatMap(l=>l.kept).map(b=>[b.name,{name:b.name,note:b.why}])).values()])}})} を書く`:''}`)}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
+await browser.close();process.exit([...found,...uneven,...looked].some(f=>f.bad.length)?1:0)

@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Line,Felt,Given,Run,View} from './format-run'
-import type {Goal,Structure,Scenes,Mix,Shown,Row,Made} from './format-goal'
+import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
+import type {Goal,Structure,Scenes,Mix,Shown,Made} from './format-goal'
 
 export type Text = string
 /**
@@ -499,45 +499,6 @@ export interface Scope {
    */
   keep: string[]
 }
-export interface Improve {
-  /**
-   * データの種類。根拠にしたデータ
-   */
-  data: '使用量' | '同じ指摘' | 'やり直し' | '止まった作業'
-  /**
-   * 根拠の数値
-   */
-  proof: Proof
-  /**
-   * 使用量が多い作業。listのreviewのheavyから作成した改善案だけに書く。根拠にした作業のアイテムのID
-   */
-  of?: Ref
-  /**
-   * 変更を使い始めた日時。この後に5件が完了すると、効果を確認する
-   */
-  since?: Ms
-  /**
-   * 試した内容。listのprovenから作成した改善案だけに書く。値は、provenのimproveをそのまま使う
-   */
-  tried?: string
-}
-/**
- * 最後の行が、改善の前の値
- */
-export interface Proof {
-  /**
-   * 単位
-   */
-  unit: '%' | '件' | '回' | '万トークン'
-  /**
-   * 数値。対策の前後を比べるときだけ、2行にする
-   */
-  rows: Figure[]
-  /**
-   * 単位が % のとき、残りの部分の名前（例：新しい作業）
-   */
-  rest?: string
-}
 export interface Figure {
   /**
    * 名前。何の数値か（例：同じ会話の読み直し）
@@ -592,6 +553,10 @@ export interface Plan {
    * 変更前と変更後の絵。アイテムにscopeがあるときに書く。画面の「変更する範囲」に並べて表示され、変わる部分に名前の付いた枠が付く
    */
   change?: Change
+  /**
+   * 見せる前の確認。案を見せる前に確かめたこと。足りない間は「採用待ち」に進めない。画面には表示しない
+   */
+  checked?: Ready
 }
 /**
  * 推奨する案と、その理由
@@ -707,6 +672,16 @@ export interface Change {
    * 同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope="同じ文" を付ける。wasの同じ部分にも付ける
    */
   now: string
+}
+export interface Row {
+  /**
+   * 名前
+   */
+  name: Text
+  /**
+   * 説明
+   */
+  note?: Text
 }
 export interface Answer {
   /**

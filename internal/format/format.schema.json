@@ -851,6 +851,11 @@
      "$ref": "#/$defs/change",
      "x-name": "変更前と変更後の絵",
      "description": "アイテムにscopeがあるときに書く。画面の「変更する範囲」に並べて表示され、変わる部分に名前の付いた枠が付く"
+    },
+    "checked": {
+     "$ref": "#/$defs/ready",
+     "x-name": "見せる前の確認",
+     "description": "案を見せる前に確かめたこと。足りない間は「採用待ち」に進めない。画面には表示しない"
     }
    },
    "x-output": "plan",
@@ -4306,6 +4311,100 @@
      },
      "x-name": "超過の確認",
      "description": "0.23までの版で保存した、見込みを超える前の確認。新しく書かない"
+    }
+   }
+  },
+  "ready": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "looked か none のどちらか1つと、uses を書く。画面のないプロダクトでは looked も none も書かない",
+   "properties": {
+    "looked": {
+     "$ref": "#/$defs/looked",
+     "x-name": "今の画面との比較"
+    },
+    "none": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "今の画面と比べない理由",
+     "description": "画面が変わらない案だけに書く（例：手順だけの変更で、画面は変わらない）"
+    },
+    "uses": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/use"
+     },
+     "x-name": "学びと指摘の使い方"
+    }
+   }
+  },
+  "looked": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "screens",
+    "with",
+    "at",
+    "view"
+   ],
+   "description": "scripts/screen.mjs の --beside が、見た目の差が0件のときに表示した値をそのまま書く。絵を直したら、もう一度比べて書き直す",
+   "properties": {
+    "screens": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "x-name": "比べた完成イメージの画面"
+    },
+    "with": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "x-name": "比べた今の画面"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "比べた日時"
+    },
+    "view": {
+     "$ref": "#/$defs/view",
+     "x-name": "並べた画像"
+    },
+    "meant": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/row"
+     },
+     "x-name": "依頼どおりに変えた部品",
+     "description": "nameは部品、noteは理由"
+    }
+   }
+  },
+  "use": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "how"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[NR]-[0-9]{2,}$",
+     "x-name": "学びか指摘のID"
+    },
+    "how": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "この案での使い方",
+     "description": "案のどこで、どう使ったか。当てはまらない指摘は、その理由"
     }
    }
   },

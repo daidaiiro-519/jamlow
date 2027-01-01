@@ -4,7 +4,7 @@
 
 ## 読み書きの手順
 
-1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press`、`compare` では `doing`、`work` では `doing` と `product`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
+1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press` では `doing`、`compare` では `doing`、`product`、`remarks`、`work` では `doing` と `product`（案の作成の段階では、`begin` でも `next` でも `remarks` も）、`propose` と、案を保存するときは `product` と `remarks`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
    - `db_list`：`as_file` と `limit` 1000で呼び、できたファイルを渡す。
    - `ArtifactData`：`db_op` は `list`、`out_dir` は毎回新しい空のフォルダにして、できた種類ごとのフォルダを渡す。一覧に表示された版は、保存に使う。
    - ウィジェットがあるプロダクト（`product/widget` がある）では、どの操作でも、`product` と `doing` も保存して渡す。
@@ -55,7 +55,7 @@
 
 段階のある作業は、段階を始める前に `work` に渡し、返された `writes` を保存する。アイテムのステータスも同じ保存で変わるので、`answers` と `doing` を自分で書かない。人は、画面の同じ場所で、誰が何をしているかと、最後の更新を確かめる。終わってからまとめて保存しない。
 
-`begin` と `next` の返事の `documents` に、始める段階の担当（下の6体）の文書が入っている。その手順を、次の段階の前に最後まで行う。文書の中のリンクは、`file` と同じフォルダから読む。段階を減らしたときは、抜けた担当の文書も一緒に届くので、省略しない。
+`begin` と `next` の返事の `documents` に、始める段階の担当（下の6体）の文書が入っている。その手順を、次の段階の前に最後まで行う。`known` があれば、案に使う学びと指摘なので、[jam.md](jam.md) に従う。文書の中のリンクは、`file` と同じフォルダから読む。段階を減らしたときは、抜けた担当の文書も一緒に届くので、省略しない。
 
 | `do` | 使う場面 |
 |---|---|

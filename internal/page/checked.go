@@ -1,0 +1,117 @@
+package page
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/daidaiiro-519/jamlow/internal/backup"
+)
+
+// Known is one thing that was learned before: the change that the last look back
+// hands on, or a remark that the person made again and again.
+type Known struct {
+	ID    string `json:"id"`
+	Say   string `json:"say"`
+	Count int    `json:"count,omitempty" jsonschema:"how often the person remarked it"`
+}
+
+// heed is how many remarks a plan has to answer, those made most often first.
+const heed = 8
+
+// choosing is the status in which the person is asked to adopt a plan.
+const choosing = "採用待ち"
+
+func (p *Page) known() []Known {
+	l, all := []Known{}, []Known{}
+	if pb := p.rules.Playback; pb != nil && pb.Next != nil && pb.Next.Off == 0 {
+		l = append(l, Known{ID: pb.Next.ID, Say: pb.Next.Say})
+	}
+	for _, id := range slices.Sorted(maps.Keys(p.data["remarks"])) {
+		if r := p.data["remarks"][id]; p.since(r, 0) >= enough {
+			all = append(all, Known{id, field(r, "name"), p.since(r, 0)})
+		}
+	}
+	slices.SortStableFunc(all, func(a, b Known) int { return cmp.Compare(b.Count, a.Count) })
+	return append(l, all[:min(heed, len(all))]...)
+}
+
+// drawn tells whether the product has screens: a result of it was checked on one.
+func (p *Page) drawn() bool {
+	for _, r := range p.data["runs"] {
+		in := object(r, "inside")
+		if len(array(in, "screens")) > 0 || object(in, "beside") != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// unchecked tells what has not been checked of a plan that the person is to see.
+func (p *Page) unchecked(plan backup.Doc) (l []string) {
+	c := object(plan, "checked")
+	if p.drawn() && object(c, "looked") == nil && field(c, "none") == "" {
+		l = append(l, "今の画面との比較：screen.md に従って比べ、表示された値を checked の looked に書く。画面が変わらない案は、none に理由を書く")
+	}
+	rest := []string{}
+	for _, k := range p.known() {
+		if !slices.ContainsFunc(array(c, "uses"), func(u backup.Doc) bool { return field(u, "id") == k.ID }) {
+			rest = append(rest, k.ID+"「"+k.Say+"」")
+		}
+	}
+	if len(rest) > 0 {
+		l = append(l, "学びと指摘の使い方：checked の uses に、次の1件ずつの使い方（how）を書く："+strings.Join(rest, "、"))
+	}
+	return l
+}
+
+// settled refuses what would show the person a plan before it was checked.
+func (p *Page) settled(r Result) (Result, error) {
+	// Where not everything could be read, this only corrects what was wrong.
+	if r.Refused != "" || p.partly {
+		return r, nil
+	}
+	then, err := p.with(r.Writes)
+	if err != nil {
+		return Result{}, err
+	}
+	if then.partly {
+		return r, nil
+	}
+	was, bad := p.rules.Facts().Items, []string{}
+	for id, i := range then.rules.Facts().Items {
+		if i.Status != choosing || was[id].Status == choosing {
+			continue
+		}
+		if p.data["product"] == nil || p.data["remarks"] == nil {
+			return Result{}, fmt.Errorf("product と remarks の一覧も files に指定してください。%s を「%s」に進める前に、案の確認が終わったかを調べるためです", id, choosing)
+		}
+		if l := then.unchecked(then.data["plans"][id]); len(l) > 0 {
+			bad = append(bad, id+" は、確認が終わっていないため「"+choosing+"」に進めません。足りない確認：\n・"+strings.Join(l, "\n・"))
+		}
+	}
+	if len(bad) > 0 {
+		slices.Sort(bad)
+		return Result{Refused: strings.Join(bad, "\n"), Writes: []Write{}}, nil
+	}
+	return r, nil
+}
+
+// stale tells whether the pictures were changed after they were compared.
+func stale(before, now backup.Doc) bool {
+	looked := object(object(now, "checked"), "looked")
+	if looked == nil || !reflect.DeepEqual(looked, object(object(before, "checked"), "looked")) {
+		return false
+	}
+	pictures := func(d backup.Doc) (l []string) {
+		for _, a := range array(d, "answers") {
+			l = append(l, field(a, "picture"))
+		}
+		c := object(d, "change")
+		return append(l, field(c, "was"), field(c, "now"))
+	}
+	return !slices.Equal(pictures(before), pictures(now))
+}

@@ -2,6 +2,7 @@ package page
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,7 +26,7 @@ func principles(list string) string {
 
 func with(t *testing.T, sent map[string]string, remark string) *Page {
 	t.Helper()
-	files := rows(t, sent)
+	files := slices.DeleteFunc(rows(t, sent), func(f File) bool { return f.Collection == "remarks" })
 	if remark != "" {
 		files = append(files, File{"remarks", rows(t, map[string]string{"product": remark})[1].Path})
 	}

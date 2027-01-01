@@ -90,7 +90,9 @@ type Result struct {
 	// Roles names these members. Their documents lie beside the app, which adds them.
 	Roles []string `json:"-"`
 	// Handed is the one thing to change that the last look back handed to this stage.
-	Handed string  `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
+	Handed string `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
+	// Known is what the makers have learned, for the one who makes the plan.
+	Known  []Known `json:"known,omitempty" jsonschema:"what was learned and what the person remarked three times or more: use each in the plan, and write how in checked.uses of the plan"`
 	Writes []Write `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
 }
 
@@ -104,7 +106,7 @@ type Document struct {
 // File is one saved page of a collection, one document a line, or a folder with
 // one file per document.
 type File struct {
-	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish also remarks; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"`
+	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"`
 	Path       string `json:"path" jsonschema:"absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"`
 }
 
@@ -291,9 +293,17 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		}
 		all = append(all, Change{Op: w.Op, Path: w.Path, Data: d})
 	}
+	// Whoever makes the plan starts from what was learned before.
+	var known []Known
+	if slices.Contains(c.Roles, "jam") && o.ID != "product" && o.ID != "harness" {
+		if p.data["remarks"] == nil {
+			return Result{}, errors.New("remarks の一覧も files に指定してください。案の作成に、3回以上の指摘を使うためです")
+		}
+		known = p.known()
+	}
 	r, err := p.Store(all)
 	if r.Refused == "" {
-		r.Roles, r.Handed = c.Roles, c.Handed
+		r.Roles, r.Handed, r.Known = c.Roles, c.Handed, known
 		r.Text = c.Text + strings.TrimPrefix(r.Text, fmt.Sprintf(formed, len(all)))
 	}
 	return r, err
@@ -333,10 +343,10 @@ func (p *Page) Compared(id string, with []string) (Result, error) {
 		all = append(all, Write{Op: "update", Path: "items/" + id, Data: kept})
 	}
 	if len(left) == 0 {
-		return Result{Text: "照合は済んでいます。" + open, Writes: p.writes(all...)}, nil
+		return p.settled(Result{Text: "照合は済んでいます。" + open, Writes: p.writes(all...)})
 	}
 	// An item is written once: what the end of the work changes goes with the marks.
 	kept["compared"] = marks
 	all = append([]Write{{Op: "update", Path: "items/" + id, Data: kept}}, all...)
-	return Result{Text: "重複と矛盾の照合を保存します。" + open, Writes: p.writes(all...)}, nil
+	return p.settled(Result{Text: "重複と矛盾の照合を保存します。" + open, Writes: p.writes(all...)})
 }
