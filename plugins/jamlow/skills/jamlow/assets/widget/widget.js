@@ -17,7 +17,7 @@ widget = {
   layout: 2, initialState: { at: 0, page: "", wait: 0, you: [], play: [] }, refreshMinutes: 60,
   load(ctx) {
     const d = storage.get("data", null), at = Date.parse(d?.at ?? ""), s = ctx.state;
-    s.at = isNaN(at) ? 0 : at; s.page = /^https:\/\/claude\.ai\/[\w/-]+$/.test(str(d?.page)) ? d.page : "";
+    s.at = isNaN(at) ? 0 : at; s.page = /^https:\/\/claude\.ai\/[\w/?=&.-]+$/.test(str(d?.page)) ? d.page : "";
     s.you = works(d?.you, true); s.play = works(d?.play, false); s.wait = Number.isInteger(d?.wait) && d.wait >= s.you.length ? d.wait : s.you.length;
   },
   timeline(ctx) {

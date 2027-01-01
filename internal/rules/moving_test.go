@@ -38,4 +38,11 @@ func TestWhatMoves(t *testing.T) {
 	if got, want := line(play), []string{"P-03 貸出 実装中 flow ", "P-06 書評 案の作成中 jam ", "H-01 検査 実装中 tune ", "W-1 もっと速く 要望の確認中 dig session", "harness 次のゴール案 案の作成中 tune goal-harness"}; !slices.Equal(got, want) {
 		t.Errorf("%q", got)
 	}
+	// What an earlier press on the goal left waiting is over.
+	s.Goals["product"] = Goal{"text": "g", "conds": []any{map[string]any{"name": "c"}}, "lack": map[string]any{"at": 9000000., "said": "速さ"}}
+	s.Doing["product"] = &Work{Steps: []string{"案の作成"}, At: 1000000, Wait: &Wait{Text: "サインイン"}}
+	you, play = s.Moving()
+	if got := append(line(you), line(play)...); slices.ContainsFunc(line(you), func(l string) bool { return l[:3] == "pro" }) || !slices.Contains(line(play), "product 達成条件の追加案 案の作成中 jam goal-product") {
+		t.Errorf("%q", got)
+	}
 }

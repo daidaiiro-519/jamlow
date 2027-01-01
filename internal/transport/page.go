@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
@@ -113,24 +114,25 @@ func Page(project Project) (*mcp.Server, error) {
 		return &mcp.Tool{Name: name, Description: description, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closed}}
 	}
 	now := func() int64 { return time.Now().UnixMilli() }
-	// keep writes the file of a widget into the folder of its product.
-	keep := func(w *page.Widget) error {
+	// keep writes the file of a widget into the folder of its product. A widget
+	// is no reason to stop the work: one that can't be written is left out, and
+	// told again at the next operation.
+	keep := func(w *page.Widget) *page.Widget {
 		if w == nil {
 			return nil
 		}
-		link, repos, err := project.Find()
-		if err != nil {
-			return err
+		dir := ""
+		if link, repos, err := project.Find(); err != nil {
+			return nil
+		} else if link == w.Page {
+			dir = top("")
+		} else if i := slices.IndexFunc(repos, func(r page.Repository) bool { return r.Page == w.Page }); i >= 0 {
+			dir = repos[i].Dir
 		}
-		if link == w.Page {
-			return w.Keep(top(""))
+		if w.Keep(dir) != nil && w.Keep("") != nil {
+			return nil
 		}
-		for _, r := range repos {
-			if r.Page == w.Page {
-				return w.Keep(r.Dir)
-			}
-		}
-		return w.Keep("")
+		return w
 	}
 	// show adds to the result of an operation what it changes on the widget.
 	show := func(p *page.Page) func(page.Result, error) (*mcp.CallToolResult, page.Result, error) {
@@ -138,9 +140,7 @@ func Page(project Project) (*mcp.Server, error) {
 			if err == nil {
 				r, err = p.Shown(r, now())
 			}
-			if err == nil {
-				err = keep(r.Widget)
-			}
+			r.Widget = keep(r.Widget)
 			return nil, r, err
 		}
 	}
@@ -168,11 +168,7 @@ func Page(project Project) (*mcp.Server, error) {
 		}
 		l := p.Listed(in.IDs...)
 		l.Stopped = p.Stopped(now())
-		if l.Widget = p.Widget(now()); l.Widget != nil {
-			if err = keep(l.Widget); err != nil {
-				return nil, page.Listed{}, err
-			}
-		}
+		l.Widget = keep(p.Widget(now()))
 		l.Update = p.Newer(Version, Bundled())
 		l.Harness = p.Drawn(page.Installed(filepath.Dir(Bundled())))
 		if dir := top(in.Project); dir != "" && (link != "" || in.Project != "") {

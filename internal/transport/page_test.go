@@ -203,5 +203,16 @@ func TestTheWidgetOfAProduct(t *testing.T) {
 		if b, err := os.ReadFile(file); err != nil || !strings.Contains(string(b), `棚の地図を見たい`) {
 			t.Errorf("several %v: %v %s", several, err, b)
 		}
+		// A folder that can't be written is no reason to refuse the work.
+		if err := os.RemoveAll(filepath.Join(top, ".jamlow")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(top, ".jamlow"), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		r, err = c.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"files": files}})
+		if err != nil || r.IsError || !strings.Contains(r.Content[0].(*mcp.TextContent).Text, "jamlow-widget-") {
+			t.Errorf("several %v: %v %+v", several, err, r)
+		}
 	}
 }

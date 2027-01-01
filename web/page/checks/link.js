@@ -14,6 +14,7 @@ let p=await open('#P-45');ok('opens the item: '+await h1(p),(await h1(p)).includ
 // 2. The next link while it is open, also to the same item after another screen.
 await to(p,'#P-46');ok('opens the next: '+await h1(p),(await h1(p)).includes(await title(p,'P-46')));
 await p.locator('.back').first().click();await p.waitForTimeout(300);ok('back leads home',await home(p));await to(p,'#P-46');ok('the same link works again',(await h1(p)).includes(await title(p,'P-46')));
+await p.locator('.book:has-text("原則")').first().click();await p.waitForTimeout(300);const book=await p.locator('#app').innerText();await to(p,'#P-46');ok('leaves the principles',(await p.locator('#app').innerText())!==book&&(await h1(p)).includes(await title(p,'P-46')));
 // 3. A link comes before the place where the person was.
 await p.waitForTimeout(500);await p.goto('about:blank');await p.goto(at+'#P-45');await p.waitForFunction(()=>!document.getElementById('start'));ok('before the last place: '+await h1(p),(await h1(p)).includes(await title(p,'P-45')));
 // 4. The goals and the session.

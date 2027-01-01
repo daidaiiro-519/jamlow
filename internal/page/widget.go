@@ -19,8 +19,8 @@ import (
 type Widget struct {
 	Link string `json:"link" jsonschema:"the widget's artifact"`
 	File string `json:"file" jsonschema:"absolute path of the file to publish there as data.json, and nothing else"`
-	// Writes are sent once the file is published, so that a failure is not taken for done.
-	Writes []Write `json:"writes" jsonschema:"send these after the file is published, with the writes of the operation already stored"`
+	// Writes are sent before the file is published: of two works at once, only the later one may publish.
+	Writes []Write `json:"writes" jsonschema:"send these after the writes of the operation and before the file is published; refused means that another work has just published"`
 	// Page is the page of the product, by which the folder for the file is found.
 	Page string `json:"-"`
 	feed feed

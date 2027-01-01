@@ -9,6 +9,7 @@ function open(name:string){
  const goal=name.match(/^goal-(product|harness)$/)?.[1] as 'product'|'harness'|undefined
  if(goal)app.kind=goal
  // What no longer exists leads home, where the rest stands.
+ app.reading=false
  const to=goal?'goal':name==='session'||app.v.item(name)?name:''
  if(to===app.open&&!goal)return
  app.walk=null;app.sides=[];go(to)

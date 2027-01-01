@@ -415,6 +415,10 @@ func Restore(top, link, repository string, p *Page) (Restored, error) {
 	}
 	maps.DeleteFunc(all, func(c string, _ map[string]backup.Doc) bool { return !slices.Contains(Whole, c) })
 	r := Restored{Page: page(from), Branch: branch}
+	// The widget of the old page opens the new one from now on, and has to be told.
+	if w := all["product"]["widget"]; w != nil && link != "" {
+		all["product"]["widget"] = backup.Doc{"link": w["link"], "page": link}
+	}
 	if at > 0 {
 		r.Saved = time.UnixMilli(at).Format("2006-01-02 15:04 MST")
 	}
@@ -433,7 +437,7 @@ func Restore(top, link, repository string, p *Page) (Restored, error) {
 	for _, c := range Whole {
 		for _, id := range slices.Sorted(maps.Keys(all[c])) {
 			if now := p.data[c][id]; now != nil {
-				if c+"/"+id != "product/page" && !reflect.DeepEqual(now, all[c][id]) {
+				if c+"/"+id != "product/page" && c+"/"+id != "product/widget" && !reflect.DeepEqual(now, all[c][id]) {
 					r.Different = append(r.Different, c+"/"+id)
 				}
 				continue

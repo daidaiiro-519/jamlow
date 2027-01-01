@@ -165,7 +165,7 @@ export interface Data {
       why?: string
     }
     /**
-     * iPhoneのウィジェットを使うプロダクトだけに保存する。atとshownは、ウィジェットのデータを公開した後に、ツールが返すwritesで保存する。自分で書かない
+     * iPhoneのウィジェットを使うプロダクトだけに保存する。atとshownは、ツールが返すwritesで保存する。自分で書かない
      */
     widget?: {
       /**

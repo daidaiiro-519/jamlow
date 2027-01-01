@@ -209,6 +209,12 @@ func (p *Page) Shown(r Result, t int64) (Result, error) {
 	if r.Refused != "" || p.data["product"]["widget"] == nil {
 		return r, nil
 	}
+	// Where the widget itself is written, its version is known only after that: the next list tells.
+	for _, w := range r.Writes {
+		if c, id := w.at(); c+"/"+id == "product/widget" {
+			return r, nil
+		}
+	}
 	n, err := p.with(r.Writes)
 	if err != nil {
 		return r, err

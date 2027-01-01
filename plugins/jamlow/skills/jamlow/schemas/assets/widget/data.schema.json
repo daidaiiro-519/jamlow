@@ -23,7 +23,7 @@
       "title": "画面のリンク",
       "description": "プロダクトの画面",
       "type": "string",
-      "pattern": "^https://claude\\.ai/[A-Za-z0-9_/-]+$"
+      "pattern": "^https://claude\\.ai/[A-Za-z0-9_/?=&.-]+$"
     },
     "wait": {
       "title": "操作待ちの件数",

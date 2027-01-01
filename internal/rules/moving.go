@@ -92,12 +92,17 @@ func (s *State) Moving() (you, play []Moving) {
 				title = map[string]string{"product": "プロダクトゴール案", "harness": "作り方のゴール案"}[k]
 			}
 			you = append(you, Moving{k, title, statuses[Choosing], who, "goal-" + k})
-		} else if d := s.Doing[k]; d != nil && g != nil && (isSet(g, "done") || isSet(g, "lack")) {
+		} else if g != nil && (isSet(g, "done") || isSet(g, "lack")) {
+			pressed, _ := g["done"].(float64)
+			if lack, _ := g["lack"].(map[string]any); !isSet(g, "done") {
+				pressed, _ = lack["at"].(float64)
+			}
+			d := current(s.Doing[k], int64(pressed))
 			m := Moving{k, "次のゴール案", "案の作成中", map[string]string{"product": "jam", "harness": "tune"}[k], "goal-" + k}
 			if !isSet(g, "done") {
 				m.Title = "達成条件の追加案"
 			}
-			if d.Wait != nil {
+			if d != nil && d.Wait != nil {
 				m.Status = Act
 				you = append(you, m)
 			} else {

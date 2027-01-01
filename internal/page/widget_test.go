@@ -89,3 +89,28 @@ func TestTheWidgetFileStaysSmall(t *testing.T) {
 		t.Errorf("%d %d %d", w.feed.Wait, len(w.feed.You), len(b))
 	}
 }
+
+// The version of the widget's own document is known only once it is stored.
+func TestTheWidgetWaitsForItsOwnWrite(t *testing.T) {
+	p := read(t, map[string]string{"items": item, "plans": plan, "product": hung})
+	r, err := p.Shown(Result{Writes: []Write{{Op: "set", Path: "product/widget", Data: map[string]any{"link": "https://claude.ai/artifact/other", "page": "https://claude.ai/artifact/x?v=2"}}}}, now)
+	if err != nil || r.Widget != nil {
+		t.Errorf("%+v %v", r.Widget, err)
+	}
+}
+
+// A page that was lost takes its links with it: the widget opens the new one.
+func TestTheWidgetOpensTheRestoredPage(t *testing.T) {
+	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
+	with := library()
+	with["product"] += "\n" + strings.Replace(hung, `"page"`, `"at":1,"shown":["P-90 採用待ち"],"page"`, 1)
+	p := all(t, with)
+	save(t, p, top, Saving{Visibility: "private"}, 5)
+	r := restore(t, top, all(t, map[string]string{}))
+	if got := sent(t, r)["product"]; !strings.Contains(got, `{"data":{"link":"https://claude.ai/artifact/widget","page":"https://claude.ai/`+`artifact/New"},"id":"widget"`) {
+		t.Error(got)
+	}
+	if r = restore(t, top, p); len(r.Different) != 0 {
+		t.Error(r.Different)
+	}
+}
