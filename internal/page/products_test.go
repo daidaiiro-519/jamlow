@@ -2,11 +2,13 @@ package page
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/daidaiiro-519/jamlow/internal/format"
 	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
@@ -193,6 +195,26 @@ func TestManyProductsFit(t *testing.T) {
 	for _, f := range all {
 		if f.Wait != 30 || len(f.You) == 0 {
 			t.Errorf("%s %d %d", f.Name, f.Wait, len(f.You))
+		}
+	}
+}
+
+// The widget reads 20: one more would be a name to choose with nothing behind it.
+func TestNoMoreProductsThanTheWidgetReads(t *testing.T) {
+	for n, ok := range map[int]bool{19: true, 20: false} {
+		own, doc := feed{Name: "図書館", Page: books}, map[string]any{"name": "図書館"}
+		l := []any{}
+		for i := range n {
+			o := Sibling{fmt.Sprint("館", i), fmt.Sprint(arts, i)}
+			own.Others, l = append(own.Others, o), append(l, map[string]any{"name": o.Name, "page": o.Page})
+		}
+		doc["others"] = l
+		part, _ := json.Marshal(own)
+		if _, err := Together(laid(t, "part.json", string(part)), laid(t, "live.json", `{}`), laid(t, "widget.js", named), false); (err == nil) != ok {
+			t.Error(n, err)
+		}
+		if bad, err := format.Faults("product", "products", doc); err != nil || (len(bad) == 0) != ok {
+			t.Error(n, bad, err)
 		}
 	}
 }

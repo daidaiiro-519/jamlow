@@ -291,7 +291,7 @@
       "others": {
        "type": "array",
        "minItems": 1,
-       "maxItems": 20,
+       "maxItems": 19,
        "items": {
         "type": "object",
         "additionalProperties": false,

@@ -48,6 +48,10 @@ type Publish struct {
 // most is what the iPhone takes of data.json.
 const most = 16 << 10
 
+// many is how many products widget.js reads: this one and the 19 others that
+// product/products can name.
+const many = 20
+
 // named is the line of widget.js that holds the products the person can choose.
 const named = "const PRODUCTS = [];"
 
@@ -141,6 +145,9 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 	}
 	if len(all) == 0 {
 		return nil, errors.New("ほかに表示しているプロダクトはありません。widget.md の「使うのをやめる」に従ってください")
+	}
+	if len(all) > many {
+		return nil, fmt.Errorf("ウィジェットに表示できるプロダクトは、%d件までです（今は%d件）", many, len(all))
 	}
 	names, last := []string{}, ""
 	seen = map[string]bool{}
