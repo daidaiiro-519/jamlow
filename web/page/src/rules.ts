@@ -86,7 +86,7 @@ const told=new Map<string,string[]>()
 export const takersOf=(steps:string[],on:'wish'|'goal'|'plan'|'build'):string[]=>{const k=JSON.stringify([on,steps]);let l=told.get(k);if(!l)told.set(k,l=ask({takes:{steps,on}}) as string[]);return l}
 /** How a work is at `now`, and since when: `until` is the time its next word is announced for, and a silent one is `asked` where the person wants it to go on. `asked` in the question is when they last let it go on. */
 export type Stands={state:'you'|'hold'|'play'|'stop';since:number;until?:number;asked?:boolean}
-let then=0;const stood=new Map<string,Stands>()
-export const standsOf=({at,beat,until,wait}:Pick<Doing,'at'|'beat'|'until'|'wait'>,now:number,asked=0):Stands=>{const q={at,beat,until,wait,now,asked},k=JSON.stringify(q);if(now!==then){stood.clear();then=now}let x=stood.get(k);if(!x)stood.set(k,x=ask({stands:q}) as Stands);return x}
+const stood=new Map<string,Stands>()
+export const standsOf=({at,beat,until,wait}:Pick<Doing,'at'|'beat'|'until'|'wait'>,now:number,asked=0):Stands=>{const q={at,beat,until,wait,now,asked},k=JSON.stringify(q);let x=stood.get(k);if(stood.size>500)stood.clear();if(!x)stood.set(k,x=ask({stands:q}) as Stands);return x}
 /** Whether what came out of a check is what was expected. */
 export const matches=({want,got}:{want:string;got:string}):boolean=>ask({run:{want,got}})

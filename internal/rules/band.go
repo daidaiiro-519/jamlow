@@ -64,7 +64,8 @@ func (w Work) Takers(on string) []string {
 // it, where somebody else took the step before, and everyone whose stage was
 // left out, so that a small change misses none of them.
 func (w Work) Arrives(on string) []string {
-	if w.Step < 0 || w.Step >= len(w.Steps) {
+	// Nobody designs or verifies anything any more while it is only merged.
+	if w.Step < 0 || w.Step >= len(w.Steps) || merges(w.Steps) {
 		return nil
 	}
 	who, l := w.Takers(on), []string{}

@@ -196,10 +196,11 @@ func TestWorkWithATimeIsNotNamedBeforeIt(t *testing.T) {
 	}
 	until := func(minutes int64) int64 { return t0 + minutes*60000 }
 	p := read(t, map[string]string{
-		"items":   one("P-90", "検索", "") + one("P-91", "通知", "") + one("P-92", "印刷", ""),
-		"plans":   planned("P-90", "P-91", "P-92"),
-		"answers": adopted("P-90", "working", "") + adopted("P-91", "working", "") + adopted("P-92", "done", ""),
-		"doing":   at("P-90", "実装", fmt.Sprintf(`,"wait":{"text":"GitHubの検査","at":%d,"until":%d}`, t0, until(20))) + at("P-91", "検証", fmt.Sprintf(`,"until":%d`, until(25))) + at("P-92", "マージ", fmt.Sprintf(`,"wait":{"text":"前のマージ","at":%d,"until":%d}`, t0, until(15))),
+		"items":   one("P-90", "検索", "") + one("P-91", "通知", "") + one("P-92", "印刷", "") + one("P-93", "集計", ""),
+		"plans":   planned("P-90", "P-91", "P-92", "P-93"),
+		"answers": adopted("P-90", "working", "") + adopted("P-91", "working", "") + adopted("P-92", "done", "") + adopted("P-93", "done", fmt.Sprintf(`,"doneAt":%d`, until(5))),
+		// The last was left from before the acceptance.
+		"doing": at("P-93", "検証", "") + at("P-90", "実装", fmt.Sprintf(`,"wait":{"text":"GitHubの検査","at":%d,"until":%d}`, t0, until(20))) + at("P-91", "検証", fmt.Sprintf(`,"until":%d`, until(25))) + at("P-92", "マージ", fmt.Sprintf(`,"wait":{"text":"前のマージ","at":%d,"until":%d}`, t0, until(15))),
 	})
 	for minutes, want := range map[int64]string{25: "", 26: "P-92 ", 31: "P-90 P-92 ", 36: "P-90 P-91 P-92 "} {
 		got := ""

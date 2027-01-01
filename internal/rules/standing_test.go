@@ -78,10 +78,13 @@ func TestAnAcceptedItemIsWatchedUntilItIsMerged(t *testing.T) {
 	done(t, s, s.Step("B", "accept", "", now+3))
 	refused(t, work(s, "B", "begin", now+4), "完了しているため")
 	refused(t, work(s, "B", "begin", now+4, "実装", "検証"), "完了しているため")
-	done(t, s, work(s, "B", "begin", now+4, Merging))
+	c := work(s, "B", "begin", now+4, Merging)
+	if done(t, s, c); len(c.Roles) > 0 {
+		t.Errorf("documents for a merge: %v", c.Roles)
+	}
 	done(t, s, s.Work(Operation{Do: "wait", ID: "B", Text: "前のマージ", T: now + 5, Minutes: 10}))
 	status(t, s, "B", "完了")
-	c := s.Resume("B", Merging, now+30*minute)
+	c = s.Resume("B", Merging, now+30*minute)
 	if c.Refused != "" {
 		t.Error(c.Refused)
 	}

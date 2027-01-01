@@ -1,5 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Ref,Text,Row,Ms,Indexes} from './format'
+import type {Line,Felt,Given} from './format-run'
 
 /**
  * @minItems 4
@@ -718,4 +719,59 @@ export interface Shown {
    * PCの画面
    */
   pc?: string
+}
+export interface Doing {
+  /**
+   * 段階の名前
+   */
+  steps: string[]
+  /**
+   * 今の段階の番号（0から）
+   */
+  step: number
+  /**
+   * 作業を始めた日時
+   */
+  at: Ms
+  /**
+   * 最後に更新した日時。予定（until）がなければ、10分を過ぎると、画面に「更新がありません」と表示される
+   */
+  beat: Ms
+  /**
+   * until がなければ、人の操作を待つ。待つ物がなくなったら削除する
+   */
+  wait?: {
+    /**
+     * 必要な操作。人が、どこで、何をするかを1文で書く
+     */
+    text: string
+    /**
+     * 待ち始めた日時
+     */
+    at: Ms
+    /**
+     * 状況を確認する日時。人の操作ではない物（GitHubの検査など）を待つときだけ書く。text は待つ物の名前。画面の「待機中」に表示される。work の minutes が書く
+     */
+    until?: Ms
+  }
+  /**
+   * 次に更新する日時。5分以上かかる処理の間、更新できないときに書く。10分を過ぎても更新がないと、画面に「更新なし」と表示される。work の minutes が書く
+   */
+  until?: Ms
+  /**
+   * 6体のセリフ。作業で起きた出来事の会話。work の talk が書く
+   */
+  lines?: Line[]
+  /**
+   * 今の段階の担当。会話が要約された後に、文書を読み直す担当。work が書く
+   */
+  roles?: ('dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune')[]
+  /**
+   * 担当の感想。段階の終わりの感想。work の felt が書く
+   */
+  felt?: Felt[]
+  /**
+   * 引き継いだ内容。前の振り返りの「次に変えること」。work が書く
+   */
+  given?: Given
 }
