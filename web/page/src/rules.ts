@@ -80,4 +80,7 @@ export type Draft={usable:boolean;sort:'fresh'|'add'|'change'|'';added:string[];
 const drafts=new WeakMap<object,Draft>()
 export const draftOf=(g:Goal|undefined|null):Draft=>{if(!g)return{usable:false,sort:'',added:[],removed:[]};let d=drafts.get(g);if(!d)drafts.set(g,d=ask({goal:{text:g.text,conds:g.conds?.map(c=>({name:c.name,items:c.items})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(c=>({name:c.name,items:c.items}))}}}) as Draft);return d}
 /** Whether what came out of a check is what was expected. */
+const told=new Map<string,string[]>()
+/** Who takes each step of a work, and so whose document Claude works by. `on` says what the work is about. */
+export const takersOf=(steps:string[],on:'wish'|'goal'|'plan'|'build'):string[]=>{const k=JSON.stringify([on,steps]);let l=told.get(k);if(!l)told.set(k,l=ask({takes:{steps,on}}) as string[]);return l}
 export const matches=({want,got}:{want:string;got:string}):boolean=>ask({run:{want,got}})
