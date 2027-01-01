@@ -28,7 +28,7 @@
   {#if app.v.own.set.length}{@render one('tune','原則の追加案',`${app.v.own.set.length}件の原則の案`,app.v.own.set[0].at,()=>{app.news=false;app.reading=true},true)}{/if}
   {#if app.v.own.proposed}{@render one('tune',app.v.change?'原則の変更案':'原則の追加案',app.v.own.proposed.name,app.v.own.proposed.at,()=>{app.news=false;app.reading=true},true)}{/if}
   {#if app.v.answered.length}{@render one('dig','返信',app.v.answered.at(-1)!.reply!.split('\n')[0],app.v.answered.at(-1)!.replyAt,()=>{app.news=false;talkTo(app.v.targetOf(app.v.answered.at(-1)!))})}{/if}
-  {#each app.v.drafted as d (d.kind)}{@render one('jam',d.news,d.ripe?'ゴールを達成できましたか？':d.sort==='add'?added(d.goal!).map(c=>c.name).join('、'):d.goal!.next!.text,d.goal!.next?.at,()=>{app.kind=d.kind;go('goal')},true)}{/each}
+  {#each app.v.drafted as d (d.kind)}{@render one(d.kind==='harness'?'tune':'jam',d.news,d.ripe?'ゴールを達成できましたか？':d.sort==='add'?added(d.goal!).map(c=>c.name).join('、'):d.goal!.next!.text,d.goal!.next?.at,()=>{app.kind=d.kind;go('goal')},true)}{/each}
   {#each app.v.offered as m (m.id)}{@render one('mix','提案',`「${m.name}」の${m.items.length}件をまとめて検討`,m.at,()=>go(m.id),true)}{/each}
   {#each app.v.arrived as e (e.id)}{@render one(whoOf(e.id),yoursToMove(stateOf(app.v.list.find(i=>i.id===e.id)!))?stateOf(app.v.list.find(i=>i.id===e.id)!):'案の作成完了',app.words[e.id].ask,e.madeAt,()=>go(e.id),yoursToMove(stateOf(app.v.list.find(i=>i.id===e.id)!)))}{/each}
   {#each app.v.met1 as m (m.id)}{@const to=app.v.itemOf(m)}<div class="one fresh">{@render oneBody(m.done?undefined:'live',shape(m,[],{}).state,m.note??m.said,m.doneAt,()=>{if(to)go(to);else if(!read.includes(m.id))read=[...read,m.id]},!m.done)}{#if read.includes(m.id)}<div class="because"><small>要望</small><p>{m.said}</p></div>{/if}</div>{/each}
