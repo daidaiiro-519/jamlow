@@ -216,3 +216,46 @@ func TestProposalsMayWaitTogether(t *testing.T) {
 		}
 	}
 }
+
+// The table of the patterns follows the data, in the words of the page, and
+// what a person wrote around it stays.
+func TestPatternsAreMadeFromTheData(t *testing.T) {
+	top, product := t.TempDir(), func(patterns string) Data {
+		return parse(t, `{"product":{"structure":{"at":1,"parts":[{"id":"app","name":"画面","role":"貸出","box":[0,0,1,1]}],"links":[]`+patterns+`}}}`)
+	}
+	at := filepath.Join(top, "docs", "ARCHITECTURE.md")
+	put := func(d Data) string {
+		t.Helper()
+		for _, doc := range must[[]Document](t)(Documents(d)) {
+			if _, err := doc.Put(top); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return string(must[[]byte](t)(os.ReadFile(at)))
+	}
+	if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const own = "# 構成\n\n手書きの説明\n"
+	if err := os.WriteFile(at, []byte(own), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	none := put(product(""))
+	if !strings.HasPrefix(none, own) || strings.Contains(none, "デザインパターン") || put(product(`,"patterns":[]`)) != none {
+		t.Fatalf("without patterns there is no table:\n%s", none)
+	}
+	const table = `,"patterns":[{"name":"リポジトリ","note":"保存を1か所に|まとめる","url":"https://example.com/loans.ts","rows":[{"name":"貸出","note":"loans.ts"},{"name":"使用箇所","note":"%s"}]},{"name":"状態遷移"}]`
+	one := put(product(strings.Replace(table, "%s", "受付", 1)))
+	for _, want := range []string{"| [リポジトリ](https://example.com/loans.ts) | 保存を1か所に\\|まとめる | 貸出：loans.ts<br>受付 |\n", "| 状態遷移 |  |  |\n"} {
+		if !strings.Contains(one, want) {
+			t.Errorf("missing %q in\n%s", want, one)
+		}
+	}
+	two := put(product(strings.Replace(table, "%s", "窓口", 1)))
+	if two != strings.Replace(one, "<br>受付", "<br>窓口", 1) {
+		t.Errorf("more than the row changed:\n%s", two)
+	}
+	if put(product("")) != none {
+		t.Error("the table stays after the last pattern is gone")
+	}
+}

@@ -77,7 +77,34 @@ func structure(s Doc) string {
 			}
 		}
 	}
+	if l := docs(s, "patterns"); len(l) > 0 {
+		b.WriteString("\n### デザインパターン\n\n| 名前 | 内容 | 使用箇所 |\n|---|---|---|\n")
+		for _, p := range l {
+			name := line(str(p, "name"))
+			if u := str(p, "url"); u != "" {
+				name = "[" + name + "](" + line(u) + ")"
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s |\n", name, line(str(p, "note")), strings.Join(used(p), "<br>"))
+		}
+	}
 	return b.String()
+}
+
+// used tells where a pattern is used, in the words of the page.
+func used(p Doc) []string {
+	l := []string{}
+	for _, r := range docs(p, "rows") {
+		name, note := line(str(r, "name")), line(str(r, "note"))
+		switch {
+		case note == "":
+			l = append(l, name)
+		case name == "使用箇所": // the head of the column says it
+			l = append(l, note)
+		default:
+			l = append(l, name+"："+note)
+		}
+	}
+	return l
 }
 
 func (d Document) marks() (string, string) {

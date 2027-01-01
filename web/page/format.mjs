@@ -64,7 +64,7 @@ const outputs=Object.values(D).filter(n=>n['x-output'])
 for(const n of outputs)writeFileSync(join(into,n['x-output']+'.schema.json'),JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',$id:`urn:jamlow:${n['x-output']}:v1`,$comment:NOTE,...fields(n)},null,1)+'\n')
 // The words, from the terms the page shows (src/terms.ts): for the app, which finds the ones not used, and for the skill.
 const bundle=await rolldown({input:join(root,'web/page/src/terms.ts')}),{output}=await bundle.generate({format:'esm'})
-const {terms}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64')),split=s=>s.split('、')
+const {terms,design}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64')),split=s=>s.split('、')
 // Words that many products need for something of their own: whether one has the meaning of the term is for the reader to judge.
 const COMMON=split('準備中、確認待ち、要求、一覧、項目、候補、順番、選択肢、回答、見本、決定、選択、承認、おすすめ、マージ、反映、違い、記録、控え、共有フォルダ、実物、現在地')
 const FINE=['意思決定','間違い','選択欄','記録的','一覧表示'],VAGUE=['分かる','確認できる','比較できる','適切','正しく','使いやすい']
@@ -73,6 +73,8 @@ writeFileSync(join(root,'internal/format/words.json'),JSON.stringify({$comment:N
 const T=JSON.parse(readFileSync(join(root,'internal/format/tokens.json'),'utf8')),group=Object.groupBy(T.colors,t=>t.group)
 writeFileSync(join(skill,'details/tokens.md'),`<!-- ${NOTE.replace('format.schema.json','tokens.json')} -->\n# デザイントークン\n\nJamlowの画面と、完成イメージの中の図で使う色と文字の大きさ。ほかのプロダクトの画面の色は、[picture.md](picture.md) の「プロダクトの画面」に従う。完成イメージの中では、\`var(--main)\` のように名前で使う。値を直接書くと、\`store\` と \`propose\` が \`look\` に、最も近いトークンを返す。\n\n${Object.entries(group).map(([g,l])=>`## ${g}\n\n| 用途 | 名前 | 値 |\n|---|---|---|\n${l.map(t=>`| ${t.name} | \`--${t.key}\` | \`${t.value}\` |`).join('\n')}`).join('\n\n')}\n\n## 文字の大きさ\n\n| 用途 | 名前 | 値 |\n|---|---|---|\n${T.sizes.map(t=>`| ${t.name} | \`--${t.key}\` | ${t.value}px |`).join('\n')}\n`)
 writeFileSync(join(skill,'details/words.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/terms.ts')} -->\n# 用語集\n\n1つの意味に、1つの用語を使う。人が書いた言葉は変えない。\n\n${terms.map(g=>`## ${g.title}\n\n| 用語 | 意味 | 使わない用語 |\n|---|---|---|\n${g.list.map(t=>`| ${t.word} | ${cell(t.means)} | ${t.not??''} |`).join('\n')}`).join('\n\n')}\n`)
+// The same terms for whoever works in the repository, with those of the design.
+writeFileSync(join(root,'docs/GLOSSARY.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/terms.ts')} -->\n# Jamlow ｜ 用語集\n\n[第10原則](PRINCIPLES.md)に基づく、Jamlowの用語と定義。会話、画面、文書、コードでこの用語を使う。画面の用語集と同じ定義から作成する。書き方の基準は [DESIGN.md](DESIGN.md#言葉) にある。\n\n${[...terms,{title:'設計の用語',list:design}].map(g=>`## ${g.title}\n\n| 用語 | 定義 | 使わない用語 |\n|---|---|---|\n${g.list.map(t=>`| ${t.word} | ${cell(t.means)} | ${t.not??'—'} |`).join('\n')}`).join('\n\n')}\n`)
 // The principles every product has in common, so that Claude does not propose one of them for a product.
 const groups=['purpose','together','improve','focus'].map(f=>JSON.parse(readFileSync(join(root,`web/page/src/principles/${f}.json`),'utf8')))
 writeFileSync(join(skill,'details/common.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/principles')} -->\n# 共通の原則\n\nどのプロダクトにも当てはまる原則。画面の「原則」の「共通」に表示する。\n\n${groups.flatMap(g=>g.list).sort((a,b)=>a.no-b.no).map(p=>`${p.no}. ${p.title}：${p.text.join('')}`).join('\n')}\n`)
