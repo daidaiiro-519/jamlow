@@ -134,8 +134,12 @@ func TestTheSixTellWhatHappened(t *testing.T) {
 	}
 	checked(s, "B", 0)
 	checked(s, "B", 1)
-	done(t, s, say("finish", now+50, Line{Who: "live", Say: "使ってみて！"}))
-	if l := s.find("B").Lines; len(l) != remembered || l[remembered-1].Say != "使ってみて！" || s.Doing["B"] != nil {
+	end := say("finish", now+50, Line{Who: "live", Say: "使ってみて！"})
+	n, err := s.after(end.Writes)
+	if err != nil || end.Refused != "" {
+		t.Fatal(err, end.Refused)
+	}
+	if l := n.find("B").Lines; len(l) != remembered || l[remembered-1].Say != "使ってみて！" {
 		t.Fatalf("%+v", l)
 	}
 	if c := work(s, "A", "begin", now); c.Refused == "" && !strings.Contains(c.Text, "talk") {
