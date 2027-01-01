@@ -6,6 +6,7 @@ import {draftWork,itemWork,lineOf,wishWork,type Doing} from './doing'
 import {goalName,type Goal,type Of} from './goal'
 import {wishOver} from './Wishes.svelte'
 import {worksOf} from './session'
+import type {Asked,Me} from './person'
 import {weekOf} from './measure'
 import {phone,type Device,type Seen} from './device'
 import {type Structure,type Inside} from './structure'
@@ -104,6 +105,9 @@ export class App{
  principles=$state.raw<Principles>()
  // What the person said more than once, and what was done about it.
  remarks=$state.raw<{[id:string]:Remark}>({})
+ // How the person wants to be shown in the session, and the picture they asked Claude to fetch.
+ me=$state.raw<Me>()
+ asked=$state.raw<Asked>()
  wishDoing=$derived(Object.fromEntries(this.wishes.flatMap(x=>{const d=wishWork(x,this.doing);return d?[[x.id,lineOf(d,this.clock)]]:[]})))
  drafting=$derived(draftWork(this.kind,this.goal,this.doing))
  v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))

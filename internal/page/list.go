@@ -68,8 +68,16 @@ type Listed struct {
 	Document string `json:"document,omitempty" jsonschema:"a document of this repository with principles that a person wrote: read it before the work, keep to them as to principles, and tell what the change does about each"`
 	// Save tells that the backup is behind.
 	Save string `json:"save,omitempty" jsonschema:"what to do about the backup after the work that was asked for"`
+	// Icon says that the person asked on the page for the picture of their GitHub account.
+	Icon *Icon `json:"icon,omitempty" jsonschema:"the person chose the picture of their GitHub account for the session: fetch it as page.md describes, after the work that was asked for"`
 	// Update is the newer page this plugin brings, where the backlog's own is older.
 	Update *Update `json:"update,omitempty"`
+}
+
+// Icon is when the picture was asked for. One that could not be fetched is not
+// tried again until the person asks again.
+type Icon struct {
+	Asked int64 `json:"asked"`
 }
 
 // Update names both versions and the file that holds the newer page.
@@ -204,6 +212,10 @@ func (p *Page) Listed(ids ...string) Listed {
 	l.Principles, l.Propose = p.principles()
 	l.Review = p.review()
 	l.Unplaced = p.unplaced()
+	if d := p.data["product"]["icon"]; d != nil && field(d, "why") == "" {
+		asked, _ := number(d, "asked")
+		l.Icon = &Icon{asked}
+	}
 	if p.data["product"] == nil || p.data["remarks"] == nil || p.data["doing"] == nil {
 		l.Note = "作業の前に原則と止まった作業を確認するため、product、remarks、doing も読み取り、もう一度 list を実行してください。"
 	}

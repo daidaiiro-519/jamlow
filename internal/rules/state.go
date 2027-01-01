@@ -151,6 +151,7 @@ type Entry struct {
 	Usage    *Usage            `json:"usage,omitempty"`
 	Improve  *Improve          `json:"improve,omitempty"`
 	Compared map[string]string `json:"compared"`
+	Lines    []Line            `json:"lines,omitempty"`
 	// After are the items whose completion the work waits for, once a plan is
 	// adopted. Until is what only the person can decide before it begins.
 	After []string `json:"after,omitempty"`

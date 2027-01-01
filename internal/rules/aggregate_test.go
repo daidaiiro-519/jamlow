@@ -108,6 +108,46 @@ func TestTheStatusFollowsTheWork(t *testing.T) {
 	refused(t, work(s, "B", "begin", now+13), "完了しているため")
 }
 
+// What the six say goes with the work, and stays with the item when the work ends.
+func TestTheSixTellWhatHappened(t *testing.T) {
+	s := compared(load(t, two))
+	done(t, s, s.Adopt("B", "一覧", "", nil, nil, now))
+	say := func(do string, t int64, l ...Line) Command { return s.Work(Operation{Do: do, ID: "B", Talk: l, T: t}) }
+	done(t, s, say("begin", now+1, Line{Who: "jam", To: "flow", Say: " 一覧で決定！ "}, Line{Who: "flow", To: "jam", Say: "作る"}))
+	if l := s.Doing["B"].Lines; len(l) != 2 || l[0].Say != "一覧で決定！" || l[0].At != now+1 || l[1].At <= l[0].At {
+		t.Fatalf("%+v", l)
+	}
+	for why, l := range map[string][]Line{
+		"3つまで":        {{Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}, {Who: "dig", Say: "a"}},
+		"別の2体":        {{Who: "dig", To: "dig", Say: "a"}},
+		"dig、jam、mix": {{Who: "you", Say: "a"}},
+		"1〜16文字":      {{Who: "dig", Say: "この文は、十六文字よりも長い文です"}},
+		"sad か joy":   {{Who: "dig", Say: "a", Look: "angry"}},
+		"終えるとき":       {{Who: "dig", Say: "a", Look: "joy"}},
+	} {
+		refused(t, say("beat", now+2, l...), why)
+	}
+	for n := range int64(30) {
+		done(t, s, say("beat", now+10+n, Line{Who: "live", To: "flow", Say: "1件、出てしまう", Look: "sad"}))
+	}
+	if l := s.Doing["B"].Lines; len(l) != remembered || l[remembered-1].At != now+39 {
+		t.Fatalf("%d", len(l))
+	}
+	checked(s, "B", 0)
+	checked(s, "B", 1)
+	end := say("finish", now+50, Line{Who: "live", Say: "使ってみて！"})
+	n, err := s.after(end.Writes)
+	if err != nil || end.Refused != "" {
+		t.Fatal(err, end.Refused)
+	}
+	if l := n.find("B").Lines; len(l) != remembered || l[remembered-1].Say != "使ってみて！" {
+		t.Fatalf("%+v", l)
+	}
+	if c := work(s, "A", "begin", now); c.Refused == "" && !strings.Contains(c.Text, "talk") {
+		t.Error(c.Text)
+	}
+}
+
 func TestAnAcceptanceNeedsTheResultOfEveryCondition(t *testing.T) {
 	s := load(t, two)
 	s.Sent["B"] = &Status{Answer: "一覧", State: "check", Step: 2}

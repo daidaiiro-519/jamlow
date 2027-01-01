@@ -216,6 +216,27 @@
      "$ref": "#/$defs/review",
      "x-name": "改善案"
     },
+    "icon": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "asked"
+     ],
+     "description": "人が画面で「GitHubのアイコン」を押した印。画像は含まない。取得したら削除し、取得できなければ理由を why に書く",
+     "properties": {
+      "asked": {
+       "$ref": "#/$defs/ms",
+       "x-name": "依頼した日時"
+      },
+      "why": {
+       "type": "string",
+       "maxLength": 60,
+       "description": "取得できなかった理由。画面に表示される",
+       "x-name": "取得できない理由"
+      }
+     },
+     "x-name": "アイコンの取得の依頼"
+    },
     "scenes": {
      "$ref": "#/$defs/scenes",
      "x-name": "場面"
@@ -342,6 +363,18 @@
     "$ref": "#/$defs/doing"
    },
    "x-name": "作業中の段階"
+  },
+  "person": {
+   "description": "この画面を使う人の、セッションでの表示。idは me の1件。本人の画像と名前なので、バックアップにも文書にも保存しない",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "me": {
+     "$ref": "#/$defs/me",
+     "x-name": "あなた"
+    }
+   },
+   "x-name": "あなたの表示"
   },
   "device": {
    "description": "検証環境を開いた端末の検査の結果。idは端末の種類",
@@ -600,6 +633,15 @@
      "$ref": "#/$defs/improve",
      "x-name": "改善案の根拠",
      "description": "作業のデータから作成した改善案だけに書く。書き方は usage.md"
+    },
+    "lines": {
+     "type": "array",
+     "maxItems": 24,
+     "items": {
+      "$ref": "#/$defs/line"
+     },
+     "x-name": "6体のセリフ",
+     "description": "終わった作業の会話の、最後の24個。work が書く"
     }
    },
    "x-output": "item",
@@ -3135,6 +3177,67 @@
      },
      "x-name": "人の操作待ち",
      "description": "人の操作を待つ間だけ書く。操作が済んだら削除する"
+    },
+    "lines": {
+     "type": "array",
+     "maxItems": 24,
+     "items": {
+      "$ref": "#/$defs/line"
+     },
+     "x-name": "6体のセリフ",
+     "description": "作業で起きた出来事の会話。work の talk が書く"
+    }
+   }
+  },
+  "line": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "who",
+    "say",
+    "at"
+   ],
+   "properties": {
+    "who": {
+     "enum": [
+      "dig",
+      "jam",
+      "mix",
+      "flow",
+      "live",
+      "tune"
+     ],
+     "x-name": "話す担当"
+    },
+    "to": {
+     "enum": [
+      "dig",
+      "jam",
+      "mix",
+      "flow",
+      "live",
+      "tune"
+     ],
+     "x-name": "相手",
+     "description": "利用者に話すときは省く"
+    },
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 16,
+     "x-name": "セリフ"
+    },
+    "look": {
+     "enum": [
+      "sad",
+      "joy"
+     ],
+     "x-name": "様子",
+     "description": "sad は失敗、差し戻し、分からないことがあるとき。joy はすべて終わったとき"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "話した日時"
     }
    }
   },
@@ -3182,6 +3285,48 @@
       "$ref": "#/$defs/bad"
      },
      "x-name": "問題"
+    }
+   }
+  },
+  "me": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "use",
+    "at"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "maxLength": 12,
+     "description": "セッションに表示する名前。なければ「あなた」",
+     "x-name": "表示する名前"
+    },
+    "use": {
+     "enum": [
+      "github",
+      "photo",
+      "drawing"
+     ],
+     "description": "表示するアイコン。github はGitHubのアイコン、photo は選んだ写真、drawing はイラスト",
+     "x-name": "表示するアイコン"
+    },
+    "github": {
+     "type": "string",
+     "pattern": "^data:image/(png|jpeg|webp|gif);base64,",
+     "maxLength": 120000,
+     "description": "GitHubのアイコン。透明な部分を残すため、受け取った形式のまま保存する",
+     "x-name": "GitHubのアイコン"
+    },
+    "photo": {
+     "type": "string",
+     "pattern": "^data:image/(png|jpeg);base64,",
+     "maxLength": 120000,
+     "x-name": "選んだ写真"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
     }
    }
   },

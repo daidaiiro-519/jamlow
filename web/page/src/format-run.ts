@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Ms} from './format'
+import type {Text,Ms,Ref} from './format'
 
 /**
  * 実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）
@@ -127,6 +127,137 @@ export type Point1 =
        */
       line: number
     }
+export interface Usage {
+  /**
+   * 見込みのもと。内容と大きさが似た、使用量のある完了したアイテムのID。見込みは、画面がこの平均から計算する
+   */
+  from?: Ref[]
+  /**
+   * 開始時の合計。自動で計測できない環境で、get_session などで調べた、作業を始めたときの会話全体の合計
+   */
+  start?: number
+  /**
+   * 実績。使用したトークンの合計。計測した値だけを書く
+   */
+  used?: number
+  /**
+   * 会話の読み直し。usedのうち、同じ会話を読み直した量（cache_read_input_tokens）。計測した値だけを書く
+   */
+  reread?: number
+  /**
+   * 無駄な使用量。usedのうち、無駄に読み込んだトークンの推定。storeが操作ログから計算して加えるので、自分では書かない
+   */
+  waste?: {
+    /**
+     * 同じファイルの読み直し
+     */
+    read: number
+    /**
+     * 変更のない検査の繰り返し
+     */
+    check: number
+    /**
+     * 失敗した操作のやり直し
+     */
+    retry: number
+    /**
+     * 長すぎる出力の読み込み
+     */
+    long: number
+  }
+  /**
+   * 一緒に実装したアイテム。実績に含まれる、ほかのアイテムのID
+   */
+  with?: Ref[]
+  /**
+   * 会話ごとの内訳。応答の回数と使用量。storeとsaveが操作ログから計算して加えるので、自分では書かない
+   */
+  talks?: {
+    /**
+     * 会話の印
+     */
+    id: string
+    /**
+     * 案の作成の回数
+     */
+    plan: number
+    /**
+     * 実装と検証の回数
+     */
+    build: number
+    /**
+     * 受け入れの後の回数
+     */
+    after: number
+    /**
+     * 使用量
+     */
+    used?: number
+    /**
+     * 会話の読み直し
+     */
+    reread?: number
+    /**
+     * GitHubでの検証
+     */
+    checks?: number
+    /**
+     * GitHubでの検証の回数
+     */
+    runs?: number
+  }[]
+  /**
+   * 必要と判断した理由。いつもの2倍以上でも、減らせる原因がなかったときの理由。書き方は usage.md
+   */
+  needed?: string
+  /**
+   * 超過の理由。実績が見込みを超えた理由
+   */
+  why?: string
+  /**
+   * 超過の確認。0.23までの版で保存した、見込みを超える前の確認。新しく書かない
+   */
+  over?: {
+    /**
+     * 今後の見込み。続けた場合の合計のトークン
+     */
+    to: number
+    /**
+     * 理由
+     */
+    why: string
+    /**
+     * 確認を始めた日時
+     */
+    at: Ms
+    /**
+     * 続行の日時。人が画面で「続行する」を押した日時。変更しない
+     */
+    ok?: Ms
+  }
+}
+export interface Line {
+  /**
+   * 話す担当
+   */
+  who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * 相手。利用者に話すときは省く
+   */
+  to?: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * セリフ
+   */
+  say: string
+  /**
+   * 様子。sad は失敗、差し戻し、分からないことがあるとき。joy はすべて終わったとき
+   */
+  look?: 'sad' | 'joy'
+  /**
+   * 話した日時
+   */
+  at: Ms
+}
 export interface Remark {
   /**
    * 指摘の内容を表す短い名前（例：文字の小ささ）
@@ -473,6 +604,28 @@ export interface Principle {
    * 統合された原則の、統合先のID
    */
   into?: string
+}
+export interface Me {
+  /**
+   * セッションに表示する名前。なければ「あなた」
+   */
+  name?: string
+  /**
+   * 表示するアイコン。github はGitHubのアイコン、photo は選んだ写真、drawing はイラスト
+   */
+  use: 'github' | 'photo' | 'drawing'
+  /**
+   * GitHubのアイコン。透明な部分を残すため、受け取った形式のまま保存する
+   */
+  github?: string
+  /**
+   * 選んだ写真
+   */
+  photo?: string
+  /**
+   * 日時
+   */
+  at: Ms
 }
 export interface Device {
   /**
