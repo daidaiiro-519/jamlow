@@ -61,7 +61,7 @@ func (s *State) Moving() (you, play []Moving) {
 		default:
 			continue
 		}
-		work, on := current(i.work, since), map[string]string{Planning: OnPlan, Making: OnBuild}[stage]
+		work, on := current(i.work, since), map[string]string{Planning: OnPlan, Decided: OnWish, Making: OnBuild}[stage]
 		for _, w := range s.waiting(e.ID) {
 			held[w.ID] = true
 			if work == nil {

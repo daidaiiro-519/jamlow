@@ -62,6 +62,12 @@ func TestAWishAboutAnItemThatWaits(t *testing.T) {
 	if len(you) != 0 || len(play) != 1 || play[0].Status != "要望の確認中" || play[0].Who != "dig" {
 		t.Errorf("%+v %+v", you, play)
 	}
+	// Work on the item itself, in a step of any name, is that look too.
+	s.Doing["P-01"] = &Work{Steps: []string{"確認"}, At: 1000000}
+	if _, play = s.Moving(); len(play) != 1 || play[0].Who != "dig" {
+		t.Errorf("%+v", play)
+	}
+	delete(s.Doing, "P-01")
 	// Without the time of the wish, its work may be of any session before.
 	s.Wishes[0].At, s.Wishes[0].Of = 0, ""
 	if you, play = s.Moving(); len(you)+len(play) != 0 {
