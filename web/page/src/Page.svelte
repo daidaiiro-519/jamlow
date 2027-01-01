@@ -26,11 +26,11 @@
  import Alter from './screens/Alter.svelte'
  import Check from './screens/Check.svelte'
  import Unkept from './Unkept.svelte'
- import {closeSide,openMember,go,quiet,toMoved,talkTo} from './go.svelte'
+ import {closeSide,goBack,openMember,go,quiet,toMoved,talkTo} from './go.svelte'
  import {guard,mend,press,pressGoal,pressMix,adoptAll,respond,showSaving} from './act.svelte'
  import {stopWalk,followCheck} from './check.svelte'
  import {listen} from './sync.svelte'
- import {app,REVIEW,isWide} from './state.svelte'
+ import {app,backSide,backTo,REVIEW,isWide} from './state.svelte'
  listen();showSaving();followCheck()
  // Turning the screen changes only the look: every part stays the same one, so what is open or typed stays too.
  const turn=()=>{app.wide=isWide()}
@@ -43,11 +43,11 @@
 {#if !app.open}
 <Home/>
 {:else if app.open==='goal'&&app.goal}
- <Bar to={`ホーム`} back={()=>go('')}/><div class="goals">{#key app.kind}<GoalView work={app.drafting} now={app.clock} of={app.kind} goal={app.goal} met={app.v.met} ready={app.ready} problem={app.problem} {go} items={app.v.forCond} sending={!!app.sending} consult={()=>talkTo(app.kind)} rank={id=>{const n=app.order.ids.indexOf(id);return n<0?1e6:n}} judge={app.v.ripe} press={pressGoal} stateOf={id=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'案の作成待ち'}}/>{/key}</div>
+ <Bar to={backTo(app.fromList)} back={goBack}/><div class="goals">{#key app.kind}<GoalView work={app.drafting} now={app.clock} of={app.kind} goal={app.goal} met={app.v.met} ready={app.ready} problem={app.problem} {go} items={app.v.forCond} sending={!!app.sending} consult={()=>talkTo(app.kind)} rank={id=>{const n=app.order.ids.indexOf(id);return n<0?1e6:n}} judge={app.v.ripe} press={pressGoal} stateOf={id=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'案の作成待ち'}}/>{/key}</div>
 {:else if app.open==='structure'&&(app.structure||app.product)}
- <Bar to={`${app.sides.at(-1)?.open?'前の画面':'ホーム'}`} back={closeSide}/><Top title={`${app.kind==='product'?'プロダクト':'ハーネス'}の構成`} sub={app.kind==='product'?'できることと仕組み':'AIの役割と仕組み'} s={1}/>{#if app.product}<ScenesView scenes={app.v.scenes} url={app.scenes?.url}/>{/if}{#if app.structure}{#if app.product}<h2 class="chart">構成図</h2>{/if}<div class="whole">{#key app.kind}<StructureView s={app.structure} guard={app.kind==='product'?{...app.security,ready:app.ready,busy:!!app.sending,problem:app.problem,start:guard,mend}:undefined} go={id=>id==='harness'?(app.kind='harness',scrollTo(0,0)):go(id)}/>{/key}</div>{/if}
+ <Bar to={backSide()} back={closeSide}/><Top title={`${app.kind==='product'?'プロダクト':'ハーネス'}の構成`} sub={app.kind==='product'?'できることと仕組み':'AIの役割と仕組み'} s={1}/>{#if app.product}<ScenesView scenes={app.v.scenes} url={app.scenes?.url}/>{/if}{#if app.structure}{#if app.product}<h2 class="chart">構成図</h2>{/if}<div class="whole">{#key app.kind}<StructureView s={app.structure} guard={app.kind==='product'?{...app.security,ready:app.ready,busy:!!app.sending,problem:app.problem,start:guard,mend}:undefined} go={id=>id==='harness'?(app.kind='harness',scrollTo(0,0)):go(id)}/>{/key}</div>{/if}
 {:else if app.open==='device'||app.open===PROBE}
- <Bar to={`${app.open===PROBE?'検査の結果':'ホーム'}`} back={()=>go(app.open===PROBE?'device':'')}/>{#key app.open}<DeviceView d={app.device} probe={app.open===PROBE} found={app.found} {go}/>{/key}
+ <Bar to={app.open===PROBE?'検査の結果':backTo()} back={()=>go(app.open===PROBE?'device':'')}/>{#key app.open}<DeviceView d={app.device} probe={app.open===PROBE} found={app.found} {go}/>{/key}
 {:else if app.open==='changes'}
 <Changes/>
 {:else if app.open==='session'}
@@ -57,7 +57,7 @@
 {:else if app.open==='review'||app.open in REVIEW}
 <Review/>
 {:else if app.open.startsWith('M-')}
- <Bar to={`ホーム`} back={()=>go('')}/>
+ <Bar to={backTo()} back={()=>go('')}/>
  {#if app.mixed}{#key app.mixed.on}<MixView m={app.mixed} words={app.words} conds={id=>app.v.acceptOf(id).length} ready={app.ready} sending={!!app.sending} problem={app.problem} go={openMember} act={pressMix} adopt={adoptAll}/>{/key}{:else}<div class="mixview"><h1>この組み合わせは終了しました</h1><p>アイテムの採用か変更により、まとめて検討する対象ではなくなりました。</p></div>{/if}
 {:else if app.it&&!app.w}
 <Unplanned it={app.it}/>

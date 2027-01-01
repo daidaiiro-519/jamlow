@@ -8,7 +8,7 @@ import {whole as drawn,type Structure,type Inside} from './structure'
 import type {Words} from './words'
 import {place as formalAt,shown as appeared,lift,anchor,keepSpot,lastSpot} from './start'
 import {canSend,stored,watch,keepDevice,type Status,type Wish,type Entry,type Order,type Said,type Mix,type Run as RunOf} from './send'
-import {stands,whole,LISTS,REVIEW,app} from './state.svelte'
+import {stands,whole,LISTS,TABS,REVIEW,app} from './state.svelte'
 import {go} from './go.svelte'
 import {linked} from './link'
 import {respond} from './act.svelte'
@@ -39,7 +39,7 @@ export function listen(){
   if(document.getElementById('start')||!appeared.at||document.hidden||app.walk){t=setTimeout(measure,900);return}
   // What is open above the screen is measured on its own.
   const top=[...document.querySelectorAll<HTMLElement>('#app [role=dialog]')].at(-1),from=performance.now(),bad=inspect(top),cost=Math.ceil(performance.now()-from)
-  const id=(app.open||'home-'+app.kind)+(top?'-'+(top.getAttribute('aria-label')??'sheet'):''),name=(LISTS[app.open]??({'':'ホーム',goal:goalName(app.kind),device:'端末の検査',[PROBE]:'検査用の画面'} as {[k:string]:string})[app.open]??app.v.titleOf(app.open))+(top?`：${top.getAttribute('aria-label')??''}`:'')
+  const id=(app.open||'home-'+app.kind)+(top?'-'+(top.getAttribute('aria-label')??'sheet'):''),name=(LISTS[app.open]??({'':TABS[app.kind],goal:goalName(app.kind),device:'端末の検査',[PROBE]:'検査用の画面'} as {[k:string]:string})[app.open]??app.v.titleOf(app.open))+(top?`：${top.getAttribute('aria-label')??''}`:'')
   if(app.open===PROBE)app.found={name,bad}
   if(!phone)return
   const old=app.devices[phone];let next=addScreen(old,id,{name,bad},cost,appeared.at)
@@ -60,7 +60,7 @@ export function listen(){
  // Everything the first screen needs is here before the page is built, so what comes after that is a change.
  begun=true
  // A page that is loaded again, for a new version or by the person, opens where they were. A link to one screen comes first.
- Promise.resolve().then(()=>{if(linked())return lift(0);const spot=lastSpot();if(spot){if(spot.kind==='product'||spot.kind==='harness')app.kind=spot.kind;if(spot.open&&(['goal','structure','session','history','review','changes','device'].includes(spot.open)||spot.open in REVIEW||app.v.item(spot.open)))go(spot.open)};lift(spot&&spot.open===app.open?spot.y:0)})
+ Promise.resolve().then(()=>{if(linked())return lift(0);const spot=lastSpot();if(spot){if(spot.kind==='product'||spot.kind==='harness')app.kind=spot.kind;if(spot.open&&(['goal','structure','session','history','review','changes','device'].includes(spot.open)||spot.open in REVIEW||app.v.item(spot.open)))go(spot.open)}else if(app.v.list.length)go('session');lift(spot&&spot.open===app.open?spot.y:0)})
  addEventListener('hashchange',linked)
  addEventListener('scroll',()=>{clearTimeout(later);later=window.setTimeout(stay1,300)},{passive:true});
  addEventListener('pagehide',stay1)

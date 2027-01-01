@@ -1,7 +1,7 @@
 // A link opens one screen (JP-96): #P-45 an item, #goal-harness a goal, both when the page opens and while it is open. link.js
 const{chromium}=require('playwright'),fs=require('fs'),{OUT:R,DATA:K}=require('./at'),src=fs.readFileSync(__dirname+'/zero.js','utf8'),D={};
 for(const c of fs.readdirSync(K)){D[c]={};for(const f of fs.readdirSync(K+c))D[c][f.slice(0,-5)]=JSON.parse(fs.readFileSync(K+c+'/'+f))}
-const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace("localStorage.removeItem('jamlow.spot')",'0').replace('window.D=D;',()=>`Object.assign(D,${JSON.stringify(D)});window.D=D;`);
+const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace("localStorage.setItem('jamlow.spot'","localStorage.getItem('jamlow.spot')||localStorage.setItem('jamlow.spot'").replace('window.D=D;',()=>`Object.assign(D,${JSON.stringify(D)});window.D=D;`);
 let bad=0;
 require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8437,async()=>{const b=await chromium.launch(),at='http://localhost:8437/';
 await Promise.all([320,390,1180].map(async W=>{const x=await b.newContext({viewport:{width:W,height:820}});

@@ -14,7 +14,7 @@
  import {weeks,type Same} from '../measure'
  import {amount,part as share} from '../usage'
  import {openFrom,openSide,closeReview} from '../go.svelte'
- import {app,REVIEW} from '../state.svelte'
+ import {app,backSide,REVIEW} from '../state.svelte'
  let m=$derived(app.v.counted), s=$derived(app.v.spent), part=$derived(REVIEW[app.open])
  let last=$derived((n:number)=>m.had?`${n}`:'−')
  let came=$derived(m.same.filter(r=>r.late.length)), calm=$derived(m.same.filter(r=>r.after===0)), open=$derived(m.same.filter(r=>r.after===undefined))
@@ -34,7 +34,7 @@
  {:else if app.improving.length}<div class="list">{#each app.improving as i (i.id)}<button class="made" data-id={i.id} onclick={()=>openFrom(i.id)}><Art kind={i.art}/><span><b>{i.title}</b></span></button>{/each}</div>
  {:else}<div class="work none"><Dino s={0}/><p>採用待ちの改善案はありません</p></div>{/if}</div>
 {:else}
- <Bar to="ホーム" back={closeReview}/>
+ <Bar to={backSide()} back={closeReview}/>
  <Top title="振り返り" sub={week}/>
  <div class="points">
   <div class="wide1"><Card name="プレイバック" look="playback" onclick={app.playback?()=>openSide('review-playback'):undefined}>
