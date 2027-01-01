@@ -24,7 +24,9 @@ type Working={id:string;stage:string;e?:Item;st?:{at?:number;note?:string;log?:{
 /** Adopted work that could begin, but nobody has begun it. */
 export const unbegun=(at:number,now:number)=>`開始されていません・${long(now-at)}`
 /** What the work waits for: something only the person can do, or their word before it begins or uses more than expected. */
-export const waitOf=(i:Working,all:All):{text:string;at:number}|undefined=>{if(!['wait','making','decided'].includes(i.stage))return;const o=i.e?.usage?.over;return o&&!o.ok?{text:'使用量が見込みを超えます。続行する場合は、ボタンを押してください。',at:o.at}:i.start?.ask?{text:i.start.ask,at:i.start.at}:itemWork(i,all)?.wait}
+export const waitOf=(i:Working,all:All,wishes:{id:string;at:number}[]=[]):{text:string;at:number}|undefined=>{if(!['wait','making','decided'].includes(i.stage))return;const o=i.e?.usage?.over;return o&&!o.ok?{text:'使用量が見込みを超えます。続行する場合は、ボタンを押してください。',at:o.at}:i.start?.ask?{text:i.start.ask,at:i.start.at}:asksOf(i,itemWork(i,all)??wishes.map(w=>wishWork(w,all)).find(Boolean))}
+/** What a work asks of the person, until they say that it is done. */
+export const asksOf=(i:{e?:Item},d?:Doing)=>d?.wait&&(i.e?.asked??0)<=d.wait.at?d.wait:undefined
 /** Work without a word for too long, or that could have begun as long ago: where it stopped, and whether the person has already asked for it to go on. What was sent back counts from then. */
 export const stopOf=(i:Working,all:All,now:number):{stage:string;at:number;asked:boolean}|undefined=>{if(waitOf(i,all))return
  const d=itemWork(i,all),back=Math.max(0,...(i.st?.log??[]).filter(p=>p.said==='差し戻し').map(p=>p.at)),at=d?d.beat:i.stage==='making'&&!i.st?.note?Math.max(i.st?.at??0,back):i.start&&!i.start.on?.length&&!i.st?.note?Math.max(i.start.at,back):now
@@ -32,7 +34,9 @@ export const stopOf=(i:Working,all:All,now:number):{stage:string;at:number;asked
 /** Whether the person has asked for work that stopped at `at` to go on, not long ago. */
 export const askedOf=(i:Working,at:number,now:number)=>(i.e?.asked??0)>at&&now-i.e!.asked!<=QUIET
 type All={[id:string]:Doing}
+/** Nobody works while the person is asked for something: once they say that it is done, the silence counts from then. */
+export const toldTo=(i:{e?:Item},d?:Doing)=>{const t=i.e?.asked??0;return d?.wait&&t>d.wait.at&&t>d.beat?{...d,beat:t}:d}
 /** Only an item Claude has to move on can be worked on. */
-export const itemWork=(i:{id:string;stage:string;st?:{at?:number}},all:All)=>['wait','making','decided'].includes(i.stage)?since(all[i.id],i.st?.at??0):undefined
+export const itemWork=(i:{id:string;stage:string;e?:Item;st?:{at?:number}},all:All)=>['wait','making','decided'].includes(i.stage)?toldTo(i,since(all[i.id],i.st?.at??0)):undefined
 export const wishWork=(w:{id:string;at:number},all:All)=>since(all[w.id],w.at)
 export const draftWork=(k:string,g:{next?:unknown;done?:number|null;lack?:{at:number}|null}|undefined,all:All)=>{const t=g&&!g.next&&(g.done||g.lack?.at);return t?goalWork(t,all[k]):undefined}

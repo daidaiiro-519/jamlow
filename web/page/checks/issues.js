@@ -8,7 +8,7 @@ require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text
 await Promise.all([320,390,1180].map(async W=>{const base=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D.wishes,${JSON.stringify(WISHES)});window.D=D;`);
 const p=await b.newPage({viewport:{width:W,height:800}});p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('ERR issues',W,e.message));await p.addInitScript('('+base+')(false)');
 const ok=(t,v)=>{if(!v)console.log('FAIL issues',W,t)};
-try{await p.goto('http://localhost:8397/');await p.waitForSelector('.ask');await p.click('.voice button');
+try{await p.goto('http://localhost:8397/');await p.waitForSelector('.ask,.nextbar');await p.click('.voice button');
 const row=n=>p.locator('.rows .wish',{has:p.locator(`.ticket b:has-text("${n}")`)}),wide=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),shot=n=>process.env.CHECK_OUT&&p.screenshot({path:`${process.env.CHECK_OUT}/issues-${W}-${n}.png`,fullPage:true});
 const before=await p.evaluate(()=>Object.keys(D.items).length);
 for(const n of['起動の不具合','ダークモード','使い方の質問']){const t=await row(n).locator('button.ticket').first().innerText();ok('source and state '+t,t.includes('送信元：GitHub')&&t.includes('判断待ち'))}

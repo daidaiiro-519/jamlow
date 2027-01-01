@@ -15,7 +15,7 @@ const open=async(W,name)=>{const p=await b.newPage({viewport:{width:W,height:760
   refuse:x=>p.evaluate(x=>{window.REFUSE=x},x),card:()=>p.locator('.unkept').innerText(),none:async()=>await p.locator('.unkept').count()===0,said:()=>p.evaluate(()=>sentTexts.length),did:()=>p.evaluate(()=>window.did??[]),ans:i=>p.evaluate(i=>D.answers[i]??null,i),
   // Until the three tries are over.
   failed:()=>p.locator('.unkept .card[role=alert]').waitFor(),press:t=>p.locator(`.unkept button:has-text("${t}")`).click()};
- await p.goto(at);await p.waitForSelector('.ask');return o};
+ await p.goto(at);await p.waitForSelector('.ask,.nextbar');return o};
 const run=(name,f)=>[390,320].map(async W=>{let o;try{o=await open(W,name);await f(o)}catch(e){bad++;console.log('FAIL save',W,name,e.message.split('\n').slice(0,3).join(' '));await o?.p.screenshot({path:`/tmp/sv${W}-${name}-error.png`})}});
 const mixed=async o=>{await o.p.click('.offer');await o.w();await o.p.click('.go.big');await o.w()};
 await Promise.all([

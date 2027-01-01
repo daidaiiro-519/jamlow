@@ -76,7 +76,7 @@ func (s *State) Moving() (you, play []Moving) {
 			m.Who = who(work.Takers(on)[work.Step])
 		}
 		start := s.start(e.ID)
-		if over := e.Usage != nil && e.Usage.Over != nil && e.Usage.Over.OK == 0; over || start != nil && start.Ask != "" || work != nil && work.Wait != nil {
+		if over := e.Usage != nil && e.Usage.Over != nil && e.Usage.Over.OK == 0; over || start != nil && start.Ask != "" || e.holds(work) {
 			m.Status = Act
 			you = append(you, m)
 		} else if work != nil {

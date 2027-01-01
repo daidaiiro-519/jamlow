@@ -27,13 +27,12 @@ html.wide .strip>button>span{min-height:30px}
 html.wide .strip .hill{height:calc(150px*var(--scale,1.25));bottom:var(--road,66px);transform:translateY(41.33%);clip-path:inset(0 0 11%)}
 html.wide .strip .hill path:nth-child(2){transform:translateY(-14px)}
 html.wide .strip .hill path:first-child{clip-path:inset(0 0 25px)}
-/* The next item is one long card with its button at the end. */
-html.wide .halves>.first{grid-column:1/-1;grid-row:3;margin-top:16px;display:grid;grid-template-columns:60px minmax(0,1fr) auto minmax(220px,30%);gap:2px 14px;padding:12px 16px!important}
+/* The next item is one long card. */
+html.wide .halves>.first{grid-column:1/-1;grid-row:3;margin-top:16px;display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:2px 14px;padding:12px 16px!important}
 html.wide .first>.tag{grid-area:1/2}
 html.wide .first>svg:not(.dino){grid-area:1/1/3/2;align-self:center}
 html.wide .first>span{grid-area:2/2;padding:0!important;align-self:start}
 html.wide .first>.dino{position:static;grid-area:1/3/3/4;align-self:center}
-html.wide .first>strong{grid-area:1/4/3/5;align-self:center}
 /* Before the first item, and while the order is edited, there is no second picture: what is done then stands beside the goal. */
 html.wide .halves>.rest{grid-column:2;grid-row:1/4}
 html.wide .rest>:first-child{margin-top:0}html.wide .rest>.whose:first-child{margin-top:16px}
@@ -55,6 +54,7 @@ html.wide div:has(>.beside)>.choice>p{display:none}
 /* The conversation stands at the right, and the screen beside it stays in use. */
 html.wide .talk[role=dialog]{left:auto;right:16px;top:70px;bottom:16px;width:372px;border-radius:24px;box-shadow:0 8px 30px var(--shade)}
 html.wide.chat .say{display:none}
+html.wide.chat .nextbar{right:var(--aside)}html.wide.chat .nextbar .dinob{display:none}
 /* The conditions: the same card as in one column, with its road running along the hills to the flag. */
 html.wide .fixed{position:relative;isolation:isolate;padding:0 20px;overflow:hidden}
 html.wide .fixed>:last-child:not(ul){margin-bottom:16px}
@@ -99,7 +99,7 @@ html.wide .pasts svg{height:110px}
 html.wide .points{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gut)}
 /* Beside the conversation, a tablet has room for one column of home and for narrower plans. */
 @media(max-width:1179px){html.wide.chat .halves{display:block}html.wide.chat .halves>.backlog{margin-top:22px}html.wide.chat .backlog~.rest .strip{min-height:0;margin-top:12px}
- html.wide.chat .halves>.first{grid-template-columns:60px minmax(0,1fr) auto;margin-top:0}html.wide.chat .first>strong{grid-area:3/1/4/4;margin-top:8px}
+ html.wide.chat .halves>.first{grid-template-columns:60px minmax(0,1fr) auto;margin-top:0}
  html.wide.chat ul.accept{padding:14px 48px 0 60px}html.wide ul.accept summary span{font-size:var(--size-small)}
 }
 @media(max-width:1399px){html.wide.chat .beside{grid-template-columns:210px minmax(0,1fr);gap:0 14px}}

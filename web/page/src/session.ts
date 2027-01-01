@@ -1,7 +1,7 @@
 // The session: the work going on now and who of the six takes it. It is worked out from the items, the wishes and what Claude says of its stage (doing.ts); nothing of it is stored.
 import type {Item,Kind} from './query'
 import type {Shaped} from './shape'
-import {ago,unbegun,askedOf,late,lineOf,stopOf,waitOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
+import {ago,toldTo,unbegun,askedOf,late,lineOf,stopOf,waitOf,asksOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
 import {goalName,sortOf,usable,type Goal} from './goal'
 import {takersOf} from './rules'
 export type Member='dig'|'jam'|'mix'|'flow'|'live'|'tune'
@@ -27,21 +27,21 @@ export const does:Record<Turn,string>={採用:'案を確認',受け入れ:'結�
 /** Who takes the step a work is at. The same rule gives Claude the document of that member. */
 const takes=(d:Doing,on:Parameters<typeof takersOf>[1])=>takersOf(d.steps,on)[d.step] as Member
 type Goals={[k in Kind]?:Goal}
-type From={list:Item[];shaped:Shaped[];goals:Goals;doing:{[id:string]:Doing};leftOf:(id:string)=>string[];testing:string[];heldBy:(id:string)=>{id:string}[];planned:(id:string)=>boolean;ripe:Kind[]}
+type From={list:Item[];shaped:Shaped[];goals:Goals;doing:{[id:string]:Doing};leftOf:(id:string)=>string[];testing:string[];heldBy:(id:string)=>{id:string;at:number}[];planned:(id:string)=>boolean;ripe:Kind[]}
 /** Every work that is not finished, the newest first within each state. */
 export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned,ripe}:From,now:number):Work[]{
  const out:Work[]=[],step=(d:Doing)=>d.steps[d.step]
- const told=(d:Doing,to:string)=>d.wait?{state:'you' as State,task:step(d),line:d.wait.text,at:d.wait.at,turn:'操作' as Turn,to}:{state:(late(d,now)?'stop':'play') as State,task:step(d),line:lineOf(d,now),at:d.beat}
+ const told=(d:Doing,to:string,i?:Item)=>(i?asksOf(i,d):d.wait)?{state:'you' as State,task:step(d),line:d.wait!.text,at:d.wait!.at,turn:'操作' as Turn,to}:{state:(late(d,now)?'stop':'play') as State,task:step(d),line:lineOf(d,now),at:d.beat}
  const held=new Set<string>(),begun=(id:string)=>testing.includes(id)?'検証':'実装'
  for(const i of list){
   if(!['wait','choose','making','check','decided'].includes(i.stage))continue
   const add=(who:Member,w:Omit<Work,'id'|'who'|'title'|'kind'>)=>out.push({id:i.id,title:i.title,kind:i.kind,...w,who:i.kind==='harness'?'tune':who})
-  const wishes=heldBy(i.id),wish=wishes.map(w=>doing[w.id]).find(Boolean),d=itemWork(i,doing)??wish;for(const w of wishes)held.add(w.id)
-  const who:Member=d?takes(d,d===wish?'wish':i.stage==='wait'?'plan':'build'):i.stage==='wait'?'jam':testing.includes(i.id)?'live':'flow',asks=waitOf(i,doing),stop=stopOf(i,doing,now)
+  const wishes=heldBy(i.id),wish=toldTo(i,wishes.map(w=>doing[w.id]).find(Boolean)),d=itemWork(i,doing)??wish;for(const w of wishes)held.add(w.id)
+  const who:Member=d?takes(d,d===wish?'wish':i.stage==='wait'?'plan':'build'):i.stage==='wait'?'jam':testing.includes(i.id)?'live':'flow',asks=waitOf(i,doing,wishes),stop=stopOf(i,doing,now)
   if(asks)add(who,{state:'you',task:d?step(d):begun(i.id),line:asks.text,at:asks.at,turn:'操作',to:i.id})
   else if(i.stage==='choose')add('mix',{state:'you',task:'案の採用',line:'案を比較し、採用する案を判断',at:i.at,turn:'採用',to:i.id})
   else if(i.stage==='check')add('live',{state:'you',task:'結果の受け入れ',line:'結果を確認し、受け入れるか、差し戻すかを判断',at:i.at,turn:'受け入れ',to:i.id})
-  else if(d)add(who,{...told(d,i.id),asked:askedOf(i,d.beat,now)})
+  else if(d)add(who,{...told(d,i.id,i),asked:askedOf(i,d.beat,now)})
   else if(wishes.length)add('dig',{state:'wait',task:'要望の確認',line:'要望の確認は未開始',at:i.at})
   else if(i.stage==='wait')add(planned(i.id)?'mix':'jam',{state:'wait',task:planned(i.id)?'案の比較':'案の作成',line:planned(i.id)?'案の比較は未開始':'案の作成は未開始',at:i.at})
   else if(stop)add(who,{state:'stop',begin:i.stage==='decided',asked:stop.asked,task:begun(i.id),line:i.stage==='decided'?unbegun(stop.at,now):`${begun(i.id)}・${ago({steps:[],step:0,at:stop.at,beat:stop.at},now)}`,at:stop.at})
