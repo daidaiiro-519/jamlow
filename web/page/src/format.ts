@@ -152,6 +152,19 @@ export interface Data {
      */
     review?: Review
     /**
+     * アイコンの取得の依頼。人が画面で「GitHubのアイコン」を押した印。画像は含まない。取得したら削除し、取得できなければ理由を why に書く
+     */
+    icon?: {
+      /**
+       * 依頼した日時
+       */
+      asked: Ms
+      /**
+       * 取得できない理由。取得できなかった理由。画面に表示される
+       */
+      why?: string
+    }
+    /**
      * 場面
      */
     scenes?: Scenes
@@ -225,6 +238,15 @@ export interface Data {
    */
   doing?: {
     [k: string]: Doing
+  }
+  /**
+   * あなたの表示。この画面を使う人の、セッションでの表示。idは me の1件。本人の画像と名前なので、バックアップにも文書にも保存しない
+   */
+  person?: {
+    /**
+     * あなた
+     */
+    me?: Me
   }
   /**
    * 検証環境を開いた端末の検査の結果。idは端末の種類
@@ -1157,6 +1179,28 @@ export interface Doing {
      */
     at: Ms
   }
+}
+export interface Me {
+  /**
+   * セッションに表示する名前。なければ「あなた」
+   */
+  name?: string
+  /**
+   * 表示するアイコン。github はGitHubのアイコン、photo は選んだ写真、drawing はイラスト
+   */
+  use: 'github' | 'photo' | 'drawing'
+  /**
+   * GitHubのアイコン。透明な部分を残すため、受け取った形式のまま保存する
+   */
+  github?: string
+  /**
+   * 選んだ写真
+   */
+  photo?: string
+  /**
+   * 日時
+   */
+  at: Ms
 }
 export type * from './format-goal'
 export type * from './format-run'

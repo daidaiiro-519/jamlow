@@ -8,7 +8,11 @@
  import {app} from '../state.svelte'
  import {resume} from '../act.svelte'
  import {count,does,ids,lookOf,members,sessionName,signOf,topOf,type Member,type Work} from '../session'
- let who=$state<Member|''>(''),all=$state(false)
+ import Producer from '../Producer.svelte'
+ import Myself from '../Myself.svelte'
+ import {moodOf,wordsOf} from '../person'
+ let who=$state<Member|''>(''),all=$state(false),self=$state(false)
+ const words=$derived(wordsOf({wishes:app.wishes,sent:app.sent,entries:app.entries,works:app.works},app.clock)),mood=$derived(moodOf(words,app.works,app.clock))
  const of=(m:Member)=>app.works.filter(w=>w.who===m)
  const shown=$derived(who?of(who):app.works),idle=$derived(shown.filter(w=>w.state==='wait'))
  const some=$derived(all||who?idle:idle.slice(0,3))
@@ -21,7 +25,9 @@
 <h1 class="session">{sessionName()}の<wbr>セッション</h1>
 <div class="hall"><svg class="land" viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120Q80 84 180 108T360 90V400H0Z" fill="var(--sand)"/><path d="M0 214Q90 186 190 204T360 190V400H0Z" fill="var(--hill)"/></svg>
  <p class="sum"><span>作業中 <b>{count(app.works,'play')}</b></span><span class:you={count(app.works,'you')>0}>あなたの操作待ち <b>{count(app.works,'you')}</b></span>{#if count(app.works,'stop')}<span class="you">更新なし <b>{count(app.works,'stop')}</b></span>{/if}<span>開始前 <b>{count(app.works,'wait')}</b></span></p>
- <div class="six">{#each ids as m,n (m)}{@const p=members[m]}{@const look=lookOf(of(m))}{@const top=topOf(of(m))}<button data-who={m} data-look={look} aria-pressed={who===m} aria-label={`${p.name}、${p.role}、${p.part}、${top?`${top.work.title}、${signOf(top.work)}${top.more?`、ほか${top.more}件`:''}`:'作業なし'}`} onclick={()=>who=who===m?'':m}>{#if look==='play'}<svg class="cone" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L92 100H8Z" fill="var(--mascot-yellow)" opacity=".42"/></svg>{/if}{#if top}<span class={`tag1 ${top.work.state}`}><b>{top.work.title}</b><strong>{signOf(top.work)}</strong>{#if top.more}<small>ほか{top.more}件</small>{/if}</span>{/if}{#if top?.work.state==='play'}<em class="says" style={`animation-delay:${(n*1.2-7.2).toFixed(1)}s`}>{p.says}</em>{/if}<i>{@html fig(m,look)}</i><span class="plate"><span><b>{p.name}</b><strong>{p.role}</strong>{p.part}</span></span></button>{/each}</div></div>
+ <div class="six">{#each ids as m,n (m)}{@const p=members[m]}{@const look=mood==='joy'?'play':lookOf(of(m))}{@const top=topOf(of(m))}<button data-who={m} data-look={look} aria-pressed={who===m} aria-label={`${p.name}、${p.role}、${p.part}、${top?`${top.work.title}、${signOf(top.work)}${top.more?`、ほか${top.more}件`:''}`:'作業なし'}`} onclick={()=>who=who===m?'':m}>{#if look==='play'}<svg class="cone" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L92 100H8Z" fill="var(--mascot-yellow)" opacity=".42"/></svg>{/if}{#if top}<span class={`tag1 ${top.work.state}`}><b>{top.work.title}</b><strong>{signOf(top.work)}</strong>{#if top.more}<small>ほか{top.more}件</small>{/if}</span>{/if}{#if top?.work.state==='play'}<em class="says" style={`animation-delay:${(n*1.2-7.2).toFixed(1)}s`}>{p.says}</em>{/if}<i>{@html fig(m,look)}</i><span class="plate"><span><b>{p.name}</b><strong>{p.role}</strong>{p.part}</span></span></button>{/each}</div>
+ <Producer {words} {mood} moving={mood==='joy'||mood!=='stop'&&count(app.works,'play')>0} bind:open={self}/></div>
+{#if self}<Myself close={()=>self=false}/>{/if}
 {#if who}{@const p=members[who]}<div class="person">{@html thing(who)}<div><b>{p.name}</b><p>{p.is}<br>{p.role}：{p.means}<br>担当：{p.part}（{p.plays}）</p></div></div>{/if}
 {#if shown.length}{@render group('あなたの操作待ち',shown.filter(w=>w.state==='you'),undefined,true)}{@render group('更新なし',shown.filter(w=>w.state==='stop'),undefined,true)}{@render group('作業中',shown.filter(w=>w.state==='play'))}{@render group('開始前',some,idle.length)}{#if some.length<idle.length}<button class="quiet more1" onclick={()=>all=true}>開始前をすべて表示（{idle.length}件）</button>{/if}
 {:else}<p class="none1">{who?'担当する作業はありません':'作業はありません'}</p>{/if}
