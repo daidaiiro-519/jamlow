@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -285,14 +286,35 @@ func (s *State) Judge(of, what, words string, t int64) Command {
 	return a.judge(what, words, t)
 }
 
-// tampered tells what a write of Claude's own would break: whether the goal is
-// achieved changes only by a press of the person.
+// tampered tells what a write of Claude's own would break: the goal the person
+// adopted, its conditions, its history and whether it is achieved change only by
+// a press. What Claude writes is the draft, and of each condition the items and
+// what a survey found.
 func (a *Aim) tampered(was Goal) string {
 	switch {
 	case !isSet(a.goal, "done") && !isSet(was, "done"), reflect.DeepEqual(a.goal["done"], was["done"]):
-		return ""
 	case !isSet(a.goal, "done") || isSet(was, "done"):
-		return "達成の判断は、人の操作（press の goal）だけで変更できます。"
+		return only("達成の判断", "goal")
+	default:
+		return a.unreached() + "ゴールの達成は、人の操作（press の goal）だけで保存できます。"
 	}
-	return a.unreached() + "ゴールの達成は、人の操作（press の goal）だけで保存できます。"
+	same := func(k string) bool {
+		return !isSet(a.goal, k) && !isSet(was, k) || reflect.DeepEqual(a.goal[k], was[k])
+	}
+	if str(was, "text") == "" {
+		if str(a.goal, "text") != "" {
+			return only("ゴールの採用", "goal") + "案は、next に保存してください。"
+		}
+		return ""
+	}
+	if !same("text") || !same("at") || !slices.Equal(names(conds(a.goal)), names(conds(was))) {
+		return only("採用したゴールの文と達成条件", "goal") + "変更は、next に案として保存してください。"
+	}
+	// A list the person never filled may be left out or empty.
+	for _, k := range []string{"log", "passed"} {
+		if len(list(a.goal, k))+len(list(was, k)) > 0 && !reflect.DeepEqual(list(a.goal, k), list(was, k)) {
+			return only("ゴールの履歴（log、passed）", "goal")
+		}
+	}
+	return ""
 }

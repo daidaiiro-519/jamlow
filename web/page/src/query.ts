@@ -1,5 +1,5 @@
 // The read model: everything the screens show, and everything Claude inside the page is told, is worked out here from the stored data.
-// It only reads. Nothing here writes, sends or refuses; that is command.ts, and neither of the two imports the other.
+// It only reads. Nothing here writes, sends or refuses; that is rules.ts and operate.ts, which ask the rules in Go.
 import {toldOf} from './principles'
 import {saidOf,shape,wholes,type Shaped} from './shape'
 import {planOf,pastOf} from './plan'
@@ -39,7 +39,8 @@ export function view(s:Stored,here:At){
  const answerOf=(id:string,name?:string)=>planOf(words[id],name)
  const titleOf=(id?:string|null)=>id?words[id]?.ask??entries.find(e=>e.id===id)?.title??id:''
  const logOf=(id:string)=>pastOf(words[id],sent[id])
- const runOf=(id:string,n:number)=>runs[id]?.list?.findLast(r=>r.accept===n)
+ // Which result stands for a condition is decided by the rules: one from before the last 差し戻し stands for none.
+ const runOf=(id:string,n:number):Run|undefined=>runs[id]?.list?.[rules.proof[id]?.[n]??-1]
  // What a check left open. While there is any, the item is still being made: only what has been checked in full is put before the person.
  const leftOf=(id:string)=>(rules.left[id]??[]).map(r=>r.rest||`条件${r.accept+1}の不一致の修正`)
  const list:Item[]=entries.map(e=>{
@@ -93,7 +94,7 @@ export function view(s:Stored,here:At){
  const change=!!own.proposed&&own.active.some(p=>p.id===own.proposed!.with&&shares(p,own.proposed!))
  const count=(own.proposed||set.length?1:0)+offered.length+list.filter(i=>i.unread&&i.id!==open).length+arrived.length+drafted.length+sorted.length+met1.length+(talking?0:answered.length?1:0)+(s.newer&&!s.newer.seen?1:0)
  // Conditions taken in from an overlapping item stand after the item's own.
- const acceptOf=(id:string)=>[...words[id].accept,...(entries.find(e=>e.id===id)?.took??[]).flatMap(t=>(t.accept??[]).map(n=>words[t.id]?.accept[n]).filter(Boolean))]
+ const acceptOf=(id:string)=>rules.conditions[id]?.map(c=>words[c.item].accept[c.at])??words[id].accept
  // A condition without a screen is checked the same way; the place it is taken to is its result, shown on the item itself.
  const stops=(id:string):Stop[]=>{const all=acceptOf(id).map((c,i)=>({...c,i,own:!c.on})), res=(c:{i:number;how?:string})=>!!runOf(id,c.i)||!!c.how
   return item(id)?.stage==='check'&&all.some(c=>c.on||res(c))?all.map(c=>c.own?{...c,on:'.result.framed',go:id}:c):all.filter(c=>c.on)}
