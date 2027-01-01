@@ -265,6 +265,11 @@ func TestThePatternsArriveBeforeThePlanAndTheMaking(t *testing.T) {
 			t.Errorf("%s: %+v %v", id, r, err)
 		}
 	}
+	// An item that was merged into another one is not made.
+	p.data["items"]["P-96"]["merged"] = map[string]any{"into": "P-97", "kind": "in", "why": "x", "at": 1}
+	if l := p.designs(); len(l) != 1 || l[0].ID != "P-97" {
+		t.Errorf("%+v", l)
+	}
 	// A product without patterns keeps its way.
 	delete(p.data, "product")
 	if r, err = p.Work(rules.Operation{Do: "begin", ID: "P-97", Steps: []string{"設計", "実装", "検証"}}, nil, now); err != nil || r.Patterns != nil || r.Designs != nil || strings.Contains(r.Text, "設計がありません") {

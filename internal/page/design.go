@@ -42,7 +42,7 @@ func (p *Page) patterns() (l []Pattern) {
 func (p *Page) designs() (l []Design) {
 	facts := p.rules.Facts().Items
 	for _, id := range slices.Sorted(maps.Keys(p.data["items"])) {
-		if s := facts[id].Status; s == "完了" || s == "取り下げ" || s == "無効" || s == "" {
+		if s := facts[id].Status; p.data["items"][id]["merged"] != nil || s == "完了" || s == "無効" || s == "" {
 			continue
 		}
 		adopted, title := field(p.data["answers"][id], "answer"), field(p.data["items"][id], "title")
