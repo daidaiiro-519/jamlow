@@ -89,10 +89,15 @@ func spoken(l []Line, t int64) ([]Line, string) {
 	return out, ""
 }
 
-// kept adds the words of a stage to those of the work.
+// kept adds the words of a stage to those of the work. Where there are too many,
+// what went wrong stays the longest: it may not be left out of the look back.
 func kept(l, more []Felt) []Felt {
 	l = append(slices.Clone(l), more...)
-	return l[max(0, len(l)-remembered):]
+	for len(l) > remembered {
+		n := max(0, slices.IndexFunc(l, func(f Felt) bool { return f.Kind != "bad" }))
+		l = slices.Delete(l, n, n+1)
+	}
+	return l
 }
 
 func latest(l []Line) []Line { return l[max(0, len(l)-remembered):] }
@@ -113,7 +118,7 @@ func (i *Item) told(more []Line, felt []Felt) []Write {
 		d["lines"] = latest(l)
 	}
 	if f = append(f, felt...); len(f) > len(i.entry.Felt) {
-		d["felt"] = f[max(0, len(f)-remembered):]
+		d["felt"] = kept(f, nil)
 	}
 	if len(d) == 0 {
 		return nil

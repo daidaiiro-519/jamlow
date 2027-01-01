@@ -242,6 +242,16 @@ func TestTheChangeIsHandedToWhomItIsFor(t *testing.T) {
 	}
 }
 
+func TestWhatWentWrongIsForgottenLast(t *testing.T) {
+	l := []Felt{{Kind: "bad", Say: "first"}}
+	for range remembered + 5 {
+		l = kept(l, []Felt{{Kind: "good", Say: "later"}})
+	}
+	if len(l) != remembered || l[0].Say != "first" {
+		t.Errorf("%d %+v", len(l), l[0])
+	}
+}
+
 // The app asks for it where a work begins without it: then the same work begins a second time.
 func TestABeginThatIsDoneAgainGetsTheChange(t *testing.T) {
 	for who, step := range map[string]int{"flow": 0, "live": 2} {
