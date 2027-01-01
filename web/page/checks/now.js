@@ -12,9 +12,9 @@ await panels(next.conds);await p.locator('.conds>.tiles button').nth(next.conds.
 // adopted: the same comes with the goal
 await p.click('.next .go');await w();ok('5 adopted',(await g()).text===next.text&&JSON.stringify(await tiles())===want(next.conds)&&await p.locator('header .goal li').count()===0);
 // what remains asks nothing of the person: it shows how it stands, and leads to its item once Claude has made one
-await p.locator('.conds>.tiles button').nth(2).click();ok('4 no button',await p.locator('.cond button.row').count()===0&&(await txt('.cond .row.bare i'))==='未着手');
+await p.locator('.conds>.tiles button').nth(2).click();ok('4 no button',await p.locator('.cond button.ticket').count()===0&&(await txt('.cond div.ticket small'))==='未着手');
 await p.evaluate(()=>{const G=D.goals.product;D.goals.product={...G,conds:G.conds.map((c,i)=>i===2?{...c,items:[...c.items,'P-02'],now:{...c.now,left:c.now.left.map((l,n)=>n?l:{...l,item:'P-02'})}}:c)};claudeWrites('P-02',{})});await w(500);
-ok('4 how it stands',await p.locator('.cond button.row').count()>0&&(await txt('.cond button.row i')).length>1);await s();await p.click('.cond button.row');await w();ok('4 opens',await p.locator('h1').count()===1&&await p.locator('.conds').count()===0);await p.click('.back');await w();
+ok('4 how it stands',await p.locator('.cond button.ticket').count()>0&&(await txt('.cond button.ticket small')).length>1);await s();await p.click('.cond button.ticket');await w();ok('4 opens',await p.locator('h1').count()===1&&await p.locator('.conds').count()===0);await p.click('.back');await w();
 // another goal brings its own pictures; a goal without a survey keeps its names in the picture
 const other=[{name:'注文を画面で確認',items:[],now:{short:'注文',icon:'M12 16h24v16H12z',level:'none',at:next.at,have:[],left:[{text:'一覧を作る'}]}},{name:'在庫を共有',items:[],now:{short:'在庫',icon:'M14 14h20v20H14z',level:'good',at:next.at,have:['共有済み'],left:[]}}];
 await p.evaluate(o=>{D.goals.product={...D.goals.product,text:'別のゴール',conds:o};claudeWrites('P-02',{})},other);await w();await p.click('button.goal');{const t=JSON.stringify(await tiles());ok('5 other pictures '+t,t===want(other))};await s();

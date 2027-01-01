@@ -15,7 +15,7 @@
  let read=$state<string[]>([])
  $effect(()=>()=>untrack(()=>read.forEach(id=>saw(id,'wishes'))))
 </script>
-{#snippet oneBody(who:Member|undefined,what:string,title:string,at:number|undefined,act:()=>void,you=false)}<Ticket {who} {you} {title} when={`${what==='完了'||what==='整理済み'?'':what+'　'}${clockOf(at)}`} onclick={act}/>{/snippet}
+{#snippet oneBody(who:Member|undefined,what:string,title:string,at:number|undefined,act:()=>void,you=false)}<Ticket {who} {you} {title} when={`${what}　${clockOf(at)}`} onclick={act}/>{/snippet}
 {#snippet one(who:Member|undefined,what:string,title:string,at:number|undefined,act:()=>void,you=false)}<div class="one fresh">{@render oneBody(who,what,title,at,act,you)}</div>{/snippet}
 {#snippet past2(i:any,isNew:boolean)}{@const told=i.reason}{@const s=i.stage==='done'?'完了':stateOf(i)}<div class="one" class:fresh={isNew}>{@render oneBody(s==='完了'?undefined:whoOf(i.id),s,i.title,i.at,()=>go(i.id),yoursToMove(s))}
    {#if told}<div class="because"><small>採用理由</small><p>{told}</p></div>{/if}</div>{/snippet}

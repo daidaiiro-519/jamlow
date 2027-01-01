@@ -16,5 +16,5 @@ const want=[...(kind==='newer'?news:[]),...list];ok('every version, the newest f
 ok('which one is in use',await p.locator('h2 em.on').count()===1&&(await p.locator('h2:has(em.on)').innerText()).startsWith(now));ok('which ones are not',await p.locator('h2 em:not(.on)').count()===(kind==='newer'?2:0));await fits('changes');await shot('changes');
 const go=p.locator('.now .go');ok('the button only with a newer version',await go.count()===(kind==='newer'?1:0));
 if(kind==='newer'){await go.dblclick();await p.waitForSelector('.now.work');await p.waitForTimeout(300);ok('asked for once',await p.evaluate(()=>!!D.product.update.asked)&&!await go.count());ok('says so',(await text()).includes('更新中'));await fits('asked');await shot('asked')}
-await p.click('.back');await p.waitForSelector('.ask');ok('back at home',await p.locator('.line1 .ev').count()===0)}catch(e){console.log('NG',W,kind,e.message.slice(0,400));await shot('x')}await p.close()})));
+await p.click('.back');await p.waitForSelector('.ask');ok('back at home',await p.locator('.line1').count()===0)}catch(e){console.log('NG',W,kind,e.message.slice(0,400));await shot('x')}await p.close()})));
 console.log('changes done');await b.close();s.close()})()
