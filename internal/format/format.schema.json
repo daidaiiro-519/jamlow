@@ -736,7 +736,7 @@
       "$ref": "#/$defs/felt"
      },
      "x-name": "担当の感想",
-     "description": "以前の版の、段階の終わりの感想。今は lines に書く。残っている内容は、会話と一緒に使う"
+     "description": "以前の版の、段階の終わりの感想。今は lines に書く"
     },
     "given": {
      "$ref": "#/$defs/given",
@@ -3456,7 +3456,7 @@
       "$ref": "#/$defs/felt"
      },
      "x-name": "担当の感想",
-     "description": "以前の版の、段階の終わりの感想。今は lines に書く。残っている内容は、会話と一緒に使う"
+     "description": "以前の版の、段階の終わりの感想。今は lines に書く"
     },
     "given": {
      "$ref": "#/$defs/given",

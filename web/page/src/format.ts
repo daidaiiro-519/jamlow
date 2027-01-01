@@ -424,7 +424,7 @@ export interface Item {
    */
   lines?: Line[]
   /**
-   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く。残っている内容は、会話と一緒に使う
+   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く
    */
   felt?: Felt[]
   /**
@@ -1076,7 +1076,7 @@ export interface Doing {
    */
   roles?: ('dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune')[]
   /**
-   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く。残っている内容は、会話と一緒に使う
+   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く
    */
   felt?: Felt[]
   /**
