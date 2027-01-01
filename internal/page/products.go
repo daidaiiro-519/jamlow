@@ -108,6 +108,10 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 	own.Others = nil
 	switch i := known(own.Name, own.Page); {
 	case stop:
+		// It names no others, so a page that was restored is told by the name alone.
+		if i < 0 && own.Name != "" {
+			i = slices.IndexFunc(all, func(f feed) bool { return f.Name == own.Name })
+		}
 		if i >= 0 {
 			own.Name = all[i].Name
 			all = slices.Delete(all, i, i+1)

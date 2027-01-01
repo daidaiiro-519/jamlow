@@ -117,6 +117,14 @@ func TestTheOneThatStoppedStaysAway(t *testing.T) {
 	}
 }
 
+// One whose page was restored is known by its name when it stops.
+func TestStoppingWithANewLink(t *testing.T) {
+	d, _ := together(t, `{"name":"美術館","page":"`+arts+`2"}`, `{"at":"x","products":[{"name":"図書館","page":"`+books+`","you":[],"play":[]},{"name":"美術館","page":"`+arts+`","you":[],"play":[]}]}`, true)
+	if d.Products != nil || d.Page != books || len(d.Off) != 1 {
+		t.Errorf("%+v", d)
+	}
+}
+
 // A new link neither brings back one that stopped nor leaves the old page behind,
 // and a name that another product had before is not that product's place.
 func TestNewLinksAndOldNames(t *testing.T) {
