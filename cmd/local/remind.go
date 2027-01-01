@@ -23,16 +23,20 @@ const soon = 8 * time.Minute
 // can be written while it runs.
 const long = 5 * time.Minute
 
+// together is how close operations begin that one answer of Claude started: to
+// try again after one was held back takes longer.
+const together = time.Second
+
 // going is a work that this conversation has written to the page.
 type going struct {
 	Beat int64 `json:"beat"`
 	// Until is when the next word is announced for.
 	Until int64 `json:"until,omitempty"`
-	// Told says that Claude was reminded since the last write, Held that a long
+	// Told says that Claude was reminded since the last write, Held when a long
 	// operation was held back, and Ended that the end of a reply was: once is enough.
-	Told  bool `json:"told,omitempty"`
-	Held  bool `json:"held,omitempty"`
-	Ended bool `json:"ended,omitempty"`
+	Told  bool  `json:"told,omitempty"`
+	Held  int64 `json:"held,omitempty"`
+	Ended bool  `json:"ended,omitempty"`
 	// Waits says that only the person can go on.
 	Waits bool `json:"waits,omitempty"`
 	// Steps and Step are where it is, and Roles whose documents it goes on with.
@@ -96,9 +100,9 @@ func open(all map[string]going, now time.Time) []string {
 	return l
 }
 
-// ahead holds back an operation that takes long, once, until the page has a time
-// for the next word: while it runs, nothing can be written.
-func ahead(b []byte, now time.Time) string {
+// starts tells of an operation that is about to run, whether that is what the
+// event is, and whether it may take long.
+func starts(b []byte) (session string, is, slow bool) {
 	var e struct {
 		Event   string `json:"hook_event_name"`
 		Session string `json:"session_id"`
@@ -109,13 +113,31 @@ func ahead(b []byte, now time.Time) string {
 			Behind  bool    `json:"run_in_background"`
 		} `json:"tool_input"`
 	}
-	if json.Unmarshal(b, &e) != nil || e.Event != "PreToolUse" || e.Agent != "" || !session.MatchString(e.Session) || e.Input.Behind {
+	if json.Unmarshal(b, &e) != nil || e.Event != "PreToolUse" {
+		return "", false, false
+	}
+	slow = e.Tool == "Agent" || e.Tool == "Task" || e.Tool == "Bash" && e.Input.Timeout > float64(long.Milliseconds())
+	return e.Session, true, slow && e.Agent == "" && !e.Input.Behind
+}
+
+// ahead holds back an operation that takes long, once, until the page has a time
+// for the next word: while it runs, nothing can be written.
+func ahead(b []byte, now time.Time) string {
+	id, _, slow := starts(b)
+	if !slow || !session.MatchString(id) {
 		return ""
 	}
-	if e.Tool != "Agent" && e.Tool != "Task" && !(e.Tool == "Bash" && e.Input.Timeout > float64(long.Milliseconds())) {
-		return ""
-	}
-	l := once(e.Session, now, func(w *going) *bool { return &w.Held })
+	l := once(id, now, func(w *going) bool {
+		// Operations started together are held back together: any that ran would
+		// keep the rest from being written.
+		if w.Held > 0 && now.UnixMilli()-w.Held >= together.Milliseconds() {
+			return false
+		}
+		if w.Held == 0 {
+			w.Held = now.UnixMilli()
+		}
+		return true
+	})
 	if len(l) == 0 {
 		return ""
 	}
@@ -134,7 +156,11 @@ func ends(b []byte, now time.Time) string {
 	if json.Unmarshal(b, &e) != nil || e.Event != "Stop" || e.Agent != "" || e.Again || !session.MatchString(e.Session) {
 		return ""
 	}
-	l := once(e.Session, now, func(w *going) *bool { return &w.Ended })
+	l := once(e.Session, now, func(w *going) bool {
+		was := w.Ended
+		w.Ended = true
+		return !was
+	})
 	if len(l) == 0 {
 		return ""
 	}
@@ -143,16 +169,15 @@ func ends(b []byte, now time.Time) string {
 
 // once names the open works that were not asked about since their last write,
 // and keeps that they are now.
-func once(session string, now time.Time, asked func(*going) *bool) (l []string) {
+func once(session string, now time.Time, ask func(*going) bool) (l []string) {
 	path, all := works(session)
 	if path == "" {
 		return nil
 	}
 	for _, id := range open(all, now) {
 		w := all[id]
-		if was := asked(&w); !*was {
-			*was, l = true, append(l, id)
-			all[id] = w
+		if ask(&w) {
+			l, all[id] = append(l, id), w
 		}
 	}
 	if len(l) > 0 {

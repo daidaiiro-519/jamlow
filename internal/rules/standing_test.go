@@ -71,6 +71,7 @@ func TestAWaitWithATimeIsNotForThePerson(t *testing.T) {
 func TestAnAcceptedItemIsWatchedUntilItIsMerged(t *testing.T) {
 	s := compared(load(t, two))
 	done(t, s, s.Adopt("B", "一覧", "", nil, nil, now))
+	refused(t, work(s, "B", "begin", now+1, Merging), "受け入れていないため")
 	done(t, s, work(s, "B", "begin", now+1, "実装", "検証"))
 	checked(s, "B", 0)
 	checked(s, "B", 1)

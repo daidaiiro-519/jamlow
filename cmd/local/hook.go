@@ -25,6 +25,10 @@ func hook(stdin io.Reader, stdout io.Writer) {
 	if err != nil {
 		return
 	}
+	// Most operations are short, and wait for this before they run.
+	if _, is, slow := starts(b); is && !slow {
+		return
+	}
 	late, event := "", "PostToolUse"
 	if c, err := readConnection(); err == nil && c != nil && (c.Page != "" || len(c.Among) > 0) {
 		if said := ahead(b, time.Now()); said != "" {

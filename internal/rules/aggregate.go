@@ -491,6 +491,9 @@ func (i *Item) workable(steps []string) string {
 			return "「" + i.title + "」は案を採用していないため、実装を開始できません。"
 		}
 	}
+	if merges(steps) {
+		return "「" + i.title + "」は受け入れていないため、" + Merging + "だけの作業を開始できません。"
+	}
 	return ""
 }
 
