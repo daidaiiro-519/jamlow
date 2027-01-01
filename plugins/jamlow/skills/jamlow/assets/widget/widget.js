@@ -11,7 +11,7 @@ const str = v => (typeof v === "string" ? v.trim() : ""), list = v => (Array.isA
 const t = (s, font, weight, o = {}) => Text(s, { font, weight, color: INK, lineLimit: 1, ...o });
 const talks = l => list(l).filter(x => one(x?.who) && str(x.say)).slice(-2).map(x => ({ who: x.who, to: one(x.to), say: str(x.say), look: str(x.look) }));
 // セリフがまだないアイテムでは、ステータスをそのまま話す。
-const SAY = { 採用待ち: "案が、そろいました", 受け入れ待ち: "できたよ。使ってみて！", 操作待ち: "操作を、お願い！", 実装中: "実装、進めてる", 案の作成中: "案を、作成中！", 要望の確認中: "要望を、確認中だ" };
+const SAY = { 採用待ち: "案が、そろいました", 受け入れ待ち: "できたよ。使ってみて！", 操作待ち: "操作を、お願い！", 達成の判断待ち: "結果、見てね", 実装中: "実装、進めてる", 案の作成中: "案を、作成中！", 要望の確認中: "要望を、確認中だ" };
 const talked = i => { const l = talks(i.talk); return l.length || !SAY[i.line] ? l : [{ who: i.who, to: "", say: SAY[i.line], look: "" }]; };
 const works = (l, you, from) => list(l).filter(i => /^[A-Za-z]+(-?\d+)?$/.test(str(i?.id))).slice(0, 20)
   .map(i => ({ id: i.id, to: /^[a-z-]+$/.test(str(i.to)) ? i.to : i.id, title: str(i.title), line: str(i.status), who: one(i.who) || "flow", talk: i.talk, you, ...from })).map(i => ({ ...i, talk: talked(i) }));
@@ -130,7 +130,7 @@ widget = {
     const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? open(null, sign([gold(wait + "件", 17)], { height: 32 })) : small ? open(null, sign([at ? t(called, 13, "bold", { color: SKY, minScale: 0.7 }) : gold(word, 15)], { height: 32 })) : board({ name: called, page, wait, at }, 15, "件", { height: 32 });
     const head = HStack({ spacing: 6, height: 32, width: W }, lead, ...(every && medium ? [] : small || (MANY && medium) || !at ? [Spacer({ minLength: 0 })] : MANY && !every ? [Spacer({ minLength: 0 }), ago()] : [next(ago({ ...(every && !none ? { when: i.at } : {}), height: 32, maxWidth: "infinity", frameAlign: "trailing" }))]),
       more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次のアイテム" })) : null);
-    const line = (x, font) => t(x.line, font, "bold", { color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
+    const line = (x, font) => t(x.line, font, "bold", { minScale: 0.7, color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
     const slip = (x, w, h, font) => open(x, ticket(w, h, h - 4, false, x.you ? PEACH : BLANK, HStack({ spacing: 0, width: w, height: h }, VStack({ width: h - 4, height: h }, face(x.who, h - 18)), VStack({ align: "leading", spacing: 3, padding: { leading: 12, trailing: 10 }, ...LEFT }, name(x, font, 2), every ? HStack({ spacing: 6, ...LEFT }, t(x.line, font, "bold", { color: x.you ? HOT : SUB, fixedSize: true }), t(x.name, font, "regular", { color: SUB, ...LEFT })) : line(x, font)))));
     const tall = (x, w, h) => open(x, ticket(w, h, h - 42, true, x.you ? PEACH : BLANK, VStack({ align: "leading", spacing: 0, width: w, height: h, padding: { leading: 8, trailing: 4 } }, VStack({ height: h - 42, ...LEFT }, name(x, 13, 3)),
       HStack({ spacing: 3, height: 42, ...LEFT }, small && !MANY ? face(x.who, 32) : null, VStack({ align: "leading", spacing: 3, ...LEFT }, line(x, 13), every || (MANY && small) ? t(x.name, 13, "regular", { color: SUB, minScale: 0.7, ...LEFT }) : small || MANY ? ago({ font: 13, color: SUB, ...LEFT }) : null)))));

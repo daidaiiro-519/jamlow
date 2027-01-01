@@ -52,6 +52,35 @@ func TestWhatMoves(t *testing.T) {
 	}
 }
 
+// A goal whose conditions are all met waits for the person until they judge it.
+func TestAGoalToJudge(t *testing.T) {
+	met := func(more Goal) Goal {
+		g := Goal{"text": "g", "conds": []any{map[string]any{"name": "c", "items": []any{}, "now": map[string]any{"level": "good", "left": []any{}}}}}
+		return g.with(more)
+	}
+	for _, c := range []struct {
+		of   string
+		goal Goal
+		want string
+	}{
+		{"product", met(nil), "product プロダクトゴール 達成の判断待ち mix goal-product"},
+		{"harness", met(nil), "harness 作り方のゴール 達成の判断待ち tune goal-harness"},
+		{"product", met(Goal{"done": 5.}), ""},
+		{"product", met(Goal{"lack": map[string]any{"at": 5., "said": "速さ"}}), ""},
+		{"product", met(Goal{"conds": []any{map[string]any{"name": "c", "items": []any{}}}}), ""},
+	} {
+		s := State{Goals: map[string]Goal{c.of: c.goal}}
+		you, _ := s.Moving()
+		got := ""
+		for _, m := range you {
+			got += m.ID + " " + m.Title + " " + m.Status + " " + m.Who + " " + m.To
+		}
+		if got != c.want {
+			t.Errorf("%v: %q", c, got)
+		}
+	}
+}
+
 // A wish is looked at before the item it is about may begin: nothing is being built.
 func TestAWishAboutAnItemThatWaits(t *testing.T) {
 	var s State
