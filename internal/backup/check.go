@@ -78,6 +78,9 @@ func (d Data) Form() ([]string, error) {
 	return bad, nil
 }
 
+// Unread ends the line about two items that nobody has compared as they are now.
+const Unread = "との重複を照合していない"
+
 // Faults checks what a schema can't tell: that what a document points to is
 // there, and that no status is further than the work.
 func (d Data) Faults() ([]string, error) {
@@ -248,7 +251,7 @@ func (d Data) Faults() ([]string, error) {
 	unread := s.Unread()
 	for _, b := range slices.Sorted(maps.Keys(unread)) {
 		for _, a := range unread[b] {
-			say("items/"+b, "「"+str(items[a], "title")+"」（"+a+"）との重複を照合していない")
+			say("items/"+b, "「"+str(items[a], "title")+"」（"+a+"）"+Unread)
 		}
 	}
 	for _, i := range texts(d["order"]["now"], "ids") {

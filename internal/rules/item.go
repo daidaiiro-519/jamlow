@@ -23,7 +23,7 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 	case len(s.waiting(id)) > 0:
 		return no("「" + s.title(id) + "」は、要望の対応中です。対応後に採用できます。")
 	}
-	if left := s.Uncompared(id); len(left) > 0 {
+	if left := append(s.Uncompared(id), s.outdated(id)...); len(left) > 0 {
 		return no("「" + s.title(left[0]) + "」との重複を照合していません。")
 	}
 	for _, x := range s.Clash(id, p.Name) {
@@ -69,6 +69,18 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 		}
 	}
 	return Command{Text: say, Writes: writes}
+}
+
+// outdated are the standing adoptions that were compared with this item before it
+// changed. Only the newer of two items keeps the comparison, so it is asked for there.
+func (s *State) outdated(id string) []string {
+	l := []string{}
+	for _, e := range s.Entries {
+		if e.ID != id && e.Compared[id] != "" && s.stands(e.ID) && s.unfinished(e) && slices.Contains(s.Uncompared(e.ID), id) {
+			l = append(l, e.ID)
+		}
+	}
+	return l
 }
 
 // Clash are the standing adoptions this plan contradicts. Either of the two may

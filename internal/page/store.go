@@ -85,7 +85,18 @@ func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	if added := slices.DeleteFunc(after, func(s string) bool { return slices.Contains(before, s) }); len(added) > 0 {
+	added, again := slices.DeleteFunc(after, func(s string) bool { return slices.Contains(before, s) }), []string{}
+	// What changes has to be compared again. That comes once it is stored, and no plan is adopted before.
+	added = slices.DeleteFunc(added, func(s string) bool {
+		at, _, _ := strings.Cut(s, " ")
+		id := strings.TrimPrefix(at, "items/")
+		old := strings.HasSuffix(s, backup.Unread) && p.data["items"][id] != nil
+		if old && !slices.Contains(again, id) {
+			again = append(again, id)
+		}
+		return old
+	})
+	if len(added) > 0 {
 		return Result{Refused: "保存を中止しました。\n" + strings.Join(added, "\n"), Writes: []Write{}}, nil
 	}
 	if bad, err := p.broken(slices.DeleteFunc(slices.Concat(whole, gone), func(w Write) bool { return own[w.Path] }), then); err != nil || bad != "" {
@@ -93,6 +104,9 @@ func (p *Page) store(all []Change, own map[string]bool) (Result, error) {
 	}
 	writes = p.counted(p.ended(writes, then), then)
 	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unmeasured(writes, then)
+	if len(again) > 0 {
+		text += "\n内容が変わったため、保存の後に、重複と矛盾を、もう一度 compare で照合してください：" + strings.Join(again, "、")
+	}
 	return p.settled(Result{Text: text, Writes: p.writes(writes...)}.spoken(writes))
 }
 

@@ -2434,7 +2434,7 @@
      "type": "string",
      "pattern": "^[A-Z]+-[0-9]+/c[0-9]+$",
      "x-name": "受け入れ条件のID",
-     "description": "検証した受け入れ条件。条件の順番が変わっても、結果がずれない。書かない（store と work が付ける）"
+     "description": "検証した受け入れ条件。条件の順序が変わっても、結果がずれない。書かない（store と work が付ける）"
     },
     "label": {
      "enum": [

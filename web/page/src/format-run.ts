@@ -466,7 +466,7 @@ export interface Run {
    */
   accept: number
   /**
-   * 受け入れ条件のID。検証した受け入れ条件。条件の順番が変わっても、結果がずれない。書かない（store と work が付ける）
+   * 受け入れ条件のID。検証した受け入れ条件。条件の順序が変わっても、結果がずれない。書かない（store と work が付ける）
    */
   of?: string
   /**

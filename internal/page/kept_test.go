@@ -39,13 +39,14 @@ func newShelf(t *testing.T) *shelf {
 	l.data["wishes"]["W-01"] = stored(t, `{"said":"予約した本が届いたら知りたい","at":1790000000001}`)
 	l.data["goals"]["product"] = stored(t, `{"text":"読みたい本を、待たずに借りられる","why":"w","at":1790000000001,"conds":[{"name":"予約できる","items":["P-01"]}]}`)
 	for n, x := range []struct{ id, title string }{{"P-01", "予約の通知"}, {"P-02", "貸出期限の通知"}, {"P-03", "通知の一覧"}} {
-		l.data["items"][x.id] = stored(t, fmt.Sprintf(`{"title":"%s","kind":"product","trouble":"見落とす","rank":"r","at":%d}`, x.title, 1790000000001+n))
+		l.data["items"][x.id] = stored(t, fmt.Sprintf(`{"title":"%s","kind":"product","trouble":"見落とす","rank":"r","at":%d}`, x.title, 1798400000000+n))
 		accept := []string{}
 		for k := 1; k <= 3; k++ {
 			accept = append(accept, fmt.Sprintf(`{"name":"%sの条件%d","given":"g","do":"d","see":"s"}`, x.title, k))
 		}
 		l.data["plans"][x.id] = stored(t, fmt.Sprintf(`{"ask":"%s","trouble":"見落とす","accept":[%s],"answers":[{"name":"一覧","out":"o","said":"%sを一覧にする","picture":"<p>"},{"name":"メール","out":"o","said":"%sをメールで送る","picture":"<p>"}],"pick":{"name":"一覧","why":"w"}}`, x.title, strings.Join(accept, ","), x.title, x.title))
 	}
+	l.compare()
 	return l
 }
 
@@ -107,6 +108,20 @@ func (l *shelf) store(op, path, doc string) string {
 		l.t.Fatal(err)
 	}
 	return l.takes(r)
+}
+
+// compare marks every item as compared with the others, as they are now.
+func (l *shelf) compare() {
+	l.t.Helper()
+	for _, id := range []string{"P-01", "P-02", "P-03"} {
+		if with := l.page().rules.Uncompared(id); len(with) > 0 {
+			r, err := l.page().Compared(id, with)
+			if err != nil {
+				l.t.Fatal(err)
+			}
+			l.fine(l.takes(r))
+		}
+	}
 }
 
 // accepts are the names of all conditions, in the order that results count them.
@@ -206,7 +221,7 @@ func TestWhatThePersonDecidedStays(t *testing.T) {
 		{"merge", "answers/P-01", `{"state":"done"}`, "press"},
 		{"delete", "answers/P-01", "", "press の adopt"},
 		{"merge", "items/P-02", `{"merged":{"into":"P-01","kind":"out","why":"w","at":1790000000005}}`, "keep"},
-		{"delete", "items/P-02", "", "P-02"},
+		{"delete", "items/P-02", "", "アイテムがない：P-02"},
 		{"merge", "mixes/M-01", `{"state":"mixed"}`, "press の mix"},
 		{"set", "product/principles", `{"list":[{"id":"PR-01","name":"待たせない","short":"s","aim":"別の内容","at":1790000000001,"added":1790000000002}]}`, "press の principle"},
 		{"set", "product/principles", `{"list":[]}`, "press の principle"},
@@ -254,6 +269,17 @@ func TestAdoptedConditionsAreNotTakenAway(t *testing.T) {
 	l.refuses(l.press(rules.Press{Do: "step", ID: "P-02", What: "undone"}), "採用し直してください")
 }
 
+// The older of two items changes while the newer one stands: they are compared
+// again before the older one is adopted, as it would be the other way round.
+func TestWhatChangedIsComparedWithWhatStands(t *testing.T) {
+	l := newShelf(t)
+	l.fine(l.press(adopting("P-02")))
+	l.fine(l.store("set", "plans/P-01", l.plan("P-01", func(a []any) []any { return append(a, condition("後から")) })))
+	l.refuses(l.press(adopting("P-01")), "照合していません")
+	l.compare()
+	l.fine(l.press(adopting("P-01")))
+}
+
 // The same plan with one condition changed: only that one is verified again.
 func TestOnlyTheChangedConditionIsVerifiedAgain(t *testing.T) {
 	l := newShelf(t)
@@ -265,6 +291,8 @@ func TestOnlyTheChangedConditionIsVerifiedAgain(t *testing.T) {
 	l.fine(l.press(rules.Press{Do: "step", ID: "P-01", What: "reopen", Text: "条件を変える"}))
 	// The first one goes and a new one comes in between, so that every place is another.
 	l.fine(l.store("set", "plans/P-01", l.plan("P-01", func(a []any) []any { return []any{a[2], condition("変えた条件"), a[1]} })))
+	l.refuses(l.press(adopting("P-02")), "照合していません") // P-02 was compared with what P-01 said before.
+	l.compare()
 	l.fine(l.press(adopting("P-01")))
 	if st := l.page().rules.Sent["P-01"]; st.Step != 2 || l.status("P-01") != "実装中" {
 		t.Fatalf("%+v", st)
@@ -402,6 +430,7 @@ func TestNothingBreaksInAnyOrder(t *testing.T) {
 					a = append([]any{condition(fmt.Sprintf("%sの条件%d", id, l.at))}, a...)
 					return slices.Delete(a, len(a)-1, len(a))
 				}))
+				l.compare()
 			}
 			if why != "" {
 				continue
