@@ -21,9 +21,11 @@ const main=reach(['Plan','Item','Wish','Taken','Doing']),home=new Map()
 for(const n of reach(['Run','Remark','Principles','Security','Update','Device']))if(!main.has(n))home.set(n,'format-run')
 for(const n of reach(['Goal','Structure','Survey','Mix','Scenes','Shown']))if(!main.has(n)&&!home.has(n))home.set(n,'format-goal')
 // Small parts of their own, which only keep the first file short.
-for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','Ready','Looked','Use','View','View1','Improve','Proof','Events','Event','Related','Changed','Altered','Pending'])home.set(n,'format-run')
+for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','Ready','Looked','Use','View','View1','Improve','Proof'])home.set(n,'format-run')
 // What a plan is for and how it is made, read only through the plan.
-for(const n of['Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
+for(const n of['Choice','Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
+// What an operation leaves.
+for(const n of['Events','Event','Related','Changed','Altered','Pending'])home.set(n,'format-goal')
 const at=n=>home.get(n)??'format'
 for(const name of['format','format-goal','format-run']){const list=blocks.filter(b=>at(b.name)===name),need=Object.groupBy(new Set(list.flatMap(b=>uses(b).map(u=>u.name)).filter(n=>at(n)!==name)),at)
  writeFileSync(join(root,`web/page/src/${name}.ts`),[`// ${NOTE}`,...Object.entries(need).map(([from,names])=>`import type {${names.join(',')}} from './${from}'`),'',...list.map(b=>b.text.trim()),...name==='format'?["export type * from './format-goal'","export type * from './format-run'"]:[],''].join('\n'))}

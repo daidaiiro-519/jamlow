@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Events,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
-import type {Goal,Structure,Scenes,Mix,Shown,Aim,Design,Made} from './format-goal'
+import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
+import type {Goal,Structure,Scenes,Mix,Shown,Events,Choice,Aim,Made} from './format-goal'
 
 export type Text = string
 /**
@@ -632,47 +632,6 @@ export interface Accept {
    * 画面の対象。アイテムと違う対象の画面で確認するとき
    */
   of?: 'product' | 'harness'
-}
-/**
- * 案の1つ。採用すると何が起きるかを、文と完成イメージで示す
- */
-export interface Choice {
-  /**
-   * 案の名前。ほかの案と異なる点を、短い名前で書く
-   */
-  name: Text
-  /**
-   * 採用後の動作。採用すると、画面や動作がどう変わるかを書く
-   */
-  out: Text
-  /**
-   * 採用を伝える文。人が採用するときに伝える文を、後で履歴だけを読んでも、何を採用したかが分かるように書く
-   */
-  said: Text
-  /**
-   * 短い説明
-   */
-  say?: string
-  /**
-   * 使えるようになる時期
-   */
-  later?: string
-  /**
-   * 動作の確認方法
-   */
-  works?: string
-  /**
-   * 理由の例
-   */
-  why?: string[]
-  /**
-   * 設計。デザインパターンを保存しているプロダクトで書く。足りない間は「採用待ち」に進めない。画面には表示しない
-   */
-  design?: Design
-  /**
-   * 操作すると結果が変わる完成イメージを、HTMLの断片で書く。assets/picture.html から作り始め、幅320pxでも崩れず、外部のファイルを読み込まない。今ある画面を変える案は、今の画面をもとに作り、依頼のない部分は変えない
-   */
-  picture: string
 }
 export interface Table {
   /**
