@@ -383,3 +383,41 @@ func TestAnOperationThatStoppedHalfwayIsFinished(t *testing.T) {
 		}
 	}
 }
+
+// What the event says nothing of is still a part of the operation: it is
+// finished too, but never over what somebody changed since.
+func TestWhatTheEventLeavesOutIsFinishedToo(t *testing.T) {
+	was := map[string]rules.Doc{
+		"items/P-01":   {"title": "貸出", "seen": 1.0},
+		"items/P-02":   {"title": "予約"},
+		"product/seen": {"at": 1.0},
+	}
+	writes := []rules.Write{
+		{Op: "update", Path: "items/P-02", Data: rules.Doc{"title": "予約の一覧"}},
+		{Op: "update", Path: "items/P-01", Data: rules.Doc{"seen": 2.0}},
+		{Op: "set", Path: "product/seen", Data: rules.Doc{"at": 2.0}},
+	}
+	kept, err := rules.Kept(rules.Event{At: 5, Kind: "wish", By: "person", Of: "P-02"}, "", writes, was, true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var note struct{ Pending rules.Pending }
+	b, _ := json.Marshal(kept[0].Data)
+	if err := json.Unmarshal(b, &note); err != nil {
+		t.Fatal(err)
+	}
+	left := func(now map[string]rules.Doc) (l []string) {
+		for _, w := range rules.Unfinished("P-02", note.Pending, now) {
+			l = append(l, w.Path)
+		}
+		return l
+	}
+	if l := left(was); !slices.Equal(l, []string{"items/P-02", "items/P-01", "product/seen", "events/P-02"}) {
+		t.Error("lost: ", l)
+	}
+	gone := maps.Clone(was)
+	delete(gone, "items/P-01")
+	if l := left(gone); slices.Contains(l, "items/P-01") {
+		t.Error("a document that was deleted since is written")
+	}
+}

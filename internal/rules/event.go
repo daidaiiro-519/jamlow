@@ -578,11 +578,33 @@ func Unfinished(of string, p Pending, now map[string]Doc) []Write {
 			l = append(l, w)
 			continue
 		}
-		if n >= 0 && MarkOf(w.Path, now[w.Path]) == p.Event.Changes[n].From {
+		old := now[w.Path]
+		switch {
+		case n >= 0:
+			if MarkOf(w.Path, old) == p.Event.Changes[n].From {
+				l = append(l, w)
+			}
+		case !covered(w.Path) || harmless(w, old):
 			l = append(l, w)
 		}
 	}
 	return append(l, update("events/"+of, Doc{"list": map[string]Event{p.ID: p.Event}, "pending": nil}))
+}
+
+// harmless tells whether a write leaves what counts in a document as it is now:
+// the event says nothing of it, so it may not undo what somebody else did since.
+func harmless(w Write, old Doc) bool {
+	if old == nil {
+		return false
+	}
+	d, err := plainDoc(w.Data)
+	if err != nil || w.Op == "delete" {
+		return false
+	}
+	if w.Op != "set" {
+		d = laid(old, d)
+	}
+	return MarkOf(w.Path, d) == MarkOf(w.Path, old)
 }
 
 // Explained tells whether the events account for a document as it is now.
