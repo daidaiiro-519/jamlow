@@ -8,6 +8,7 @@
  import Wishes from '../Wishes.svelte'
  import Start from '../Start.svelte'
  import Art from '../Art.svelte'
+ import Who from '../Who.svelte'
  import Logo from '../Logo.svelte'
  import Dino from '../Dino.svelte'
  import SessionDoor from '../SessionDoor.svelte'
@@ -51,7 +52,7 @@
   {#if app.reviews&&!app.draft}<h2 class="whose">振り返り</h2><Card name="今週" look="week" onclick={()=>openSide('review')}><span class="nums">{#each [{...app.v.counted.rows[2],name:'受け入れ'},app.v.counted.again,app.v.counted.back] as r (r.name)}<span class:ng={r.name==='再発'&&r.week}><b>{r.week}</b>{r.name}</span>{/each}</span></Card>{/if}
   {#if !app.draft&&app.tab==='要望'}{#if app.openWishes.length}<Wishes doing={app.wishDoing} list={app.openWishes} go={openFrom} bind:all={app.allWishes}/>{:else}<div class="work none"><Dino s={0}/><p>対応中の要望はありません</p></div>{/if}{/if}
   {#if app.draft}<div class="lead"><h2>優先順位</h2></div>
-   {#each app.shown as i,n (i.id)}<div animate:flip={{duration:calm()?0:220}}><div class="item row"><em>{n+1}</em><Art kind={i.art}/><span><b>{i.title}</b></span><button aria-label={`${i.title}を上へ`} disabled={!n} onclick={e=>move(i.id,-1,e)}>↑</button><button aria-label={`${i.title}を下へ`} disabled={n===app.shown.length-1} onclick={e=>move(i.id,1,e)}>↓</button></div></div>{/each}
+   {#each app.shown as i,n (i.id)}<div animate:flip={{duration:calm()?0:220}}><div class="item row"><em>{n+1}</em><i class="who"><Who id={i.id}/></i><span><b>{i.title}</b></span><button aria-label={`${i.title}を上へ`} disabled={!n} onclick={e=>move(i.id,-1,e)}>↑</button><button aria-label={`${i.title}を下へ`} disabled={n===app.shown.length-1} onclick={e=>move(i.id,1,e)}>↓</button></div></div>{/each}
    <div class="deck two"><button class="re" onclick={()=>{app.draft=null;app.problem=''}}>キャンセル</button><button class="go" data-hold={!!app.sending||undefined} onclick={saveOrder}>優先順位を保存</button></div>
   {:else}<div class="groups">{#if app.v.lead&&tabOf(stateOf(app.v.lead))===app.tab&&!app.v.groups.some(g=>g.name===stateOf(app.v.lead!))}<div class="lead"><h2 class="group" class:you={yoursToMove(app.tab)}><StatusIcon name={stateOf(app.v.lead)}/>{stateOf(app.v.lead)}</h2>{#if workOf(app.v.lead)>=0}<Dino s={workOf(app.v.lead)} still/>{/if}</div><div class="tickets">{@render ticket(app.v.lead)}</div>{/if}{#if !['要望','完了'].includes(app.tab)&&!app.tabs.find(s=>s.name===app.tab)?.n}<div class="work none"><Dino s={0}/><p>{app.tab}のアイテムはありません</p></div>{/if}{#each app.v.groups.filter(g=>tabOf(g.name)===app.tab) as g (g.name)}<div class="lead"><h2 class="group" class:you={yoursToMove(g.name)}><StatusIcon name={g.name}/>{g.name}</h2>{#if !g.items.length}<Dino s={0} still/>{:else if workOf(g.items[0])>=0}<Dino s={workOf(g.items[0])} still={g.items[0].stage!=='making'}/>{/if}{#if g.name===app.v.sorts&&app.v.queue.length>1&&app.ready}<button class="quiet" onclick={edit}>優先順位を変更</button>{/if}</div>
    {#each g.mixes as m (m.id)}<button class="offer" class:joined={m.on} onclick={()=>go(m.id)}><i>{#each m.items.slice(0,2) as i (i.id)}<Art kind={i.art}/>{/each}</i><span><small>{m.on?`${m.items.length}件をまとめて検討`:`まとめて検討できる${m.items.length}件`}</small><b>{m.name}</b>{#if !m.on}<em>{m.why}</em>{/if}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>{/each}
@@ -80,6 +81,7 @@
  .nums{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:var(--size-small);color:var(--sub)}.nums b{display:block;font-size:var(--size-top);line-height:1.3;color:var(--ink)}.nums .ng b{color:var(--notice-ink)}.nums span+span{border-left:1px solid var(--line)}
  .lead{display:flex;justify-content:space-between;align-items:center;margin-top:18px;min-height:44px}.lead:has(button)+.tickets{margin-top:10px}.lead h2{margin:0}.item{gap:10px}.item :global(>svg){width:40px!important;height:40px!important}
  .item em{font:700 var(--size-title) Georgia,serif;color:var(--main);flex:none;min-width:20px;text-align:center}.row{min-height:52px;padding:6px 13px!important}.row b{font-size:var(--size-body)}div.item{box-sizing:border-box}
+ .row .who{display:grid;place-items:center;flex:none;width:44px;height:42px;border-radius:10px;background:var(--cream)}.who :global(.bd){width:40px;height:39px}.who :global(.ok){width:26px;height:26px}
  div.row button{flex:none;width:44px;min-height:44px;font-size:var(--size-title);padding:0}.first{flex-wrap:wrap;border:2px solid var(--main)!important;border-radius:20px!important;padding:13px 14px 14px!important;margin-top:12px}
  .first :global(>svg){width:60px!important;height:60px!important}.first .tag{flex:1 0 100%;color:var(--main);font-weight:700;font-size:var(--size-text)}.first b{font-size:var(--size-title)}
  .first strong{flex:1 0 100%;box-sizing:border-box;background:var(--main);color:var(--white);border-radius:26px;padding:12px;font-size:var(--size-head);text-align:center}
