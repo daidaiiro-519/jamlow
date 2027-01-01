@@ -1,4 +1,4 @@
-# Claudeが読む手順や案内を変更したPRで、変更に関係が深い依頼を最大3件、1回ずつ評価する。合格した依頼は、同じPRで繰り返さない。不合格の依頼だけは、直した後にもう1回評価する。内容は tests/behavior.mjs、選び方は tests/turns.mjs にある。
+# Claudeが読む手順や案内を変更したPRで、変更に関係が深い依頼を最大3件、1回ずつ評価する。合格した依頼は、同じPRで繰り返さない。不合格の依頼だけは、直した後にもう1回評価する。内容は tests/behavior.mjs、選び方は tests/turns.mjs にある。案と実装の両方に関わる手順の変更では、3件のうち2件分で、新しい会話での通し検証を1回行う（tests/through.mjs）。
 # 使用量は、評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）を登録した人のアカウントに加算される。ほかの人のリポジトリからのPRにはトークンを渡さず、評価しない（GitHubの標準の動作に加えて、ここでも確認する）。
 name: 動作の評価
 # 下書き（Draft）のPRでは評価しない。修正が終わってからPRをレビュー可能にすると評価する。
@@ -17,7 +17,7 @@ jobs:
     name: 動作の評価
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     env: {PR: '${{ github.event.pull_request.number }}', BASE: '${{ github.event.pull_request.base.sha }}', FORK: '${{ github.event.pull_request.head.repo.full_name != github.repository }}'}
     steps:
       - uses: actions/checkout@v7
