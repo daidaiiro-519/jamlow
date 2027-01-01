@@ -23,7 +23,7 @@ for(const id of['P-92','P-93','P-95'])ok(id+' waits: '+await row(id),(await row(
 await p.click('.list [data-id="P-92"]');await w();ok('on the item: '+await text('.stage'),(await text('.stage')).includes('「貸出の公開」の完了後に開始。'));await home();
 {const r=await session();ok('session: '+r['P-92'],r['P-92'].includes('「貸出の公開」の完了後に開始'))}
 // 2. Ten minutes without a beginning: it is said, and can be asked for from the home.
-await w(11*M);ok('not begun: '+await row('P-94'),/開始されていません・1[12]分/.test(await row('P-94'))&&await n('.begin button')===1);await shot('late');{const r=await session();ok('session late: '+r['P-94'],/開始されていません・1[12]分 開始を依頼$/.test(r['P-94']))}
+await w(11*M);ok('not begun: '+await row('P-94'),/開始されていません・1[12]分/.test(await row('P-94'))&&await n('.begin button')===1);await shot('late');await change(()=>{D.wishes={'W-9':{said:'色を変えてほしい',at:Date.now(),of:'P-94'}}});ok('held by a wish: '+await row('P-94'),!/開始されていません/.test(await row('P-94'))&&await n('.begin')===0);await change(()=>{D.wishes={}});{const r=await session();ok('session late: '+r['P-94'],/開始されていません・1[12]分 開始を依頼$/.test(r['P-94']))}
 await p.click('.begin button');await w();ok('asked: '+await told(),(await told())==='「棚の地図」の実装を開始してください。'&&await n('.begin button')===0&&(await text('.begin'))==='開始を依頼しました');await shot('asked');
 await begin(['P-94']);ok('begun: '+await row('P-94'),/設計・たった今更新/.test(await row('P-94'))&&await n('.begin')===0&&await p.evaluate(()=>D.answers['P-94'].step===1));
 // 3. The acceptance asks for all that it lets begin, in one message.

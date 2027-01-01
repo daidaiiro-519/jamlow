@@ -173,15 +173,7 @@ func without(to *Entry, id string) Doc {
 
 // Step is what can happen to an adoption: redo and its undone, reopen, why,
 // refuse and accept.
-//
-// An acceptance also lets the work begin that waited for it.
-func (s *State) Step(id, what, words string, t int64) Command {
-	c := s.item(id).step(what, words, t)
-	if what == "accept" && c.Refused == "" {
-		c.Text += s.begins(c.Writes)
-	}
-	return c
-}
+func (s *State) Step(id, what, words string, t int64) Command { return s.item(id).step(what, words, t) }
 
 // Reorder keeps a place for every item; those not named follow the others.
 func (s *State) Reorder(ids, moved []string, t int64) Command {

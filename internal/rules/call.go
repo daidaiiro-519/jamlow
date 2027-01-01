@@ -22,8 +22,18 @@ type Press struct {
 	T     int64               `json:"t,omitempty"`
 }
 
-// Do runs one press.
+// Do runs one press. Whatever lets other work begin, above all an acceptance,
+// also asks Claude for it.
 func (s *State) Do(p Press) Command {
+	c := s.press(p)
+	// What resume lets begin is already what it asks for.
+	if c.Refused == "" && p.Do != "resume" {
+		c.Text += s.begins(c.Writes)
+	}
+	return c
+}
+
+func (s *State) press(p Press) Command {
 	switch p.Do {
 	case "adopt":
 		return s.Adopt(p.ID, p.Name, p.Text, p.Olds, p.Folds, p.T)

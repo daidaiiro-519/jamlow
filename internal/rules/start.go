@@ -28,7 +28,14 @@ func (s *State) start(id string) *Start {
 		return nil
 	}
 	b, names, gone := &Start{At: s.Sent[id].At}, "", ""
-	for _, x := range e.After {
+	after, until := []string{}, ""
+	for _, x := range s.parts(id) {
+		after = append(after, x.After...)
+		if x.Until != "" && !strings.Contains(until, x.Until) {
+			until += x.Until
+		}
+	}
+	for _, x := range after {
 		o := s.final(x)
 		if o == nil || o.ID == id {
 			continue
@@ -53,10 +60,20 @@ func (s *State) start(id string) *Start {
 		b.Line = names + "の完了後に開始"
 	case gone != "":
 		b.Ask, b.Line = gone, gone
-	case e.Until != "":
-		b.Ask, b.Line = e.Until, e.Until
+	case until != "":
+		b.Ask, b.Line = until, until
 	}
 	return b
+}
+
+// parts are an item and those that it took in: what they waited for, it waits for too.
+func (s *State) parts(id string) (l []*Entry) {
+	for _, e := range s.Entries {
+		if o := s.final(e.ID); o != nil && o.ID == id {
+			l = append(l, e)
+		}
+	}
+	return l
 }
 
 // final is the item that stands for another one now: what was taken in is
@@ -72,6 +89,12 @@ func (s *State) final(id string) *Entry {
 	}
 }
 
+// free tells that the work on an adopted item can begin: nothing is waited for, and no wish about it is open.
+func (s *State) free(id string) bool {
+	b := s.start(id)
+	return b != nil && b.Ready() && len(s.waiting(id)) == 0
+}
+
 // opened are the adopted items that these writes let begin, in the order of the backlog.
 func (s *State) opened(writes []Write) (l []string) {
 	next, err := s.after(writes)
@@ -79,7 +102,7 @@ func (s *State) opened(writes []Write) (l []string) {
 		return nil
 	}
 	for _, e := range s.Entries {
-		if was, now := s.start(e.ID), next.start(e.ID); was != nil && !was.Ready() && now != nil && now.Ready() {
+		if s.start(e.ID) != nil && !s.free(e.ID) && next.free(e.ID) {
 			l = append(l, e.ID)
 		}
 	}
@@ -127,6 +150,10 @@ func (s *State) Circle(id string) []string {
 		}
 		seen[e.ID] = true
 		for _, x := range e.After {
+			// What it took in is not waited for any more.
+			if o := s.final(x); x != e.ID && o != nil && o.ID == e.ID {
+				continue
+			}
 			if l := walk(x, append(slices.Clone(way), e.ID)); l != nil {
 				return l
 			}

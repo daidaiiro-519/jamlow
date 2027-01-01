@@ -110,6 +110,9 @@ func (s *State) GoOn(id string, t int64) Command {
 	return Command{Text: "「" + s.title(id) + "」を、見込みを超えて続行します。", Writes: []Write{update("items/"+id, Doc{"usage": u})}}
 }
 
+// Released is the stage of work that the person let begin before its conditions were met: nothing had stopped.
+const Released = "開始の操作"
+
 // Resume asks for the work on an item to go on from the stage where it stopped,
 // or to begin where it has not, whatever it waited for.
 func (s *State) Resume(id, stage string, t int64) Command {
@@ -119,15 +122,28 @@ func (s *State) Resume(id, stage string, t int64) Command {
 	}
 	say := "「" + s.title(id) + "」の作業を再開してください。"
 	d := Doc{"asked": t, "stage": "開始前"}
-	if s.start(id) != nil {
-		// Whoever lets it begin does not wait for anything any more.
-		if e := s.find(id); len(e.After) > 0 {
-			d["after"] = []string{}
+	if b := s.start(id); b != nil {
+		// Whoever lets it begin does not wait for anything any more, and it had not stopped.
+		if !b.Ready() {
+			d["stage"] = Released
 		}
-		if s.find(id).Until != "" {
-			d["until"] = ""
+		all := []Write{}
+		for _, e := range s.parts(id) {
+			x := Doc{}
+			if e.ID == id {
+				x = d
+			}
+			if len(e.After) > 0 {
+				x["after"] = []string{}
+			}
+			if e.Until != "" {
+				x["until"] = ""
+			}
+			if len(x) > 0 {
+				all = append(all, update("items/"+e.ID, x))
+			}
 		}
-		return Command{Text: "「" + s.title(id) + "」の実装を開始してください。", Writes: []Write{update("items/"+id, d)}}
+		return Command{Text: "「" + s.title(id) + "」の実装を開始してください。", Writes: all}
 	}
 	if stage != "" {
 		say, d["stage"] = say+"\n止まった段階："+stage, stage

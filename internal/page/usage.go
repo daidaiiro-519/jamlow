@@ -316,7 +316,7 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 		st, d := p.rules.Sent[e.ID], p.data["doing"][e.ID]
 		status := facts.Items[e.ID].Status
 		start, waiting := facts.Starts[e.ID]
-		if waiting && len(start.On) > 0 {
+		if waiting && (len(start.On) > 0 || start.Ask == "" && len(facts.Held[e.ID]) > 0 && p.wished(e.ID) == "") {
 			continue
 		}
 		if status != "実装中" && !waiting && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {

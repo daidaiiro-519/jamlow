@@ -251,7 +251,7 @@ func (s *State) after(writes []Write) (*State, error) {
 	for id, st := range s.Sent {
 		n.Sent[id] = st
 	}
-	n.Entries = append([]*Entry{}, s.Entries...)
+	n.Entries, n.Wishes = append([]*Entry{}, s.Entries...), append([]*Wish{}, s.Wishes...)
 	for _, w := range writes {
 		kind, id, _ := strings.Cut(w.Path, "/")
 		switch kind {
@@ -272,6 +272,18 @@ func (s *State) after(writes []Write) (*State, error) {
 				}
 				e.ID = id
 				n.Entries[i] = e
+			}
+		case "wishes":
+			for i, x := range n.Wishes {
+				if x.ID != id {
+					continue
+				}
+				x, err := merged(x, w)
+				if err != nil {
+					return nil, err
+				}
+				x.ID = id
+				n.Wishes[i] = x
 			}
 		}
 	}
