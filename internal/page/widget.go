@@ -39,6 +39,7 @@ type feed struct {
 	You    []rules.Moving `json:"you"`
 	Play   []rules.Moving `json:"play"`
 	Others []Sibling      `json:"others,omitempty"`
+	Off    []string       `json:"off,omitempty"`
 }
 
 // shown is how many works of each kind the widget can turn through, and told how
@@ -85,7 +86,7 @@ func (p *Page) Widget(t int64) *Widget {
 	return &Widget{
 		Link: field(doc, "link"), Page: field(doc, "page"), Others: names,
 		Writes: p.writes(Write{Op: "merge", Path: "product/widget", Data: rules.Doc{"at": t, "shown": now}}),
-		feed:   feed{name, time.UnixMilli(t).UTC().Format(time.RFC3339), field(doc, "page"), len(you), short(you), short(play), others},
+		feed:   feed{name, time.UnixMilli(t).UTC().Format(time.RFC3339), field(doc, "page"), len(you), short(you), short(play), others, nil},
 	}
 }
 

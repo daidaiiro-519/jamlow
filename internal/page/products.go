@@ -80,36 +80,61 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 	if own.Name == "" && len(all) > 0 && !stop && !(len(all) == 1 && all[0].Page == own.Page) {
 		return nil, errors.New("このウィジェットは、ほかのプロダクトも表示しています。product/products に、このプロダクトの名前とほかのプロダクトを保存してから、list で返る file を渡してください")
 	}
-	known := func(page string) int { return slices.IndexFunc(all, func(f feed) bool { return f.Page == page }) }
+	seen := map[string]bool{own.Name: true}
 	for _, o := range own.Others {
-		if i := known(o.Page); i >= 0 {
-			all[i].Name = o.Name
-		} else {
-			all = append(all, feed{Name: o.Name, Page: o.Page, You: []rules.Moving{}, Play: []rules.Moving{}})
+		if seen[o.Name] || own.Name == "" {
+			return nil, alikeNames(o.Name)
 		}
+		seen[o.Name] = true
 	}
+	// A page that was restored has a new link: the product is then known by its name.
+	many := len(own.Others) > 0
+	known := func(name, page string) int {
+		if i := slices.IndexFunc(all, func(f feed) bool { return bare(f.Page) == bare(page) }); i >= 0 || !many {
+			return i
+		}
+		return slices.IndexFunc(all, func(f feed) bool { return f.Name == name })
+	}
+	// The one that had the widget first stays first: it is what a new widget shows.
+	off, others := now.Off, own.Others
 	own.Others = nil
-	switch i := known(own.Page); {
-	case stop && i >= 0:
-		all = slices.Delete(all, i, i+1)
+	switch i := known(own.Name, own.Page); {
 	case stop:
+		if i >= 0 {
+			all = slices.Delete(all, i, i+1)
+		}
+		off = append(off, own.Page)
 	case i >= 0:
-		all[i] = own
+		own.Off, all[i] = all[i].Off, own
 	default:
-		// The one that had the widget first stays first: it is what a new widget shows.
 		all = append(all, own)
+	}
+	if !stop {
+		off = slices.DeleteFunc(off, func(page string) bool {
+			return bare(page) == bare(own.Page) || !slices.ContainsFunc(others, func(o Sibling) bool { return bare(o.Page) == bare(page) })
+		})
+		for _, o := range others {
+			if i := slices.IndexFunc(all, func(f feed) bool { return bare(f.Page) == bare(o.Page) }); i >= 0 {
+				all[i].Name = o.Name
+			} else if i = known(o.Name, o.Page); i >= 0 {
+				all[i].Page = o.Page
+			} else if !slices.ContainsFunc(off, func(page string) bool { return bare(page) == bare(o.Page) }) {
+				all = append(all, feed{Name: o.Name, Page: o.Page, You: []rules.Moving{}, Play: []rules.Moving{}})
+			}
+		}
 	}
 	if len(all) == 0 {
 		return nil, errors.New("ほかに表示しているプロダクトはありません。widget.md の「使うのをやめる」に従ってください")
 	}
-	names, seen, last := []string{}, map[string]bool{}, ""
+	names, last := []string{}, ""
+	seen = map[string]bool{}
 	for _, f := range all {
 		if len(all) > 1 && (f.Name == "" || seen[f.Name]) {
-			return nil, fmt.Errorf("ウィジェットで選べるように、プロダクトごとに違う名前を product/products に保存してください：「%s」", f.Name)
+			return nil, alikeNames(f.Name)
 		}
 		names, seen[f.Name], last = append(names, f.Name), true, max(last, f.At)
 	}
-	body, err := fit(all, last)
+	body, err := fit(all, off, last)
 	if err != nil {
 		return nil, err
 	}
@@ -144,17 +169,37 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 	return out, os.WriteFile(out[1].Path, bytes.Replace(js, []byte(named), []byte("const PRODUCTS = "+string(list)+";"), 1), 0o644)
 }
 
+// several is data.json where several products share the widget. Off are the pages
+// of those that stopped using it: the others still name them, and must not bring them back.
+type several struct {
+	At       string   `json:"at"`
+	Products []feed   `json:"products"`
+	Off      []string `json:"off,omitempty"`
+}
+
+// bare is the link without what may follow it.
+func bare(page string) string {
+	if i := strings.IndexAny(page, "?#"); i >= 0 {
+		page = page[:i]
+	}
+	return strings.TrimSuffix(page, "/")
+}
+
+func alikeNames(name string) error {
+	return fmt.Errorf("ウィジェットで選べるように、プロダクトごとに違う名前を product/products に保存してください：「%s」", name)
+}
+
 // fit writes the products in 16 KB: the one with the most works gives up its
 // last ones first. How many wait is told all the same.
-func fit(all []feed, at string) ([]byte, error) {
+func fit(all []feed, off []string, at string) ([]byte, error) {
 	for {
 		var b []byte
 		var err error
 		if len(all) == 1 {
-			all[0].Name = ""
+			all[0].Name, all[0].Off = "", off
 			b, err = json.Marshal(all[0])
 		} else {
-			b, err = json.Marshal(map[string]any{"at": at, "products": all})
+			b, err = json.Marshal(several{at, all, off})
 		}
 		if err != nil || len(b) <= most {
 			return b, err

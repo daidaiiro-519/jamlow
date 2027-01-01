@@ -22,8 +22,9 @@ func laid(t *testing.T, name, text string) string {
 }
 
 type shownAll struct {
-	At       string `json:"at"`
-	Products []feed `json:"products"`
+	At       string   `json:"at"`
+	Products []feed   `json:"products"`
+	Off      []string `json:"off"`
 	feed
 }
 
@@ -76,11 +77,60 @@ func TestTheOtherProductsStay(t *testing.T) {
 	}
 }
 
+// A page with a new link takes the place of the old one, however the link is written.
+func TestAPageWithANewLink(t *testing.T) {
+	live := `{"at":"x","products":[{"name":"図書館","page":"` + books + `","wait":1,"you":[],"play":[]},{"name":"美術館","at":"2027-06-01T01:00:00Z","page":"` + arts + `","wait":2,"you":[],"play":[]}]}`
+	d, js := together2(t, `{"name":"美術館","page":"`+arts+`2","wait":5,"you":[],"play":[],"others":[{"name":"図書館","page":"`+books+`?v=2"}]}`, live)
+	if len(d.Products) != 2 || js != "" || d.Products[1].Page != arts+"2" || d.Products[1].Wait != 5 || d.Products[0].Wait != 1 {
+		t.Errorf("%+v %s", d, js)
+	}
+	d, js = together2(t, `{"name":"図書館","page":"`+books+`","wait":3,"you":[],"play":[],"others":[{"name":"美術館","page":"`+arts+`2"}]}`, live)
+	if len(d.Products) != 2 || js != "" || d.Products[1].Page != arts+"2" || d.Products[1].Wait != 2 {
+		t.Errorf("%+v %s", d, js)
+	}
+}
+
+// One that stopped stays away, though the others still name it, until it publishes again.
+func TestTheOneThatStoppedStaysAway(t *testing.T) {
+	live := `{"at":"x","products":[{"name":"図書館","page":"` + books + `","you":[],"play":[]},{"name":"美術館","page":"` + arts + `","you":[],"play":[]}]}`
+	first := `{"name":"図書館","at":"y","page":"` + books + `","wait":3,"you":[],"play":[],"others":[{"name":"美術館","page":"` + arts + `"}]}`
+	d, _ := together(t, `{"page":"`+arts+`"}`, live, true)
+	for range 2 {
+		b, _ := json.Marshal(d.feed)
+		b = []byte(strings.Replace(string(b), `{`, `{"off":["`+arts+`"],`, 1))
+		if len(d.Off) != 1 {
+			t.Fatalf("%+v", d)
+		}
+		var js string
+		if d, js = together(t, first, string(b), false); d.Products != nil || d.Wait != 3 || js != "" {
+			t.Fatalf("%+v %s", d, js)
+		}
+	}
+	d, js := together(t, `{"name":"美術館","page":"`+arts+`","you":[],"play":[],"others":[{"name":"図書館","page":"`+books+`"}]}`, `{"page":"`+books+`","you":[],"play":[],"off":["`+arts+`"]}`, false)
+	if len(d.Products) != 2 || d.Off != nil || !strings.Contains(js, "美術館") {
+		t.Errorf("%+v %s", d, js)
+	}
+}
+
+// A new widget first shows the product it was made for, not one that has published nothing.
+func TestTheFirstIsTheOneThatHasTheWidget(t *testing.T) {
+	d, js := together2(t, `{"name":"図書館","page":"`+books+`","wait":3,"you":[],"play":[],"others":[{"name":"美術館","page":"`+arts+`"}]}`, `{"page":"`+example+`","wait":3}`)
+	if len(d.Products) != 2 || d.Products[0].Name != "図書館" || !strings.Contains(js, `["図書館","美術館"]`) {
+		t.Errorf("%+v %s", d, js)
+	}
+}
+
+func together2(t *testing.T, part, live string) (shownAll, string) {
+	t.Helper()
+	return together(t, part, live, false)
+}
+
 func TestProductsThatCannotBeToldApart(t *testing.T) {
 	for name, x := range map[string][2]string{
-		"same name":   {`{"name":"図書館","page":"` + arts + `"}`, `{"name":"図書館","page":"` + books + `"}`},
-		"no name":     {`{"page":"` + arts + `"}`, `{"page":"` + books + `"}`},
-		"broken data": {`{"page":"` + arts + `"}`, `{`},
+		"same name":       {`{"name":"図書館","page":"` + arts + `"}`, `{"name":"図書館","page":"` + books + `"}`},
+		"same as another": {`{"name":"図書館","page":"` + arts + `","others":[{"name":"図書館","page":"` + books + `"}]}`, `{"page":"` + books + `"}`},
+		"no name":         {`{"page":"` + arts + `"}`, `{"page":"` + books + `"}`},
+		"broken data":     {`{"page":"` + arts + `"}`, `{`},
 	} {
 		if l, err := Together(laid(t, "part.json", x[0]), laid(t, "live.json", x[1]), laid(t, "widget.js", named), false); err == nil {
 			t.Error(name, l)
@@ -103,7 +153,7 @@ func TestManyProductsFit(t *testing.T) {
 		}
 		all = append(all, f)
 	}
-	b, err := fit(all, "x")
+	b, err := fit(all, nil, "x")
 	if err != nil || len(b) > most {
 		t.Fatal(len(b), err)
 	}

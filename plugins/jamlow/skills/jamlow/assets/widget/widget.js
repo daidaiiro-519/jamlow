@@ -104,8 +104,8 @@ widget = {
     const pause = BREAK[Math.floor(ctx.now / HOUR) % 6], i = none ? { who: "", talk: at ? [{ who: pause[0], to: pause[1], say: pause[2], look: "" }] : [], you: true } : all[n], look = looks(i, none);
     const gold = (s, font) => t(s, font, "bold", { color: GOLD, accentable: true });
     // プロダクト名と操作待ちの件数の看板。押すと、そのプロダクトの画面が開く。
-    const board = (p, font, unit, o) => open(p, sign([t(p.name, font, "bold", { color: SKY, minScale: 0.7 }), t(p.wait + unit, font, "bold", { color: p.wait ? GOLD : SKY, accentable: true, fixedSize: true })], o));
-    const wide = (p, font) => [...p.name + p.wait].reduce((n, c) => n + (c < "\u0080" ? 0.58 : 1.02) * font, 25);
+    const board = (p, font, unit, o) => open(p, sign([t(p.name, font, "bold", { color: SKY, minScale: 0.7 }), t(p.at ? p.wait + unit : "未更新", font, "bold", { color: p.wait ? GOLD : SKY, accentable: true, fixedSize: true })], o));
+    const wide = (p, font) => [...p.name + (p.at ? p.wait : "未更新")].reduce((n, c) => n + (c < "\u0080" ? 0.58 : 1.02) * font, 25);
     const first = every && all[n] ? all[n].name : "", whole = list(ctx.state.all), turned = whole.length > 4 ? n % whole.length : 0;
     // 多いときは、矢印を押すごとに順番を回して、どのプロダクトも表示する。
     const goods = every ? [...whole.slice(turned), ...whole.slice(0, turned)].sort((a, b) => (b.name === first) - (a.name === first) || (turned ? 0 : (b.wait > 0) - (a.wait > 0))) : [];
@@ -121,7 +121,7 @@ widget = {
       return out.map(l => HStack({ spacing: 8, height: 32, ...LEFT }, ...l));
     };
     const more = !none && all.length > 1, total = none || !wait ? sign([gold(word, 15)]) : sign([small ? null : t("操作待ち", 15, "bold", { color: SKY }), gold(wait + "件", small ? 17 : 15)]);
-    const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? sign([gold(wait + "件", 17)]) : small ? sign([t(called, 13, "bold", { color: SKY, minScale: 0.7 })]) : board({ name: called, page, wait }, 15, "件", { height: 32 });
+    const lead = every && medium ? boards(1, W - (more ? 44 : 0))[0] : !MANY || every ? total : small && !none ? sign([gold(wait + "件", 17)]) : small ? sign([t(called, 13, "bold", { color: SKY, minScale: 0.7 }), at ? null : t("未更新", 13, "bold", { color: GOLD, fixedSize: true })]) : board({ name: called, page, wait, at }, 15, "件", { height: 32 });
     const head = HStack({ spacing: 6, height: 32, width: W }, lead, every && medium ? null : Spacer({ minLength: 0 }), small || (MANY && medium) ? null : ago(every && !none ? { when: i.at } : {}),
       more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次のアイテム" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
