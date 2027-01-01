@@ -55,6 +55,10 @@ func TestTheOtherProductsStay(t *testing.T) {
 	if len(d.Products) != 2 || d.Products[0].Name != "図書館" || d.Products[0].Wait != 1 || d.Products[1].Name != "美術館" || d.Products[1].Others != nil || d.At != "2027-06-02T01:00:00Z" {
 		t.Fatalf("%+v", d)
 	}
+	// An iPhone that still has the widget.js for a single product goes on showing that one.
+	if d.Page != books || d.Wait != 1 || len(d.You) != 1 || d.Name != "" {
+		t.Errorf("%+v", d.feed)
+	}
 	if js != "a\nconst PRODUCTS = [\"図書館\",\"美術館\"];\nb" {
 		t.Error(js)
 	}

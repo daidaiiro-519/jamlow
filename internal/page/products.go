@@ -183,7 +183,11 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 
 // several is data.json where several products share the widget. Off are
 // those that stopped using it: the others still name them, and must not bring them back.
+// The iPhone keeps the widget.js it has until the person takes the new one, but
+// gets data.json at once: the first product stands at the top too, where the
+// widget.js for a single product reads it.
 type several struct {
+	feed
 	At       string    `json:"at"`
 	Products []feed    `json:"products"`
 	Off      []Sibling `json:"off,omitempty"`
@@ -216,7 +220,9 @@ func fit(all []feed, off []Sibling, at string) ([]byte, error) {
 			all[0].Off = off
 			b, err = json.Marshal(all[0])
 		} else {
-			b, err = json.Marshal(several{at, all, off})
+			first := all[0]
+			first.Name = ""
+			b, err = json.Marshal(several{first, at, all, off})
 		}
 		if err != nil || len(b) <= most {
 			return b, err
