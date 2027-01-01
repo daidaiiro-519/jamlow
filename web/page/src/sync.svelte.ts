@@ -10,6 +10,7 @@ import {place as formalAt,shown as appeared,lift,anchor,keepSpot,lastSpot} from 
 import {canSend,stored,watch,keepDevice,type Status,type Wish,type Entry,type Order,type Said,type Mix,type Run as RunOf} from './send'
 import {stands,whole,LISTS,REVIEW,app} from './state.svelte'
 import {go} from './go.svelte'
+import {linked} from './link'
 import {respond} from './act.svelte'
 
 // What another device or a thread changed is taken in without moving what is being looked at.
@@ -58,8 +59,9 @@ export function listen(){
  // How many items were changed by someone else while home was being looked at. The place stays; the count leads to the first of them.
  // Everything the first screen needs is here before the page is built, so what comes after that is a change.
  begun=true
- // A page that is loaded again, for a new version or by the person, opens where they were.
- Promise.resolve().then(()=>{const spot=lastSpot();if(spot){if(spot.kind==='product'||spot.kind==='harness')app.kind=spot.kind;if(spot.open&&(['goal','structure','session','history','review','changes','device'].includes(spot.open)||spot.open in REVIEW||app.v.item(spot.open)))go(spot.open)};lift(spot&&spot.open===app.open?spot.y:0)})
+ // A page that is loaded again, for a new version or by the person, opens where they were. A link to one screen comes first.
+ Promise.resolve().then(()=>{if(linked())return lift(0);const spot=lastSpot();if(spot){if(spot.kind==='product'||spot.kind==='harness')app.kind=spot.kind;if(spot.open&&(['goal','structure','session','history','review','changes','device'].includes(spot.open)||spot.open in REVIEW||app.v.item(spot.open)))go(spot.open)};lift(spot&&spot.open===app.open?spot.y:0)})
+ addEventListener('hashchange',linked)
  addEventListener('scroll',()=>{clearTimeout(later);later=window.setTimeout(stay1,300)},{passive:true});
  addEventListener('pagehide',stay1)
  $effect(()=>{app.open;app.kind;untrack(()=>setTimeout(stay1,60))})

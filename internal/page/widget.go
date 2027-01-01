@@ -1,0 +1,157 @@
+package page
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
+)
+
+// A widget on the home screen of a phone can't read the page's database. It
+// shows a file that is published with it, and this tells when that file is out of
+// date: only then, since every time costs the person usage.
+
+// Widget is what to publish to the widget of this product, and then to store.
+type Widget struct {
+	Link string `json:"link" jsonschema:"the widget's artifact"`
+	File string `json:"file" jsonschema:"absolute path of the file to publish there as data.json, and nothing else"`
+	// Writes are sent once the file is published, so that a failure is not taken for done.
+	Writes []Write `json:"writes" jsonschema:"send these after the file is published, with the writes of the operation already stored"`
+	// Page is the page of the product, by which the folder for the file is found.
+	Page string `json:"-"`
+	feed feed
+}
+
+// feed is the file as the widget reads it, at most 16 KB.
+type feed struct {
+	At   string         `json:"at"`
+	Page string         `json:"page"`
+	Wait int            `json:"wait"`
+	You  []rules.Moving `json:"you"`
+	Play []rules.Moving `json:"play"`
+}
+
+// shown is how many works of each kind the widget can turn through, and told how
+// long a title can be: a wish without a name is as long as what was said.
+const (
+	shown = 20
+	told  = 60
+)
+
+// Widget is nil where the product has no widget, where product or doing was not
+// read, and where the widget already shows the same works in the same status.
+func (p *Page) Widget(t int64) *Widget {
+	doc := p.data["product"]["widget"]
+	if doc == nil || p.data["doing"] == nil || p.partly {
+		return nil
+	}
+	you, play := p.rules.Moving()
+	now, was := []any{}, values(doc, "shown")
+	for _, m := range append(append([]rules.Moving{}, you...), play...) {
+		now = append(now, m.ID+" "+m.Status)
+	}
+	if alike(now, was) && doc["at"] != nil {
+		return nil
+	}
+	short := func(l []rules.Moving) []rules.Moving {
+		out := []rules.Moving{}
+		for _, m := range l[:min(len(l), shown)] {
+			if r := []rune(m.Title); len(r) > told {
+				m.Title = string(r[:told]) + "…"
+			}
+			out = append(out, m)
+		}
+		return out
+	}
+	return &Widget{
+		Link: field(doc, "link"), Page: field(doc, "page"),
+		Writes: p.writes(Write{Op: "merge", Path: "product/widget", Data: rules.Doc{"at": t, "shown": now}}),
+		feed:   feed{time.UnixMilli(t).UTC().Format(time.RFC3339), field(doc, "page"), len(you), short(you), short(play)},
+	}
+}
+
+// alike leaves out the order: that of the backlog alone is no reason to publish.
+func alike(a, b []any) bool {
+	n := map[any]int{}
+	for _, x := range a {
+		n[x]++
+	}
+	for _, x := range b {
+		n[x]--
+	}
+	for _, c := range n {
+		if c != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// Keep writes the file into the folder of the product, or into a new one
+// where the product's folder isn't known.
+func (w *Widget) Keep(top string) error {
+	b, err := json.Marshal(w.feed)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(top, ".jamlow", "widget")
+	if top == "" {
+		if dir, err = os.MkdirTemp("", "jamlow-widget-"); err != nil {
+			return err
+		}
+	} else if err = os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	} else if err = backup.LeaveOut(top, "widget/"); err != nil {
+		return err
+	}
+	w.File = filepath.Join(dir, "data.json")
+	return os.WriteFile(w.File, b, 0o644)
+}
+
+// at is where a write goes, in the form of either tool.
+func (w Write) at() (collection, id string) {
+	if w.Path == "" {
+		return w.Collection, w.ID
+	}
+	collection, id, _ = strings.Cut(w.Path, "/")
+	return collection, id
+}
+
+// with is the page once these writes are stored.
+func (p *Page) with(all []Write) (*Page, error) {
+	data := backup.Data{}
+	for c, docs := range p.data {
+		data[c] = map[string]backup.Doc{}
+		for id, d := range docs {
+			data[c][id] = d
+		}
+	}
+	for _, w := range all {
+		c, id := w.at()
+		if data[c] == nil {
+			continue
+		}
+		if w.Op == "delete" {
+			delete(data[c], id)
+			continue
+		}
+		b, err := json.Marshal(w.Data)
+		if err != nil {
+			return nil, err
+		}
+		d := backup.Doc{}
+		if err = json.Unmarshal(b, &d); err != nil {
+			return nil, err
+		}
+		if w.Op != "set" {
+			d = merged(data[c][id], d)
+		}
+		data[c][id] = d
+	}
+	n := &Page{data: data, versions: p.versions, folder: p.folder}
+	return n, n.ready()
+}

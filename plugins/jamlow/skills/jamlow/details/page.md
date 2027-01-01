@@ -4,7 +4,7 @@
 
 ## 読み書きの手順
 
-1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press`、`compare`、`work` では `doing`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
+1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press`、`compare`、`work` では `doing`、検証結果を保存するときと、`product/widget` があるプロダクトでは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
    - `db_list`：`as_file` と `limit` 1000で呼び、できたファイルを渡す。
    - `ArtifactData`：`db_op` は `list`、`out_dir` は毎回新しい空のフォルダにして、できた種類ごとのフォルダを渡す。一覧に表示された版は、保存に使う。
    - 画面が見つからないためにデータを読めないときは、[backup.md](backup.md) の「続きを始める」を行う。
@@ -27,6 +27,7 @@
 | `unplaced` | 依頼された作業の後に、[structure.md](structure.md) の「今のプロダクト」に従って場面に加える。人に知らせず、確認もしない |
 | `update` | 下の「画面の更新」に従う |
 | `stopped` | 下の「進み具合の保存」に従う |
+| `widget` | 人に知らせず、[widget.md](widget.md) の「データを更新する」を行う。`press` などが返したときも同じ |
 | `icon` | 依頼された作業の後に、下の「利用者のアイコンの取得」を行う |
 | `waits`（アイテムの中） | 採用済みのアイテムが、開始の前に待っている条件。そろうまで始めない。`waits` がない「実装待ち」は、待つ理由がないので、採用の連絡を受けたらすぐに始める |
 

@@ -167,7 +167,7 @@
    "x-name": "原則"
   },
   "product": {
-   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。scenesは、できることを使う場面で分けた「今のプロダクト」",
+   "description": "structureはプロダクトの構成。実際のソースと照合した内容だけを書き、atは照合した日時。pageは、画面を作成したプラグインの版。nowは旧形式で、画面は使用しない。securityは、使用中の技術の脆弱性の検査の結果。principlesは、このプロダクトの原則と追加案。reviewは、作業のデータからの改善案と効果。scenesは、できることを使う場面で分けた「今のプロダクト」。widgetは、iPhoneのウィジェットの場所と、表示している内容",
    "type": "object",
    "additionalProperties": false,
    "properties": {
@@ -236,6 +236,41 @@
       }
      },
      "x-name": "アイコンの取得の依頼"
+    },
+    "widget": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "link",
+      "page"
+     ],
+     "description": "iPhoneのウィジェットを使うプロダクトだけに保存する。atとshownは、ウィジェットのデータを公開した後に、ツールが返すwritesで保存する。自分で書かない",
+     "properties": {
+      "link": {
+       "type": "string",
+       "pattern": "^https://claude\\.ai/[A-Za-z0-9_/-]+$",
+       "x-name": "ウィジェットのリンク"
+      },
+      "page": {
+       "type": "string",
+       "pattern": "^https://claude\\.ai/[A-Za-z0-9_/-]+$",
+       "description": "このプロダクトのJamlowの画面のリンク。ウィジェットの行を押すと、この画面が開く",
+       "x-name": "画面のリンク"
+      },
+      "at": {
+       "$ref": "#/$defs/ms",
+       "x-name": "公開した日時"
+      },
+      "shown": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "ウィジェットに表示しているアイテムのIDとステータス",
+       "x-name": "表示中の内容"
+      }
+     },
+     "x-name": "ウィジェット"
     },
     "scenes": {
      "$ref": "#/$defs/scenes",

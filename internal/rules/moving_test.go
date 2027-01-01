@@ -1,0 +1,41 @@
+package rules
+
+import (
+	"encoding/json"
+	"slices"
+	"testing"
+)
+
+// A widget names every work that waits for the person and every one Claude is at,
+// in the order of the backlog, each with its status now.
+func TestWhatMoves(t *testing.T) {
+	var s State
+	err := json.Unmarshal([]byte(`{
+"order":{"ids":["P-02","P-01"]},
+"entries":[{"id":"P-01","title":"検索"},{"id":"P-02","title":"予約"},{"id":"P-03","title":"貸出"},{"id":"P-04","title":"返却"},{"id":"P-05","title":"延滞"},{"id":"P-06","title":"書評"},{"id":"P-07","title":"終了"},{"id":"H-01","title":"検査","kind":"harness"},{"id":"P-08","title":"前の作業"}],
+"words":{"P-01":{"answers":[{"name":"a"}]},"P-02":{"answers":[{"name":"a"}]},"P-03":{"answers":[{"name":"a"}]},"P-04":{"answers":[{"name":"a"}]},"P-05":{"answers":[{"name":"a"}]},"P-07":{"answers":[{"name":"a"}]},"H-01":{"answers":[{"name":"a"}]},"P-08":{"answers":[{"name":"a"}]}},
+"sent":{"P-02":{"answer":"a","state":"check","at":1000000},"P-03":{"answer":"a","state":"working","step":1,"at":1000000},"P-04":{"answer":"a","state":"working","step":1,"at":1000000},"P-05":{"answer":"a","state":"working","step":1,"at":1000000},"P-07":{"answer":"a","state":"done","at":1000000},"H-01":{"answer":"a","state":"working","step":1,"at":1000000},"P-08":{"answer":"a","state":"working","step":1,"at":9000000}},
+"wishes":[{"id":"W-1","said":"もっと速く","at":1000000},{"id":"W-2","of":"P-06","said":"星も","at":1000000},{"id":"W-3","said":"未着手","at":1000000}],
+"goals":{"product":{"text":"g","conds":[{"name":"c","items":[]}],"next":{"text":"n","fresh":true,"conds":[{"name":"d","items":[]}]}},"harness":{"text":"g","conds":[{"name":"c","items":[]}],"done":5}},
+"doing":{"P-03":{"steps":["実装"],"step":0,"at":1000000},"P-04":{"steps":["実装"],"step":0,"at":1000000,"wait":{"text":"サインイン","at":1}},"H-01":{"steps":["実装"],"step":0,"at":1000000},"P-08":{"steps":["実装"],"step":0,"at":1000000},"W-1":{"steps":["要望の確認"],"step":0,"at":1000000},"W-2":{"steps":["要望の確認"],"step":0,"at":1000000},"harness":{"steps":["案の作成"],"step":0,"at":1}}}`), &s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Entries[0].Compared = map[string]string{}
+	for _, id := range s.Uncompared("P-01") {
+		s.Entries[0].Compared[id] = s.Mark("P-01") + "-" + s.Mark(id)
+	}
+	line := func(l []Moving) (out []string) {
+		for _, m := range l {
+			out = append(out, m.ID+" "+m.Title+" "+m.Status+" "+m.Who+" "+m.To)
+		}
+		return out
+	}
+	you, play := s.Moving()
+	if got, want := line(you), []string{"P-02 予約 受け入れ待ち live ", "P-01 検索 採用待ち mix ", "P-04 返却 操作待ち flow ", "product 次のゴール案 採用待ち mix goal-product"}; !slices.Equal(got, want) {
+		t.Errorf("%q", got)
+	}
+	if got, want := line(play), []string{"P-03 貸出 実装中 flow ", "P-06 書評 案の作成中 jam ", "H-01 検査 実装中 tune ", "W-1 もっと速く 要望の確認中 dig session", "harness 次のゴール案 案の作成中 tune goal-harness"}; !slices.Equal(got, want) {
+		t.Errorf("%q", got)
+	}
+}

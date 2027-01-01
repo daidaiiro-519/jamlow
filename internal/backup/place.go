@@ -104,16 +104,16 @@ func (p *Place) Keep(top string) error {
 		return err
 	}
 	if p.Public {
-		if err := leaveOut(top, "page.json", "local.json", "restore/"); err != nil {
+		if err := LeaveOut(top, "page.json", "local.json", "restore/"); err != nil {
 			return err
 		}
 	}
 	return os.WriteFile(placeFile(top), b, 0o644)
 }
 
-// leaveOut adds the rules that .jamlow/.gitignore does not have yet, and keeps
+// LeaveOut adds the rules that .jamlow/.gitignore does not have yet, and keeps
 // those that somebody else wrote.
-func leaveOut(top string, rules ...string) error {
+func LeaveOut(top string, rules ...string) error {
 	file := filepath.Join(top, ".jamlow", ".gitignore")
 	b, err := os.ReadFile(file)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -154,7 +154,7 @@ func (p *Place) Remember(top, repository string) error {
 	}
 	// The path of somebody's computer never goes to the repository, whoever
 	// wrote its rules.
-	if err := leaveOut(top, "local.json"); err != nil {
+	if err := LeaveOut(top, "local.json"); err != nil {
 		return err
 	}
 	return os.WriteFile(localFile(top), b, 0o644)

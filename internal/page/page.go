@@ -82,7 +82,9 @@ type Result struct {
 	Words   []string `json:"words,omitempty" jsonschema:"words to replace before storing"`
 	Common  []string `json:"common,omitempty" jsonschema:"words to replace only where they have the meaning given; what the product itself calls so stays"`
 	Look    []string `json:"look,omitempty" jsonschema:"colours and sizes of text that a picture writes by itself: use the design token named, or name a colour of the product itself once as --own-..."`
-	Writes  []Write  `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
+	// Widget is set where the writes change what the product's widget shows.
+	Widget *Widget `json:"widget,omitempty" jsonschema:"the widget is out of date: publish the file as widget.md describes, after the writes are stored"`
+	Writes []Write `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
 }
 
 // File is one saved page of a collection, one document a line, or a folder with
@@ -200,6 +202,19 @@ func (p *Page) Told(do func() (Result, error)) (Result, error) {
 	r, err := do()
 	r.Faults = p.bad
 	return r, err
+}
+
+// Shown adds to a result what the widget has to show once its writes are stored.
+func (p *Page) Shown(r Result, t int64) (Result, error) {
+	if r.Refused != "" || p.data["product"]["widget"] == nil {
+		return r, nil
+	}
+	n, err := p.with(r.Writes)
+	if err != nil {
+		return r, err
+	}
+	r.Widget = n.Widget(t)
+	return r, nil
 }
 
 // Press runs one operation of a person, exactly as the page does.

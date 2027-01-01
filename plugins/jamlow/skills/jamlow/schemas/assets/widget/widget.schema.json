@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:jamlow:widget:v1",
+  "title": "iPhoneのウィジェットの設定",
+  "description": "値の名前は、iPhoneのウィジェットを作るSkillが決めている。widget.jsと一緒に公開する",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "prompt",
+    "look",
+    "hosts",
+    "location",
+    "settings",
+    "connector",
+    "feed",
+    "updates"
+  ],
+  "properties": {
+    "name": {
+      "title": "名前",
+      "description": "ウィジェットを選ぶ画面に表示する",
+      "type": "string",
+      "examples": [
+        "Jamlow"
+      ],
+      "not": {
+        "enum": [
+          "Jamlowのウィジェット"
+        ],
+        "description": "選ぶ画面では、ウィジェットであることが分かっている"
+      }
+    },
+    "prompt": {
+      "title": "目的",
+      "description": "何を表示し、押すとどうなるか",
+      "type": "string",
+      "examples": [
+        "Jamlowの操作待ちと作業中のアイテムを、iPhoneのウィジェットに一覧で表示する。押すと、そのアイテムの画面が開く。入りきらない件は矢印で送る。ロック画面には件数だけを表示する。最後の更新からの時間を表示する。ウィジェットの中だけで採用を完了する操作は入れない"
+      ],
+      "not": {
+        "enum": [
+          "便利なウィジェット"
+        ],
+        "description": "後から変更する人に、守る動作が伝わらない"
+      }
+    },
+    "look": {
+      "title": "見た目",
+      "description": "見た目の方針",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "style",
+        "idea",
+        "hero",
+        "verdict",
+        "archetype",
+        "palette",
+        "type"
+      ],
+      "properties": {
+        "style": {
+          "title": "style",
+          "description": "ウィジェットのSkillが検査で読む、見た目の説明（style）",
+          "type": "string",
+          "examples": [
+            "Dinosaurs lead rows"
+          ],
+          "not": {
+            "enum": [
+              ""
+            ],
+            "description": "空では、見た目の方針が伝わらない"
+          }
+        },
+        "idea": {
+          "title": "idea",
+          "description": "ウィジェットのSkillが検査で読む、見た目の説明（idea）",
+          "type": "string",
+          "examples": [
+            "what waits for me in Jamlow"
+          ],
+          "not": {
+            "enum": [
+              ""
+            ],
+            "description": "空では、見た目の方針が伝わらない"
+          }
+        },
+        "hero": {
+          "title": "hero",
+          "description": "ウィジェットのSkillが検査で読む、見た目の説明（hero）",
+          "type": "string",
+          "examples": [
+            "count of works that wait"
+          ],
+          "not": {
+            "enum": [
+              ""
+            ],
+            "description": "空では、見た目の方針が伝わらない"
+          }
+        },
+        "verdict": {
+          "title": "verdict",
+          "description": "ウィジェットのSkillが検査で読む、見た目の説明（verdict）",
+          "type": "string",
+          "examples": [
+            "操作待ち"
+          ],
+          "not": {
+            "enum": [
+              ""
+            ],
+            "description": "空では、見た目の方針が伝わらない"
+          }
+        },
+        "archetype": {
+          "title": "archetype",
+          "description": "ウィジェットのSkillが検査で読む、見た目の説明（archetype）",
+          "type": "string",
+          "examples": [
+            "color-coded list"
+          ],
+          "not": {
+            "enum": [
+              ""
+            ],
+            "description": "空では、見た目の方針が伝わらない"
+          }
+        },
+        "palette": {
+          "title": "palette",
+          "description": "ウィジェットのSkillが検査で読む、見た目の説明（palette）",
+          "type": "string",
+          "examples": [
+            "cream, green hills, deep green ink, burnt orange"
+          ],
+          "not": {
+            "enum": [
+              ""
+            ],
+            "description": "空では、見た目の方針が伝わらない"
+          }
+        },
+        "type": {
+          "title": "type",
+          "description": "ウィジェットのSkillが検査で読む、見た目の説明（type）",
+          "type": "string",
+          "examples": [
+            "default"
+          ],
+          "not": {
+            "enum": [
+              ""
+            ],
+            "description": "空では、見た目の方針が伝わらない"
+          }
+        },
+        "level": {
+          "title": "改まり方",
+          "description": "1が最も改まった内容、5が最も遊びのある内容",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "hosts": {
+      "title": "読み込む場所",
+      "description": "画像を読むホスト",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "hostname"
+      }
+    },
+    "location": {
+      "title": "位置情報",
+      "description": "使うかどうか",
+      "type": "boolean"
+    },
+    "settings": {
+      "title": "設定",
+      "description": "人が変更できる設定。使わない",
+      "type": "array",
+      "maxItems": 0
+    },
+    "connector": {
+      "title": "コネクタ",
+      "description": "使わない",
+      "type": "null"
+    },
+    "feed": {
+      "title": "データ",
+      "description": "data.jsonを読むかどうか",
+      "type": "boolean"
+    },
+    "updates": {
+      "title": "更新",
+      "description": "表示が新しくなるきっかけ",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "origin"
+        ],
+        "properties": {
+          "kind": {
+            "title": "種類",
+            "description": "chatは会話、clockは時間の経過",
+            "type": "string",
+            "enum": [
+              "chat",
+              "clock"
+            ]
+          },
+          "origin": {
+            "title": "決めた人",
+            "description": "askedは依頼、inferredはClaude",
+            "type": "string",
+            "enum": [
+              "asked",
+              "inferred"
+            ]
+          },
+          "every": {
+            "title": "間隔",
+            "description": "分",
+            "type": "integer",
+            "minimum": 5
+          }
+        }
+      }
+    }
+  }
+}

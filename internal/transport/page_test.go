@@ -152,3 +152,56 @@ func TestAPageMadeInThisConversation(t *testing.T) {
 		t.Error("the new page is not used")
 	}
 }
+
+// The widget of a product gets a new file with the operation that changes what
+// it shows, in the folder of that product.
+func TestTheWidgetOfAProduct(t *testing.T) {
+	ctx := context.Background()
+	for _, several := range []bool{false, true} {
+		top, link := t.TempDir(), "https://claude.ai/artifact/x"
+		here, there := mcp.NewInMemoryTransports()
+		s, err := Page(Project{Find: func() (string, []page.Repository, error) {
+			if several {
+				return "", []page.Repository{{Name: "a", Page: link, Dir: top}}, nil
+			}
+			return link, nil, nil
+		}, Top: func(string) (string, error) { return top, nil }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Connect(ctx, here, nil); err != nil {
+			t.Fatal(err)
+		}
+		c, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, there, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		files := []page.File{}
+		for _, n := range append([]string{"product", "doing"}, page.Needs...) {
+			text := ""
+			if n == "product" {
+				text = `{"id":"widget","version":3,"data":{"link":"https://claude.ai/artifact/w","page":"` + link + `"}}` + "\n"
+			}
+			if n == "wishes" {
+				text = `{"id":"W-01","version":1,"data":{"said":"棚の地図を見たい","at":1}}` + "\n"
+			}
+			path := filepath.Join(t.TempDir(), n)
+			if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+				t.Fatal(err)
+			}
+			files = append(files, page.File{Collection: n, Path: path})
+		}
+		r, err := c.CallTool(ctx, &mcp.CallToolParams{Name: "work", Arguments: map[string]any{"files": files, "work": map[string]any{"do": "begin", "id": "W-01"}}})
+		if err != nil || r.IsError {
+			t.Fatalf("%v %+v", err, r)
+		}
+		file := filepath.Join(top, ".jamlow", "widget", "data.json")
+		if got := r.Content[0].(*mcp.TextContent).Text; !strings.Contains(got, `"file":"`+file) || !strings.Contains(got, `"path":"product/widget"`) {
+			t.Errorf("several %v: %s", several, got)
+		}
+		if b, err := os.ReadFile(file); err != nil || !strings.Contains(string(b), `棚の地図を見たい`) {
+			t.Errorf("several %v: %v %s", several, err, b)
+		}
+	}
+}
