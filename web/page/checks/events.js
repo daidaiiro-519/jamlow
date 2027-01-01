@@ -13,7 +13,7 @@ const base=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.al
 const open=async(W,name,D,H=760)=>{const p=await b.newPage({viewport:{width:W,height:H},timezoneId:'Asia/Tokyo',locale:'ja-JP'});p.setDefaultTimeout(12000);require('./at').tabs(p);await p.addInitScript('('+base+')(false)');
  // Another day: what is left by the page before is old enough.
  if(D)await p.addInitScript(d=>{for(const k in window.D)delete window.D[k];Object.assign(window.D,d);const now=Date.now.bind(Date);Date.now=()=>now()+60000},D);
- const ok=(t,v,x='')=>{if(!v){bad++;console.log('FAIL events',W,name,t,x)}};p.on('pageerror',e=>ok('error '+e.message,false));await p.goto(at);await p.waitForSelector('.ask');
+ const ok=(t,v,x='')=>{if(!v){bad++;console.log('FAIL events',W,name,t,x)}};p.on('pageerror',e=>ok('error '+e.message,false));await p.goto(at);await p.waitForSelector('.ask,.nextbar');
  return{p,ok,w:t=>p.waitForTimeout(t??350),data:()=>p.evaluate(()=>JSON.parse(JSON.stringify(D))),said:()=>p.evaluate(()=>sentTexts.length),press:t=>p.locator(`.unkept button:has-text("${t}")`).click(),shot:n=>p.screenshot({path:`/tmp/ev${W}-${name}${n??''}.png`})}};
 // Four at a time: more of them only wait for each other.
 let free=4;const line=[],turn=async()=>{if(free)free--;else await new Promise(go=>line.push(go))},next=()=>line.length?line.shift()():free++;
