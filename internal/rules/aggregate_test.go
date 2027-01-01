@@ -137,8 +137,8 @@ func TestTheSixTellWhatHappened(t *testing.T) {
 	for n := range int64(30) {
 		done(t, s, say("beat", now+10+n, Line{Who: "live", To: "flow", Say: "1件、出てしまう", Kind: "bad", Data: &Ref{Kind: OfCheck, Label: "320pxの幅で1件はみ出した"}}, Line{Who: "flow", Say: "直す"}))
 	}
-	// The answers are forgotten first, then what went well, and a failure is sad by itself.
-	if l := s.Doing["B"].Lines; len(l) != remembered || l[remembered-1].At != now+39 || l[0].Kind != "bad" || l[0].Look != "sad" || l[0].Data.ID != "B" {
+	// The answers are forgotten first, but never the one just given, and a failure is sad by itself.
+	if l := s.Doing["B"].Lines; len(l) != remembered || l[remembered-1].Say != "直す" || l[remembered-2].At != now+39 || l[remembered-3].Kind != "bad" || l[0].Kind != "bad" || l[0].Look != "sad" || l[0].Data.ID != "B" {
 		t.Fatalf("%d %+v", len(l), l)
 	}
 	checked(s, "B", 0)
@@ -148,7 +148,7 @@ func TestTheSixTellWhatHappened(t *testing.T) {
 	if err != nil || end.Refused != "" {
 		t.Fatal(err, end.Refused)
 	}
-	if l := n.find("B").Lines; len(l) != remembered || l[remembered-1].Kind != "bad" {
+	if l := n.find("B").Lines; len(l) != remembered || l[remembered-1].Say != "使ってみて！" || l[remembered-2].Kind != "bad" {
 		t.Fatalf("%+v", l)
 	}
 	if c := work(s, "A", "begin", now); c.Refused == "" && !strings.Contains(c.Text, "talk") {

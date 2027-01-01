@@ -283,6 +283,31 @@ func TestWhatWentWrongIsForgottenLast(t *testing.T) {
 	}
 }
 
+func TestWhatWasJustSaidIsSeen(t *testing.T) {
+	on, l := &Ref{Kind: OfAdopt, ID: "P-01"}, Conversation{}
+	for range remembered {
+		l = l.and(Conversation{{Who: "live", Kind: "bad", Say: "failed", Data: on}})
+	}
+	l = l.and(Conversation{{Who: "live", Kind: "good", Say: "works", Data: on}, {Who: "flow", Say: "two lines"}, {Who: "live", Say: "thanks"}})
+	if g := l.last(); len(l) != remembered || len(g) != 2 || g[0].Say != "works" || g[1].Say != "two lines" {
+		t.Errorf("%d %+v", len(l), g)
+	}
+}
+
+func TestAnOldFailureOutlivesTheUpdate(t *testing.T) {
+	old := func(kind string) Felt {
+		return Felt{Who: "live", Kind: kind, Say: kind, Data: Ref{Kind: OfAdopt, ID: "P-01"}}
+	}
+	i := &Item{ID: "P-01", entry: &Entry{Felt: []Felt{old("bad")}}, work: &Work{}}
+	for range remembered + 3 {
+		i.work.Felt = append(i.work.Felt, old("good"))
+	}
+	f := i.told(nil)[0].Data.(Doc)["felt"].([]Felt)
+	if len(f) != remembered || f[0].Kind != "bad" {
+		t.Errorf("%d %+v", len(f), f)
+	}
+}
+
 // The app asks for it where a work begins without it: then the same work begins a second time.
 func TestABeginThatIsDoneAgainGetsTheChange(t *testing.T) {
 	for who, step := range map[string]int{"flow": 0, "live": 2} {

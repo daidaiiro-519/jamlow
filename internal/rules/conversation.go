@@ -80,23 +80,27 @@ func (s *State) spoken(id string, l []Line, t int64) (Conversation, string) {
 
 // and adds what was said later. Where there is too much, the answers go first
 // and the failures last, each from the oldest: what happened has to be there
-// for the look back.
+// for the look back. What was just said always stays, or nobody would see it.
 func (c Conversation) and(more Conversation) Conversation {
-	c = append(slices.Clone(c), more...)
-	for _, goes := range []func(Line) bool{
+	return append(shortened(c, remembered-len(more),
 		func(x Line) bool { return x.Data == nil },
-		func(x Line) bool { return x.Kind != "bad" },
-		func(Line) bool { return true },
-	} {
-		for len(c) > remembered {
-			n := slices.IndexFunc(c, goes)
+		func(x Line) bool { return x.Kind != "bad" }), more...)
+}
+
+// shortened leaves at most so many: first those that the first rule lets go,
+// then those of the next, and the rest from the oldest.
+func shortened[T any](l []T, most int, goes ...func(T) bool) []T {
+	l = slices.Clone(l)
+	for _, g := range append(goes, func(T) bool { return true }) {
+		for len(l) > most {
+			n := slices.IndexFunc(l, g)
 			if n < 0 {
 				break
 			}
-			c = slices.Delete(c, n, n+1)
+			l = slices.Delete(l, n, n+1)
 		}
 	}
-	return c
+	return l
 }
 
 // proven are the lines that tell what happened, with the answers left out.
@@ -109,7 +113,8 @@ func (c Conversation) proven() (l Conversation) {
 	return l
 }
 
-// last is what a glance shows: what happened last, and the last answer to it.
+// last is what a glance shows: what happened last, and the last answer that
+// another one gave to it.
 func (c Conversation) last() []Line {
 	n := len(c) - 1
 	for n >= 0 && c[n].Data == nil {
@@ -118,11 +123,12 @@ func (c Conversation) last() []Line {
 	if n < 0 {
 		return slices.Clone(c[max(0, len(c)-2):])
 	}
-	l := []Line{c[n]}
-	if n < len(c)-1 {
-		l = append(l, c[len(c)-1])
+	for k := len(c) - 1; k > n; k-- {
+		if c[k].Who != c[n].Who {
+			return []Line{c[n], c[k]}
+		}
 	}
-	return l
+	return []Line{c[n]}
 }
 
 // Heard is everything that was said about an item, the oldest first. What an
