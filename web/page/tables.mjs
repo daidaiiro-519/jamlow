@@ -1,5 +1,5 @@
 // Makes the tables of a product's data structure (`product/structure` → made.data.tables) from a JSON Schema whose fields say their name in `x-name`.
-//   node web/page/tables.mjs schema.json '{"item":"#/properties/items/additionalProperties"}' '{"#/$defs/ref":"アイテム","^W-":"要望"}'
+//   node web/page/tables.mjs schema.json '{"item":"#/properties/items/additionalProperties"}' '{"#/$defs/ref":"アイテム","^(W-":"要望"}'
 // The second argument says which kind is where in the schema. The third says which kind an id points to, by the definition it refers to or by how its pattern starts.
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'

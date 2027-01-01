@@ -29,24 +29,29 @@ const (
 	OfReturn = "return"
 	OfResult = "result"
 	OfUsage  = "usage"
+	// OfCheck is a check during the work, of which nothing else is stored: its words are the proof.
+	OfCheck = "check"
 )
+
+const proofs = "要望（wish）、採用（adopt）、差し戻し（return）、検証結果（result）、使用量（usage）、作業中の検査の結果（check）"
 
 // Ref names the data that a word rests on.
 type Ref struct {
-	Kind string `json:"kind" jsonschema:"wish (要望), adopt (採用), return (差し戻し), result (検証結果) or usage (使用量)"`
+	Kind string `json:"kind" jsonschema:"wish (要望), adopt (採用), return (差し戻し), result (検証結果), usage (使用量) or check (作業中の検査の結果)"`
 	ID   string `json:"id" jsonschema:"of the wish, or of the item"`
 	// Accept is the condition that failed, for a word said before the results are stored.
-	Accept *int   `json:"accept,omitempty" jsonschema:"only with result in felt: the condition, from 0. With bad it counts as a failed check"`
-	Label  string `json:"label,omitempty" jsonschema:"leave out"`
+	Accept *int   `json:"accept,omitempty" jsonschema:"only with result in talk: the condition, from 0. With bad it counts as a failed check"`
+	Label  string `json:"label,omitempty" jsonschema:"only with check, and needed there: what was checked and what came of it, at most 60 letters, as it was seen"`
 }
 
-// Felt is what one of the six says at the end of its stage.
+// Felt is what one of the six said at the end of its stage in an older version.
+// It is only read: now it is a line of the conversation.
 type Felt struct {
-	Who  string `json:"who" jsonschema:"whose stage ends: dig, jam, mix, flow, live or tune"`
-	Kind string `json:"kind" jsonschema:"good (良かった), bad (だめだった) or see (気づいた)"`
-	Say  string `json:"say" jsonschema:"at most 40 letters, in the manner of who says it"`
-	Data Ref    `json:"data,omitempty" jsonschema:"needed: what it rests on. Without data it is not kept"`
-	At   int64  `json:"at,omitempty" jsonschema:"leave out"`
+	Who  string `json:"who"`
+	Kind string `json:"kind"`
+	Say  string `json:"say"`
+	Data Ref    `json:"data"`
+	At   int64  `json:"at,omitempty"`
 }
 
 // Said is what one of the six says in the look back.
@@ -133,10 +138,10 @@ type Due struct {
 	Must  []string `json:"must" jsonschema:"who has to say something"`
 	// Bad is what may not be left out.
 	Bad []Ref `json:"bad,omitempty" jsonschema:"every one of these has to be in the data of a word with kind bad"`
-	// Felt is what the six said at the end of their stages.
-	Felt  []Felt   `json:"felt,omitempty"`
-	Trial *Next    `json:"trial,omitempty" jsonschema:"what is being tried: no next beside it"`
-	Tried []string `json:"tried,omitempty" jsonschema:"items it was handed to: tell of each whether it was done, in tried"`
+	// Talk is what the six said during these works, by the item.
+	Talk  map[string]Conversation `json:"talk,omitempty" jsonschema:"what the six said during each of these works: a line with data tells what happened, those after it what was done"`
+	Trial *Next                   `json:"trial,omitempty" jsonschema:"what is being tried: no next beside it"`
+	Tried []string                `json:"tried,omitempty" jsonschema:"items it was handed to: tell of each whether it was done, in tried"`
 	// Measures are those with something to make smaller.
 	Measures []Measure `json:"measures,omitempty" jsonschema:"for next.measure"`
 	Past     []string  `json:"past,omitempty" jsonschema:"tried or taken back before: don't hand these over again"`
@@ -144,35 +149,22 @@ type Due struct {
 	zone     int
 }
 
-// heard tells what is wrong with the words at the end of a stage, or gives them their time.
-func (s *State) heard(l []Felt, t int64) ([]Felt, string) {
-	if len(l) > len(six) {
-		return nil, "感想（felt）は、1回に6つまでです。"
-	}
-	out := []Felt{}
-	for n, f := range l {
-		f.Say, f.At = trim(f.Say), t+int64(n)
-		if why := voiced(f.Who, f.Kind, f.Say, feels); why != "" {
-			return nil, why
-		}
-		_, why := s.label(f.Data, f.Kind == "bad")
-		if why != "" {
-			return nil, why
-		}
-		f.Data.Label = ""
-		out = append(out, f)
-	}
-	return out, ""
-}
-
 func voiced(who, kind, say string, most int) string {
 	switch {
 	case !slices.Contains(six, who):
 		return "感想の who は、dig、jam、mix、flow、live、tune から指定してください。"
-	case kind != "good" && kind != "bad" && kind != "see":
-		return "感想の kind は、good（良かった）、bad（だめだった）、see（気づいた）から指定してください。"
+	}
+	if why := sorted(kind); why != "" {
+		return why
 	}
 	return brief(say, most)
+}
+
+func sorted(kind string) string {
+	if kind != "good" && kind != "bad" && kind != "see" {
+		return "kind は、good（良かった）、bad（だめだった）、see（気づいた）から指定してください。"
+	}
+	return ""
 }
 
 func brief(say string, most int) string {
@@ -188,7 +180,7 @@ func (s *State) label(r Ref, bad bool) (string, string) {
 		if what = r.ID + " に" + what + "がありません。"; r.Kind == "" || r.ID == "" {
 			what = ""
 		}
-		return "", "元になるデータがない感想は、保存できません。" + what + "data に、要望、採用、差し戻し、検証結果、使用量のどれかを指定してください。"
+		return "", "根拠のデータがない会話と感想は、保存できません。" + what + "data に、" + proofs + "のどれかを指定してください。"
 	}
 	if r.Kind == OfWish {
 		for _, w := range s.Wishes {
@@ -197,6 +189,12 @@ func (s *State) label(r Ref, bad bool) (string, string) {
 			}
 		}
 		return none("要望")
+	}
+	if r.Kind == OfCheck {
+		if n := utf8.RuneCountInString(r.Label); n == 0 || n > seen {
+			return "", fmt.Sprintf("作業中の検査の結果（check）には、何を検査してどうなったかを、label に1〜%d文字で書いてください。", seen)
+		}
+		return "作業中の検査：" + r.Label, ""
 	}
 	e, st := s.find(r.ID), s.Sent[r.ID]
 	title := "：" + s.title(r.ID)
@@ -249,7 +247,7 @@ func (s *State) label(r Ref, bad bool) (string, string) {
 		}
 		return "使用量" + title + "（" + strings.Join(l, "、") + "）", ""
 	}
-	return none("元になるデータ")
+	return none("根拠のデータ")
 }
 
 // Say is a number with its unit.
@@ -299,7 +297,7 @@ func (s *State) failures(id string) (l []string) {
 		}
 	}
 	if i.entry != nil {
-		for _, f := range i.entry.Felt {
+		for _, f := range i.entry.Heard().proven() {
 			if f.Kind == "bad" && f.Data.Kind == OfResult && f.Data.ID == id && f.Data.Accept != nil {
 				add(*f.Data.Accept)
 			}
@@ -404,7 +402,12 @@ func (s *State) Due(t int64, zone int) *Due {
 	for _, x := range l {
 		d.Items = append(d.Items, x.id)
 		e := s.find(x.id)
-		d.Felt = append(d.Felt, e.Felt...)
+		if c := e.Heard(); len(c) > 0 {
+			if d.Talk == nil {
+				d.Talk = map[string]Conversation{}
+			}
+			d.Talk[x.id] = c
+		}
 		if len(s.returns(x.id)) > 0 {
 			d.Bad = append(d.Bad, Ref{Kind: OfReturn, ID: x.id})
 		}
@@ -453,13 +456,17 @@ func (s *State) replay(r Replay, t int64, zone int) (*Playback, string) {
 			return nil, "振り返りの感想（say）は、1体に1つです：" + x.Who + "。"
 		}
 		if len(x.Data) == 0 || len(x.Data) > 6 {
-			return nil, "元になるデータがない感想は、保存できません。data に、要望、採用、差し戻し、検証結果、使用量のどれかを1〜6件指定してください：「" + x.Say + "」"
+			return nil, "根拠のデータがない会話と感想は、保存できません。data に、" + proofs + "のどれかを1〜6件指定してください：「" + x.Say + "」"
 		}
 		refs := []Ref{}
 		for _, f := range x.Data {
 			f.Accept = nil
 			if f.Kind != OfWish && !slices.Contains(d.Items, f.ID) {
 				return nil, f.ID + " は、今回の振り返りの対象ではありません。対象：" + strings.Join(d.Items, "、") + "。"
+			}
+			// A check is proven only by what was said of it during the work.
+			if f.Kind == OfCheck && !slices.ContainsFunc(d.Talk[f.ID], func(l Line) bool { return l.Data != nil && l.Data.Kind == OfCheck && l.Data.Label == f.Label }) {
+				return nil, "作業中の検査の結果（check）は、playback.talk にある data を、そのまま指定してください：「" + x.Say + "」"
 			}
 			label, why := s.label(f, x.Kind == "bad")
 			if why != "" {

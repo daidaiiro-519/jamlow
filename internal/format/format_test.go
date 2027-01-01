@@ -14,7 +14,7 @@ func TestAFaultIsNamedInTheWordsOfThePage(t *testing.T) {
 		{"runs", "P-12", run, "検証結果 P-12 の 検証結果の1件目：「実際の結果」（got）を入力してください"},
 		{"wishes", "W-30", `{"said":"見たい","at":"今日"}`, "要望 W-30 の 日時：整数で入力してください"},
 		{"wishes", "W-30", `{"said":"見たい","at":1798423115492,"name":"十六文字を超える長さの短い名前の例"}`, "16文字以内"},
-		{"wishes", "m30", `{"said":"見たい","at":1798423115492}`, "決められた書き方"},
+		{"wishes", "x30", `{"said":"見たい","at":1798423115492}`, "決められた書き方"},
 		{"items", "P-12", `{"title":"検索","kind":"app","trouble":"a","rank":"b","at":1798423115492}`, "使用できる値は、product、harness です"},
 		{"items", "P-12", `{"title":"","kind":"product","trouble":"a","rank":"b","at":1798423115492}`, "P-12 の タイトル：入力してください"},
 		{"plans", "P-12", `{"ask":"a","trouble":"b","accept":[{"name":"a","given":"b","do":"c","see":"d"}],"answers":[{"name":"a","out":"b","said":"c"}]}`, "「完成イメージ」（picture）を入力してください"},
