@@ -310,7 +310,8 @@ func unmarked(w Write, before []backup.Doc) (bad []string) {
 }
 
 // repeated asks, at the moment a wish is stored, whether it says what an earlier
-// one said: that is a judgement of meaning, which Claude makes.
+// one said: that is a judgement of meaning, which Claude makes. What somebody
+// else sent on GitHub is no remark of the people who build the product.
 func repeated(all []Change, remarks map[string]backup.Doc) string {
 	in := func(wish string) bool {
 		for _, r := range remarks {
@@ -325,7 +326,7 @@ func repeated(all []Change, remarks map[string]backup.Doc) string {
 	}
 	alone := []string{}
 	for _, w := range all {
-		if c, id, _ := strings.Cut(w.Path, "/"); c == "wishes" && w.Op != "delete" && !in(id) {
+		if c, id, _ := strings.Cut(w.Path, "/"); c == "wishes" && w.Op != "delete" && w.Data["issue"] == nil && !in(id) {
 			alone = append(alone, id)
 		}
 	}

@@ -832,9 +832,43 @@ export interface Wish {
    */
   off?: Ms
   /**
+   * ほかの人がGitHubのIssueで送った要望だけにある。判断の前に、name も書く
+   */
+  issue?: Issue
+  /**
    * 画面の場所。「今のプロダクト」の画像を押して送った要望だけにある
    */
   place?: Place
+}
+export interface Issue {
+  /**
+   * リンク
+   */
+  url: string
+  /**
+   * 困りごとを、Claudeが日本語の1文で書く。追加したアイテムの困りごとになる
+   */
+  trouble: Text
+  /**
+   * 原文が日本語でないときの日本語訳
+   */
+  ja?: Text
+  /**
+   * ja があるときに書く、原文の言語（例：英語）
+   */
+  lang?: Text
+  /**
+   * 判断。add：バックログに追加　decline：対応しない。人の操作だけで保存される。Claudeは書かない
+   */
+  what?: 'add' | 'decline'
+  /**
+   * 人が判断した日時。Claudeは書かない
+   */
+  at?: Ms
+  /**
+   * 判断の結果をGitHubに返信した日時
+   */
+  told?: Ms
 }
 export interface Place {
   /**

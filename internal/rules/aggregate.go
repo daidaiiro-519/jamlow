@@ -369,6 +369,10 @@ func (s *State) Broken(next *State, changed []string) (bad []string) {
 		kind, id, _ := strings.Cut(path, "/")
 		say := func(why string) { bad = append(bad, path+"："+why) }
 		switch kind {
+		case "wishes":
+			if why := s.misjudged(next, id); why != "" {
+				say(why)
+			}
 		case "goals":
 			if a := next.aim(id); a != nil {
 				if why := a.tampered(s.Goals[id]); why != "" {

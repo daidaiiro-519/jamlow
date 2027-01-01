@@ -1,4 +1,4 @@
-import {renew as askRenew,guard as askGuard,mend as askMend,principle as askPrinciple,adoptPlan,adoptMix,mix,keepOld,restore as putBack,step as move1,finishWork,reorder,correct,hurry,goOn as askGoOn,resume as askResume,pressGoal as judgeGoal,refused,type Command,type Refused,type Stored as Known1} from './rules'
+import {renew as askRenew,guard as askGuard,mend as askMend,principle as askPrinciple,adoptPlan,adoptMix,mix,keepOld,restore as putBack,step as move1,finishWork,reorder,correct,hurry,goOn as askGoOn,resume as askResume,triage as askTriage,pressGoal as judgeGoal,refused,type Command,type Refused,type Stored as Known1} from './rules'
 import {after,onScreen,alike} from './stored'
 import {tick} from 'svelte'
 import {type Press} from './goal'
@@ -153,6 +153,7 @@ export const principle=async(id:string,what:'add'|'decline'|'all',ev:Event)=>{if
 const own=async(what:string,c:()=>Command|Refused,ev:Event)=>{if(!app.sending)await perform(what,c(),ev.currentTarget as Element)}
 export const goOn=(ev:Event)=>own('goOn',()=>askGoOn(base(),app.open,Date.now()),ev)
 export const resume=(stage:string,ev:Event,id=app.open)=>own('resume',()=>askResume(base(),id,stage,Date.now()),ev)
+export const triage=(id:string,what:'add'|'decline',ev:Event)=>own('triage',()=>askTriage(base(),id,what,Date.now()),ev)
 export const first=async(ev:Event)=>{await perform('want',hurry(base(),app.it!.id,Date.now()),ev.currentTarget as Element)}
 export async function copy(t:string){try{await navigator.clipboard.writeText(t);app.copied=t}catch{app.problem=`コピーできませんでした。プロジェクトのチャットで「${t}」と送信してください。`}}
 export function showSaving(){

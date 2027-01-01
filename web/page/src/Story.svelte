@@ -2,6 +2,7 @@
  // How an item came to be: what the person said, what Claude made of it, what was adopted and accepted, on one line from top to bottom.
  // Reading only. Putting Claude's sorting right is offered while the item has not been adopted (`ask`).
  import type {Wish,Entry,Past} from './send'
+ import {saidOf} from './shape'
  import {adoptedIn} from './plan'
  import {face} from './Parts.svelte'
  import Art from './Art.svelte'
@@ -24,7 +25,7 @@
 </script>
 {#snippet node(k:string)}<i class={k}>{#if k==='you'||k==='claude'}<svg viewBox="-13 -13 26 26" aria-hidden="true">{@render face(k==='you'?0:1)}</svg>{:else}<StatusIcon name={k==='done'?'完了':k==='adopt'?'採用待ち':'履歴'}/>{/if}</i>{/snippet}
 <ol class="story">
- {#each steps as x}{#if x.wish}{@const f=x.wish}{@const c=cut(f.w!.said,f.part)}{@const short=long(f.w!.said)&&!whole.includes(f.wish)}<li>{@render node('you')}<div><p class="t"><b>要望</b><time>{when(f.w!.at)}</time></p><blockquote><span class:short>{#if short&&c[1]}<mark>{c[1]}</mark>{:else}{c[0]}{#if c[1]}<mark>{c[1]}</mark>{/if}{c[2]}{/if}</span>{#if short}<button class="quiet" onclick={()=>whole=[...whole,f.wish]}>全文を表示</button>{/if}</blockquote></div></li>
+ {#each steps as x}{#if x.wish}{@const f=x.wish}{@const c=cut(saidOf(f.w!),f.part)}{@const short=long(saidOf(f.w!))&&!whole.includes(f.wish)}<li>{@render node('you')}<div><p class="t"><b>要望</b><time>{when(f.w!.at)}</time></p><blockquote><span class:short>{#if short&&c[1]}<mark>{c[1]}</mark>{:else}{c[0]}{#if c[1]}<mark>{c[1]}</mark>{/if}{c[2]}{/if}</span>{#if short}<button class="quiet" onclick={()=>whole=[...whole,f.wish]}>全文を表示</button>{/if}</blockquote></div></li>
  {:else if x.made&&e}<li>{@render node('claude')}<div><p class="t"><b>{sibs.length>1?`${sibs.length}つのアイテムに整理`:before>1?`${before}件の要望を1つに整理`:'アイテムに整理'}</b><time>{when(x.at)}</time></p>
   {#if sibs.length>1}<div class="sibs">{#each sibs.slice(0,6) as s (s.id)}{#if s.id===id}<span class="me" aria-current="true"><Art kind={s.art}/><small>{s.title}</small></span>{:else}<button onclick={()=>go(s.id)}><Art kind={s.art}/><small>{s.title}</small></button>{/if}{/each}</div>{/if}
   {#if e.added}<p class="n"><small>Claudeの補足</small>{e.added}</p>{/if}{#each took as t}<p class="n"><small>取り込み</small>「{t.title}」の{t.what}</p>{/each}
