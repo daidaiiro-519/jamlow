@@ -12,6 +12,7 @@
  import PrinciplesView from './Principles.svelte'
  import MixView from './Mix.svelte'
  import Bar from './Bar.svelte'
+ import Top from './Top.svelte'
  import Home from './screens/Home.svelte'
  import Past from './screens/Past.svelte'
  import Session from './screens/Session.svelte'
@@ -44,7 +45,7 @@
 {:else if app.open==='goal'&&app.goal}
  <Bar to={`ホーム`} back={()=>go('')}/><div class="goals">{#key app.kind}<GoalView work={app.drafting} now={app.clock} of={app.kind} goal={app.goal} met={app.v.met} ready={app.ready} problem={app.problem} {go} items={app.v.forCond} sending={!!app.sending} consult={()=>talkTo(app.kind)} rank={id=>{const n=app.order.ids.indexOf(id);return n<0?1e6:n}} judge={app.v.ripe} press={pressGoal} stateOf={id=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'案の作成待ち'}}/>{/key}</div>
 {:else if app.open==='structure'&&(app.structure||app.product)}
- <Bar to={`${app.sides.at(-1)?.open?'前の画面':'ホーム'}`} back={closeSide}/><h1>{app.kind==='product'?'プロダクト':'ハーネス'}の構成</h1>{#if app.product}<ScenesView scenes={app.v.scenes} url={app.scenes?.url}/>{/if}{#if app.structure}{#if app.product}<h2 class="chart">構成図</h2>{/if}<div class="whole">{#key app.kind}<StructureView s={app.structure} guard={app.kind==='product'?{...app.security,ready:app.ready,busy:!!app.sending,problem:app.problem,start:guard,mend}:undefined} go={id=>id==='harness'?(app.kind='harness',scrollTo(0,0)):go(id)}/>{/key}</div>{/if}
+ <Bar to={`${app.sides.at(-1)?.open?'前の画面':'ホーム'}`} back={closeSide}/><Top title={`${app.kind==='product'?'プロダクト':'ハーネス'}の構成`} sub={app.kind==='product'?'できることと仕組み':'AIの役割と仕組み'} s={1}/>{#if app.product}<ScenesView scenes={app.v.scenes} url={app.scenes?.url}/>{/if}{#if app.structure}{#if app.product}<h2 class="chart">構成図</h2>{/if}<div class="whole">{#key app.kind}<StructureView s={app.structure} guard={app.kind==='product'?{...app.security,ready:app.ready,busy:!!app.sending,problem:app.problem,start:guard,mend}:undefined} go={id=>id==='harness'?(app.kind='harness',scrollTo(0,0)):go(id)}/>{/key}</div>{/if}
 {:else if app.open==='device'||app.open===PROBE}
  <Bar to={`${app.open===PROBE?'検査の結果':'ホーム'}`} back={()=>go(app.open===PROBE?'device':'')}/>{#key app.open}<DeviceView d={app.device} probe={app.open===PROBE} found={app.found} {go}/>{/key}
 {:else if app.open==='changes'}

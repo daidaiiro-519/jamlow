@@ -5,7 +5,7 @@
  import {tick} from 'svelte'
  import {app} from './state.svelte'
  import {face} from './Parts.svelte'
- import Art from './Art.svelte'
+ import Who from './Who.svelte'
  import {hold,talk,hear,type Said,type Entry} from './send'
  import {hand} from './operate'
  import {saving} from './saving'
@@ -39,8 +39,8 @@
 {#if !app.wide}<div class="veil" onclick={close}></div>{/if}
 <div class="talk" role="dialog" aria-modal={!app.wide} aria-label="Jamlowとの会話">
  <div class="head"><h2>Jamlowとの会話<small>返信の作成：Claude</small></h2><button onclick={close}>閉じる</button></div>
- <button class="target" aria-expanded={picking} onclick={()=>picking=!picking}><Art kind={here.art}/><span><small>対象</small><b>{here.title}</b></span>{#if elsewhere&&!picking}<i aria-label="ほかの会話に新しい返信"></i>{/if}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
- {#if picking}<div class="targets">{#each talks as t (t.id)}<button aria-pressed={t.id===at} onclick={()=>{at=t.id;picking=false;problem=''}}><Art kind={t.art}/><b>{t.title}</b>{#if t.news}<i>{t.news}</i>{/if}</button>{/each}</div>{/if}
+ <button class="target" aria-expanded={picking} onclick={()=>picking=!picking}><i class="who"><Who id={here.id}/></i><span><small>対象</small><b>{here.title}</b></span>{#if elsewhere&&!picking}<i aria-label="ほかの会話に新しい返信"></i>{/if}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+ {#if picking}<div class="targets">{#each talks as t (t.id)}<button aria-pressed={t.id===at} onclick={()=>{at=t.id;picking=false;problem=''}}><i class="who"><Who id={t.id}/></i><b>{t.title}</b>{#if t.news}<i>{t.news}</i>{/if}</button>{/each}</div>{/if}
  <div class="list" bind:this={list} aria-live="polite">
   {#if !all.length}<div class="row ai"><Dino s={0}/><div><p>{whole?"新しい要望や質問を送信してください。要望はアイテムに整理し、バックログに追加します。":"このアイテムへの要望や質問を送信してください。"}</p></div></div>{/if}
   {#each all as s (s.id)}
@@ -49,7 +49,7 @@
    <div class="row"><svg viewBox="-12 -12 24 24" aria-hidden="true">{@render face(0)}</svg><div>{#if s.about&&s.about!==here.title}<small>{s.about}</small>{/if}<p>{s.said}</p></div></div>
    {#if s.reply}<div class="row ai"><Dino s={0} still/><div><p>{s.reply}</p>
      {#if s.request&&!s.items?.length}{#if s.handed}<small class="sent">要望として送信済み。整理が完了すると通知します。</small>{:else}<button class="pass" disabled={!!handing} onclick={e=>pass(s,e)}><small>要望</small><b>{s.request}</b><strong>要望として送信</strong></button>{/if}{/if}
-     {#each entries.filter(e=>s.items?.includes(e.id)) as e (e.id)}<button class="to" onclick={()=>go(e.id)}><Art kind={e.art??1}/><span><small>バックログに追加しました</small><b>{e.title}</b></span></button>{/each}</div></div>
+     {#each entries.filter(e=>s.items?.includes(e.id)) as e (e.id)}<button class="to" onclick={()=>go(e.id)}><i class="who"><Who id={e.id}/></i><span><small>バックログに追加しました</small><b>{e.title}</b></span></button>{/each}</div></div>
    {:else if live[s.id]}<div class="row ai"><Dino s={0}/><div><p>{live[s.id]}</p></div></div>
    {:else if broken(s)}<div class="failed"><p>メッセージは送信済みです。{s.fail??'返信の作成が中断されました。'}</p><button onclick={()=>respond(s)}>再試行</button><button disabled={!!handing} onclick={e=>pass(s,e)}>スレッドに送信</button></div>
    {:else}<div class="row ai"><Dino s={0} still={s!==all.at(-1)}/><div><p class="state">{standing(s)}</p></div></div>{/if}{/if}{/each}
@@ -64,8 +64,8 @@
  button{font:inherit;cursor:pointer;color:var(--main)}button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
  h2{font-size:var(--size-title);margin:8px 0;line-height:1.35}h2 small{font-weight:400}p{margin:0}small{display:block;font-size:var(--size-small);color:var(--sub);line-height:1.5}
  .head{display:flex;justify-content:space-between;align-items:center;flex:none}.head button{border:0;background:none;min-height:44px;padding:0 8px;font-size:var(--size-text);font-weight:600}
- .target,.targets button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--white);color:var(--ink);line-height:1.45;min-height:52px}.target{flex:none;border:1px solid var(--main);border-radius:16px;padding:5px 14px 5px 7px}.target :global(>svg:first-child),.targets :global(svg){width:42px;flex:none}.target span{flex:1;min-width:0}.target b{display:block;font-size:var(--size-body);color:var(--main)}.target>svg:last-child{width:13px;color:var(--main);flex:none;transition:transform .2s}.target[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}.target i{width:10px;height:10px;border-radius:50%;background:var(--notice-ink)}
- .to :global(>svg){width:40px;height:40px;flex:none}.targets{flex:0 1 auto;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:16px;margin-top:6px}.targets button{border:0;padding:5px 14px 5px 7px}.targets button+button{border-top:1px solid var(--line)}.targets button[aria-pressed=true]{background:var(--active)}.targets b{flex:1;min-width:0;font-size:var(--size-text);font-weight:600}.targets i{font:700 var(--size-small)/22px sans-serif;min-width:22px;text-align:center;border-radius:11px;background:var(--notice-ink);color:var(--white)}
+ .target,.targets button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--white);color:var(--ink);line-height:1.45;min-height:52px}.target{flex:none;border:1px solid var(--main);border-radius:16px;padding:5px 14px 5px 7px}.who{display:grid!important;place-items:center;flex:none;width:44px!important;height:42px!important;min-width:0!important;border-radius:10px!important;background:var(--cream)!important}.who :global(.bd){width:40px;height:39px}.who :global(.ok){width:26px;height:26px}.target span{flex:1;min-width:0}.target b{display:block;font-size:var(--size-body);color:var(--main)}.target>svg:last-child{width:13px;color:var(--main);flex:none;transition:transform .2s}.target[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}.target i{width:10px;height:10px;border-radius:50%;background:var(--notice-ink)}
+ .targets{flex:0 1 auto;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:16px;margin-top:6px}.targets button{border:0;padding:5px 14px 5px 7px}.targets button+button{border-top:1px solid var(--line)}.targets button[aria-pressed=true]{background:var(--active)}.targets b{flex:1;min-width:0;font-size:var(--size-text);font-weight:600}.targets i{font:700 var(--size-small)/22px sans-serif;min-width:22px;text-align:center;border-radius:11px;background:var(--notice-ink);color:var(--white)}
  .list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:12px -14px;padding:4px 14px 16px;border:solid var(--line);border-width:1px 0}
  .row.ai{--dino:52px;gap:0}.row{display:flex;gap:10px;align-items:flex-start;margin-top:12px}.row>svg{width:42px;height:42px;flex:none}.row>div{flex:1;min-width:0;background:var(--cream);border-radius:4px 18px 18px;padding:10px 15px}.row.ai>div{background:var(--active)}.row p{white-space:pre-wrap;overflow-wrap:anywhere}
  .to{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:9px 11px;margin-top:9px;line-height:1.5}.to b{font-size:var(--size-body);display:block}.to small{color:var(--main);font-weight:700}
