@@ -34,7 +34,9 @@ export const stopOf=(i:Working,all:All,now:number):{stage:string;at:number;asked
 /** Whether the person has asked for work that stopped at `at` to go on, not long ago. */
 export const askedOf=(i:Working,at:number,now:number)=>(i.e?.asked??0)>at&&now-i.e!.asked!<=QUIET
 type All={[id:string]:Doing}
+/** Nobody works while the person is asked for something: once they say that it is done, the silence counts from then. */
+export const toldTo=(i:{e?:Item},d?:Doing)=>{const t=i.e?.asked??0;return d?.wait&&t>d.wait.at&&t>d.beat?{...d,beat:t}:d}
 /** Only an item Claude has to move on can be worked on. */
-export const itemWork=(i:{id:string;stage:string;st?:{at?:number}},all:All)=>['wait','making','decided'].includes(i.stage)?since(all[i.id],i.st?.at??0):undefined
+export const itemWork=(i:{id:string;stage:string;e?:Item;st?:{at?:number}},all:All)=>['wait','making','decided'].includes(i.stage)?toldTo(i,since(all[i.id],i.st?.at??0)):undefined
 export const wishWork=(w:{id:string;at:number},all:All)=>since(all[w.id],w.at)
 export const draftWork=(k:string,g:{next?:unknown;done?:number|null;lack?:{at:number}|null}|undefined,all:All)=>{const t=g&&!g.next&&(g.done||g.lack?.at);return t?goalWork(t,all[k]):undefined}
