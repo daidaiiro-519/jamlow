@@ -11,5 +11,5 @@ try{for(const id of Object.keys(names)){await p.goto('http://localhost:8299/');a
  if(!got.includes(want)||got.some(g=>['実装待ち','実装中','受け入れ待ち'].includes(g)&&g!==want))console.log('FAIL status',want,got.join('|'));
  if(new Set(got).size!==got.length)console.log('FAIL status heading twice',got.join('|')); // the next item stands in the list of its status, not under a heading of its own
  break}
- if(n===0){const t=await p.locator('.list .item').count();if(t!==9)console.log('FAIL status count',t)}
+ if(n===0){const t=await p.locator('.tickets .ticket').count();if(t!==9)console.log('FAIL status count',t)}
 }catch(e){console.log('FAIL status',want,e.message.slice(0,200))}}));console.log('status done');await b.close();process.exit()})
