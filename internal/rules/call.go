@@ -43,6 +43,8 @@ func (s *State) Do(p Press) Command {
 		return s.Correct(p.ID, p.Text)
 	case "takeBack":
 		return s.TakeBack(p.ID, p.T)
+	case "triage":
+		return s.Triage(p.ID, p.What, p.T)
 	case "hurry":
 		return s.Hurry(p.ID, p.T)
 	case "goOn":

@@ -53,6 +53,8 @@ export const mend=(s:Stored,name:string,t:number)=>press(s,{do:'mend',name,t})
 /** Adds what is proposed to the product's principles, or leaves it out. `all` adds every proposal at once. */
 export const principle=(s:Stored,id:string,what:'add'|'decline'|'all',t:number)=>press(s,{do:'principle',id,what,t})
 export const takeBack=(s:Stored,id:string,t:number)=>press(s,{do:'takeBack',id,t})
+/** Puts what somebody sent on GitHub into the backlog, or leaves it out. */
+export const triage=(s:Stored,id:string,what:'add'|'decline',t:number)=>press(s,{do:'triage',id,what,t})
 export const pressGoal=(s:Stored,k:Of,what:Press,said:string,t:number)=>press(s,{do:'goal',id:k,what,text:said,t})
 
 /** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use, how much finished work usually takes, in which stage every item is, and what an adopted one waits for before it begins. */

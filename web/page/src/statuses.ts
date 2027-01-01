@@ -10,4 +10,5 @@ export const statuses:{name:StatusName;who:''|'あなた'|'Claude';means:string;
  {name:'完了',who:'',means:'受け入れが終わっている。',next:''}]
 /** Items that no longer count. They stay in the history, from where they can be put back. */
 export type Ended='取り込み済み'|'取り下げ'|'無効'
-export const yoursToMove=(name:string)=>statuses.find(s=>s.name===name)?.who==='あなた'
+/** A wish from GitHub that waits for the person's decision is theirs to move, too. */
+export const yoursToMove=(name:string)=>name==='判断待ち'||statuses.find(s=>s.name===name)?.who==='あなた'

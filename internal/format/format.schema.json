@@ -883,6 +883,11 @@
      "description": "要望を取り消した時刻",
      "x-name": "取り消した日時"
     },
+    "issue": {
+     "$ref": "#/$defs/issue",
+     "description": "ほかの人がGitHubのIssueで送った要望だけにある。判断の前に、name も書く",
+     "x-name": "GitHubのIssue"
+    },
     "place": {
      "$ref": "#/$defs/place",
      "description": "「今のプロダクト」の画像を押して送った要望だけにある",
@@ -4225,6 +4230,54 @@
      "uniqueItems": true,
      "description": "アイテムのID。1件のアイテムは、1つの場面だけに書く",
      "x-name": "アイテム"
+    }
+   }
+  },
+  "issue": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "url",
+    "trouble"
+   ],
+   "properties": {
+    "url": {
+     "type": "string",
+     "pattern": "^https://github\\.com/[^/]+/[^/]+/issues/[0-9]+$",
+     "x-name": "リンク"
+    },
+    "trouble": {
+     "$ref": "#/$defs/text",
+     "description": "困りごとを、Claudeが日本語の1文で書く。追加したアイテムの困りごとになる",
+     "x-name": "困りごと"
+    },
+    "ja": {
+     "$ref": "#/$defs/text",
+     "description": "原文が日本語でないときの日本語訳",
+     "x-name": "日本語訳"
+    },
+    "lang": {
+     "$ref": "#/$defs/text",
+     "description": "ja があるときに書く、原文の言語（例：英語）",
+     "x-name": "原文の言語"
+    },
+    "what": {
+     "enum": [
+      "add",
+      "decline"
+     ],
+     "description": "add：バックログに追加　decline：対応しない。人の操作だけで保存される。Claudeは書かない",
+     "x-name": "判断"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "description": "人が判断した日時。Claudeは書かない",
+     "x-name": "判断した日時"
+    },
+    "told": {
+     "$ref": "#/$defs/ms",
+     "description": "判断の結果をGitHubに返信した日時",
+     "x-name": "返信した日時"
     }
    }
   },

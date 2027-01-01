@@ -83,9 +83,24 @@ type Wish struct {
 	ID       string `json:"id"`
 	Of       string `json:"of"`
 	Said     string `json:"said"`
+	Name     string `json:"name"`
+	Art      int    `json:"art"`
 	Done     bool   `json:"done"`
 	Answered int64  `json:"answered"`
 	Off      int64  `json:"off"`
+	Issue    *Issue `json:"issue"`
+}
+
+// Issue is where a wish of somebody else came from. The person decides (What)
+// whether it goes into the backlog, and Claude tells them on GitHub (Told).
+type Issue struct {
+	URL     string `json:"url"`
+	Trouble string `json:"trouble"`
+	Ja      string `json:"ja,omitempty"`
+	Lang    string `json:"lang,omitempty"`
+	What    string `json:"what,omitempty"`
+	At      int64  `json:"at,omitempty"`
+	Told    int64  `json:"told,omitempty"`
 }
 
 // Origin is the wish an item came from.
@@ -119,6 +134,7 @@ type Merged struct {
 
 type Entry struct {
 	ID      string   `json:"id"`
+	Kind    string   `json:"kind"`
 	Title   *string  `json:"title"`
 	Trouble *string  `json:"trouble"`
 	At      int64    `json:"at"`

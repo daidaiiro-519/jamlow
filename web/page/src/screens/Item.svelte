@@ -24,7 +24,7 @@
  import Art from '../Art.svelte'
  import Steps from '../Steps.svelte'
  let {it,w}:{it:NonNullable<typeof app.it>;w:NonNullable<typeof app.w>}=$props()
- let waits=$derived(waitOf(it,app.doing)), stops=$derived(!app.wished&&stopOf(it,app.doing,app.clock)), late=$derived(stopOf(it,app.doing,app.clock)), idle=$derived(late?unbegun(late.at,app.clock):'')
+ let waits=$derived(waitOf(it,app.doing)), late=$derived(stopOf(it,app.doing,app.clock)), stops=$derived(!app.wished&&late), idle=$derived(late&&!late.asked?unbegun(late.at,app.clock):'')
  let own=$derived(app.fixed&&!app.single)
 </script>
  <Bar to={app.fromMix?'まとめた案':app.fromList?LISTS[app.fromList]:'ホーム'} back={goBack}/>

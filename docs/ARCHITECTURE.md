@@ -105,7 +105,7 @@ flowchart LR
 
 | 名前 | 内容 | 使用箇所 |
 |---|---|---|
-| [集約（ドメインモデル）](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/aggregate.go) | 状態と、常に守る条件を1か所で判断する。条件に合わない操作は、理由を示して拒否する | アイテム：aggregate.goのItem。採用から受け入れまで<br>ゴール：goal.goのAim。達成条件がそろったときだけ達成<br>画面、会話、Claudeの直接の保存 |
+| [集約（ドメインモデル）](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/aggregate.go) | 状態と、常に守る条件を1か所で判断する。条件に合わない操作は、理由を示して拒否する | アイテム：aggregate.goのItem。採用から受け入れまで<br>ゴール：goal.goのAim。達成条件がそろったときだけ達成<br>ほかの人の要望：issue.goのTriage。判断は1回だけ<br>画面、会話、Claudeの直接の保存 |
 | [ユースケース](https://github.com/daidaiiro-519/jamlow/blob/main/web/page/src/operate.ts) | 判断は集約に任せ、処理の順番だけを受け持つ | 画面の操作：operate.ts。保存、再試行、送信の順<br>一部だけ保存できたとき：残りを保存するか、元に戻す<br>単純な処理：要望の保存など。集約を作らない |
 | [CQRS](https://github.com/daidaiiro-519/jamlow/tree/main/internal/rules) | 書き込みモデルと参照モデルを分け、表示の変更が保存のルールに影響しないようにする | 書き込みモデル：集約の操作。画面もPC用アプリもinternal/rules<br>参照モデル：画面はquery.ts、PC用アプリはinternal/page<br>データベース：モデルを分けても1つのまま<br>画面、PC用アプリ |
 | [コンポーネント指向](https://github.com/daidaiiro-519/jamlow/tree/main/web/page/src) | 画面を部品に分けて組み立てる | 部品：web/page/srcの.svelte |
@@ -113,7 +113,7 @@ flowchart LR
 | [オブザーバー](https://github.com/daidaiiro-519/jamlow/blob/main/web/page/src/send.ts) | データの変更を検知し、画面を自動で更新する | 画面のすべてのデータ |
 | [状態遷移](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/aggregate.go) | アイテムを、決まったステータスの順に進める | ステータス：案の作成待ちから完了まで<br>判定：集約が、保存されたデータから求める |
 | 楽観的ロック | 同時に更新したときの上書きを防ぐ | Claudeの保存。読んだ版を指定<br>画面のやり直し：その間に変わっていたら、上書きしない |
-| Human-in-the-loop | 採用と受け入れは、人が判断するまで進めない | 採用、受け入れ |
+| Human-in-the-loop | 採用、受け入れ、ほかの人の要望への対応は、人が判断するまで進めない | 採用、受け入れ、ほかの人の要望の判断 |
 | Human-on-the-loop | 実装はAIが自律して進め、人は状況を見て介入する | 実装、検証<br>介入：採用の変更、要望の追加 |
 
 <!-- /jamlow:structure -->
