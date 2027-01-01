@@ -237,7 +237,7 @@ func behind(before, data backup.Data) []string {
 	l := []string{}
 	for c, docs := range before {
 		for id, d := range docs {
-			if data[c] != nil && data[c][id] != nil && c+"/"+id != "product/page" && !reflect.DeepEqual(d, data[c][id]) {
+			if data[c] != nil && data[c][id] != nil && c+"/"+id != "product/page" && c+"/"+id != "product/widget" && !reflect.DeepEqual(d, data[c][id]) {
 				l = append(l, c+"/"+id)
 			}
 		}
@@ -339,9 +339,14 @@ func (p *Page) Unsaved(top string) string {
 	if err != nil {
 		return err.Error()
 	}
-	n, unseen := 0, func(d backup.Doc) backup.Doc {
+	n, unseen := 0, func(at string, d backup.Doc) backup.Doc {
 		d = maps.Clone(d)
 		delete(d, "seen")
+		// What the widget shows right now is no reason to save: a restore leaves it out.
+		if at == "product/widget" {
+			delete(d, "shown")
+			delete(d, "at")
+		}
 		return d
 	}
 	for c, docs := range p.data {
@@ -349,7 +354,7 @@ func (p *Page) Unsaved(top string) string {
 			continue
 		}
 		for id, d := range docs {
-			if !reflect.DeepEqual(unseen(d), unseen(old[c][id])) {
+			if !reflect.DeepEqual(unseen(c+"/"+id, d), unseen(c+"/"+id, old[c][id])) {
 				n++
 			}
 		}
@@ -415,6 +420,10 @@ func Restore(top, link, repository string, p *Page) (Restored, error) {
 	}
 	maps.DeleteFunc(all, func(c string, _ map[string]backup.Doc) bool { return !slices.Contains(Whole, c) })
 	r := Restored{Page: page(from), Branch: branch}
+	// The widget of the old page opens the new one from now on, and has to be told.
+	if w := all["product"]["widget"]; w != nil && link != "" {
+		all["product"]["widget"] = backup.Doc{"link": w["link"], "page": link}
+	}
 	if at > 0 {
 		r.Saved = time.UnixMilli(at).Format("2006-01-02 15:04 MST")
 	}
@@ -433,7 +442,7 @@ func Restore(top, link, repository string, p *Page) (Restored, error) {
 	for _, c := range Whole {
 		for _, id := range slices.Sorted(maps.Keys(all[c])) {
 			if now := p.data[c][id]; now != nil {
-				if c+"/"+id != "product/page" && !reflect.DeepEqual(now, all[c][id]) {
+				if c+"/"+id != "product/page" && c+"/"+id != "product/widget" && !reflect.DeepEqual(now, all[c][id]) {
 					r.Different = append(r.Different, c+"/"+id)
 				}
 				continue

@@ -127,6 +127,10 @@
       "file": "details/requests.md"
     },
     {
+      "when": "iPhoneのウィジェットを依頼されたとき、`list` などが `widget` を返したとき",
+      "file": "details/widget.md"
+    },
+    {
       "when": "案、受け入れ条件、検証結果、ゴールを書くとき",
       "file": "details/writing.md"
     },

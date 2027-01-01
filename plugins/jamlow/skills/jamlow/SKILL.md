@@ -82,6 +82,7 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 | Jamlowを導入するとき、導入を途中から再開するとき | [details/setup.md](details/setup.md) |
 | 使用中の技術の脆弱性を検査するとき、その修正をマージするとき | [details/security.md](details/security.md) |
 | GitHubで届いたほかの人の要望を、追加するとき、返信するとき | [details/requests.md](details/requests.md) |
+| iPhoneのウィジェットを依頼されたとき、`list` などが `widget` を返したとき | [details/widget.md](details/widget.md) |
 | 案、受け入れ条件、検証結果、ゴールを書くとき | [details/writing.md](details/writing.md) |
 | 保存するデータの、値の名前と形式を調べるとき | [details/format.md](details/format.md) |
 | 完成イメージか、変更前と変更後の絵を作るとき | [details/picture.md](details/picture.md) |

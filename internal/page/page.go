@@ -83,6 +83,8 @@ type Result struct {
 	Words   []string `json:"words,omitempty" jsonschema:"words to replace before storing"`
 	Common  []string `json:"common,omitempty" jsonschema:"words to replace only where they have the meaning given; what the product itself calls so stays"`
 	Look    []string `json:"look,omitempty" jsonschema:"colours and sizes of text that a picture writes by itself: use the design token named, or name a colour of the product itself once as --own-..."`
+	// Widget is set where the writes change what the product's widget shows.
+	Widget *Widget `json:"widget,omitempty" jsonschema:"the widget is out of date: publish the file as widget.md describes, after the writes are stored"`
 	// Documents are those of the members who take the stage that begins.
 	Documents []Document `json:"documents,omitempty" jsonschema:"how the stage that begins is done: follow it to its end, before the next stage begins. A link in it starts from the folder of its file"`
 	// Roles names these members. Their documents lie beside the app, which adds them.
@@ -214,6 +216,24 @@ func (p *Page) Told(do func() (Result, error)) (Result, error) {
 	r, err := do()
 	r.Faults = p.bad
 	return r, err
+}
+
+// Shown adds to a result what the widget has to show once its writes are stored.
+func (p *Page) Shown(r Result, t int64) (Result, error) {
+	if r.Refused != "" || p.data["product"]["widget"] == nil {
+		return r, nil
+	}
+	// Where the widget itself is written, its version is known only after that: the next list tells.
+	for _, w := range r.Writes {
+		if c, id := w.at(); c+"/"+id == "product/widget" {
+			return r, nil
+		}
+	}
+	// What the person did comes first: where the data can't be read after the writes, the next list tells of the widget.
+	if n, err := p.with(r.Writes); err == nil {
+		r.Widget = n.Widget(t)
+	}
+	return r, nil
 }
 
 // Press runs one operation of a person, exactly as the page does.

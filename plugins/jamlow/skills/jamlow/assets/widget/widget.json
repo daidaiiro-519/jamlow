@@ -1,0 +1,11 @@
+{
+  "name": "Jamlow",
+  "prompt": "Jamlowのセッションの画面のステージを、iPhoneのウィジェットに表示する。6体、木の看板、吹き出し、チケット。操作待ちと作業中のアイテムをチケットにし、押すと、そのアイテムの画面が開く。入りきらない件は矢印で送る。ロック画面には件数だけを表示する。最後の更新からの時間を表示する。ウィジェットの中だけで採用を完了する操作は入れない",
+  "look": {"level": 3, "style": "The stage of the session screen", "idea": "what waits for me in Jamlow", "hero": "count of works that wait on a wooden sign", "verdict": "操作待ち", "archetype": "tiles", "palette": "cream sky, sand and green hills, peach tickets, brown wood, gold", "type": "default"},
+  "hosts": ["raw.githubusercontent.com"],
+  "location": false,
+  "settings": [],
+  "connector": null,
+  "feed": true,
+  "updates": [{"kind": "chat", "origin": "inferred"}, {"kind": "clock", "origin": "inferred", "every": 10}]
+}
