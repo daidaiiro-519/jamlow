@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Events,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
-import type {Goal,Structure,Scenes,Mix,Shown,Made} from './format-goal'
+import type {Goal,Structure,Scenes,Mix,Shown,Aim,Design,Made} from './format-goal'
 
 export type Text = string
 /**
@@ -563,6 +563,10 @@ export interface Plan {
    */
   change?: Change
   /**
+   * 目的と使う場面。案を作り始める前に整理した、人がこの変更で実現したいこと。足りない間は「採用待ち」に進めない。目的は、案の上に表示される
+   */
+  aim?: Aim
+  /**
    * 見せる前の確認。案を見せる前に確かめたこと。足りない間は「採用待ち」に進めない。画面には表示しない
    */
   checked?: Ready
@@ -661,6 +665,10 @@ export interface Choice {
    * 理由の例
    */
   why?: string[]
+  /**
+   * 設計。デザインパターンを保存しているプロダクトで書く。足りない間は「採用待ち」に進めない。画面には表示しない
+   */
+  design?: Design
   /**
    * 操作すると結果が変わる完成イメージを、HTMLの断片で書く。assets/picture.html から作り始め、幅320pxでも崩れず、外部のファイルを読み込まない。今ある画面を変える案は、今の画面をもとに作り、依頼のない部分は変えない
    */

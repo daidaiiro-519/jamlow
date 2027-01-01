@@ -22,7 +22,7 @@ type Proposal struct {
 	After   []string   `json:"after,omitempty" jsonschema:"ids of unfinished items whose result this one needs before its work can begin; leave it out where both only change the same place, since they go on side by side"`
 	Until   string     `json:"until,omitempty" jsonschema:"only where something no item completes has to happen before the work begins: what the person has to do, in one sentence"`
 	Improve backup.Doc `json:"improve,omitempty" jsonschema:"only for what the review of the work found, as usage.md describes: data (which data), proof (unit, rows and rest, the figures it rests on), and of (the work of review.heavy it comes from). It needs a scope and a plan"`
-	Plan    backup.Doc `json:"plan,omitempty" jsonschema:"accept (name, given, do, see), answers (name, out, said, and picture as HTML), for several answers pick (name, why), and with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change), and checked (looked or none, and uses), which has to be there before the person sees the plan"`
+	Plan    backup.Doc `json:"plan,omitempty" jsonschema:"accept (name, given, do, see), answers (name, out, said, picture as HTML, and where the product keeps design patterns design (patterns, data; or none)), for several answers pick (name, why), with a scope change (was and now: HTML of the same place before and after, where data-scope names each part of scope.change), aim (say, from, scenes, not; or none), and checked (looked or none, and uses), which have to be there before the person sees the plan"`
 }
 
 // Propose adds an item under the next free number.
@@ -87,7 +87,7 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 	if in.Plan != nil {
 		item["madeAt"] = t
 		plan := backup.Doc{"ask": in.Title, "trouble": in.Trouble}
-		for _, k := range []string{"accept", "answers", "pick", "change", "checked"} {
+		for _, k := range []string{"accept", "answers", "pick", "change", "aim", "checked"} {
 			if in.Plan[k] != nil {
 				plan[k] = in.Plan[k]
 			}

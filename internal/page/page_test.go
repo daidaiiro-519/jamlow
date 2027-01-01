@@ -99,7 +99,7 @@ func TestAProductKeepsItsPrefix(t *testing.T) {
 }
 
 func TestTheFirstItemOfANewProduct(t *testing.T) {
-	whole := `{"accept":[{"name":"n","given":"g","do":"d","see":"s"}],"answers":[{"name":"a","out":"o","said":"s","picture":"<p>a</p>"}]}`
+	whole := `{"accept":[{"name":"n","given":"g","do":"d","see":"s"}],"answers":[{"name":"a","out":"o","said":"s","picture":"<p>a</p>"}],"aim":{"none":"最初の画面"}}`
 	var plan backup.Doc
 	if err := json.Unmarshal([]byte(whole), &plan); err != nil {
 		t.Fatal(err)

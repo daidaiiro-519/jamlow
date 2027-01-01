@@ -44,7 +44,7 @@ func newShelf(t *testing.T) *shelf {
 		for k := 1; k <= 3; k++ {
 			accept = append(accept, fmt.Sprintf(`{"name":"%sの条件%d","given":"g","do":"d","see":"s"}`, x.title, k))
 		}
-		l.data["plans"][x.id] = stored(t, fmt.Sprintf(`{"ask":"%s","trouble":"見落とす","accept":[%s],"answers":[{"name":"一覧","out":"o","said":"%sを一覧にする","picture":"<p>"},{"name":"メール","out":"o","said":"%sをメールで送る","picture":"<p>"}],"pick":{"name":"一覧","why":"w"}}`, x.title, strings.Join(accept, ","), x.title, x.title))
+		l.data["plans"][x.id] = stored(t, fmt.Sprintf(`{"ask":"%s","trouble":"見落とす","accept":[%s],"answers":[{"name":"一覧","out":"o","said":"%sを一覧にする","picture":"<p>"},{"name":"メール","out":"o","said":"%sをメールで送る","picture":"<p>"}],"aim":{"none":"目的は確認済み"},"pick":{"name":"一覧","why":"w"}}`, x.title, strings.Join(accept, ","), x.title, x.title))
 	}
 	l.compare()
 	return l

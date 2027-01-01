@@ -7,8 +7,10 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
 // Known is one thing that was learned before: the change that the last look back
@@ -39,6 +41,95 @@ func (p *Page) known() []Known {
 	return append(l, all[:min(heed, len(all))]...)
 }
 
+// Asked is one wish from before, in the words of the person.
+type Asked struct {
+	ID   string `json:"id"`
+	Item string `json:"item" jsonschema:"the item it was about"`
+	At   string `json:"at"`
+	Said string `json:"said"`
+}
+
+// earlier is how many wishes from before a plan starts from.
+const earlier = 10
+
+// asked is what the person wrote about these items, and about the one that the
+// work is for: the first and the last wish of each. The first tells what it was
+// wanted for, and the last what was still missing. What others wrote on GitHub
+// is not among them. lost are no items.
+func (p *Page) asked(id string, past []string) (l []Asked, lost []string) {
+	about, wishes := id, map[string]*rules.Wish{}
+	for _, w := range p.rules.Wishes {
+		if w.ID == id && w.Of != "" {
+			about = w.Of
+		}
+		if w.ID != id && w.Off == 0 && w.Issue == nil && strings.TrimSpace(w.Said) != "" {
+			wishes[w.ID] = w
+		}
+	}
+	taken := map[string]string{}
+	for _, i := range append([]string{about}, past...) {
+		e := p.data["items"][i]
+		if e == nil {
+			if i != about {
+				lost = append(lost, i)
+			}
+			continue
+		}
+		of := []*rules.Wish{}
+		for _, w := range wishes {
+			if w.Of == i || slices.ContainsFunc(array(e, "from"), func(f backup.Doc) bool { return field(f, "wish") == w.ID }) {
+				of = append(of, w)
+			}
+		}
+		if len(of) == 0 {
+			continue
+		}
+		slices.SortFunc(of, sooner)
+		for _, w := range []*rules.Wish{of[0], of[len(of)-1]} {
+			if taken[w.ID] == "" {
+				taken[w.ID] = i
+			}
+		}
+	}
+	found := []*rules.Wish{}
+	for k := range taken {
+		found = append(found, wishes[k])
+	}
+	slices.SortFunc(found, func(a, b *rules.Wish) int { return sooner(b, a) })
+	for _, w := range found[:min(earlier, len(found))] {
+		l = append(l, Asked{w.ID, taken[w.ID], time.UnixMilli(w.At).Format("2006-01-02 15:04"), w.Said})
+	}
+	return l, lost
+}
+
+func sooner(a, b *rules.Wish) int { return cmp.Or(cmp.Compare(a.At, b.At), cmp.Compare(a.ID, b.ID)) }
+
+// aimless tells what is missing of what the plan is for.
+func (p *Page) aimless(plan backup.Doc) string {
+	a := object(plan, "aim")
+	if field(a, "none") != "" {
+		return ""
+	}
+	if field(a, "say") == "" || len(array(a, "scenes")) == 0 {
+		return "目的と使う場面：aim に、目的（say）、根拠の要望（from）、使う場面（scenes）を書く。過去の要望は、work の past で届く。文言や見た目だけの変更と、原因が分かっている不具合の修正は、none に理由を書く"
+	}
+	l := []string{}
+	for _, s := range array(a, "scenes") {
+		if field(s, "tried") == "" {
+			l = append(l, "「"+field(s, "name")+"」")
+		}
+	}
+	if len(l) > 0 {
+		return "使う場面の確認：完成イメージをその場面で操作し、aim の scenes の tried に、操作と結果を書く：" + strings.Join(l, "、") + "。操作できない環境では止まらずに、HTMLで結果をたどり、先頭に「表示は未検証：」と付ける"
+	}
+	for _, w := range values(a, "from") {
+		if s, _ := w.(string); p.data["wishes"][s] == nil {
+			return "根拠の要望：aim の from にある " + s + " は、要望ではない"
+		}
+	}
+	return ""
+}
+
 // drawn tells whether the product has screens: a result of it was checked on one.
 func (p *Page) drawn() bool {
 	for _, r := range p.data["runs"] {
@@ -55,6 +146,12 @@ func (p *Page) unchecked(plan backup.Doc) (l []string) {
 	c := object(plan, "checked")
 	if p.drawn() && object(c, "looked") == nil && field(c, "none") == "" {
 		l = append(l, "今の画面との比較：screen.md に従って比べ、表示された値を checked の looked に書く。画面が変わらない案は、none に理由を書く")
+	}
+	if s := p.aimless(plan); s != "" {
+		l = append(l, s)
+	}
+	if s := p.undesigned(plan); s != "" {
+		l = append(l, s)
 	}
 	rest := []string{}
 	for _, k := range p.known() {
@@ -100,11 +197,14 @@ func (p *Page) settled(r Result) (Result, error) {
 	return r, nil
 }
 
-// stale tells whether the pictures were changed after they were compared.
-func stale(before, now backup.Doc) bool {
-	looked := object(object(now, "checked"), "looked")
-	if looked == nil || !reflect.DeepEqual(looked, object(object(before, "checked"), "looked")) {
-		return false
+// stale tells what was checked on the pictures before they were changed.
+func stale(before, now backup.Doc) (l []string) {
+	if looked := object(object(now, "checked"), "looked"); looked != nil && reflect.DeepEqual(looked, object(object(before, "checked"), "looked")) {
+		l = append(l, "今の画面と比べていない。もう一度比べて、checked の looked を書き直す")
+	}
+	tried := func(s backup.Doc) bool { return field(s, "tried") != "" }
+	if s := array(object(now, "aim"), "scenes"); slices.ContainsFunc(s, tried) && reflect.DeepEqual(s, array(object(before, "aim"), "scenes")) {
+		l = append(l, "使う場面で操作していない。もう一度操作して、aim の scenes の tried を書き直す")
 	}
 	pictures := func(d backup.Doc) (l []string) {
 		for _, a := range array(d, "answers") {
@@ -113,5 +213,8 @@ func stale(before, now backup.Doc) bool {
 		c := object(d, "change")
 		return append(l, field(c, "was"), field(c, "now"))
 	}
-	return !slices.Equal(pictures(before), pictures(now))
+	if slices.Equal(pictures(before), pictures(now)) {
+		return nil
+	}
+	return l
 }
