@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -117,12 +118,16 @@ func (r Reading) Read(files []File, also ...string) (*Page, error) {
 	given := func(c string) bool { return slices.ContainsFunc(files, func(f File) bool { return f.Collection == c }) }
 	left := slices.DeleteFunc(slices.Clone(tools.Proven()), given)
 	m := r.last()
-	if len(left) > 0 && m != nil && !given("events") {
+	files, parts, err := m.over(files)
+	if err != nil {
+		return nil, err
+	}
+	if len(left)+len(parts) > 0 && m != nil && !given("events") {
 		need := slices.DeleteFunc(append([]string{"events"}, also...), given)
 		return nil, fmt.Errorf("読み取っていないデータがあります: %s。イベント（events）は、操作のたびに読み取ってください。ほかの種類が変わったかどうかを、イベントから調べます", strings.Join(need, "、"))
 	}
-	if len(left) > 0 && m != nil {
-		all, old, lost := slices.Clone(files), []string{}, []string{}
+	if len(left)+len(parts) > 0 && m != nil {
+		all, old, lost, single := slices.Clone(files), slices.Sorted(maps.Keys(parts)), []string{}, []string{}
 		for _, c := range left {
 			if len(m.Files[c]) == 0 || slices.ContainsFunc(m.Files[c], func(s saved) bool { return stateOfFile(s.Path) != s.State }) {
 				lost = append(lost, c)
@@ -131,7 +136,7 @@ func (r Reading) Read(files []File, also ...string) (*Page, error) {
 			for _, s := range m.Files[c] {
 				all = append(all, File{c, s.Path})
 			}
-			if m.Files[c][0].Written {
+			if m.Files[c][0].Written && !m.single(c) {
 				lost = append(lost, c)
 				continue
 			}
@@ -142,10 +147,28 @@ func (r Reading) Read(files []File, also ...string) (*Page, error) {
 		} else if len(old) > 0 {
 			changed, why := m.changed(all, old)
 			if why {
-				lost = left
-			} else {
-				lost = append(lost, changed...)
+				lost = append(left, slices.Collect(maps.Keys(parts))...)
 			}
+			for _, path := range changed {
+				c, id, _ := strings.Cut(path, "/")
+				switch {
+				case slices.Contains(parts[c], id):
+				case id == "" || !m.single(c):
+					lost = append(lost, c)
+				default:
+					single = append(single, path)
+				}
+			}
+		}
+		single = slices.DeleteFunc(single, func(path string) bool { c, _, _ := strings.Cut(path, "/"); return slices.Contains(lost, c) })
+		if len(single) > 0 {
+			slices.Sort(single)
+			more := ""
+			if len(lost) > 0 {
+				slices.Sort(lost)
+				more = "次の種類は、最後のページまで読み取ってください: " + strings.Join(slices.Compact(lost), "、") + "。"
+			}
+			return nil, fmt.Errorf("前に読み取った後に変わった文書があります: %s。%sこの文書は、種類のすべてではなく、1件ずつ db_get（as_file）で読み取り、今回の files に加えて、もう一度実行してください。文書がなくなっているときだけ、その種類のすべてを読み取ってください", strings.Join(slices.Compact(single), "、"), more)
 		}
 		if len(lost) > 0 {
 			slices.Sort(lost)
@@ -162,13 +185,17 @@ func (r Reading) Read(files []File, also ...string) (*Page, error) {
 
 // Whole takes every collection, for a backup of all of it. Plans and results are
 // the largest, and nothing in them changes without an event: those alone may be
-// left out where they were read before. In the others the usage, or that
-// somebody looked, changes without one.
+// left out, or given in part, where they were read before. In the others the
+// usage, or that somebody looked, changes without one.
 func (r Reading) Whole(files []File) (*Page, error) {
 	lacks := func(c string) bool {
 		return !slices.ContainsFunc(files, func(f File) bool { return f.Collection == c })
 	}
-	if large := []string{"plans", "runs"}; slices.ContainsFunc(large, lacks) && !slices.ContainsFunc(Needs, func(c string) bool { return !slices.Contains(large, c) && lacks(c) }) {
+	_, parts, err := r.last().over(files)
+	if err != nil {
+		return nil, err
+	}
+	if (len(parts) > 0 || slices.ContainsFunc(large, lacks)) && !slices.ContainsFunc(Needs, func(c string) bool { return !slices.Contains(large, c) && lacks(c) }) {
 		return r.Read(files)
 	}
 	p, err := Read(files)
@@ -178,7 +205,65 @@ func (r Reading) Whole(files []File) (*Page, error) {
 	return p, err
 }
 
-// changed tells which of the collections read before are not as they are now.
+// large are the collections that take several pages to read: of these, single
+// documents can be read again.
+var large = []string{"plans", "runs"}
+
+// single tells whether single documents of a collection can be read again, over
+// the list from before. A folder holds a list as a whole.
+func (m *remembered) single(c string) bool {
+	return slices.Contains(large, c) && len(m.Files[c]) > 0 && !slices.ContainsFunc(m.Files[c], func(s saved) bool {
+		at, err := os.Stat(s.Path)
+		return err != nil || at.IsDir()
+	})
+}
+
+// over lays single documents over the list that was read before. A list that
+// holds everything known takes its place. parts are the documents given alone.
+func (m *remembered) over(files []File) ([]File, map[string][]string, error) {
+	parts := map[string][]string{}
+	if m == nil {
+		return files, parts, nil
+	}
+	out := files
+	for _, c := range large {
+		ids, before := []string{}, []File{}
+		for _, f := range files {
+			if at, err := os.Stat(f.Path); f.Collection != c || err != nil || at.IsDir() {
+				continue
+			}
+			rows, err := backup.Rows(f.Path)
+			if err != nil {
+				return nil, nil, err
+			}
+			for _, x := range rows {
+				ids = append(ids, x.ID)
+			}
+		}
+		if len(ids) == 0 || !m.single(c) || slices.ContainsFunc(m.Files[c], func(s saved) bool { return stateOfFile(s.Path) != s.State }) {
+			continue
+		}
+		whole := true
+		for _, s := range m.Files[c] {
+			rows, err := backup.Rows(s.Path)
+			if s.Path == "" || err != nil {
+				continue
+			}
+			before = append(before, File{c, s.Path})
+			for _, x := range rows {
+				whole = whole && slices.Contains(ids, x.ID)
+			}
+		}
+		if !whole {
+			// Later files win, so that the single documents stand over the list.
+			out, parts[c] = append(before, out...), ids
+		}
+	}
+	return out, parts, nil
+}
+
+// changed tells which documents of the collections read before are not as they
+// are now.
 // unsure says that the events can't tell it for this page at all.
 func (m *remembered) changed(files []File, old []string) (l []string, unsure bool) {
 	p := &Page{data: backup.Data{}, versions: map[string]any{}}
@@ -201,8 +286,8 @@ func (m *remembered) changed(files []File, old []string) (l []string, unsure boo
 		}
 	}
 	add := func(path string) {
-		if c, _, _ := strings.Cut(path, "/"); slices.Contains(old, c) && !slices.Contains(l, c) {
-			l = append(l, c)
+		if c, _, _ := strings.Cut(path, "/"); slices.Contains(old, c) && !slices.Contains(l, path) {
+			l = append(l, path)
 		}
 	}
 	for of, d := range p.rules.Events {
@@ -263,18 +348,27 @@ func (r Reading) note(p *Page, files []File, was *remembered) {
 // Returned marks the collections that the writes of an answer change, and
 // names them: once stored, they are read again.
 func (r Reading) Returned(writes []Write) (l []string) {
+	m := r.last()
 	for _, w := range writes {
-		if c, _ := w.at(); slices.Contains(tools.Proven(), c) && !slices.Contains(l, c) {
-			l = append(l, c)
+		c, id := w.at()
+		if !slices.Contains(tools.Proven(), c) {
+			continue
 		}
-	}
-	slices.Sort(l)
-	if m := r.last(); m != nil && len(l) > 0 {
-		for _, c := range l {
+		name := c
+		if m != nil && w.Op != "delete" && m.single(c) {
+			name += "/" + id
+		}
+		if !slices.Contains(l, name) {
+			l = append(l, name)
+		}
+		if m != nil {
 			for n := range m.Files[c] {
 				m.Files[c][n].Written = true
 			}
 		}
+	}
+	slices.Sort(l)
+	if m != nil && len(l) > 0 {
 		r.keep(m)
 	}
 	return l

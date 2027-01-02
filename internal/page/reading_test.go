@@ -35,7 +35,12 @@ func (d *desk) saves(kinds ...string) (l []File) {
 	d.t.Helper()
 	for _, c := range kinds {
 		rows := []string{}
+		// A path is a single document.
+		c, one, _ := strings.Cut(c, "/")
 		for id, doc := range d.data[c] {
+			if one != "" && id != one {
+				continue
+			}
 			b, err := json.Marshal(map[string]any{"id": id, "version": 1, "data": doc})
 			if err != nil {
 				d.t.Fatal(err)
@@ -106,7 +111,7 @@ func TestOnlyWhatHasChangedIsReadAgain(t *testing.T) {
 		{"開始", work(rules.Operation{Do: "begin", ID: "P-01"}, nil), ""},
 		{"次の段階", work(rules.Operation{Do: "next", ID: "P-01"}, nil), ""},
 		{"最後の段階", work(rules.Operation{Do: "next", ID: "P-01"}, nil), ""},
-		{"受け入れの依頼", work(rules.Operation{Do: "finish", ID: "P-01"}, d.results("P-01")), "answers items runs"},
+		{"受け入れの依頼", work(rules.Operation{Do: "finish", ID: "P-01"}, d.results("P-01")), "answers items runs/P-01"},
 		{"受け入れ", press(rules.Press{Do: "step", ID: "P-01", What: "accept"}), "answers"},
 		{"取り下げ", press(rules.Press{Do: "keep", ID: "P-02", Text: "今は要らない"}), "items"},
 		{"優先順位", press(rules.Press{Do: "reorder", IDs: []string{"P-03"}}), "order"},
@@ -224,5 +229,39 @@ func TestAnOperationThatIsNotFinishedIsReadAgain(t *testing.T) {
 	d.data["events"]["P-02"]["pending"] = map[string]any(stored(t, `{"id":"1-keep","event":{"at":1,"kind":"keep","by":"person"},"writes":[{"op":"update","path":"items/P-02","data":{"merged":null}}]}`))
 	if _, err := d.Read(d.saves(always...), "doing", "product"); err == nil || !strings.Contains(err.Error(), "あります: items。") {
 		t.Error(err)
+	}
+}
+
+// Plans and results take many pages: of them, only the changed document is read
+// again, by every operation and by a save.
+func TestOnlyTheChangedDocumentOfALargeList(t *testing.T) {
+	d := newDesk(t)
+	if _, err := d.Read(d.saves(everything()...), "doing", "product"); err != nil {
+		t.Fatal(err)
+	}
+	d.fine(d.press(adopting("P-01")))
+	d.fine(d.verify("P-01", d.result("P-01")))
+	small := slices.DeleteFunc(everything(), func(c string) bool { return slices.Contains(large, c) })
+	_, err := d.Whole(d.saves(small...))
+	if err == nil || !strings.Contains(err.Error(), "文書があります: runs/P-01。") {
+		t.Fatal(err)
+	}
+	// Another document does not do.
+	if _, err := d.Whole(d.saves(append(slices.Clone(small), "plans/P-02")...)); err == nil {
+		t.Error("not the one that changed")
+	}
+	p, err := d.Whole(d.saves(append(slices.Clone(small), "runs/P-01")...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range large {
+		if len(p.data[c]) != len(d.data[c]) {
+			t.Errorf("%s: %d of %d", c, len(p.data[c]), len(d.data[c]))
+		}
+	}
+	a, _ := json.Marshal(p.data["runs"]["P-01"])
+	b, _ := json.Marshal(d.data["runs"]["P-01"])
+	if !same(a, b) {
+		t.Errorf("%s", a)
 	}
 }

@@ -47,7 +47,7 @@ type Saved struct {
 	Calls   [][]FileWrite `json:"calls,omitempty" jsonschema:"then send each list unchanged as the files of one db_write_files, one call at a time"`
 	Writes  []Write       `json:"writes,omitempty" jsonschema:"then send these in one call to the page, unchanged"`
 	Commit  []string      `json:"commit,omitempty" jsonschema:"at last commit what changed in these repositories and push it"`
-	Read    []string      `json:"read,omitempty" jsonschema:"once the writes are stored, read these again for the next operation, beside those it always needs"`
+	Read    []string      `json:"read,omitempty" jsonschema:"once the writes are stored, read these again for the next operation, beside those it always needs. A path such as plans/P-01 is one document, read with db_get and as_file"`
 	// Todo is what needs somebody to judge.
 	Todo   []string `json:"todo,omitempty" jsonschema:"what this can't decide: settle each, and hand all of it to one more save"`
 	Widget *Widget  `json:"widget,omitempty" jsonschema:"the widget is out of date, and live was not given: publish the file as widget.md describes, after the writes are stored"`

@@ -33,7 +33,7 @@
 
 ### 渡す種類
 
-- いつも渡す：`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes`、`events`。`plans` と `runs` は、この会話で読んだ後に変わっていなければ、省ける。読み直しが必要なら、ツールが種類を示す
+- いつも渡す：`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes`、`events`。`plans` と `runs` は、この会話で読んだ後に省ける。変わった文書があれば、ツールが名前を示すので、その1件だけを読む
 - 受け入れの後か、ウィジェットがあるとき：`product` と `doing`
 - 前の保存の後に変えたときだけ渡す：`product`、`remarks`、`shots`、`screens`、`imports`。渡さない種類は、前の保存の内容が残る。`talk`（画面での会話）は、人が画面で会話したときに渡す
 - 最初の保存では、`doing` を除く15種類すべてを渡す

@@ -86,7 +86,7 @@ type Result struct {
 	Missing []string `json:"missing,omitempty" jsonschema:"the values that were not given"`
 	Next    []string `json:"next,omitempty" jsonschema:"what to do next: do the one that fits what the person asked for"`
 	// Read are the collections that these writes change.
-	Read   []string `json:"read,omitempty" jsonschema:"once the writes are stored, read these again for the next operation, beside those it always needs; the others need not be read again"`
+	Read   []string `json:"read,omitempty" jsonschema:"once the writes are stored, read these again for the next operation, beside those it always needs; the others need not be read again. A path such as plans/P-01 is one document: db_get with as_file, and its file beside the others"`
 	Words  []string `json:"words,omitempty" jsonschema:"words to replace before storing"`
 	Common []string `json:"common,omitempty" jsonschema:"words to replace only where they have the meaning given; what the product itself calls so stays"`
 	Look   []string `json:"look,omitempty" jsonschema:"colours and sizes of text that a picture writes by itself: use the design token named, or name a colour of the product itself once as --own-..."`
