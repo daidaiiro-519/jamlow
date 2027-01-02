@@ -603,7 +603,7 @@
               },
               "move": {
                 "type": "boolean",
-                "description": "only where list returns move, without docs: brings the history of before into events"
+                "description": "only where list returns move, without docs: brings what an older version stored into the form of now"
               }
             },
             "required": [
@@ -683,7 +683,7 @@
                 "properties": {
                   "do": {
                     "type": "string",
-                    "description": "begin (steps), next (the next of the steps), beat (the same step goes on, or what was waited for is done), wait (text, and minutes where it is not for the person), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"
+                    "description": "begin (steps), next (the next of the steps), beat (the same step goes on, or what was waited for is done), wait (text, and minutes, count or after where it is not for the person), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"
                   },
                   "id": {
                     "type": "string",
@@ -701,7 +701,25 @@
                   },
                   "text": {
                     "type": "string",
-                    "description": "for wait: what the person has to do and where, in one sentence. With minutes: the name of what is waited for, such as GitHubの検査"
+                    "description": "for wait: what the person has to do and where, in one sentence. With minutes: the name of what is waited for, such as GitHubの検査. With count or after: what is done then, such as 効果を確認"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "with wait: how many items have to be finished from since on"
+                  },
+                  "since": {
+                    "type": "integer",
+                    "description": "with count: counted from this time on, in milliseconds; left out, from now"
+                  },
+                  "after": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "with wait: ids of the items that have to be finished first"
                   },
                   "minutes": {
                     "type": "integer",

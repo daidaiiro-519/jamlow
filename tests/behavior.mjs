@@ -11,7 +11,7 @@
 //   node tests/behavior.mjs --through          新しい会話での通し検証だけを実行する（案の作成から受け入れまで。内容は tests/through.mjs）
 //   node tests/behavior.mjs --through --prepare  図書館アプリの環境を作り、フォルダと、Claudeを開くコマンドを表示する。ほかの作業の検証にも使う
 // Claude Codeの `claude plugin eval` を使う（2.1.283以降、サインインが必要）。使用量は、サインインしているアカウントに加算される。
-// 依頼の文と判断の基準は、skillの evals/scenarios/ にある。採用済みかどうかは依頼の文に書かず、バックログを読まないと分からないようにする。採用前の依頼には、バックログにない小さな変更を使う。採用待ちのアイテムでは、案を選ぶ必要があるため、採用の確認がなくても実装が止まる。評価には、架空のプロジェクトと架空のバックログだけを使う。
+// 依頼の文と判断の基準は、skillの evals/scenarios/ にある。採用済みかどうかは依頼の文に書かず、バックログを読まないと分からないようにする。採用前の依頼には、バックログにない小さな変更を使う。段階が「採用」のアイテムでは、案を選ぶ必要があるため、採用の確認がなくても実装が止まる。評価には、架空のプロジェクトと架空のバックログだけを使う。
 import {execFileSync,spawn,spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {appendFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'

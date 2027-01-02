@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 const root=join(import.meta.dirname,'..'),{chromium}=createRequire(join(root,'web/page/package.json'))('playwright')
 const app=resolve(process.argv[2]??join(root,'plugins/jamlow/skills/jamlow/scripts',process.platform==='win32'?'jamlow.exe':'jamlow')),home=mkdtempSync(join(tmpdir(),'whole-')),project=join(home,'app')
-const LINK='https://claude.ai/artifact/new',KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','events','product','remarks'],GOAL='毎月の支出を把握できる。'
+const LINK='https://claude.ai/artifact/new',KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','events','product','remarks','doing'],GOAL='毎月の支出を把握できる。'
 let step='準備'
 const must=(ok,said)=>{if(!ok)throw Error(said)}
 const writeTemp=text=>{const f=join(home,'input.json');writeFileSync(f,text);return f}
@@ -23,10 +23,10 @@ const tool=(name,args)=>{const ask=(id,method,params)=>JSON.stringify({jsonrpc:'
 
 /** What stands for the artifact's database in the browser: each document has a version, and a write needs the one that was read. */
 const database=()=>{const all={},version={},heard=[],copy=x=>JSON.parse(JSON.stringify(x)),tell=()=>heard.forEach(([c,f])=>f({docs:Object.entries(all[c]??{}).map(([id,d])=>({id,data:()=>copy(d)}))}))
- const put=(path,data)=>{const[c,id]=path.split('/');(all[c]??={})[id]=copy(data);version[path]=(version[path]??0)+1;tell()},get=path=>{const[c,id]=path.split('/');return all[c]?.[id]}
+ const put=(path,data)=>{const[c,id]=path.split('/');all[c]??={};if(data)all[c][id]=copy(data);else delete all[c][id];version[path]=(version[path]??0)+1;tell()},get=path=>{const[c,id]=path.split('/');return all[c]?.[id]}
  window.dump=()=>Object.entries(all).flatMap(([c,l])=>Object.entries(l).map(([id,data])=>({c,id,data,version:version[c+'/'+id]})))
- window.store=writes=>{for(const w of writes)if((version[w.path]??0)!==(w.ifVersion??0))return w.path;for(const w of writes)put(w.path,w.op==='set'?w.data:{...get(w.path),...w.data});return ''}
- const db={collection:c=>({onSnapshot:f=>{heard.push([c,f]);tell()}}),doc:path=>({get:async()=>({exists:!!get(path),data:()=>copy(get(path))}),set:async d=>put(path,d),update:async d=>put(path,{...get(path),...d})})}
+ window.store=writes=>{for(const w of writes)if((version[w.path]??0)!==(w.ifVersion??0))return w.path;for(const w of writes)put(w.path,w.op==='delete'?undefined:w.op==='set'?w.data:{...get(w.path),...w.data});return ''}
+ const db={collection:c=>({onSnapshot:f=>{heard.push([c,f]);tell()}}),doc:path=>({get:async()=>({exists:!!get(path),data:()=>copy(get(path))}),set:async d=>put(path,d),update:async d=>put(path,{...get(path),...d}),delete:async()=>put(path)})}
  window.sent=[];const comments={canSendToClaude:async()=>'available',anchorFor:async()=>({}),sendToClaude:async o=>{sent.push(o.text)}}
  window.claude={use:async n=>({db,comments})[n]??null}}
 
@@ -48,7 +48,7 @@ try{
  const store=async writes=>{const late=await page.evaluate(w=>store(w),writes);must(!late,`保存が拒否された：${late}`)}
  const read=async path=>(await page.evaluate(()=>dump())).find(d=>`${d.c}/${d.id}`===path)
  const change=async(path,data)=>{const d=await read(path);await store([{op:d?'update':'set',path,data,ifVersion:d?.version??0}])}
- const status=async(id,want)=>{const i=jamlow('list','--ids',id,'--files',...await files()).items[0];must(i?.status===want,`PC用アプリのステータスが「${want}」ではなく「${i?.status}」`);await sees(want)}
+ const status=async(id,want)=>{const i=jamlow('list','--ids',id,'--files',...await files()).items[0];must(i?.status===want,`PC用アプリの段階が「${want}」ではなく「${i?.status}」`);await sees(want)}
  await sees('最初のアイテムまで')
 
  step='ゴールの採用' // setup.md に書いてある形式のまま保存する
@@ -62,16 +62,16 @@ try{
 
  step='アイテムの追加'
  const f=join(home,'item.json');writeFileSync(f,JSON.stringify({title:'支出の入力',kind:'product',trouble:'入力に時間がかかる。',rank:'最初に使うため',plan:{aim:{say:'使った額が、その場で分かる',scenes:[{name:'レジの前で',tried:'片手で金額を入力した'}]},accept:[{name:'支出を保存する',given:'画面を開いている',do:'金額を入力する',see:'保存しましたと表示される'},{name:'合計を表示する',given:'支出がある',do:'画面を開く',see:'今月の合計が表示される'}],pick:{name:'手で入力',why:'短時間で始められるため'},answers:['手で入力','レシートを撮影'].map(name=>({name,out:name,said:name+'する',picture:`<p>${name}</p>`})),checked:{blind:[{undone:'自動検査では別の会話を使わない'}]}}}))
- const added=jamlow('propose','--item',f,'--files',...await files());must(!added.refused,added.refused);await store(added.writes);await change('goals/product',{conds:[{name:'支出を入力できる',items:['P-01']}]});await status('P-01','採用待ち')
+ const added=jamlow('propose','--item',f,'--files',...await files());must(!added.refused,added.refused);await store(added.writes);await change('goals/product',{conds:[{name:'支出を入力できる',items:['P-01']}]});await status('P-01','採用')
 
  step='アイテムの採用'
  await page.locator('button[data-id="P-01"]').first().click();await press('手で入力','.deck');await page.waitForTimeout(200);if(await page.locator('.sheet .go').count())await page.locator('.sheet .go').last().click()
- await page.waitForTimeout(300);must((await read('answers/P-01'))?.data.answer==='手で入力','採用した案が保存されない');await status('P-01','実装待ち')
+ await page.waitForTimeout(300);must((await read('answers/P-01'))?.data.answer==='手で入力','採用した案が保存されない');await status('P-01','実装');await sees('実装・待機中')
 
  step='実装'
- await change('answers/P-01',{step:1});await status('P-01','実装中')
+ const w=join(home,'work.json');writeFileSync(w,JSON.stringify({do:'begin',id:'P-01'}));const begun=jamlow('work','--work',w,'--files',...await files());must(!begun.refused,begun.refused);await store(begun.writes);await status('P-01','実装');await sees('実装・作業中')
  const plan=(await read('plans/P-01')).data
- await change('runs/P-01',{list:plan.accept.map((a,accept)=>({accept,label:'操作',act:a.do,want:a.see,got:a.see,at:Date.now(),by:'自動検査',view:{alt:a.name,draw:{rows:[{name:'画面',mark:'ok',state:a.see.slice(0,22)}]}},points:[{text:a.name,line:0}],blind:{undone:'自動検査では別の会話を使わない'}}))});await change('answers/P-01',{state:'check',step:2,note:'',doneAt:Date.now()});await status('P-01','受け入れ待ち')
+ await change('runs/P-01',{list:plan.accept.map((a,accept)=>({accept,label:'操作',act:a.do,want:a.see,got:a.see,at:Date.now(),by:'自動検査',view:{alt:a.name,draw:{rows:[{name:'画面',mark:'ok',state:a.see.slice(0,22)}]}},points:[{text:a.name,line:0}],blind:{undone:'自動検査では別の会話を使わない'}}))});await change('answers/P-01',{state:'check',step:2,note:'',doneAt:Date.now()});await status('P-01','受け入れ');await sees('受け入れ・操作待ち')
 
  step='受け入れ'
  await press('確認を始める');for(const _ of plan.accept){await page.waitForTimeout(700);await press('満たしている','.walk')}
