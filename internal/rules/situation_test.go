@@ -135,7 +135,7 @@ func TestWhatTheSixSaidLast(t *testing.T) {
 // Every pair of a stage and an act is either in the table or refused with a reason.
 func TestEverySituation(t *testing.T) {
 	acts := []string{"", Yours, Silent, Playing, Holding}
-	want := map[string]string{Planning: "-yyyy", Choosing: "-y---", Making: "-yyyy", Checking: "-y---", Finished: "yyyyy", Out: "y----", Replaced: "y----", "": "-yyyy"}
+	want := map[string]string{Planning: "-yyyy", Choosing: "-y---", Making: "-yyyy", Checking: "-y--y", Finished: "yyyyy", Out: "y----", Replaced: "y----", "": "-yyyy"}
 	if len(want) != len(possible) {
 		t.Error("a stage is missing")
 	}
@@ -172,12 +172,9 @@ func TestWhatWasNotBegunIsNotAtWork(t *testing.T) {
 			t.Errorf("%s, want %s", got, want)
 		}
 	}
-	is(50, "実装・待機中：「公開」の完了後に開始")
-	is(50+20*minute, "実装・待機中：「公開」の完了後に開始")
-	done(t, s, s.Do(accepted))
-	is(61, "実装・待機中：これから実装を開始")
-	is(60+Quiet, "実装・待機中：これから実装を開始")
-	is(61+Quiet, "実装・停止中：これから実装を開始")
+	is(50, "実装・待機中：これから実装を開始")
+	is(20+Quiet, "実装・待機中：これから実装を開始")
+	is(21+Quiet, "実装・停止中：これから実装を開始")
 	done(t, s, work(s, "B", "begin", 70))
 	is(71, "実装・作業中：")
 	is(71+Quiet, "実装・停止中：")
@@ -243,9 +240,15 @@ func TestNoneWaitsForItself(t *testing.T) {
 	for _, x := range []*State{s, n} {
 		done(t, x, work(x, "D", "begin", 50))
 	}
-	s.find("B").After, n.find("B").After = []string{"D"}, []string{"D"}
-	s.find("C").After, n.find("C").After = []string{"B"}, []string{"B"}
-	for on, bad := range map[string]bool{"A": false, "B": true, "C": true} {
+	// A is accepted only after D, whose result it uses.
+	s.find("A").After, n.find("A").After = []string{"D"}, []string{"D"}
+	for _, x := range []*State{s, n} {
+		for id, on := range map[string]string{"B": "D", "C": "B"} {
+			done(t, x, work(x, id, "begin", 50))
+			x.Doing[id].Wait = &Wait{Text: "検証", At: 55, After: []string{on}}
+		}
+	}
+	for on, bad := range map[string]bool{"A": true, "B": true, "C": true} {
 		n.Doing["D"].Wait = &Wait{Text: "検証", At: 55, After: []string{on}}
 		if l := strings.Join(s.Broken(n, []string{"doing/D"}), "\n"); strings.Contains(l, "お互いに待つと") != bad {
 			t.Errorf("%s: %q", on, l)

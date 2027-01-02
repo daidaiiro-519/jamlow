@@ -165,9 +165,6 @@ func (s *State) Resume(id, stage string, t int64) Command {
 			if e.ID == id {
 				x = d
 			}
-			if len(e.After) > 0 {
-				x["after"] = []string{}
-			}
 			if e.Until != "" {
 				x["until"] = ""
 			}
@@ -185,5 +182,5 @@ func (s *State) Resume(id, stage string, t int64) Command {
 	if stage != "" {
 		say, d["stage"] = say+"\n止まった段階："+stage, stage
 	}
-	return Command{Text: say, Writes: []Write{update("items/"+id, d)}}
+	return Command{Text: say, Writes: append([]Write{update("items/"+id, d)}, s.without(id, d)...)}
 }

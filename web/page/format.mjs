@@ -22,7 +22,7 @@ const main=reach(['Plan','Item','Wish','Taken','Doing']),home=new Map()
 for(const n of reach(['Run','Remark','Principles','Security','Update','Device']))if(!main.has(n))home.set(n,'format-run')
 for(const n of reach(['Goal','Structure','Survey','Mix','Scenes','Shown']))if(!main.has(n)&&!home.has(n))home.set(n,'format-goal')
 // Small parts of their own, which only keep the first file short.
-for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','View','View1','Improve','Proof'])home.set(n,'format-run')
+for(const n of['Line','Pass','Got','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','View','View1','Improve','Proof'])home.set(n,'format-run')
 // What a plan is for and how it is made, read only through the plan.
 for(const n of['Choice','Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
 // The pictures of a change without a screen.

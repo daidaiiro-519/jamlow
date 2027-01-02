@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Text,Ref,Row,Ms,Indexes} from './format'
-import type {Line,Felt,Given} from './format-run'
+import type {Line,Felt,Given,Got} from './format-run'
 
 /**
  * @minItems 4
@@ -810,6 +810,10 @@ export interface Doing {
      * 件数を数え始めた日時
      */
     since?: Ms
+    /**
+     * 先に進めるアイテム。会話を1つしか使えないとき、この次に始める。begin と一緒に、work の queue が書く
+     */
+    behind?: Ref
   }
   /**
    * 次に更新する日時。5分以上かかる処理の間、更新できないときに書く。10分を過ぎても更新がないと、画面に「停止中」と表示される。work の minutes が書く
@@ -839,6 +843,14 @@ export interface Doing {
    * 案で使った原則。会話が要約された後に、思い出す原則の名前。work が書く
    */
   used?: string[]
+  /**
+   * 届いた内容。ほかの作業から届いた会話。同じ内容を2回届けないために、work が書く
+   */
+  got?: Got[]
+  /**
+   * 続けるかを確認したアイテム。結果を使うアイテムの作業が止まり、人に1回確認したもの。work が書く
+   */
+  asked?: Ref[]
 }
 /**
  * 1つの対象に起きたイベント

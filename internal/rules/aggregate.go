@@ -22,8 +22,18 @@ type Item struct {
 	runs []Run
 	// conditions are the names of all of them, also those taken in from other items.
 	conditions []string
+	// refs are their names in the results.
+	refs []string
 	// past is what happened to it, the oldest first.
 	past []Moment
+	// fixed is from when the results count after an item whose result it uses was sent back, late
+	// names those that are not mended yet. redo is the same for single conditions, after a change,
+	// open names where a change came from that nobody has looked at. moved is when any of it happened.
+	fixed, moved int64
+	redo         []int64
+	late, open   []string
+	// came is what has reached it with the operation that goes on.
+	came []Got
 	// held tells that a wish about it is not answered yet, alone that it was not compared with the others.
 	held, alone bool
 }
@@ -49,6 +59,10 @@ type Work struct {
 	// Felt is what an older version kept beside the lines, Given the change the work got.
 	Felt  []Felt `json:"felt,omitempty"`
 	Given *Given `json:"given,omitempty"`
+	// Got is what other works handed over to this one. It moves to the item when the work ends.
+	Got []Got `json:"got,omitempty"`
+	// Asked are the items whose work has stopped, and about which the person was asked.
+	Asked []string `json:"asked,omitempty"`
 }
 
 // guide keeps which common principles the step that begins rests on.
@@ -74,8 +88,10 @@ type Wait struct {
 	At   int64  `json:"at"`
 	// Until is when Claude looks again at something that is not for the person.
 	Until int64 `json:"until,omitempty"`
-	// Begin says that nobody has begun yet: the item tells what it waits for (after, until).
+	// Begin says that nobody has begun yet: the item tells whether only the person lets it begin (until).
 	Begin bool `json:"begin,omitempty"`
+	// Behind is the item that the same conversation does before this one, where there is only one.
+	Behind string `json:"behind,omitempty"`
 	// After are items that have to be finished first.
 	After []string `json:"after,omitempty"`
 	// Count is how many items have to be finished since Since.
@@ -97,6 +113,12 @@ func (i *Item) told(more Conversation) []Write {
 		if i.work.Given != nil {
 			d["given"] = i.work.Given
 		}
+	}
+	if got := i.got(); len(i.came) > 0 || i.work != nil && len(i.work.Got) > 0 {
+		if len(i.came) > 0 {
+			got = i.came
+		}
+		d["got"] = got
 	}
 	if l = l.and(more); len(l) > 0 && !slices.Equal(l, i.entry.Lines) {
 		d["lines"] = l
@@ -132,10 +154,10 @@ func (s *State) item(id string) *Item {
 		return i
 	}
 	i.alone = !s.stands(id) && len(s.Uncompared(id)) > 0
-	refs := []string{}
 	for _, c := range s.conditions(id) {
-		i.conditions, refs = append(i.conditions, c.Name), append(refs, c.ref)
+		i.conditions, i.refs = append(i.conditions, c.Name), append(i.refs, c.ref)
 	}
+	refs := i.refs
 	// A result of a condition that is no longer there stands for nothing.
 	for n, r := range s.Runs[id].List {
 		if r.nth = n; r.Of != "" {
@@ -144,6 +166,9 @@ func (s *State) item(id string) *Item {
 		if r.Accept >= 0 && r.Accept < len(refs) {
 			i.runs = append(i.runs, r)
 		}
+	}
+	if slices.Contains([]string{"working", "stopped", "check"}, i.state()) {
+		s.weigh(i, i.got())
 	}
 	return i
 }
@@ -164,13 +189,15 @@ func (i *Item) since() int64 {
 			from = max(from, m.At)
 		}
 	}
-	return from
+	return max(from, i.fixed)
 }
 
 // counted are the results that stand for what was adopted last.
 func (i *Item) counted() []Run {
 	from := i.since()
-	return slices.DeleteFunc(slices.Clone(i.runs), func(r Run) bool { return r.At < from })
+	return slices.DeleteFunc(slices.Clone(i.runs), func(r Run) bool {
+		return r.At < from || r.Accept < len(i.redo) && r.At < i.redo[r.Accept]
+	})
 }
 
 func (i *Item) state() string {
@@ -212,7 +239,7 @@ func (i *Item) Stage() string {
 	case st == "done":
 		return Finished
 	case st == "check":
-		if i.held || len(i.left()) > 0 || len(i.missing()) > 0 {
+		if i.held || len(i.open) > 0 || len(i.left()) > 0 || len(i.missing()) > 0 {
 			return Making
 		}
 		return Checking
@@ -295,6 +322,12 @@ func (s *State) Shown(id string) string {
 
 // unproven tells why the results do not stand for the whole item yet.
 func (i *Item) unproven() string {
+	if len(i.late) > 0 {
+		return "「" + strings.Join(i.late, "」「") + "」が差し戻されています。直した内容が届いた後に確かめた結果だけを数えます。"
+	}
+	if len(i.open) > 0 {
+		return "「" + strings.Join(i.open, "」「") + "」で変わった内容を、まだ確かめていません。beat で内容を受け取り、関係する条件のIDを again に付けて（なければ none）、もう一度 beat を実行してください。"
+	}
 	if l := i.missing(); len(l) > 0 {
 		return "検証結果がない条件があります：" + strings.Join(l, "、") + "。"
 	}
@@ -317,7 +350,24 @@ func (i *Item) unproven() string {
 
 // decided writes a decision of the person. The work that went on until then was
 // for the decision before it, so that it ends with it.
-func (i *Item) decided(w Write) []Write { return append([]Write{w}, i.rested()...) }
+func (i *Item) decided(w Write) []Write {
+	l := append([]Write{w}, i.rested()...)
+	if i.work == nil || len(i.work.Got) == 0 && !slices.ContainsFunc(i.work.Lines, func(x Line) bool { return x.Pass != nil }) {
+		return l
+	}
+	// What was handed over may not have been read yet, and what reached it is not told twice: both stay with the item.
+	for _, kept := range i.told(nil) {
+		d, is := w.Data.(Doc)
+		if !is || w.Path != kept.Path {
+			l = append(l, kept)
+			continue
+		}
+		for k, v := range kept.Data.(Doc) {
+			d[k] = v
+		}
+	}
+	return l
+}
 
 func (i *Item) rested() []Write {
 	if i.work == nil {
@@ -332,7 +382,7 @@ func (i *Item) rested() []Write {
 func (i *Item) awaiting(at, t int64) Write {
 	w := Work{Steps: []string{"設計", "実装", "検証"}, At: at, Beat: t, Wait: &Wait{Text: "実装の開始", At: t, Begin: true}}
 	if i.work != nil {
-		w.Lines, w.Felt, w.Given = i.work.Lines, i.work.Felt, i.work.Given
+		w.Lines, w.Felt, w.Given, w.Got = i.work.Lines, i.work.Felt, i.work.Given, i.work.Got
 	}
 	return set("doing/"+i.ID, w)
 }
@@ -459,7 +509,7 @@ func (i *Item) step(what, words string, t int64) Command {
 			}
 			c.Writes = append(c.Writes, i.awaiting(at, t))
 		default:
-			c.Writes = append(c.Writes, i.rested()...)
+			c.Writes = i.decided(c.Writes[0])
 		}
 		return c
 	}
@@ -533,7 +583,7 @@ func (s *State) workable(id string, steps []string) string {
 	if s.find(id) != nil {
 		i := s.item(id)
 		if b := s.start(id); b != nil && !b.Ready() && (!i.held || builds(steps)) {
-			return "「" + i.title + "」は、開始の条件がそろっていません（" + strings.TrimSuffix(b.Line, "。") + "）。人が、待たずに始めると伝えたときは、press の resume で条件を外してから始めてください。"
+			return "「" + i.title + "」は、人が開始を決めるまで始められません（" + strings.TrimSuffix(b.Line, "。") + "）。人が始めると伝えたときは、press の resume を実行してから始めてください。"
 		}
 		return i.workable(steps)
 	}
@@ -561,10 +611,15 @@ type Operation struct {
 	// Count and After are waits that no time ends: the page shows what is left, and tells of a stop only once it is there.
 	Count int      `json:"count,omitempty" jsonschema:"with wait: how many items have to be finished from since on"`
 	Since int64    `json:"since,omitempty" jsonschema:"with count: counted from this time on, in milliseconds; left out, from now"`
-	After []string `json:"after,omitempty" jsonschema:"with wait: ids of the items that have to be finished first"`
+	After []string `json:"after,omitempty" jsonschema:"with wait: ids of the items that have to be finished first. Never for an item whose result this one uses, unless that one has stopped and nothing else is left to do: then the person is asked whether to go on"`
 	// Minutes is until when nothing will be written: the page shows the time, and tells of no stop before it.
-	Minutes int64  `json:"minutes,omitempty" jsonschema:"1 to 60, where no word can come for a while: with wait, when to look again at what is not for the person to do (a check on GitHub, another merge); with begin, next or beat, how long an operation of more than 5 minutes takes (another conversation, a long test), with some to spare. Update again when the time has come"`
-	Talk    []Line `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
+	Minutes int64 `json:"minutes,omitempty" jsonschema:"1 to 60, where no word can come for a while: with wait, when to look again at what is not for the person to do (a check on GitHub, another merge); with begin, next or beat, how long an operation of more than 5 minutes takes (another conversation, a long test), with some to spare. Update again when the time has come"`
+	// Queue and Again belong to the results that go from work to work (handoff.go).
+	Queue []string `json:"queue,omitempty" jsonschema:"with begin, only where no other conversation can be started: ids of the adopted items that this conversation does afterwards, in this order. The page shows them as next, not as stopped"`
+	Again []string `json:"again,omitempty" jsonschema:"once a change came in passed: ids of the conditions it touches, which are then verified again, or none alone where it touches none. Before that the item cannot be handed over"`
+	// Page tells that the page itself ends the work: nobody reads there what arrives.
+	Page bool   `json:"page,omitempty" jsonschema:"leave out"`
+	Talk []Line `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
 	// Playback is what the six make of the works before, once a day.
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
 	// Past are the items whose wishes the plan starts from.
@@ -613,6 +668,43 @@ func (s *State) work(o Operation) Command {
 	if bad != "" {
 		return no(bad)
 	}
+	if len(o.Queue) > 0 && o.Do != "begin" {
+		return no("queue は、begin のときだけ指定できます。")
+	}
+	// What other works handed over reaches this one with whatever it does next.
+	var came []Passed
+	got := i.got()
+	if is && !o.Page {
+		if got, bad = i.settle(got, o.Again); bad != "" {
+			return no(bad)
+		}
+		s.weigh(i, got)
+		came, got = i.arrive(s.passed(o.ID), got, o.Do == "begin", o.T)
+		s.weigh(i, got)
+		i.came = got
+	} else if len(o.Again) > 0 {
+		return no("again は、アイテムの作業だけで指定できます。")
+	}
+	hand := func(c Command) Command {
+		if c.Refused == "" && is {
+			if c.Passed = came; o.Do == "begin" || o.Do == "next" {
+				c.Uses, c.UsedBy = s.ties(o.ID)
+			}
+			if slices.ContainsFunc(got, func(g Got) bool { return g.Open }) {
+				c.Text += "\n使っている内容が変わりました。passed を読み、関係する条件のIDを again に付けて（なければ none）beat を実行し、その条件を確かめ直してください。"
+			}
+			for _, l := range talk {
+				if l.Pass != nil && l.Pass.Kind == ToRedo {
+					for _, to := range l.Pass.To {
+						if s.state(to) == "check" {
+							c.Text += "\n「" + s.title(to) + "」は、検証に戻ります。"
+						}
+					}
+				}
+			}
+		}
+		return c
+	}
 	if o.Do == "begin" {
 		steps := o.Steps
 		if len(steps) == 0 {
@@ -626,8 +718,9 @@ func (s *State) work(o Operation) Command {
 		}
 		w := Work{Steps: steps, At: o.T, Beat: o.T, Until: until}
 		if now != nil {
-			w.Lines, w.Felt, w.Given = now.Lines, now.Felt, now.Given
+			w.Lines, w.Felt, w.Given, w.Asked = now.Lines, now.Felt, now.Given, now.Asked
 		}
+		w.Got = got
 		w.Lines = w.Lines.and(talk)
 		// The same work under other steps: what it used is counted from its first day.
 		if now != nil && (i.status == nil || now.At >= i.status.At) {
@@ -657,14 +750,18 @@ func (s *State) work(o Operation) Command {
 		} else if st == "check" && (i.unproven() != "" || builds(steps)) || st == "stopped" {
 			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "note": ""}))
 		}
-		c := done("の作業を開始します："+steps[0], all...)
+		row, bad := s.queued(o)
+		if bad != "" {
+			return no(bad)
+		}
+		c := done("の作業を開始します："+steps[0], append(all, row...)...)
 		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, true, looks), handed
 		if d := s.Due(o.T, o.Zone); o.Playback == nil && d != nil {
 			c.Text += fmt.Sprintf("（%sに受け入れた%d件の振り返りが、まだです。list の playback と playback.md に従い、この begin に playback を付けて、もう一度実行してください）", d.Day, len(d.Items))
 		} else if o.Playback != nil && back.Next != nil {
 			c.Text += "次の返信に、この1行を書いてください：「次に変えること：" + back.Next.Say + "（振り返りの画面で取り消せます）」。"
 		}
-		return c
+		return hand(c)
 	}
 	if o.Do == "finish" {
 		switch {
@@ -683,27 +780,29 @@ func (s *State) work(o Operation) Command {
 		if why := i.unproven(); why != "" {
 			return no(why)
 		}
-		return done("の受け入れを依頼します。", append([]Write{update("answers/"+o.ID, Doc{"state": "check", "since": i.since(), "doneAt": o.T, "note": ""})}, append(i.rested(), i.told(talk)...)...)...)
+		c := done("の受け入れを依頼します。", append([]Write{update("answers/"+o.ID, Doc{"state": "check", "since": i.since(), "doneAt": o.T, "note": ""})}, append(i.rested(), i.told(talk)...)...)...)
+		c.Text += s.turns(o.ID)
+		return hand(c)
 	}
 	if now == nil || now.Step < 0 || now.Step >= len(now.Steps) || now.Wait != nil && now.Wait.Begin && o.Do != "end" {
 		return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
 	}
 	w := *now
-	w.Beat, w.Wait, w.Until, w.Lines = o.T, nil, until, now.Lines.and(talk)
+	w.Beat, w.Wait, w.Until, w.Lines, w.Got = o.T, nil, until, now.Lines.and(talk), got
 	handed := ""
 	switch o.Do {
 	case "end":
 		if is && i.Stage() == Making && i.state() == "working" {
 			// After a look at a wish about it, it waits to be begun as before.
 			if b := s.start(o.ID); b != nil && !(now.Wait != nil && now.Wait.Begin) {
-				return done("の作業を終了します。", append([]Write{i.awaiting(i.status.At, o.T)}, i.told(talk)...)...)
+				return hand(done("の作業を終了します。", append([]Write{i.awaiting(i.status.At, o.T)}, i.told(talk)...)...))
 			}
 			return no("「" + i.title + "」は「実装」の段階です。検証結果を保存して、finish で受け入れを依頼してください。")
 		}
 		if l := i.planned(talk); is && len(l) > 0 {
-			return done("の作業を終了します。", l...)
+			return hand(done("の作業を終了します。", l...))
 		}
-		return done("の作業を終了します。", append([]Write{{Op: "delete", Path: path}}, i.told(talk)...)...)
+		return hand(done("の作業を終了します。", append([]Write{{Op: "delete", Path: path}}, i.told(talk)...)...))
 	case "next":
 		if w.Step++; w.Step >= len(w.Steps) {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")
@@ -713,6 +812,9 @@ func (s *State) work(o Operation) Command {
 	case "beat":
 	case "wait":
 		if w.Wait, bad = o.waits(until); bad != "" {
+			return no(bad)
+		}
+		if bad = s.halts(o, &w); bad != "" {
 			return no(bad)
 		}
 		w.Until = 0
@@ -725,20 +827,20 @@ func (s *State) work(o Operation) Command {
 		}
 	}
 	if w.Wait != nil && w.Wait.Until > 0 {
-		return done(fmt.Sprintf("は待機中です：%s待ち（%d分後に状況を確認し、beat か wait で更新してください）", w.Wait.Text, o.Minutes), set(path, w))
+		return hand(done(fmt.Sprintf("は待機中です：%s待ち（%d分後に状況を確認し、beat か wait で更新してください）", w.Wait.Text, o.Minutes), set(path, w)))
 	}
 	if w.Wait != nil && w.Wait.open() {
 		say, _, _ := s.awaits(o.ID, &w)
-		return done("は待機中です："+say, set(path, w))
+		return hand(done("は待機中です："+say, set(path, w)))
 	}
 	if w.Wait != nil {
-		return done("は操作待ちです："+w.Wait.Text, set(path, w))
+		return hand(done("は操作待ちです："+w.Wait.Text, set(path, w)))
 	}
 	c := done("の作業中："+w.Steps[w.Step], set(path, w))
 	if o.Do == "next" {
 		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, false, false), handed
 	}
-	return c
+	return hand(c)
 }
 
 // proof names, for each condition, the last of all the results that stands for it.

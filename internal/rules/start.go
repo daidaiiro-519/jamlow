@@ -6,11 +6,9 @@ import (
 	"strings"
 )
 
-// Start tells when the work on an adopted item can begin. With neither On nor
-// Ask it can begin at once, since At.
+// Start tells when the work on an adopted item can begin: at once, since At, but
+// where only the person can say so (Ask). It never waits for another item.
 type Start struct {
-	// On are the items whose completion it waits for. Without them nothing is missing but the work itself.
-	On []string `json:"on,omitempty"`
 	// Ask is what only the person can decide: nothing else lets it begin.
 	Ask string `json:"ask,omitempty"`
 	// Line says what it waits for.
@@ -19,7 +17,7 @@ type Start struct {
 }
 
 // Ready tells that nothing is waited for any more.
-func (b Start) Ready() bool { return len(b.On) == 0 && b.Ask == "" }
+func (b Start) Ready() bool { return b.Ask == "" }
 
 // start is nil for an item that is not adopted, or whose work has begun. What
 // was sent back counts from then.
@@ -28,52 +26,25 @@ func (s *State) start(id string) *Start {
 	if st := own.state(); e == nil || own.Stage() != Making || st != "working" && st != "stopped" || own.begun() {
 		return nil
 	}
-	b, names, gone := &Start{At: max(own.status.At, own.status.Since)}, "", ""
+	b := &Start{At: max(own.status.At, own.status.Since)}
 	if own.work != nil && own.work.Wait != nil && own.work.Wait.Begin {
 		b.At = max(b.At, own.work.Wait.At)
 	}
 	if e.Stage == Released {
 		b.At = max(b.At, e.Asked)
 	}
-	after, until := []string{}, ""
+	_, since := s.behind(own)
+	b.At = max(b.At, since)
 	for _, x := range s.parts(id) {
-		after = append(after, x.After...)
-		if x.Until != "" && !strings.Contains(until, x.Until) {
-			until += x.Until
+		if x.Until != "" && !strings.Contains(b.Ask, x.Until) {
+			b.Ask += x.Until
 		}
 	}
-	for _, x := range after {
-		o := s.final(x)
-		if o == nil || o.ID == id {
-			continue
-		}
-		i := s.item(o.ID)
-		switch stage := i.Stage(); stage {
-		case Finished:
-			b.At = max(b.At, i.status.DoneAt)
-		case Out, Replaced:
-			gone = "「" + i.title + "」が" + stages[stage] + "になりました。開始する場合は、「開始する」を押してください。"
-			if o.Merged != nil {
-				b.At = max(b.At, o.Merged.At)
-			}
-		default:
-			if !slices.Contains(b.On, o.ID) {
-				b.On, names = append(b.On, o.ID), names+"「"+i.title+"」"
-			}
-		}
-	}
-	switch {
-	case len(b.On) > 0:
-		b.Line = names + "の完了後に開始"
-	case gone != "":
-		b.Ask, b.Line = gone, gone
-	case until != "":
-		b.Ask, b.Line = until, until
-	}
+	b.Line = b.Ask
 	return b
 }
 
-// parts are an item and those that it took in: what they waited for, it waits for too.
+// parts are an item and those that it took in: what holds for them holds for it too.
 func (s *State) parts(id string) (l []*Entry) {
 	for _, e := range s.Entries {
 		if o := s.final(e.ID); o != nil && o.ID == id {
@@ -117,7 +88,7 @@ func (s *State) opened(writes []Write) (l []string) {
 }
 
 // begins asks Claude for the work that these writes let begin. Several go on
-// side by side: one waits for another only where its conditions say so.
+// side by side.
 func (s *State) begins(writes []Write) string {
 	l := s.opened(writes)
 	switch len(l) {
@@ -133,7 +104,7 @@ func (s *State) begins(writes []Write) string {
 	return fmt.Sprintf("\n開始の条件がそろった%d件の実装を、並行で開始してください：%s", len(l), strings.Join(names, "、"))
 }
 
-// Circle names the items that wait for each other, so that none could begin.
+// Circle names the items that use the result of each other, so that none could be accepted first.
 func (s *State) Circle(id string) []string {
 	var walk func(at string, way []string) []string
 	seen := map[string]bool{}
@@ -149,10 +120,10 @@ func (s *State) Circle(id string) []string {
 			return nil
 		}
 		seen[e.ID] = true
-		// It waits for the same as start() does: also for what the items that it took in waited for.
+		// What the items that it took in use, it uses too.
 		for _, p := range s.parts(e.ID) {
 			for _, x := range p.After {
-				// What it took in is not waited for any more.
+				// What it took in is a part of it now.
 				if o := s.final(x); o != nil && o.ID == e.ID && (p.ID != e.ID || x != e.ID) {
 					continue
 				}

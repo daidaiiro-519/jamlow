@@ -710,8 +710,8 @@
      "items": {
       "$ref": "#/$defs/ref"
      },
-     "x-name": "完了を待つアイテム",
-     "description": "実装に、そのアイテムの結果が必要なときだけ書く。全部の受け入れで、実装の開始がClaudeに依頼される。同じ場所を変更するだけなら書かず、並行で進める",
+     "x-name": "結果を使うアイテム",
+     "description": "そのアイテムの結果を使うときだけ書く。作業は待たずに始まり、決まった部分は6体の会話で届く。受け入れは、そのアイテムの後になる。同じ場所を変更するだけなら書かない",
      "examples": [
       [
        "P-01"
@@ -760,6 +760,15 @@
      "$ref": "#/$defs/given",
      "x-name": "引き継いだ内容",
      "description": "前の振り返りの「次に変えること」。work が書く"
+    },
+    "got": {
+     "type": "array",
+     "maxItems": 200,
+     "items": {
+      "$ref": "#/$defs/got"
+     },
+     "x-name": "届いた内容",
+     "description": "ほかの作業から届いた会話。同じ内容を2回届けないために、work が書く"
     }
    },
    "x-output": "item",
@@ -3598,6 +3607,11 @@
       "since": {
        "$ref": "#/$defs/ms",
        "x-name": "件数を数え始めた日時"
+      },
+      "behind": {
+       "$ref": "#/$defs/ref",
+       "x-name": "先に進めるアイテム",
+       "description": "会話を1つしか使えないとき、この次に始める。begin と一緒に、work の queue が書く"
       }
      },
      "x-name": "待つ物",
@@ -3668,6 +3682,25 @@
      },
      "x-name": "案で使った原則",
      "description": "会話が要約された後に、思い出す原則の名前。work が書く"
+    },
+    "got": {
+     "type": "array",
+     "maxItems": 200,
+     "items": {
+      "$ref": "#/$defs/got"
+     },
+     "x-name": "届いた内容",
+     "description": "ほかの作業から届いた会話。同じ内容を2回届けないために、work が書く"
+    },
+    "asked": {
+     "type": "array",
+     "maxItems": 5,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "続けるかを確認したアイテム",
+     "description": "結果を使うアイテムの作業が止まり、人に1回確認したもの。work が書く"
     }
    }
   },
@@ -3734,6 +3767,11 @@
     "at": {
      "$ref": "#/$defs/ms",
      "x-name": "話した日時"
+    },
+    "pass": {
+     "$ref": "#/$defs/pass",
+     "x-name": "ほかの作業に渡す内容",
+     "description": "決まった部分、変更、質問と答えを、相手の作業に届ける。work の talk が書く"
     }
    }
   },
@@ -6411,6 +6449,81 @@
      "maxLength": 40,
      "x-name": "照合しない理由",
      "description": "文言だけの変更だけに書く"
+    }
+   }
+  },
+  "pass": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "to",
+    "kind"
+   ],
+   "properties": {
+    "to": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 8,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "渡す相手のアイテム"
+    },
+    "kind": {
+     "enum": [
+      "use",
+      "change",
+      "ask",
+      "reply"
+     ],
+     "x-name": "種類",
+     "description": "use は使える部分、change は渡した内容の変更、ask は質問、reply は答え"
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 200,
+     "x-name": "内容と、使える場所",
+     "description": "use と change では必須。ブランチ、文書など"
+    }
+   }
+  },
+  "got": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "from",
+    "line",
+    "at"
+   ],
+   "properties": {
+    "from": {
+     "$ref": "#/$defs/ref",
+     "x-name": "渡したアイテム"
+    },
+    "line": {
+     "$ref": "#/$defs/ms",
+     "x-name": "渡した日時"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "届いた日時"
+    },
+    "open": {
+     "type": "boolean",
+     "x-name": "確かめ直す条件が未定",
+     "description": "変更が届き、関係する条件をまだ選んでいないとき true"
+    },
+    "again": {
+     "type": "array",
+     "maxItems": 60,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+     },
+     "x-name": "確かめ直す条件",
+     "description": "届いた日時より後の結果だけを数える"
     }
    }
   }

@@ -169,8 +169,10 @@ type Entry struct {
 	// Felt is what an older version kept beside the lines, Given the change handed to them.
 	Felt  []Felt `json:"felt,omitempty"`
 	Given *Given `json:"given,omitempty"`
-	// After are the items whose completion the work waits for, once a plan is
-	// adopted. Until is what only the person can decide before it begins.
+	// Got is what other works handed over to the one on this item.
+	Got []Got `json:"got,omitempty"`
+	// After are the items whose result this one uses: it is accepted after them,
+	// and begins without waiting. Until is what only the person can decide before it begins.
 	After []string `json:"after,omitempty"`
 	Until string   `json:"until,omitempty"`
 	// Asked is when the person last let the work go on: what it waited for before is done.
@@ -225,6 +227,11 @@ type Command struct {
 	Roles []string `json:"roles,omitempty"`
 	// Handed is what to do otherwise in the stage that begins.
 	Handed string `json:"handed,omitempty"`
+	// Passed is what other works handed over and nobody here has read yet.
+	Passed []Passed `json:"passed,omitempty"`
+	// Uses are the items whose result the work uses, UsedBy those that use its own.
+	Uses   []Tie `json:"uses,omitempty"`
+	UsedBy []Tie `json:"usedBy,omitempty"`
 	// Event is what the operation was. It is kept with the writes.
 	Event *Event `json:"event,omitempty"`
 }

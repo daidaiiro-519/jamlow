@@ -129,11 +129,11 @@ func (d Data) Faults() ([]string, error) {
 		e, at := items[id], "items/"+id
 		for _, x := range texts(e, "after") {
 			if !known(x) {
-				say(at, "完了を待つアイテムがない："+x)
+				say(at, "結果を使うアイテムがない："+x)
 			}
 		}
 		if l := s.Circle(id); l != nil {
-			say(at, "互いに完了を待つため、どれも開始できない："+strings.Join(l, "、"))
+			say(at, "互いに結果を使うため、どれも先に受け入れられない："+strings.Join(l, "、"))
 		}
 		if m := sub(e, "merged"); m != nil {
 			into := str(m, "into")

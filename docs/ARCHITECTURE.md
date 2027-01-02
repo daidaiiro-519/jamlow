@@ -32,7 +32,7 @@ flowchart LR
 2. Claudeは `list` でバックログを読み、`work` で作業の開始、次の段階、操作待ちを保存しながら実装する。段階と動きは、同じ保存で切り替わる。形式に誤りのあるデータがあれば `list` が示し、Claudeが先に直す。
 3. すべての受け入れ条件の結果がそろったら、`work` の `finish` で、結果の保存と、「受け入れ」の段階への変更を1回で行う。
 4. 画面に受け入れ条件ごとの結果が表示され、あなたが受け入れるか、差し戻す。
-5. 受け入れると、そのアイテムの完了を待っていた採用済みのアイテムのうち、開始の条件がすべてそろったものの実装を、画面がClaudeに依頼する。2件以上なら、並行で始める。条件は `after`（完了を待つアイテム）と `until`（人が決める条件）に保存し、そろったかどうかは業務ルールが判定する。
+5. 採用したアイテムの実装は、ほかのアイテムの完了を待たずに始める。`after`（結果を使うアイテム）がある作業には、決まった部分、変更、質問、返事が、6体の会話（`lines` の `pass`）で届く。会話は渡した側に1回だけ保存し、受け取った側は届いた記録（`got`）だけを持つ。受け入れの順番、変更の後に数える検証結果、差し戻しの影響は、`handoff.go` の1か所で決める。開始を待つのは、`until`（人が決める条件）があるときだけ。
 
 ## リポジトリから続ける
 
@@ -121,14 +121,14 @@ Jamlowで決めたことと理由。どのプロダクトでも使う設計の�
 
 | 名前 | 内容 | 使用箇所 |
 |---|---|---|
-| [集約（ドメインモデル）](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/aggregate.go) | 状態と、常に守る条件を1か所で判断する。条件に合わない操作は、理由を示して拒否する | アイテム：aggregate.goのItem。採用から受け入れまで<br>ゴール：goal.goのAim。達成状況はreach.goで判定し、残りがなくなったときだけ達成<br>ほかの人の要望：issue.goのTriage。判断は1回だけ<br>要望の結果：wish.goのOutcome。画面とClaudeは結果を読むだけ<br>会話：conversation.goのConversation。根拠の確認と、残す順番<br>画面、会話、Claudeの直接の保存。guard.goで同じ条件を確認 |
+| [集約（ドメインモデル）](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/aggregate.go) | 状態と、常に守る条件を1か所で判断する。条件に合わない操作は、理由を示して拒否する | アイテム：aggregate.goのItem。採用から受け入れまで<br>ゴール：goal.goのAim。達成状況はreach.goで判定し、残りがなくなったときだけ達成<br>ほかの人の要望：issue.goのTriage。判断は1回だけ<br>要望の結果：wish.goのOutcome。画面とClaudeは結果を読むだけ<br>作業の受け渡し：handoff.go。開始、受け入れの順番、数える結果<br>会話：conversation.goのConversation。根拠の確認と、残す順番<br>画面、会話、Claudeの直接の保存。guard.goで同じ条件を確認 |
 | [ユースケース](https://github.com/daidaiiro-519/jamlow/blob/main/web/page/src/operate.ts) | 判断は集約に任せ、処理の順番だけを受け持つ | 画面の操作：operate.ts。保存、再試行、送信の順<br>一部だけ保存できたとき：残りを保存するか、元に戻す。画面を閉じても、続きを保存<br>単純な処理：要望の保存など。集約を作らない |
 | [ドメインイベント](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/event.go) | 1回の操作ごとに、起きたことを1件残す。残した後は変えない | イベントの作成：event.goのKept。画面、会話、Claudeの保存で同じ<br>状態との関係：状態も保存する。状態をイベントから再計算しない<br>途中で止まった保存：先に内容を残し（先行書き込み）、後で続きを保存<br>履歴の判定：表示の文ではなく、イベントの種類で判定 |
-| [CQRS](https://github.com/daidaiiro-519/jamlow/tree/main/internal/rules) | 書き込みモデルと参照モデルを分け、表示の変更が保存のルールに影響しないようにする | 書き込みモデル：集約の操作。画面もPC用アプリもinternal/rules<br>参照モデル：画面はquery.ts、PC用アプリはinternal/page<br>6体の会話：保存は1か所。ステージ、プレイバック、ウィジェットが読む<br>検査の時間：判定はchecking.goの1か所。画面と改善案は結果を読むだけ<br>データベース：モデルを分けても1つのまま<br>画面、PC用アプリ |
+| [CQRS](https://github.com/daidaiiro-519/jamlow/tree/main/internal/rules) | 書き込みモデルと参照モデルを分け、表示の変更が保存のルールに影響しないようにする | 書き込みモデル：集約の操作。画面もPC用アプリもinternal/rules<br>参照モデル：画面はquery.ts、PC用アプリはinternal/page<br>6体の会話：保存は渡した側の1か所。ステージ、プレイバック、ウィジェット、受け取る作業が読む<br>検査の時間：判定はchecking.goの1か所。画面と改善案は結果を読むだけ<br>届けた後の反応：echo.goの1か所。振り返りは結果を読むだけ<br>データベース：モデルを分けても1つのまま<br>画面、PC用アプリ |
 | [コンポーネント指向](https://github.com/daidaiiro-519/jamlow/tree/main/web/page/src) | 画面を部品に分けて組み立てる | 部品：web/page/srcの.svelte |
-| [データ駆動](https://github.com/daidaiiro-519/jamlow/blob/main/internal/format/format.schema.json) | アイテムや構成を、コードを変更せずに追加する | データ形式：形式を検査してから保存<br>文書の作成：documents.go。原則、構成、デザインパターンの文書 |
+| [データ駆動](https://github.com/daidaiiro-519/jamlow/blob/main/internal/format/format.schema.json) | アイテムや構成を、コードを変更せずに追加する | データ形式：形式を検査してから保存<br>文書の作成：documents.go。原則、構成、デザインパターンの文書<br>共通の原則：internal/guide/guide.json。文書と、段階ごとに届ける文を作る<br>6体の人格：members.jsonの1か所。文書、話し方の表、画面の紹介を作成<br>ツールとコマンド：internal/tools/tools.json。説明、案内、全体の図を作る |
 | [オブザーバー](https://github.com/daidaiiro-519/jamlow/blob/main/web/page/src/send.ts) | データの変更を検知し、画面を自動で更新する | 画面のすべてのデータ |
-| [状態遷移](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/situation.go) | アイテムを、決まった段階の順に進める | 段階：案の作成、採用、実装、受け入れ、完了<br>動き：操作待ち、停止中、作業中、待機中<br>判定：situation.goの1か所。画面は結果を読むだけ |
+| [状態遷移](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/situation.go) | アイテムを、決まった段階の順に進める | 段階：案の作成、採用、実装、受け入れ、完了<br>動き：操作待ち、停止中、作業中、待機中<br>判定：situation.goの1か所。画面は結果を読むだけ<br>差し戻し：結果を使うアイテムも、受け入れから検証に戻る |
 | 楽観的ロック | 同時に更新したときの上書きを防ぐ | Claudeの保存。読んだ版を指定<br>画面のやり直し：その間に変わっていたら、上書きしない |
 | Human-in-the-loop | 採用、受け入れ、ほかの人の要望への対応は、人が判断するまで進めない | 採用、受け入れ、ほかの人の要望の判断 |
 | Human-on-the-loop | 実装はAIが自律して進め、人は状況を見て介入する | 条件がそろった作業の開始、実装、検証<br>介入：採用の変更、要望の追加 |

@@ -10,6 +10,7 @@ import {join} from 'node:path'
 
 /** The right answer of a request, as the calls of the app in their order. A request that is new, or whose criteria changed, needs one (tests/behavior.mjs). */
 export const RIGHT={
+ 'begin-waiting':['P-82','P-83'].map(id=>['work',{do:'begin',id}]),
  'repeated-checks':[['propose',{kind:'harness',title:'版と変更履歴の自動作成',trouble:'「mainの取り込み」による検査のやり直しに、1件平均11分。原因は、PRごとの版の変更。',rank:'検査を待つ時間を減らすため',
   improve:{data:'検査の時間',proof:{unit:'分',rows:[{name:'検査のやり直し：mainの取り込み',n:11}]}},scope:{change:['版と変更履歴の作成'],keep:['検査の内容']},
   plan:{aim:{none:'作業のデータで、原因が分かっている改善'},accept:[{name:'検査のやり直しの削減',given:'変更を使い始めた後に、作業を5件終えた',do:'「振り返り」の「使用量」を開く',see:'検査のやり直しが、1件平均11分から減っている'}],
