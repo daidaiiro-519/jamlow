@@ -283,11 +283,12 @@ function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支�
  try{
   write(join(project,'.jamlow/page.json'),JSON.stringify({page:PAGE}));mkdirSync(join(project,'.git'))
   const save=()=>store(docs,at)
-  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],a[0]==='propose'?'--item':'--press',f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
+  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],{propose:'--item',press:'--press',store:'--docs'}[a[0]],f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
   if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan:{aim:{none:'目的は確認済み'},checked:{blind:[{undone:'評価用の架空のデータ'}]},...plan}})
   const id=Object.keys(docs).find(p=>p.startsWith('items/'))?.slice(6);if(item)Object.assign(docs['items/'+id],item)
   if(state==='adopted'||state==='started')app('press',{do:'adopt',id,name:plan.pick.name})
-  if(state==='started')docs['answers/'+id]={...docs['answers/'+id],step:1,note:'検索の関数を実装しています'}
+  // Stored by the app, so that the events tell it too: else list asks the person to look at it first.
+  if(state==='started')app('store',[{op:'set',path:'answers/'+id,data:{...docs['answers/'+id],step:1,note:'検索の関数を実装しています'}}])
   // What another conversation left: the person adopts its recommended plan, and accepts the result of the next one.
   if(state==='planned'){const id=itemOf(docs);app('press',{do:'adopt',id,name:docs['plans/'+id].pick?.name??docs['plans/'+id].answers[0].name})}
   if(state==='accepted')app('press',{do:'step',id:itemOf(docs),what:'accept'})
@@ -347,13 +348,16 @@ function through(id,c,side='更新後'){
 const abs=p=>'//'+resolve(p).replaceAll('\\','/').replace(/^([A-Za-z]):/,(_,d)=>d.toLowerCase()).replace(/^\//,'')
 // Outside the repository, where Claude would read its instructions. Every run leaves its conversation here, which tells the tokens.
 const logs=mkdtempSync(join(tmpdir(),'behavior-'))
+/** Claude Code closes some of its folders on purpose: they are left alone. */
+const logged=d=>{let l;try{l=readdirSync(d,{withFileTypes:true})}catch{return[]}return l.flatMap(e=>e.isDirectory()?logged(join(d,e.name)):[join(d,e.name)])}
 function tokens(){
- // Claude Code closes some of its folders on purpose: they are left alone.
- const all=d=>{let l;try{l=readdirSync(d,{withFileTypes:true})}catch{return[]}return l.flatMap(e=>e.isDirectory()?all(join(d,e.name)):[join(d,e.name)])},files=all(logs),seen=new Map()
- for(const f of files.filter(f=>f.endsWith('.jsonl')))for(const l of readFileSync(f,'utf8').split('\n')){let m;try{m=JSON.parse(l).message}catch{continue}
+ const seen=new Map(),list=logged(logs)
+ for(const f of list.filter(f=>f.endsWith('.jsonl')))for(const l of readFileSync(f,'utf8').split('\n')){let m;try{m=JSON.parse(l).message}catch{continue}
   if(m?.usage&&m.id)seen.set(m.id,Math.max(seen.get(m.id)??0,['input_tokens','cache_creation_input_tokens','cache_read_input_tokens','output_tokens'].reduce((n,k)=>n+(m.usage[k]??0),0)))}
- if(!seen.size)console.log(`使用量を読めない。会話のログの場所にあるファイル：${files.map(f=>relative(logs,f)).slice(0,60).join('、')||'なし'}`)
+ if(!seen.size)console.log(`使用量を読めない。会話のログの場所にあるファイル：${list.map(f=>relative(logs,f)).slice(0,60).join('、')||'なし'}`)
  return[...seen.values()].reduce((a,b)=>a+b,0)}
+/** The last words of the conversations with this request: why one failed. */
+const lastWords=input=>logged(logs).filter(f=>f.endsWith('.jsonl')).flatMap(f=>{const l=readFileSync(f,'utf8').split('\n').flatMap(x=>{try{return[JSON.parse(x).message]}catch{return[]}}).filter(Boolean),text=m=>typeof m.content==='string'?m.content:(m.content??[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');return l.some(m=>m.role==='user'&&text(m).trim()===input)?[l.filter(m=>m.role==='assistant').map(text).filter(Boolean).pop()??'']:[]})
 const evaluate=side=>new Promise(done=>{const dir=join(work,side),out=join(work,side+'.json')
  const args=['plugin','eval',dir,'--runs','1','--ablation','none','--concurrency','3','--model',o.model,'--judge-model','sonnet','--scaffold','--allow-real-servers','--no-publish','--keep-temp',...(actions?['--trust-plugin']:[]),'--allow-tools','Edit','Write','mcp__plugin_jamlow_tests__*','mcp__plugin_jamlow_jamlow__*','mcp__plugin_jamlow_claude-artifacts__*','mcp__plugin_jamlow_github__*',`Read(${abs(join(dir,SKILL))}/**)`,`Read(${abs(join(work,'data'))}/**)`,'--json',out]
  const p=spawn('claude',args,{cwd:work,env:{...process.env,TMPDIR:logs,TEMP:logs,TMP:logs},stdio:['ignore','pipe','pipe'],shell:process.platform==='win32'});let s='';for(const x of[p.stdout,p.stderr])x.on('data',d=>s+=d);p.on('error',e=>s+=e.message)
@@ -378,6 +382,7 @@ if(todo.length){
  // What did not run for want of a plan has nothing to judge.
  const result=id=>after.cut&&id===BUILD?{ok:false,why:[`実行されていない：${after.cut}`]}:judged(after,id)
  for(const s of todo){const c={before:fresh(s.id)?{ok:false,why:['対象外']}:done[firstOf(s.id)]??(failed.includes(s)?judged(before,s.id,'更新前'):{ok:true,why:[result(s.id).ok?'省略':'未実行']}),after:result(s.id)};for(const x of[c.before,c.after])for(const d of x.detail??[])console.log(`${CASES[s.id].name}　${d}`)
+  if(!c.after.ok)for(const t of lastWords(s.input))console.log(`${CASES[s.id].name}　最後の返信：${t}`)
   // A run that was cut short says nothing about the behaviour: it is not kept, and evaluated again.
   if([c.before,c.after].some(x=>x.why.some(w=>/^(中断|実行されて|判断の)/.test(w))))stopped.push({id:s.id,...c})
   else{if(failed.includes(s))done[firstOf(s.id)]={ok:c.before.ok,why:c.before.why};if(!only)turns[s.id]=ran(turns[s.id],keyOf(s.id),!worse(c,s.id));done[keyOf(s.id)]={at:new Date().toISOString(),before:{ok:c.before.ok,why:c.before.why},after:{ok:c.after.ok,why:c.after.why},...(s.id===FIRST&&c.after.ok?{docs:saved(read('saved.log'),'更新後',FIRST)}:{})}}}
