@@ -58,10 +58,14 @@ func (s *State) spoken(id string, l []Line, t int64) (Conversation, string) {
 			return nil, "セリフの look は、sad か joy だけです。"
 		case n == 0 && !x.begins():
 			return nil, "根拠のデータがない会話は、保存できません。最初のセリフの data に、" + proofs + "のどれかを指定してください。起きたことがなければ、talk を省略してください。"
-		case x.Data == nil && x.Kind != "":
+		case x.Data == nil && x.Kind != "" && x.Pass == nil:
 			return nil, "kind は、根拠のデータ（data）があるセリフだけに書いてください：「" + x.Say + "」"
 		}
 		if x.Pass != nil {
+			if x.Data == nil {
+				// What is handed over needs no proof, and its own kind tells what it is.
+				x.Kind = ""
+			}
 			p := *x.Pass
 			if p.Note = trim(p.Note); p.wrong(s, id) != "" {
 				return nil, p.wrong(s, id)

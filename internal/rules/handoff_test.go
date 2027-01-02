@@ -20,7 +20,7 @@ func pair(t *testing.T) *State {
 
 // say lets the work on an item hand something over.
 func say(s *State, id, kind, to, text, note string, at int64) Command {
-	return s.Work(Operation{Do: "beat", ID: id, T: at, Talk: []Line{{Who: "flow", Say: text, Pass: &Pass{To: []string{to}, Kind: kind, Note: note}}}})
+	return s.Work(Operation{Do: "beat", ID: id, T: at, Talk: []Line{{Who: "flow", Say: text, Kind: "good", Pass: &Pass{To: []string{to}, Kind: kind, Note: note}}}})
 }
 
 // proves writes that conditions of an item were verified.
@@ -199,8 +199,8 @@ func TestWorkWhoseFormerStoppedAsksThePersonOnce(t *testing.T) {
 	done(t, s, c)
 	done(t, s, work(s, "B", "beat", 5000))
 	wait.T = 6000
-	refused(t, s.Work(wait), "確認済みです")
 	s.keep(t, c)
+	refused(t, s.Work(wait), "確認済みです")
 	if l := s.before("B"); len(l) != 0 {
 		t.Error(l)
 	}

@@ -175,7 +175,7 @@ func (i *Item) settle(now []Got, again []string) ([]Got, string) {
 			for n, r := range i.refs {
 				l = append(l, r+"（"+i.conditions[n]+"）")
 			}
-			return now, "again の「" + x + "」は、条件のIDではありません。関係する条件のIDか、関係がなければ none だけを指定してください：" + strings.Join(l, "、")
+			return now, "again の「" + x + "」は、条件のIDではありません。関係する条件のIDか、関係がなければ none だけを指定してください：" + strings.Join(l, "、") + "。"
 		}
 	}
 	now = slices.Clone(now)
@@ -343,14 +343,17 @@ func (s *State) halts(o Operation, w *Work) string {
 	names := ""
 	for _, x := range o.After {
 		f := s.final(x)
-		if f == nil || !slices.Contains(s.formers(o.ID), f.ID) || s.item(f.ID).Stage() == Finished {
+		if f == nil || s.item(f.ID).Stage() == Finished {
+			continue
+		}
+		if slices.Contains(w.Asked, f.ID) {
+			return "「" + s.title(f.ID) + "」が止まっていることは、確認済みです。その答えに従って進めてください。"
+		}
+		if !slices.Contains(s.formers(o.ID), f.ID) {
 			continue
 		}
 		if !s.stuck(f.ID, o.T) {
 			return "「" + s.title(f.ID) + "」の完了を待たずに進めてください。必要な内容は talk の pass（ask）で聞き、返事を待つ間は、ほかの部分を進めます。相手の会話が終わっているときは、保存されている設計とブランチを読んで決め、決めた内容を pass（use）で残してください。"
-		}
-		if slices.Contains(w.Asked, f.ID) {
-			return "「" + s.title(f.ID) + "」が止まっていることは、確認済みです。その答えに従って進めてください。"
 		}
 		w.Asked, names = append(slices.Clone(w.Asked), f.ID), names+"「"+s.title(f.ID)+"」"
 	}
