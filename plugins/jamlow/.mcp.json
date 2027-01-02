@@ -971,6 +971,10 @@
                 "type": "object",
                 "description": "for finish: the whole document runs/<id>; left out where it is stored already",
                 "additionalProperties": true
+              },
+              "checks": {
+                "type": "string",
+                "description": "for finish: absolute path of the file that scripts/checks.mjs wrote, how long the checks on GitHub took; left out where they can't be read"
               }
             },
             "required": [
