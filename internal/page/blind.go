@@ -12,7 +12,7 @@ import (
 // The change of a plan, among the pictures that are looked at.
 const changed = "変更点"
 
-const howBlind = "。進め方は check.md の「絵だけを見て照合する」"
+const howBlind = "。進め方は blind.md"
 
 // seen tells what is missing until a conversation that saw nothing but this picture has said the same as what is written about it.
 func seen(b backup.Doc) string {
@@ -41,14 +41,22 @@ func views(plan backup.Doc) (names []string, of map[string]string) {
 	return names, of
 }
 
+// spared tells whether an entry names no picture and so speaks for all of them: nobody can look here, or only words change.
+func spared(b backup.Doc) bool {
+	return field(b, "of") == "" && (field(b, "undone") != "" || field(b, "none") != "")
+}
+
 // unglanced tells which pictures of a plan nobody has looked at without knowing what they are for.
 func unglanced(plan backup.Doc) string {
 	all := array(object(plan, "checked"), "blind")
-	if slices.ContainsFunc(all, func(b backup.Doc) bool { return field(b, "undone") != "" || field(b, "none") != "" }) {
+	if slices.ContainsFunc(all, spared) {
 		return ""
 	}
 	l, none := []string{}, []string{}
 	names, _ := views(plan)
+	if slices.ContainsFunc(array(plan, "answers"), func(a backup.Doc) bool { return field(a, "name") == changed }) {
+		return "絵と内容の照合：案の名前に「" + changed + "」は使えない。できるようになることが分かる名前にする"
+	}
 	for _, n := range names {
 		var b backup.Doc
 		if i := slices.IndexFunc(all, func(b backup.Doc) bool { return field(b, "of") == n }); i >= 0 {

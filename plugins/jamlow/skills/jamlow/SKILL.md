@@ -79,7 +79,8 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 | 同じく、設計と実装 | [details/flow.md](details/flow.md) |
 | 同じく、検証 | [details/live.md](details/live.md) |
 | 同じく、作り方のアイテムの、すべての段階 | [details/tune.md](details/tune.md) |
-| 案と受け入れ条件の文章ができて、人に示す前（使い方が変わる変更のとき）。案か検証結果の絵を、人に示す前 | [details/check.md](details/check.md) |
+| 案と受け入れ条件の文章ができて、人に示す前（使い方が変わる変更のとき） | [details/check.md](details/check.md) |
+| 案か検証結果の絵ができて、人に示す前 | [details/blind.md](details/blind.md) |
 | Jamlowを導入するとき、導入を途中から再開するとき | [details/setup.md](details/setup.md) |
 | 使用中の技術の脆弱性を検査するとき、その修正をマージするとき | [details/security.md](details/security.md) |
 | GitHubで届いたほかの人の要望を、追加するとき、返信するとき | [details/requests.md](details/requests.md) |

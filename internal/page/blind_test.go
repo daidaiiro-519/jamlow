@@ -21,6 +21,7 @@ func TestAPlanWaitsUntilItsPicturesSayTheSame(t *testing.T) {
 		"still another":        {`{"of":"一覧",` + glance + `},{"of":"変更点",` + glance + `,"bad":"予約の画面に見える","again":true}`, ""},
 		"nobody can look":      {`{"undone":"別の会話を使えない"}`, ""},
 		"only words are other": {`{"none":"文言だけの変更"}`, ""},
+		"one is spared":        {`{"of":"一覧","none":"文言だけの変更"}`, "「変更点」絵だけを見た"},
 	} {
 		if got := unglanced(document(t, strings.Replace(two, "%", c.blind, 1))); c.want == "" && got != "" || !strings.Contains(got, c.want) {
 			t.Errorf("%s: %s", name, got)

@@ -226,7 +226,7 @@ export interface Draw {
   rows: Drawn[]
 }
 /**
- * 絵だけを見た別の会話の答えと、書いてある内容との照合。書き方は check.md
+ * 絵だけを見た別の会話の答えと、書いてある内容との照合。書き方は blind.md
  */
 export interface Blind {
   /**

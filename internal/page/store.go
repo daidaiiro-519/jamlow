@@ -109,9 +109,10 @@ func (p *Page) store(all []Change, own map[string]bool, x rules.Event) (Result, 
 	}
 	writes = p.counted(p.ended(writes, then), then)
 	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unproven(all, then) + p.unmeasured(writes, then)
+	told := []string{}
 	for _, w := range all {
-		if c, id, _ := strings.Cut(w.Path, "/"); c == "plans" || c == "runs" {
-			text += untold(id, then)
+		if c, id, _ := strings.Cut(w.Path, "/"); (c == "plans" || c == "runs") && !slices.Contains(told, id) {
+			told, text = append(told, id), text+untold(id, then)
 		}
 	}
 	if len(again) > 0 {
@@ -383,8 +384,8 @@ func unmarked(w Write, before []backup.Doc) (bad []string) {
 			line, in := k["line"].(float64)
 			pane, _ := k["pane"].(float64)
 			switch {
-			case in && int(line) < len(rows):
-			case in && (int(pane) >= len(panes) || int(line) >= len(array(panes[int(pane)], "lines"))):
+			case in && line >= 0 && int(line) < len(rows):
+			case in && (line < 0 || pane < 0 || int(pane) >= len(panes) || int(line) >= len(array(panes[int(pane)], "lines"))):
 				say(fmt.Sprintf("印を付ける行（line）が、絵にない：%v", k["text"]))
 			case !in && field(view, "shot") == "":
 				say(fmt.Sprintf("文字の結果と draw の印は、位置（at）ではなく行（line）で指定する：%v", k["text"]))
