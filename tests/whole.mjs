@@ -52,10 +52,10 @@ try{
  await sees('最初のアイテムまで')
 
  step='ゴールの採用' // setup.md に書いてある形式のまま保存する
- const form=JSON.parse(/```json\s*(\{"text":"","why"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup.md'),'utf8'))[1])
+ const form=JSON.parse(/```json\s*(\{"text":"","why"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup/setup.md'),'utf8'))[1])
  // Claudeが書くデータは、store の確認を通してから保存する
  const checked=async(path,data)=>{const f=writeTemp(JSON.stringify([{op:'set',path,data}])),p=join(home,'product');writeFileSync(p,'');const r=jamlow('store','--docs',f,'--files',...await files(),`product=${p}`);must(!r.refused,`setup.md の形式が拒否された：${r.refused}`);await store(r.writes)}
- const page1=JSON.parse(/```json\s*(\{"version"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup.md'),'utf8'))[1]);await checked('product/page',{...page1,at:Date.now()})
+ const page1=JSON.parse(/```json\s*(\{"version"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup/setup.md'),'utf8'))[1]);await checked('product/page',{...page1,at:Date.now()})
  await checked('goals/product',{...form,at:Date.now(),next:{...form.next,text:GOAL,at:Date.now(),conds:[{name:'支出を入力できる',items:[]}]}})
  await sees(GOAL);await page.click('button.goal');await press('採用する');await press('採用する','.sheet');await page.waitForTimeout(300)
  must((await read('goals/product')).data.text===GOAL,'採用したゴールが保存されない');await page.click('.back')

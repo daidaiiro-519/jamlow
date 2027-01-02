@@ -324,7 +324,7 @@ func (p *Page) Unsaved(top string) string {
 		return err.Error()
 	}
 	if place == nil {
-		return "このプロダクトのデータには、バックアップがまだありません。依頼された作業の後に、details/backup.md に従って save を実行してください。"
+		return "このプロダクトのデータには、バックアップがまだありません。依頼された作業の後に、details/data/backup.md に従って save を実行してください。"
 	}
 	if place.None {
 		return ""
@@ -365,7 +365,7 @@ func (p *Page) Unsaved(top string) string {
 	if n == 0 {
 		return ""
 	}
-	return fmt.Sprintf("バックアップにない変更が%d件あります。依頼された作業の後に、details/backup.md に従って save を実行してください。", n)
+	return fmt.Sprintf("バックアップにない変更が%d件あります。依頼された作業の後に、details/data/backup.md に従って save を実行してください。", n)
 }
 
 // Restored is what brings an empty page to the last save.
@@ -559,7 +559,7 @@ func Away(top string) string {
 
 // Disconnected is what the operations answer there.
 func Disconnected(where string) string {
-	return "このプロジェクトのバックログは、バックアップ（" + where + "）にあります。画面には、まだ接続していません。作業の前に、details/backup.md の「続きを始める」に従って restore を実行し、画面に接続してください。"
+	return "このプロジェクトのバックログは、バックアップ（" + where + "）にあります。画面には、まだ接続していません。作業の前に、details/data/backup.md の「続きを始める」に従って restore を実行し、画面に接続してください。"
 }
 
 // later is how many pictures of the same screen belong to items accepted after

@@ -43,7 +43,7 @@ func Start(top, link string) string {
 	}
 	next := "最初に、手順1の list で画面のデータを読む。依頼が案の相談だけでも省略しない。"
 	if link == "" {
-		next = "画面に接続していない。最初に、details/backup.md の「続きを始める」を行う。人に確認しない。"
+		next = "画面に接続していない。最初に、details/data/backup.md の「続きを始める」を行う。人に確認しない。"
 	}
 	if d := backup.Written(top); d != "" {
 		next += "\n人が書いた原則の文書がある。案の作成と実装の前に読み、すべての案と実装で守る：" + d

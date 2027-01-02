@@ -1,6 +1,6 @@
 # Jamlow ｜ 作業の索引
 
-最初に [共通の原則](plugins/jamlow/skills/jamlow/details/common.md)、[Jamlowの原則](docs/PRINCIPLES.md)、[用語集](docs/GLOSSARY.md) を確認する。会話、画面、文書、コードでは、用語集の用語を使う。
+最初に [共通の原則](plugins/jamlow/skills/jamlow/details/principles/common.md)、[Jamlowの原則](docs/PRINCIPLES.md)、[用語集](docs/GLOSSARY.md) を確認する。会話、画面、文書、コードでは、用語集の用語を使う。
 
 | 作業 | 読む文書 |
 |---|---|

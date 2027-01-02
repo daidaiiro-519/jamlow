@@ -8,10 +8,10 @@
    - `list` にIDを指定すると、`scope` と `usage` が返る。`scope.keep` は変更しない。
    - 要望が届いたら、実装の前に `items/<ID>` の `scope` と、`plans/<ID>` の `change`（変更前と変更後の絵）を、要望に合わせて一緒に更新する。「今回は付けない」のように外された部分は、`change` から消すだけにせず、`keep` に移して残す。
 2. `list` に `returned`（これまでの差し戻し）があれば読み、同じ原因を繰り返さないように、実装と検証で確かめることを決める。
-3. `work` の返事の `principles`（共通の原則）と、採用した案の `checked.principles`（案で使った原則）を読み、実装で守ることを決める。場面の例の文書は、当てはまる物だけを読む。`list` に `principles`（このプロダクトの原則）か `document`（人が書いた原則の文書）があれば読み、この変更で対応することを決める。書き方は [principles.md](principles.md) に従う。
-4. 今ある部品と書き方を探し、同じ形で実装する。`work` の返事に `patterns`（デザインパターン）があれば、先に読み、`designs` にあるこのアイテムの設計に従う。設計がないか、変える必要が出たら、[guide/design.md](guide/design.md) の「設計の選び方」で選び、実装の前に、採用した案の `design` を書いて保存する。採用した内容を変える必要が出たら、作業を止めて人に確認する。
+3. `work` の返事の `principles`（共通の原則）と、採用した案の `checked.principles`（案で使った原則）を読み、実装で守ることを決める。場面の例の文書は、当てはまる物だけを読む。`list` に `principles`（このプロダクトの原則）か `document`（人が書いた原則の文書）があれば読み、この変更で対応することを決める。書き方は [principles.md](../principles/principles.md) に従う。
+4. 今ある部品と書き方を探し、同じ形で実装する。`work` の返事に `patterns`（デザインパターン）があれば、先に読み、`designs` にあるこのアイテムの設計に従う。設計がないか、変える必要が出たら、[design.md](../principles/design.md) の「設計の選び方」で選び、実装の前に、採用した案の `design` を書いて保存する。採用した内容を変える必要が出たら、作業を止めて人に確認する。
 5. 使用量が `usage` の `estimate`（見込み）を超えても、続行の確認をせずに最後まで進める。大きい作業で使用量が増えるのは自然で、減らすのは、同じファイルの読み直しのような無駄だけにする。
-6. 構成、デザインパターン、技術のどれかを変更したら、[structure.md](structure.md) に従って `product/structure` を更新する。Skill、Hookなどのハーネスを変更したときは、`product/harness` も更新する。
+6. 構成、デザインパターン、技術のどれかを変更したら、[structure.md](../data/structure.md) に従って `product/structure` を更新する。Skill、Hookなどのハーネスを変更したときは、`product/harness` も更新する。
 
 ## 完了条件
 

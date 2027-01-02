@@ -4,7 +4,7 @@
 
 ## 長さ
 
-- 値ごとの文字数は [plan.schema.json](../schemas/data/plan.schema.json)、[item.schema.json](../schemas/data/item.schema.json)、[result.schema.json](../schemas/data/result.schema.json)、[goal.schema.json](../schemas/data/goal.schema.json) の `maxLength` で決まっている。超えると保存できない。短くするときは、言い換えではなく、判断に使わない内容を削る。
+- 値ごとの文字数は [plan.schema.json](../../schemas/data/plan.schema.json)、[item.schema.json](../../schemas/data/item.schema.json)、[result.schema.json](../../schemas/data/result.schema.json)、[goal.schema.json](../../schemas/data/goal.schema.json) の `maxLength` で決まっている。超えると保存できない。短くするときは、言い換えではなく、判断に使わない内容を削る。
 - 画面の1段落は3行以内にする。同じ文を、1つの画面で2回書かない。
 
 ## 書き方

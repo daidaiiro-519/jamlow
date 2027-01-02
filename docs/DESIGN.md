@@ -1,10 +1,10 @@
 # デザインシステム
 
-Jamlowの画面の基準。どのプロダクトでも使う考え方は、[デザインシステムの原則](../plugins/jamlow/skills/jamlow/details/guide/look.md)と[画面を作る場面の例](../plugins/jamlow/skills/jamlow/details/guide/common-14.md)にある。
+Jamlowの画面の基準。どのプロダクトでも使う考え方は、[デザインシステムの原則](../plugins/jamlow/skills/jamlow/details/principles/look.md)と[画面を作る場面の例](../plugins/jamlow/skills/jamlow/details/principles/common-14.md)にある。
 
 ## 色と文字の大きさ
 
-[tokens.json](../internal/format/tokens.json) に、用途ごとの名前で1回だけ定義する。画面、完成イメージ、マスコットのすべてが同じ値を使う。値の表は [tokens.md](../plugins/jamlow/skills/jamlow/details/tokens.md) にある。
+[tokens.json](../internal/format/tokens.json) に、用途ごとの名前で1回だけ定義する。画面、完成イメージ、マスコットのすべてが同じ値を使う。値の表は [tokens.md](../plugins/jamlow/skills/jamlow/details/pictures/tokens.md) にある。
 
 | 対象 | 基準 |
 |---|---|
@@ -65,7 +65,7 @@ Jamlowの画面の基準。どのプロダクトでも使う考え方は、[デ�
 
 ## 完成イメージ
 
-- 丘、マスコット、人物、端末の枠、構成図、流れは、用意した部品（[picture.md](../plugins/jamlow/skills/jamlow/details/picture.md)）を組み合わせる。部品を使わずに線を引くときは、線の両端が部品に接し、別の部品のそばを通らないことを、幅360pxで確認する。
+- 丘、マスコット、人物、端末の枠、構成図、流れは、用意した部品（[picture.md](../plugins/jamlow/skills/jamlow/details/pictures/picture.md)）を組み合わせる。部品を使わずに線を引くときは、線の両端が部品に接し、別の部品のそばを通らないことを、幅360pxで確認する。
 - 既存の画面の変更は、今の画面から作成する。依頼にない部分は変更しない。
 - 案どうしの違いが、操作して分かるようにする。変更ごとの根拠と意図、推奨する案とその理由を付ける。
 

@@ -81,7 +81,7 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	top, app := t.TempDir(), transport.App
 	t.Cleanup(func() { transport.App = app })
 	transport.App = func() (string, error) { return filepath.Join(top, "scripts", "jamlow"), nil }
-	details := filepath.Join(top, "details")
+	details := filepath.Join(top, "details", "members")
 	if err := os.MkdirAll(details, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -107,12 +107,12 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	if !strings.Contains(s, "P-90（検証）") || !strings.Contains(s, "steps of live") || strings.Contains(s, "steps of flow") || !strings.Contains(s, "steps of tune") {
 		t.Error(s)
 	}
-	for _, want := range []string{"common.md\nAIとの共創の原則", "guide/checking.md\n検証の原則", "採用した案で使った原則：守る条件は"} {
+	for _, want := range []string{"common.md\nAIとの共創の原則", "principles/checking.md\n検証の原則", "採用した案で使った原則：守る条件は"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("%q is lost: %s", want, s)
 		}
 	}
-	if strings.Contains(s, "guide/design.md\n") {
+	if strings.Contains(s, "principles/design.md\n") {
 		t.Error("the principles of the step before:", s)
 	}
 	for name, s := range map[string]string{"a new conversation": told("startup", 0), "the next day": told("compact", 25*time.Hour)} {

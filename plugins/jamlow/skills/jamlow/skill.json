@@ -11,7 +11,7 @@
     "返信に、人が次に判断することと、その材料（案の違い、または受け入れ条件ごとの実際の結果）がある"
   ],
   "steps": [
-    "`list` でバックログを読み、依頼の対象のアイテムと、その `status` を調べる。`list` が `files` を求めたら、画面のバックログに接続しているので、先に `details/page.md` を読む",
+    "`list` でバックログを読み、依頼の対象のアイテムと、その `status` を調べる。`list` が `files` を求めたら、画面のバックログに接続しているので、先に `details/data/page.md` を読む",
     "`status` で段階を決める。Jam（採用前）は、「案の作成」「採用」と、アイテムがないとき。Flow（採用後）は、「実装」",
     "作業を、`work` の `begin` で始め、次の段階の前に `next` を実行する。段階の担当（6体のマスコット）の文書が、返事の `documents` で届くので、書かれた手順をその段階の最後まで行う"
   ],
@@ -22,15 +22,15 @@
     },
     {
       "when": "導入を依頼された",
-      "do": "手順の代わりに、`details/setup.md` の手順を最後まで行う"
+      "do": "手順の代わりに、`details/setup/setup.md` の手順を最後まで行う"
     },
     {
       "when": "脆弱性の検査か、その修正のマージを依頼された",
-      "do": "手順の代わりに、`details/security.md` の手順を最後まで行う。見つかった脆弱性の修正に、アイテムの採用は要らない"
+      "do": "手順の代わりに、`details/setup/security.md` の手順を最後まで行う。見つかった脆弱性の修正に、アイテムの採用は要らない"
     },
     {
       "when": "GitHubの要望の受付か確認を依頼された、または、GitHubの要望への判断（「返信先」のIssueがある文）が届いた",
-      "do": "手順の代わりに、`details/requests.md` の手順を最後まで行う"
+      "do": "手順の代わりに、`details/setup/requests.md` の手順を最後まで行う"
     },
     {
       "when": "`list` の `note` に、変更するリポジトリの画面がないと書かれている",
@@ -42,7 +42,7 @@
     },
     {
       "when": "`list` の `note` に、バックアップがあり、画面に接続していないと書かれている",
-      "do": "手順の前に、`details/backup.md` の「続きを始める」を行う。人には確認しない"
+      "do": "手順の前に、`details/data/backup.md` の「続きを始める」を行う。人には確認しない"
     },
     {
       "when": "「続きから」と依頼された",
@@ -62,7 +62,7 @@
     },
     {
       "when": "まとめた方がよいアイテムがあるかを聞かれた",
-      "do": "段階を始めずに、未完了のアイテムの案を読み、`details/mix.md` の手順4の基準で比べて、組み合わせと理由か、「なし」を答える"
+      "do": "段階を始めずに、未完了のアイテムの案を読み、`details/members/mix.md` の手順4の基準で比べて、組み合わせと理由か、「なし」を答える"
     },
     {
       "when": "`status` が「受け入れ」",
@@ -84,107 +84,107 @@
   "details": [
     {
       "when": "画面のバックログに接続している（`list` が `files` を求める）とき",
-      "file": "details/page.md"
+      "file": "details/data/page.md"
     },
     {
       "when": "採用、受け入れ、検証結果の保存の後と、`list` が `save` を返したとき。画面に接続していないプロジェクトで、続きを始めるとき",
-      "file": "details/backup.md"
+      "file": "details/data/backup.md"
     },
     {
       "when": "`work` が使えず、担当の文書が届かないとき（要望の確認）",
-      "file": "details/dig.md"
+      "file": "details/members/dig.md"
     },
     {
       "when": "同じく、案の作成",
-      "file": "details/jam.md"
+      "file": "details/members/jam.md"
     },
     {
       "when": "同じく、案の比較",
-      "file": "details/mix.md"
+      "file": "details/members/mix.md"
     },
     {
       "when": "同じく、設計と実装",
-      "file": "details/flow.md"
+      "file": "details/members/flow.md"
     },
     {
       "when": "同じく、検証",
-      "file": "details/live.md"
+      "file": "details/members/live.md"
     },
     {
       "when": "同じく、作り方のアイテムの、すべての段階",
-      "file": "details/tune.md"
+      "file": "details/members/tune.md"
     },
     {
       "when": "案と受け入れ条件の文章ができて、人に示す前（使い方が変わる変更のとき）",
-      "file": "details/check.md"
+      "file": "details/pictures/check.md"
     },
     {
       "when": "案か検証結果の絵ができて、人に示す前",
-      "file": "details/blind.md"
+      "file": "details/pictures/blind.md"
     },
     {
       "when": "Jamlowを導入するとき、導入を途中から再開するとき",
-      "file": "details/setup.md"
+      "file": "details/setup/setup.md"
     },
     {
       "when": "使用中の技術の脆弱性を検査するとき、その修正をマージするとき",
-      "file": "details/security.md"
+      "file": "details/setup/security.md"
     },
     {
       "when": "GitHubで届いたほかの人の要望を、追加するとき、返信するとき",
-      "file": "details/requests.md"
+      "file": "details/setup/requests.md"
     },
     {
       "when": "iPhoneのウィジェットを依頼されたとき、`list` などが `widget` を返したとき",
-      "file": "details/widget.md"
+      "file": "details/data/widget.md"
     },
     {
       "when": "ほかのプロダクトの画面に移る方法を依頼されたとき、プロダクトを追加か除外するとき、プロダクトの名前か画面のリンクが変わったとき",
-      "file": "details/products.md"
+      "file": "details/data/products.md"
     },
     {
       "when": "案、受け入れ条件、検証結果、ゴールを書くとき",
-      "file": "details/writing.md"
+      "file": "details/pictures/writing.md"
     },
     {
       "when": "保存するデータの、値の名前と形式を調べるとき",
-      "file": "details/format.md"
+      "file": "details/data/format.md"
     },
     {
       "when": "完成イメージか、変更前と変更後の絵を作るとき",
-      "file": "details/picture.md"
+      "file": "details/pictures/picture.md"
     },
     {
       "when": "絵の色と文字の大きさを選ぶとき",
-      "file": "details/tokens.md"
+      "file": "details/pictures/tokens.md"
     },
     {
       "when": "画面か完成イメージを変更した後、人に見せる前",
-      "file": "details/screen.md"
+      "file": "details/pictures/screen.md"
     },
     {
       "when": "`list` が `principles`（プロダクトの原則）か `propose`（原則の追加案の対象）を返したとき",
-      "file": "details/principles.md"
+      "file": "details/principles/principles.md"
     },
     {
       "when": "段階を始めない相談（設計、画面、セキュリティ、検証の考え方）に答えるとき、`work` の `principles` が届かないとき、原則の追加案を考えるとき。種類ごとの原則と場面の例も、ここから開く",
-      "file": "details/common.md"
+      "file": "details/principles/common.md"
     },
     {
       "when": "`list` が `playback`（6体の振り返り）か `proven` を返したとき、`work` が `handed` を返したとき、段階の終わりの感想を書くとき",
-      "file": "details/playback.md"
+      "file": "details/data/playback.md"
     },
     {
       "when": "`list` が `review`（作業のデータ）を返したとき、改善案を実装するとき",
-      "file": "details/usage.md"
+      "file": "details/data/usage.md"
     },
     {
       "when": "プロダクトかハーネスの構成、使用中の技術を保存するとき",
-      "file": "details/structure.md"
+      "file": "details/data/structure.md"
     },
     {
       "when": "どの用語を使うかを調べるとき",
-      "file": "details/words.md"
+      "file": "details/pictures/words.md"
     }
   ],
   "scripts": {

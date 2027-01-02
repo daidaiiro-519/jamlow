@@ -80,9 +80,9 @@ func Is(name string) bool {
 // File is the document of a kind, from the folder details of the skill.
 func File(id string) string {
 	if id == Common {
-		return "common.md"
+		return "principles/common.md"
 	}
-	return "guide/" + id + ".md"
+	return "principles/" + id + ".md"
 }
 
 // Text is what a stage gets of a kind: short, since the document holds the rest.
@@ -93,7 +93,7 @@ func Text(id string) (name, text string) {
 		for _, c := range l {
 			names = append(names, c.Name)
 		}
-		return fmt.Sprintf("場面の例（guide/%s.md）：%s", file, strings.Join(names, "／"))
+		return fmt.Sprintf("場面の例（%s.md）：%s", file, strings.Join(names, "／"))
 	}
 	if id == Common {
 		for _, c := range all.Common {
