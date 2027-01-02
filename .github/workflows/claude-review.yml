@@ -24,7 +24,7 @@ jobs:
     steps:
       # 履歴も取得する。無いと、PR の差分を git で作れない
       - name: リポジトリを取得する
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
