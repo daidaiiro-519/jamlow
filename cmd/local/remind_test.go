@@ -168,3 +168,45 @@ func TestAWorkThatWillBeSilentIsAskedForItsTime(t *testing.T) {
 	write(26, "")
 	is("left alone for a day", stop(26+24*60, ""), false)
 }
+
+func TestTheLookBackComesBeforeTheEndOfTheWork(t *testing.T) {
+	now := time.UnixMilli(1811811600000)
+	op := func(tool, input, said string) {
+		remind([]byte(`{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"`+tool+`","tool_input":`+input+`,"tool_response":`+said+`}`), now)
+	}
+	list := func(said string) { op("mcp__plugin_jamlow_jamlow__list", `{}`, said) }
+	write := func(ops string) { op("mcp__claude-artifacts__db_write", `{"ops":[`+ops+`]}`, `{}`) }
+	stop := func(again string) string {
+		return ends([]byte(`{"hook_event_name":"Stop","session_id":"s","stop_hook_active":`+again+`}`), now)
+	}
+	begin, wait := `{"op":"set","path":"doing/P-91","data":{"steps":["検証"],"step":0}}`, `{"op":"merge","path":"doing/P-91","data":{"wait":{"text":"GitHubの検査","at":1,"until":`+fmt.Sprint(now.Add(time.Hour).UnixMilli())+`}}}`
+	const due = `{"items":[],"review":{"room":3}}`
+	told := func(s string) bool { return strings.Contains(s, "振り返りが、まだです") }
+	for name, c := range map[string]struct {
+		do   func()
+		want bool
+	}{
+		"nothing to look at":            {func() { list(`{"items":[]}`) }, false},
+		"due, as an object":             {func() { list(due) }, true},
+		"due, as text":                  {func() { list(`[{"type":"text","text":` + fmt.Sprintf("%q", due) + `}]`) }, true},
+		"the work ends unverified":      {func() { list(due); write(begin) }, true},
+		"the work waits for something":  {func() { list(due); write(begin); write(wait) }, false},
+		"the work is over":              {func() { list(due); write(begin); write(wait); write(`{"op":"delete","path":"doing/P-91"}`) }, true},
+		"looked back":                   {func() { list(due); write(`{"op":"merge","path":"product/review","data":{"at":1}}`) }, false},
+		"looked back in another thread": {func() { list(due); list(`{"items":[]}`) }, false},
+		"another tool says review":      {func() { op("Bash", `{}`, due) }, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, k := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData"} {
+				t.Setenv(k, t.TempDir())
+			}
+			c.do()
+			if s := stop("false"); told(s) != c.want {
+				t.Error(s)
+			}
+			if told(stop("true")) || told(stop("false")) {
+				t.Error("a second time")
+			}
+		})
+	}
+}

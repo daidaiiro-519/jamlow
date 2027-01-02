@@ -49,6 +49,8 @@ type operation struct {
 	To   int64 `json:"to,omitempty"`
 	// State is the state of the file that was read, or what a command answered.
 	State string `json:"state,omitempty"`
+	// Ran says that it was a command that did something, and not one that only waited.
+	Ran bool `json:"ran,omitempty"`
 	// Item and Phase are of a turning point: which work goes on from here, and how
 	// far it is. Known says that it only counts where the work was begun here.
 	Item  string `json:"item,omitempty"`
@@ -225,6 +227,7 @@ func (e event) operation(key []byte, now int64) operation {
 		if looks(text("command")) {
 			o.Kind = look
 		}
+		o.Ran = o.Kind == act && !waits.MatchString(text("command"))
 	default:
 		if strings.HasPrefix(e.Tool, "mcp__") {
 			// A corrected call has another input. The tool is what both have in common.
@@ -254,6 +257,8 @@ func (o *operation) file(key []byte, path string) {
 
 var (
 	numbers = regexp.MustCompile(`[0-9]+`)
+	// waits are the commands that let time pass: how long they take is no work.
+	waits = regexp.MustCompile(`(^|[\s;&|(])(sleep|(--)?wait|(--)?watch|Start-Sleep)(\s|$)`)
 	// onlyCat is a command that only writes out one file.
 	onlyCat = regexp.MustCompile(`^(?:cd\s+("[^"$]+"|'[^']+'|[^\s;|&<>$*?"']+)\s*&&\s*)?cat\s+("[^"$]+"|'[^']+'|[^\s;|&<>$*?"'-][^\s;|&<>$*?"']*)$`)
 	// quiet are the tools that change no files.

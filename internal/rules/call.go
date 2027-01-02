@@ -136,6 +136,7 @@ func (s *State) Facts(now int64) Facts {
 	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Outcome{}, map[string]Estimated{}, Usual{}, map[string]Situation{}, s.Works(now), 0, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}}
 	f.Turns = next(f.Works)
 	f.Usual.Amount, f.Usual.Works = s.Loads()
+	f.Usual.Time = s.Checking(0)
 	for _, w := range s.Wishes {
 		if w.Of != "" && f.Held[w.Of] == nil {
 			for _, h := range s.waiting(w.Of) {

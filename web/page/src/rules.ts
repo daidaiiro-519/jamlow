@@ -86,7 +86,12 @@ export type Estimate={tokens:number;items:number}
 export type Amount={total?:number;used?:number;checks?:number;requests?:number;each?:number;plan?:number;build?:number;after?:number}
 /** A finished work beside the usual one. `runs` is how often there were checks, and `part` says that the total is at least so much. */
 export type Load=Amount&{items:string[];runs?:number;part?:boolean;times?:number;by?:'used'|'requests';heavy?:boolean;cause?:'requests'|'each'|'checks';causeTimes?:number;also?:boolean}
-export type Usual=Amount&{works:Load[]}
+export type Usual=Amount&{works:Load[];time:Paces}
+/** How long the checks of a work took, in seconds: `again` is the part for those that had run before, and `by` tells it by reason, without one for the first run. `untold` says that the results on GitHub could not be read. */
+export type Pace={items:string[];total:number;again:number;by?:{why?:'main'|'fix'|'again'|'local';took:number}[];slow?:Slow[];untold?:boolean}
+export type Slow={name:string;took:number;usual:number;times:number}
+/** The last works together and each of them. `lasting` are the last ones where every one repeated checks. */
+export type Paces=Pace&{works:Pace[];usual?:Slow[];lasting?:Pace}
 let last='',known:Facts,asked=0
 /** What an event changed is told by the names of the documents only. */
 const brief=new WeakMap<object,object>()

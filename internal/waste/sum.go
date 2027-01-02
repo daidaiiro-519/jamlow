@@ -43,15 +43,18 @@ type talk struct {
 // Of sums up what these conversations read for nothing since then. It is counted
 // as Claude Code counts the usage: what once came back is read again with every
 // later request, until the conversation is summarized. noted is false where there
-// are no notes, which is not the same as no waste.
-func Of(sessions []string, since int64) (w rules.Waste, noted bool) {
+// are no notes, which is not the same as no waste. again are the commands that
+// ran once more without a change.
+func Of(sessions []string, since int64) (w rules.Waste, again rules.Repeats, noted bool) {
+	took := int64(0)
 	for _, s := range sessions {
-		noted = sum(lines(s), since, &w) || noted
+		noted = sum(lines(s), since, &w, func(o operation) { again.N, took = again.N+1, took+o.End-o.Start }) || noted
 	}
-	return w, noted
+	again.Took = (took + 500) / 1000
+	return w, again, noted
 }
 
-func sum(l []operation, since int64, w *rules.Waste) (noted bool) {
+func sum(l []operation, since int64, w *rules.Waste, again func(operation)) (noted bool) {
 	l = slices.DeleteFunc(l, operation.point)
 	// Those that ran at the same time are noted in the order they ended.
 	slices.SortStableFunc(l, func(a, b operation) int { return int(a.End - b.End) })
@@ -98,6 +101,9 @@ func sum(l []operation, since int64, w *rules.Waste) (noted bool) {
 				costs[was.failed] = cost{&w.Retry, l[was.failed].Tokens}
 			} else if was.state == o.State && !o.Failed {
 				costs[i] = cost{&w.Check, o.Tokens}
+				if o.Ran && o.End >= since {
+					again(o)
+				}
 			}
 		}
 		if o.Try != "" {

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
 // spentBy is a backlog with n finished items that used tokens, the first two of them together.
@@ -268,5 +269,79 @@ func TestAWorkThatUsedFarMoreThanUsualIsLookedAtOnce(t *testing.T) {
 		if r := read(t, d).Listed().Review; r != nil {
 			t.Errorf("%s: %+v", name, r)
 		}
+	}
+}
+
+func TestChecksRepeatedInThreeWorksAreLookedAt(t *testing.T) {
+	// Every work ran the check twice, or only once.
+	with := func(n, runs int, product string) *Review {
+		d := spentBy(n, product, "")
+		l := []string{}
+		for i := range runs {
+			why := ""
+			if i > 0 {
+				why = `,"why":"main"`
+			}
+			l = append(l, fmt.Sprintf(`{"name":"画面","round":%d,"at":%d,"took":600%s}`, i+1, t0+int64(i)*1e6, why))
+		}
+		d["items"] = strings.ReplaceAll(d["items"], `"usage":{`, `"usage":{"time":{"checks":[`+strings.Join(l, ",")+`]},`)
+		return read(t, d).Listed().Review
+	}
+	page := `{"id":"page","version":1,"data":{"version":"0.1.0","at":1}}`
+	// The first two items were done in one work.
+	r := with(4, 2, page)
+	if r == nil || r.Repeats == nil || r.Repeats.Again != 1800 || r.Repeats.By[1] != (rules.Spell{Why: "main", Took: 1800}) || r.Works[0].Time.Again != 600 || r.Room != 3 {
+		t.Fatalf("%+v", r)
+	}
+	// The numbers are written here. Only the cause and what to do about it are left.
+	d, _ := json.Marshal(r.Drafts)
+	if want := `[{"kind":"harness","trouble":"「mainの取り込み」による検査のやり直しに、1件平均10分。","rank":"検査を待つ時間を減らすため","improve":{"data":"検査の時間","proof":{"unit":"分","rows":[{"name":"検査のやり直し：mainの取り込み","n":10}]}},"accept":[{"name":"検査のやり直しの削減","given":"変更を使い始めた後に、作業を5件終えた","do":"「振り返り」の「使用量」を開く","see":"「mainの取り込み」による検査のやり直しが、1件平均10分から減っている"}]}]`; string(d) != want {
+		t.Errorf("%s", d)
+	}
+	// The page takes every draft as it is, with a cause and a plan beside it.
+	slow := rules.Slow{Name: "画面の検査（すべての端末と、すべての幅）", Took: 5100, Usual: 600, Times: 8.5, Proof: &rules.Proof{Unit: "分", Rows: []rules.Figure{{Name: "いつもの時間", N: 10}, {Name: "長くなった時間", N: 85}}}}
+	all := drafts(nil, []rules.Slow{slow})
+	if all[0].Trouble != "検査「画面の検査（すべての端末と、す…」に、いつもの8.5倍の85分。" {
+		t.Error(all[0].Trouble)
+	}
+	for _, why := range []string{"main", "fix", "again", "local"} {
+		d := spentBy(4, page, "")
+		checks := `"checks":[{"name":"画面","round":1,"at":1,"took":600},{"name":"画面","round":2,"at":9000000,"took":7530,"why":"` + why + `"}]`
+		if why == "local" {
+			checks = `"local":{"n":3,"took":7530}`
+		}
+		d["items"] = strings.ReplaceAll(d["items"], `"usage":{`, `"usage":{"time":{`+checks+`},`)
+		r := read(t, d).Listed().Review
+		if len(r.Drafts) == 0 || r.Drafts[0].Improve.Proof.Rows[0].N != 125.5 {
+			t.Fatalf("%s: %+v", why, r.Drafts)
+		}
+		all = append(all, r.Drafts...)
+	}
+	for _, d := range all {
+		var improve, accept any
+		b, _ := json.Marshal(d.Improve)
+		_ = json.Unmarshal(b, &improve)
+		b, _ = json.Marshal(d.Accept)
+		_ = json.Unmarshal(b, &accept)
+		got, err := read(t, spentBy(1, reviewed(t0), "")).Propose(Proposal{Title: "分割", Kind: d.Kind, Trouble: d.Trouble + "全PRが版と変更履歴を変えるため。", Rank: d.Rank, Improve: improve.(map[string]any),
+			Scope: backup.Doc{"change": []any{"会話"}, "keep": []any{"検証"}},
+			Plan: backup.Doc{"aim": map[string]any{"none": "原因が分かっている改善"}, "checked": map[string]any{"blind": []any{map[string]any{"undone": "試験"}}}, "accept": accept, "answers": []any{map[string]any{"name": "a", "out": "b", "said": "c", "picture": "<p>x</p>"}},
+				"change": map[string]any{"was": "<p>x</p>", "now": `<p data-scope="会話">x</p>`}}}, t0)
+		if err != nil || got.Refused != "" {
+			t.Errorf("%s: %v %s", d.Trouble, err, got.Refused)
+		}
+	}
+	if r = with(4, 1, page); r != nil {
+		t.Errorf("without a repeat: %+v", r)
+	}
+	if r = with(3, 2, page); r != nil {
+		t.Errorf("two works: %+v", r)
+	}
+	if r = with(6, 2, reviewed(t0+5)); r != nil {
+		t.Errorf("looked at already: %+v", r)
+	}
+	// What always takes long is told at every look.
+	if r = with(6, 1, page); r == nil || r.Repeats != nil || len(r.Checks) != 1 || r.Checks[0].Took != 600 {
+		t.Errorf("%+v", r)
 	}
 }
