@@ -232,9 +232,11 @@ type Going struct {
 	Step  string   `json:"step"`
 	Files []string `json:"files"`
 	// Given is the change that the work got from the last look back.
-	Given string   `json:"given,omitempty" jsonschema:"what the last look back handed to this work: do it"`
-	Roles []string `json:"-"`
-	Kinds []string `json:"-"`
+	Given string `json:"given,omitempty" jsonschema:"what the last look back handed to this work: do it"`
+	// Watch is what the stage still has to look at.
+	Watch []rules.Watched `json:"watch,omitempty" jsonschema:"how the stage is done was changed: tell with watched of work whether each of these is so, as soon as it can be seen"`
+	Roles []string        `json:"-"`
+	Kinds []string        `json:"-"`
 }
 
 // going are the works that were begun and not ended.
@@ -248,7 +250,7 @@ func (p *Page) going() (l []Going) {
 	slices.Sort(begun)
 	for _, id := range begun {
 		if w := p.rules.Doing[id]; w != nil && w.Step >= 0 && w.Step < len(w.Steps) {
-			g := Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id), Kinds: w.Kinds}
+			g := Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id), Kinds: w.Kinds, Watch: p.rules.Unseen(id)}
 			if w.Given != nil {
 				g.Given = w.Given.Say
 			}

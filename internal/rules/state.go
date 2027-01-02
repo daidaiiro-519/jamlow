@@ -184,6 +184,9 @@ type Entry struct {
 	Given *Given `json:"given,omitempty"`
 	// Got is what other works handed over to the one on this item.
 	Got []Got `json:"got,omitempty"`
+	// Watch is what the next works look at once this change is accepted, Watched what this one saw of others.
+	Watch   []Watch   `json:"watch,omitempty"`
+	Watched []Watched `json:"watched,omitempty"`
 	// After are the items whose result this one uses: it is accepted after them,
 	// and begins without waiting. Until is what only the person can decide before it begins.
 	After []string `json:"after,omitempty"`
@@ -240,6 +243,8 @@ type Command struct {
 	Roles []string `json:"roles,omitempty"`
 	// Handed is what to do otherwise in the stage that begins.
 	Handed string `json:"handed,omitempty"`
+	// Watch is what the stage that begins has to look at.
+	Watch []Watched `json:"watch,omitempty"`
 	// Passed is what other works handed over and nobody here has read yet.
 	Passed []Passed `json:"passed,omitempty"`
 	// Uses are the items whose result the work uses, UsedBy those that use its own.

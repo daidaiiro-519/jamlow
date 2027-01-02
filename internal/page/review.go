@@ -42,7 +42,9 @@ type Data struct {
 	Works    []Work     `json:"works,omitempty" jsonschema:"what they used in tokens, the most first"`
 	Remarks  []Repeated `json:"remarks,omitempty" jsonschema:"remarks that came again although something was done about them"`
 	Returned []Returned `json:"returned,omitempty" jsonschema:"what the person sent back, or withdrew after adopting it"`
-	Stopped  []Halted   `json:"stopped,omitempty" jsonschema:"items whose work had stopped, so that the person had to ask for it to go on"`
+	// Unmet is what a change of how the work is done did not bring about in a real work.
+	Unmet   []Unmet  `json:"unmet,omitempty" jsonschema:"what a changed way of working was to bring about and did not, in a real work: find the cause in the stage named, and propose an item that removes it"`
+	Stopped []Halted `json:"stopped,omitempty" jsonschema:"items whose work had stopped, so that the person had to ask for it to go on"`
 	// Heavy are the works that used far more than usual, and that nothing came of yet.
 	Heavy []Heavy  `json:"heavy,omitempty" jsonschema:"works that used at least twice as much as usual: find out why, and propose an item that removes the cause, or store in usage.needed why it could not be done with less"`
 	Waste []Wasted `json:"waste,omitempty" jsonschema:"kinds of waste that each of the last three works had: propose an item that removes the cause"`
@@ -107,6 +109,18 @@ type Work struct {
 	// Waste tells what came of an improvement too, when a kind hardly occurs any more.
 	Time  *rules.Pace  `json:"time,omitempty" jsonschema:"how many seconds its checks took: total, again = the part for repeated ones, by = by reason"`
 	Waste *rules.Waste `json:"waste,omitempty" jsonschema:"about what of used was read for nothing: read = 同じファイルの読み直し, check = 変更のない検査の繰り返し, retry = 失敗した操作のやり直し, long = 長すぎる出力の読み込み. Absent where it was not noted"`
+}
+
+// Unmet is one of them: what was expected, where it was seen and what proves it.
+type Unmet struct {
+	ID    string `json:"id" jsonschema:"the item whose change it belongs to"`
+	Title string `json:"title"`
+	Say   string `json:"say" jsonschema:"what was to happen"`
+	In    string `json:"in" jsonschema:"the item in whose work it did not"`
+	Stage string `json:"stage" jsonschema:"the stage it was seen at"`
+	Why   string `json:"why" jsonschema:"what was said of it"`
+	Got   string `json:"got" jsonschema:"what proves it"`
+	At    int64  `json:"at"`
 }
 
 // Halted is work that had stopped, and at which stage.
@@ -174,12 +188,12 @@ func (p *Page) review() *Review {
 	}
 	d := p.told(since)
 	d.Heavy = p.heavy()
-	if d.Items >= after || len(d.Waste)+len(d.Heavy)+len(d.Slow) > 0 || d.Repeats != nil || d.Items > 0 && p.achieved(since) {
+	if d.Items >= after || len(d.Waste)+len(d.Heavy)+len(d.Slow)+len(d.Unmet) > 0 || d.Repeats != nil || d.Items > 0 && p.achieved(since) {
 		r.Data, r.Drafts = d, drafts(d.Repeats, d.Slow)
 	} else {
 		r.Room = 0
 	}
-	if nothing := len(d.Works)+len(d.Remarks)+len(d.Returned)+len(d.Stopped)+len(d.Waste)+len(d.Heavy)+len(d.Slow)+len(d.Checks) == 0 && d.Repeats == nil; len(r.Effects) == 0 && (r.Room == 0 || nothing) {
+	if nothing := len(d.Works)+len(d.Remarks)+len(d.Returned)+len(d.Unmet)+len(d.Stopped)+len(d.Waste)+len(d.Heavy)+len(d.Slow)+len(d.Checks) == 0 && d.Repeats == nil; len(r.Effects) == 0 && (r.Room == 0 || nothing) {
 		return nil
 	}
 	return &r
@@ -220,6 +234,11 @@ func (p *Page) told(since int64) (d Data) {
 		st, title := p.rules.Sent[e.ID], field(p.data["items"][e.ID], "title")
 		if at, _ := number(p.data["items"][e.ID], "asked"); at > since && field(p.data["items"][e.ID], "stage") != rules.Released {
 			d.Stopped = append(d.Stopped, Halted{e.ID, title, field(p.data["items"][e.ID], "stage")})
+		}
+		for _, x := range e.Watched {
+			if x.OK != nil && !*x.OK && x.Done > since {
+				d.Unmet = append(d.Unmet, Unmet{x.Of(), field(p.data["items"][x.Of()], "title"), x.Say, e.ID, x.Stage, x.Why, x.Got, x.Done})
+			}
 		}
 		if st == nil {
 			continue

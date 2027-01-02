@@ -137,8 +137,8 @@ func sum(b []byte) string {
 // loose are the fields that change without an operation: when somebody looked,
 // what the six say and feel, what was used, and the time of the work.
 var loose = map[string][]string{
-	"items": {"seen", "lines", "felt", "given", "usage"}, "answers": {"seen"}, "wishes": {"seen"}, "mixes": {"seen"}, "product": {"seen"}, "goals": {"seen"},
-	"doing": {"beat", "until", "at", "lines", "felt", "given", "roles"},
+	"items": {"seen", "lines", "felt", "given", "watched", "usage"}, "answers": {"seen"}, "wishes": {"seen"}, "mixes": {"seen"}, "product": {"seen"}, "goals": {"seen"},
+	"doing": {"beat", "until", "at", "lines", "felt", "given", "watched", "roles"},
 }
 
 // covered tells whether an operation on this document leaves an event. What the

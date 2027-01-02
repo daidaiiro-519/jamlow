@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Before,Row,Ms,Ref,Indexes} from './format'
+import type {Text,Before,Row,Ms,Ref,Indexes,Watched} from './format'
 import type {Line,Felt,Given,Got} from './format-run'
 
 /**
@@ -865,6 +865,10 @@ export interface Doing {
    * 案の元になるアイテム。案の作成の段階で、同じ画面か機能のアイテムとして選んだ物。work が書く
    */
   past?: Ref[]
+  /**
+   * 確かめた結果。進め方の変更が、この作業で期待どおりに動いたか。work が書く
+   */
+  watched?: Watched[]
 }
 /**
  * 1つの対象に起きたイベント

@@ -34,6 +34,9 @@ type Item struct {
 	late, open   []string
 	// came is what has reached it with the operation that goes on.
 	came []Got
+	// watch is what the next works look at, once this change is accepted, watched what this one saw.
+	watch   []Watch
+	watched []Watched
 	// held tells that a wish about it is not answered yet, alone that it was not compared with the others.
 	held, alone bool
 	// holds are the wishes that do, in the words of the person.
@@ -63,6 +66,8 @@ type Work struct {
 	Given *Given `json:"given,omitempty"`
 	// Got is what other works handed over to this one. It moves to the item when the work ends.
 	Got []Got `json:"got,omitempty"`
+	// Watched is what the work looks at, because how it is done was changed. It moves to the item too.
+	Watched []Watched `json:"watched,omitempty"`
 	// Asked are the items whose work has stopped, and about which the person was asked.
 	Asked []string `json:"asked,omitempty"`
 	// Past are the items the plan starts from: what was delivered of them is gone back to in its aim.
@@ -123,6 +128,17 @@ func (i *Item) told(more Conversation) []Write {
 			got = i.came
 		}
 		d["got"] = got
+	}
+	if len(i.watch) > 0 {
+		d["watch"] = i.watch
+	}
+	seen := i.watched
+	if seen == nil && i.work != nil {
+		seen = i.work.Watched
+	}
+	// What nobody answered goes to another work.
+	if slices.ContainsFunc(seen, func(x Watched) bool { return x.OK != nil }) {
+		d["watched"] = once(i.entry.Watched, seen)
 	}
 	if l = l.and(more); len(l) > 0 && !slices.Equal(l, i.entry.Lines) {
 		d["lines"] = l
@@ -623,8 +639,11 @@ type Operation struct {
 	Queue []string `json:"queue,omitempty" jsonschema:"with begin, only where no other conversation can be started: ids of the adopted items that this conversation does afterwards, in this order. The page shows them as next, not as stopped"`
 	Again []string `json:"again,omitempty" jsonschema:"once a change came in passed: ids of the conditions it touches, which are then verified again, or none alone where it touches none. Before that the item cannot be handed over"`
 	// Page tells that the page itself ends the work: nobody reads there what arrives.
-	Page bool   `json:"page,omitempty" jsonschema:"leave out"`
-	Talk []Line `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
+	Page bool `json:"page,omitempty" jsonschema:"leave out"`
+	// Watch is what a changed way of working has to bring about, Watched what was seen of it (watch.go).
+	Watch   []Watch `json:"watch,omitempty" jsonschema:"with finish, only where the change is one of how the work itself is done (the documents, tools or hooks that Claude works by): 1 to 3 things that the next real works look at once it is accepted, in place of a trial with a made-up product"`
+	Watched []Sight `json:"watched,omitempty" jsonschema:"where watch was returned, needed before the last stage of who looks at it ends: whether each was so, and what proves it"`
+	Talk    []Line  `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
 	// Playback is what the six make of the works before, once a day.
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
 	// Past are the items whose wishes the plan starts from.
@@ -676,6 +695,20 @@ func (s *State) work(o Operation) Command {
 	if len(o.Queue) > 0 && o.Do != "begin" {
 		return no("queue は、begin のときだけ指定できます。")
 	}
+	if i.watch, bad = watch(o.Watch); bad != "" {
+		return no(bad)
+	}
+	if len(o.Watch) > 0 && o.Do != "finish" {
+		return no("次の作業で確かめること（watch）は、finish のときだけ指定できます。")
+	}
+	seen, told, saw, bad := s.sights(o, now)
+	if bad != "" {
+		return no(bad)
+	}
+	if left := s.due(o, now, seen); len(left) > 0 {
+		return Command{Refused: Unanswered(left)}
+	}
+	i.watched, talk = seen, append(told, talk...)
 	// What other works handed over reaches this one with whatever it does next.
 	var came []Passed
 	got := i.got()
@@ -691,6 +724,9 @@ func (s *State) work(o Operation) Command {
 		return no("again は、アイテムの作業だけで指定できます。")
 	}
 	hand := func(c Command) Command {
+		if c.Refused == "" {
+			c.Text += saw
+		}
 		if c.Refused == "" && is {
 			if c.Passed = came; o.Do == "begin" || o.Do == "next" {
 				c.Uses, c.UsedBy = s.ties(o.ID)
@@ -723,7 +759,7 @@ func (s *State) work(o Operation) Command {
 		}
 		w := Work{Steps: steps, At: o.T, Beat: o.T, Until: until}
 		if now != nil {
-			w.Lines, w.Felt, w.Given, w.Asked = now.Lines, now.Felt, now.Given, now.Asked
+			w.Lines, w.Felt, w.Given, w.Asked, w.Watched = now.Lines, now.Felt, now.Given, now.Asked, seen
 		}
 		if w.Past = o.Past; len(o.Past) == 0 && now != nil && !builds(steps) {
 			w.Past = now.Past
@@ -748,6 +784,7 @@ func (s *State) work(o Operation) Command {
 			}
 		}
 		handed := s.hand(o.ID, &w, back, true)
+		s.watching(o.ID, &w, true)
 		all := []Write{set(path, w)}
 		if o.Playback != nil {
 			all = append(all, set("product/playback", back))
@@ -763,7 +800,7 @@ func (s *State) work(o Operation) Command {
 			return no(bad)
 		}
 		c := done("の作業を開始します："+steps[0], append(all, row...)...)
-		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, true, looks), handed
+		c.Roles, c.Handed, c.Watch = s.roles(o.ID, w, Work.Arrives, true, looks), handed, unseen(w.Watched)
 		if d := s.Due(o.T, o.Zone); o.Playback == nil && d != nil {
 			c.Text += fmt.Sprintf("（%sに受け入れた%d件の振り返りが、まだです。list の playback と playback.md に従い、この begin に playback を付けて、もう一度実行してください）", d.Day, len(d.Items))
 		} else if o.Playback != nil && back.Next != nil {
@@ -796,7 +833,7 @@ func (s *State) work(o Operation) Command {
 		return no("「" + i.title + "」の作業は開始していません。先に begin を実行してください。")
 	}
 	w := *now
-	w.Beat, w.Wait, w.Until, w.Lines, w.Got = o.T, nil, until, now.Lines.and(talk), got
+	w.Beat, w.Wait, w.Until, w.Lines, w.Got, w.Watched = o.T, nil, until, now.Lines.and(talk), got, seen
 	handed := ""
 	switch o.Do {
 	case "end":
@@ -820,6 +857,7 @@ func (s *State) work(o Operation) Command {
 		}
 		w.Roles, handed = s.roles(o.ID, w, Work.Reads, true, slices.Contains(now.Roles, tune)), s.hand(o.ID, &w, s.Playback, false)
 		w.guide(o)
+		s.watching(o.ID, &w, false)
 	case "beat":
 	case "wait":
 		if w.Wait, bad = o.waits(until); bad != "" {
@@ -849,7 +887,7 @@ func (s *State) work(o Operation) Command {
 	}
 	c := done("の作業中："+w.Steps[w.Step], set(path, w))
 	if o.Do == "next" {
-		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, false, false), handed
+		c.Roles, c.Handed, c.Watch = s.roles(o.ID, w, Work.Arrives, false, false), handed, unseen(w.Watched)
 	}
 	return hand(c)
 }
