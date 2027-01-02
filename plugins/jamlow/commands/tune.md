@@ -1,6 +1,6 @@
 ---
 name: tune
-description: 作り方を直す（チュン）。最近のやり直しと、無駄な使用量を調べるところから始める。
+description: 作業を振り返り、作り方を直す（チュン）。最近のやり直しと、無駄な使用量を調べるところから始める。
 argument-hint: "[気になる進め方]"
 disable-model-invocation: true
 ---

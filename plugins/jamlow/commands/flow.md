@@ -1,6 +1,6 @@
 ---
 name: flow
-description: 採用した案を作る（フロウ）。採用した内容と、変えない範囲を読むところから始める。
+description: 採用した案を作り、テストをすべて通す（フロウ）。採用した内容と、変えない範囲を読むところから始める。
 argument-hint: "[採用したアイテム]"
 disable-model-invocation: true
 ---

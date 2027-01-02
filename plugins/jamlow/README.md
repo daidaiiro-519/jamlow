@@ -31,9 +31,9 @@ flowchart TB
 | `/dig` | [ディゴ](skills/jamlow/details/members/dig.md) | 困りごとを整理する | 誰が何に困っているかと、変える範囲 | 「要望の確認」だけを行う。案は作らない |
 | `/jam` | [ジャム](skills/jamlow/details/members/jam.md) | 案を作る | 2つ以上の案、完成イメージ、おすすめ | 案の比較まで続け、採用するかどうかを人に聞く |
 | `/mix` | [ミック](skills/jamlow/details/members/mix.md) | 今ある案を比べ直す | 違い、おすすめ、まとめ方 | 比べた結果を返信する。新しい案は増やさない |
-| `/flow` | [フロウ](skills/jamlow/details/members/flow.md) | 採用した案を作る | 動く物と、条件ごとの結果 | 検証まで続け、受け入れるかどうかを人に聞く |
-| `/live` | [リブ](skills/jamlow/details/members/live.md) | 動かして確かめる | 条件ごとの、できた、できない | 結果を返信する。作り直しはしない |
-| `/tune` | [チュン](skills/jamlow/details/members/tune.md) | 作り方を直す | 一番効く直し方の案 | 案を示し、採用するかどうかを人に聞く。プロダクトの機能は変えない |
+| `/flow` | [フロウ](skills/jamlow/details/members/flow.md) | 採用した案を作り、テストをすべて通す | 動く物と、条件ごとの結果 | 検証まで続け、受け入れるかどうかを人に聞く |
+| `/live` | [リブ](skills/jamlow/details/members/live.md) | 動かして確かめる | 条件ごとの結果と、受け入れる内容 | 結果を返信する。作り直しはしない |
+| `/tune` | [チュン](skills/jamlow/details/members/tune.md) | 作業を振り返り、作り方を直す | 一番効く直し方の案 | 案を示し、採用するかどうかを人に聞く。プロダクトの機能は変えない |
 
 `/jamlow` は、どれを使うか迷ったとき、「続きから」、導入、脆弱性の検査に使います。普段の言葉でも、同じ段階から始まります。採用と受け入れは、コマンドでは進みません。
 
