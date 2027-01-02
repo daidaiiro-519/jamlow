@@ -34,8 +34,8 @@
  let above=$derived(early||first&&!!app.wished)
 </script>
  {#snippet wish()}{#if app.wished}<small class="wish">要望：{app.wished.said}</small>{#if app.holding.length>1}<small>ほか{app.holding.length-1}件</small>{/if}{/if}{/snippet}
- {#snippet working()}{#if work&&work.act!=='you'}{#if work.steps}<div class="now2"><DoingView w={work} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>
-  {:else}{@const left=app.v.leftOf(app.open)}<div class="stage" aria-live="polite">{#if !work.begin||app.wished||it.stage==='wait'}<Dino s={Math.max(0,workOf(it))}/>{/if}<p><b>{named(work)}</b>{reasonOf(work,app.clock)}{#if app.v.testing.includes(it.id)}<small>{it.a!.works}返信が届くと「受け入れ」に進みます。</small>{:else if app.st?.note||left.length||it.a?.later}<small>{app.st?.note||left.length&&`残りの検証：${left.join('、')}`||it.a!.later}</small>{/if}{#if app.st?.miss}<small>フィードバック：{app.st.miss}</small>{/if}{@render wish()}</p></div>{/if}{/if}
+ {#snippet working()}{#if work&&work.act!=='you'}{#if work.steps}<div class="now2"><DoingView w={work} title={app.wished?'要望への対応':undefined} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>
+  {:else}{@const left=app.v.leftOf(app.open)}<div class="stage" aria-live="polite">{#if !work.begin||app.wished||it.stage==='wait'}<Dino s={Math.max(0,workOf(it))}/>{/if}<p><b>{app.wished?'要望への対応':named(work)}</b>{reasonOf(work,app.clock)}{#if app.v.testing.includes(it.id)}<small>{it.a!.works}返信が届くと「受け入れ」に進みます。</small>{:else if app.st?.note||left.length||it.a?.later}<small>{app.st?.note||left.length&&`残りの検証：${left.join('、')}`||it.a!.later}</small>{/if}{#if app.st?.miss}<small>フィードバック：{app.st.miss}</small>{/if}{@render wish()}</p></div>{/if}{/if}
   {#if early}<Waiting {it}/>{/if}{/snippet}
  <Bar to={app.fromMix?'まとめた案':backTo(app.fromList)} back={goBack}/>
  <div>

@@ -4,7 +4,7 @@ const ID=process.argv[2]??'P-45',src=fs.readFileSync(__dirname+'/zero.js','utf8'
 for(const c of fs.readdirSync(at.DATA)){D[c]={};for(const f of fs.readdirSync(at.DATA+c))D[c][f.slice(0,-5)]=JSON.parse(fs.readFileSync(at.DATA+c+'/'+f))}
 D.mixes={};D.doing={};for(const w of Object.values(D.wishes))if(w.of===ID)w.done=true
 const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`Object.assign(D,${JSON.stringify(D)});window.D=D;`)
-const STATES=[['採用待ち',{state:'open'}],['実装待ち',{state:'working',step:0,note:''}],['実装中',{state:'working',step:1,note:''}],['受け入れ待ち',{state:'check',step:2,note:'',doneAt:9}],['案の作成待ち',{state:'redo',miss:'返信が遅い'}],['完了',{state:'done',step:2,note:'',doneAt:9}]]
+const STATES=[['採用・操作待ち',{state:'open'}],['実装・待機中',{state:'working',step:0,note:'',at:Date.now()}],['実装・作業中',{state:'working',step:1,note:''},'実装'],['受け入れ・操作待ち',{state:'check',step:2,note:'',doneAt:9}],['案の作成・待機中',{state:'redo',at:Date.now(),miss:'返信が遅い'}],['完了',{state:'done',step:2,note:'',doneAt:9}]]
 let bad=0
 const serve=(q,s)=>{const u=q.url==='/'?'/index.html':q.url;s.setHeader('content-type',u.endsWith('html')?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(at.OUT+u))}catch{s.statusCode=404;s.end()}}
 async function width(b,W){
@@ -15,9 +15,9 @@ async function width(b,W){
  const open=async()=>{await p.goto('http://localhost:8195/');await p.waitForSelector('.ask,.nextbar')}
  const row=async()=>{const own=`.body button[data-id="${ID}"]`;await at.show(p,own);await p.locator(own).first().click();await p.waitForSelector('.fixed')}
  const state=()=>p.evaluate(id=>D.answers[id].state,ID)
- for(const[name,d]of STATES)try{
-  await open();await p.evaluate(([i,d])=>claudeWrites(i,d),[ID,d]);await p.waitForTimeout(200);await row()
-  ok(name+' stands on its screen',(await p.locator('.fixed h2 i').innerText()).trim()===name);await shot(name)
+ for(const[name,d,doing]of STATES)try{
+  await open();await p.evaluate(([i,d,s])=>{const t=Date.now();if(s)D.doing[i]={steps:['設計',s,'検証'],step:1,at:t,beat:t};else delete D.doing[i];claudeWrites(i,d)},[ID,d,doing]);await p.waitForTimeout(200);await row()
+  const said=(await p.locator('.fixed h2 i').innerText()).trim();ok(name+' stands on its screen: '+said,said===name);await shot(name)
   ok(name+' has at most one main button',await p.locator('.body .go:visible').count()<=1)
  }catch(e){ok(name+' '+e.message.split('\n')[0],false)}
  try{

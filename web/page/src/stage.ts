@@ -3,7 +3,7 @@ import type {Line} from './format'
 import type {Entry,Status,Wish} from './send'
 import type {Doing} from './doing'
 import type {Moment} from './rules'
-import {ago,named} from './doing'
+import {ago,named,reasonOf} from './doing'
 import type {Member,Work} from './session'
 export type Said='要望'|'採用'|'差し戻し'|'受け入れ'
 /** One thing said. The person's own carries what they did with it; `head` is one that tells what happened, and begins a talk. */
@@ -45,7 +45,7 @@ export const firstOf=(l:Ticket[])=>[...l].sort((a,b)=>+(b.act==='play'||b.act===
 /** The works the stage shows in turn: those that go on or have stopped. What waits for the person has its own button, and comes in only where nothing else is there. */
 export const roundOf=(l:Ticket[])=>{const r=l.filter(w=>w.act!=='you');return r.length?r:l}
 /** What the sign over the stage says of a work: where it stands, with the time or what it waits for. */
-export const signOf=(w:Ticket,now:number)=>{const why=w.act==='done'||w.act==='you'?'':w.act==='hold'?w.for:ago(w as Work,now);return named(w as Work)+(why?`（${why}）`:'')}
+export const signOf=(w:Ticket,now:number)=>{const why=w.act==='done'||w.act==='you'?'':(w.act==='hold'?reasonOf:ago)(w as Work,now);return named(w as Work)+(why?`（${why}）`:'')}
 /** While nothing goes on the six take a break. These words were written beforehand and speak of no work. */
 export const BREAK:Event[]=([['jam','dig','次の曲、何がいいかな？'],['dig','jam','弦を替えてからね'],['mix','jam','お茶でも、いかがですか？'],['flow','live','バチ、いい音だ'],['live','flow','マイクも、ピカピカ！'],['tune','live','音、合ってるね']] as [Member,Member,string][]).map(([who,to,say])=>({who,to,say,at:0}))
 export const since=(at:number,now:number)=>{const m=Math.max(0,Math.floor((now-at)/60000));return m<1?'たった今':m<60?`${m}分前`:m<1440?`${Math.floor(m/60)}時間前`:`${Math.floor(m/1440)}日前`}

@@ -2,7 +2,7 @@
 import glob,os,re,sys
 D=__file__.rsplit('/',2)[0]+'/src/'
 bad=set('選ぶ 順番待ち 決定済み 依頼していない 返事 受領 会話で連絡'.split())
-for t in re.findall(r"not:'([^']+)'",open(D+'terms.ts').read()): bad|=set(t.split('、'))
+for t in re.findall(r"not:'([^']+)'",open(D+'terms.ts').read()+open(D+'statuses.ts').read()): bad|=set(t.split('、'))
 ok=['意思決定','「決定」が、使わない用語に','「決定」を「採用」に変更','選択欄','すぐに反映']
 # マージ is the word for a pull request. For items it is 取り込み.
 ok+=['マージ中','マージの依頼','「マージ」','>マージ<','修正をマージ','受け入れ後のマージ',"join()==='マージ'"]
@@ -12,7 +12,7 @@ ok+=['写真を選ぶ']
 ok+=['一覧の合計：']
 n=0
 for f in sorted(f for f in glob.glob(D+'**/*',recursive=True) if os.path.isfile(f) and '/principles/' not in f):
-    if f.endswith(('terms.ts','check.ts','.css')) or 'built.ts' in f: continue
+    if f.endswith(('terms.ts','statuses.ts','check.ts','.css')) or 'built.ts' in f: continue
     for i,l in enumerate(open(f,errors='ignore'),1):
         if l.strip().startswith('//'): continue
         l=re.sub(r'was:\{[^}]*\}','',l)

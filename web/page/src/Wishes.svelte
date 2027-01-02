@@ -10,7 +10,7 @@
  import {named,reasonOf} from './doing'
  import {triage} from './act.svelte'
  import {app} from './state.svelte'
- import {saidOf,type Shaped} from './shape'
+ import {saidOf,SHOWN,type Shaped} from './shape'
  type Row={w:Shaped;n:number}
  let {list,go,all=$bindable(false)}:{list:Shaped[];go:(id:string)=>void;all?:boolean}=$props()
  let shown=$state<string[]>([]), whole=$state<string[]>([]), original=$state<string[]>([])
@@ -23,7 +23,7 @@
  const wishes=(rs:Row[])=>rs.reduce((n,r)=>n+r.n,0)
  let done=$derived(rows(list.filter(w=>w.state==='完了'))), none=$derived(rows(list.filter(w=>w.state!=='完了'&&wishOver(w)))), open=$derived(rows(list.filter(w=>!wishOver(w))).sort((a,b)=>+b.w.yours-+a.w.yours))
 </script>
-{#snippet face({w,n}:Row,tell:boolean,open?:boolean,onclick?:()=>void)}<Ticket title={w.title} who={wishOver(w)?undefined:w.state==='受け入れ・操作待ち'?'live':'dig'} you={tell&&w.yours} over={w.state==='完了'||!wishOver(w)?'':w.state==='対応なし'?'無効':w.state} line={[w.issue&&'送信元：GitHub',w.target&&w.target!==w.title&&`対象：${w.target}`,tell&&why(w.id),n>1&&`要望${n}件`].filter(Boolean).join('　')} tag={tell?w.state:''} bad={tell&&w.yours} {open} {onclick}/>{/snippet}
+{#snippet face({w,n}:Row,tell:boolean,open?:boolean,onclick?:()=>void)}<Ticket title={w.title} who={wishOver(w)?undefined:w.state===SHOWN?'live':'dig'} you={tell&&w.yours} over={w.state==='完了'||!wishOver(w)?'':w.state==='対応なし'?'無効':w.state} line={[w.issue&&'送信元：GitHub',w.target&&w.target!==w.title&&`対象：${w.target}`,tell&&why(w.id),n>1&&`要望${n}件`].filter(Boolean).join('　')} tag={tell?w.state:''} bad={tell&&w.yours} {open} {onclick}/>{/snippet}
 {#snippet row(r:Row,tell:boolean)}{@const w=r.w}{#if w.items.length===1}{@render face(r,tell,undefined,()=>go(w.items[0].id))}{:else}{@const on=shown.includes(w.id)}<div class="wish">{@render face(r,tell,on,()=>shown=on?shown.filter(i=>i!==w.id):[...shown,w.id])}{#if on}<div class="op">
  <div class="said"><q class:whole={whole.includes(w.id)}>{words(w)}</q>{#if (words(w).length>60||words(w).split('\n').length>3)&&!whole.includes(w.id)}<button class="quiet" onclick={()=>whole=[...whole,w.id]}>全文を表示</button>{/if}<small>{when(w.at)}</small>{#if w.issue&&/^https:\/\/github\.com\//.test(w.issue.url)}<a href={w.issue.url} target="_blank" rel="noopener">GitHubで表示</a>{/if}</div>
  {#if w.issue?.ja}<button class="quiet org" onclick={()=>original=original.includes(w.id)?original.filter(i=>i!==w.id):[...original,w.id]}>{original.includes(w.id)?'日本語訳を表示':`原文${w.issue.lang?`（${w.issue.lang}）`:''}を表示`}</button>{/if}

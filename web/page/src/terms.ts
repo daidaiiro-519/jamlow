@@ -22,7 +22,7 @@ export const terms:{title:string;list:Term[]}[]=[
   {word:'実装',means:'採用した案を、プロダクトや作り方に組み込むこと。',not:'反映'},
   {word:'差分',means:'変更前と変更後、または案どうしで異なる箇所。',not:'違い、相違点'},
   {word:'スコープ',means:'依頼に含まれる変更の範囲。含まれない変更は「スコープ外」とする。',not:'依頼外'},
-  {word:'データ',means:'Jamlowに保存する要望、案、受け入れ条件、ステータス、会話など。',not:'記録'},
+  {word:'データ',means:'Jamlowに保存する要望、案、受け入れ条件、段階、会話など。',not:'記録'},
   {word:'ログ',means:'実行した操作、失敗、時間などを、システムが自動で残したもの。'},
   {word:'履歴',means:'採用、変更、受け入れなど、過去の判断を時系列に並べたもの。'},
   {word:'マスター',means:'同じデータのうち、正とするもの。内容が異なる場合はマスターに合わせる。',not:'原本'},
@@ -53,5 +53,5 @@ export const terms:{title:string;list:Term[]}[]=[
 /** The terms of the design, for whoever works on the source: only docs/GLOSSARY.md has them, not the page. */
 export const design:Term[]=[
  {word:'ユースケース',means:'1つの操作の手順をまとめる処理。プロセスの「ユースケース」とは意味が異なる。'},
- {word:'集約',means:'一緒に変更し、常に守る条件をまとめて判定するデータの範囲。例：アイテムの案、ステータス、作業の状況、検証結果。'},
+ {word:'集約',means:'一緒に変更し、常に守る条件をまとめて判定するデータの範囲。例：アイテムの案、段階と動き、検証結果。'},
  {word:'ドメインモデル',means:'業務の状態、操作、守る条件を表すソース。Jamlowでは `internal/rules/`。'}]

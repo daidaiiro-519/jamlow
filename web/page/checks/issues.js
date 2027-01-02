@@ -21,7 +21,7 @@ for(const h of await row('起動の不具合').locator('button').evaluateAll(e=>
 await row('起動の不具合').locator('button:has-text("バックログに追加")').click();await p.waitForFunction(n=>Object.keys(D.items).length>n,before);
 const made=await p.evaluate(()=>Object.entries(D.items).find(([,e])=>e.from?.[0]?.wish==='W-91'));ok('item '+JSON.stringify(made),made&&made[1].title==='起動の不具合'&&made[1].kind==='product'&&made[1].trouble==='導入の後に起動しない。');
 ok('decision kept',await p.evaluate(()=>D.wishes['W-91'].issue.what==='add'&&D.wishes['W-91'].issue.url.endsWith('/1')));
-await p.waitForSelector('.rows .ticket:not([aria-expanded]):has-text("起動の不具合")');const t=await p.locator('.rows .ticket:not([aria-expanded]):has-text("起動の不具合")').innerText();ok('now waits for its plan '+t,t.includes('案の作成待ち')&&t.includes('送信元：GitHub'));
+await p.waitForSelector('.rows .ticket:not([aria-expanded]):has-text("起動の不具合")');const t=await p.locator('.rows .ticket:not([aria-expanded]):has-text("起動の不具合")').innerText();ok('now waits for its plan '+t,t.includes('案の作成・')&&t.includes('送信元：GitHub'));
 ok('Claude is told',await p.evaluate(u=>sentTexts.some(x=>x.includes('「起動の不具合」をバックログに追加します。')&&x.includes(u)),url(1)));await shot('added');
 await p.waitForFunction(()=>!document.querySelector('[data-saving]'));await row('使い方の質問').locator('button.ticket').first().click();await row('使い方の質問').locator('button:has-text("対応しない")').click();await p.waitForFunction(()=>D.wishes['W-93'].issue.what==='decline');
 ok('nothing made',await p.evaluate(()=>Object.keys(D.items).length)===before+1);ok('Claude is told of the other',await p.evaluate(u=>sentTexts.some(x=>x.includes('「使い方の質問」には対応しません。')&&x.includes(u)),url(3)));

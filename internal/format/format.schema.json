@@ -90,7 +90,7 @@
    "x-name": "優先順位"
   },
   "goals": {
-   "description": "ゴール。productはプロダクトゴール、harnessは作り方のゴール。達成状況はアイテムのステータスから求めるため、保存しない",
+   "description": "ゴール。productはプロダクトゴール、harnessは作り方のゴール。達成状況はアイテムの段階から求めるため、保存しない",
    "type": "object",
    "additionalProperties": false,
    "properties": {
@@ -266,7 +266,7 @@
        "items": {
         "type": "string"
        },
-       "description": "ウィジェットに表示しているアイテムのIDとステータス",
+       "description": "ウィジェットに表示しているアイテムのIDと、段階、動き",
        "x-name": "表示中の内容"
       }
      },
@@ -1908,7 +1908,7 @@
   },
   "view": {
    "type": "object",
-   "description": "実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）。画面のない結果は draw で描く。検証結果では、文字だけの panes は受け入れ待ちに進めない",
+   "description": "実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）。画面のない結果は draw で描く。検証結果では、文字だけの panes は「受け入れ」に進めない",
    "additionalProperties": false,
    "required": [
     "alt"

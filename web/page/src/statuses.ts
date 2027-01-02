@@ -15,6 +15,8 @@ export const acts:{act:Act;name:string;means:string;not?:string}[]=[
  {act:'stop',name:'停止中',means:'最後の更新か、予定の時刻か、始められるようになった時から、10分以上更新がない状態。開始か再開を依頼できる。'},
  {act:'play',name:'作業中',means:'作業が進んでいる状態。今の作業と、次の更新の予定を表示する。'},
  {act:'hold',name:'待機中',means:'人の操作ではない物を待っている状態。ほかのアイテムの完了、検査の終了、作業の開始など、待つ物を必ず表示する。',not:'開始前'}]
+/** The name of an act, for a place that has something for the person to do besides the works. */
+export const actName=(act:Act)=>acts.find(a=>a.act===act)!.name
 /** Items that no longer count. They stay in the history, from where they can be put back. */
 export type Ended='取り込み済み'|'取り下げ'|'無効'
 /** Whether the stage of this name ends with an act of the person. */
