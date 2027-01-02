@@ -285,12 +285,25 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 				bad = append(bad, fmt.Sprintf("plans/%s：絵を変えた後に、%s", id, why))
 			}
 		}
+		if c == "plans" && !reflect.DeepEqual(object(then[c][id], "change"), object(p.data[c][id], "change")) {
+			for _, why := range unclear(object(then[c][id], "change")) {
+				bad = append(bad, fmt.Sprintf("plans/%s の change：%s", id, why))
+			}
+		}
+		if c == "runs" && !reflect.DeepEqual(then[c][id], p.data[c][id]) {
+			for _, why := range unlike(object(object(then[c][id], "inside"), "diff")) {
+				bad = append(bad, fmt.Sprintf("runs/%s の inside.diff：%s", id, why))
+			}
+		}
 		// The person sees what changes only in the pictures.
 		if st := field(then["answers"][id], "state"); c == "plans" && object(then[c][id], "change") == nil && object(then["items"][id], "scope") != nil && (st == "" || st == "open") {
 			bad = append(bad, fmt.Sprintf("plans/%s：変更する範囲（scope）があるアイテムの案に、変更前と変更後の絵（change）がない", id))
 		}
 		if c == "answers" && field(then["answers"][id], "state") == "check" && field(p.data["answers"][id], "state") != "check" {
 			bad = append(bad, kept(id, then)...)
+			if why := unmeasured(object(then["plans"][id], "change"), object(object(then["runs"][id], "inside"), "diff")); why != "" {
+				bad = append(bad, fmt.Sprintf("runs/%s：%s", id, why))
+			}
 			if _, why := p.spent(id, then); why != "" {
 				bad = append(bad, why)
 			}

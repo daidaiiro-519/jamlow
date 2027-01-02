@@ -1,6 +1,7 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
 import type {Goal,Structure,Scenes,Mix,Shown,Doing,Events,Choice,Aim,Made} from './format-goal'
+import type {Change,Contrast,Build} from './format-change'
 
 export type Text = string
 /**
@@ -643,16 +644,6 @@ export interface Table {
    */
   rows: string[][]
 }
-export interface Change {
-  /**
-   * 変更前。今の画面の、変更する部分とその周りのHTML。画面がない変更は、今の流れを jam-flow などで描く
-   */
-  was: string
-  /**
-   * 同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope="同じ文" を付ける。wasの同じ部分にも付ける
-   */
-  now: string
-}
 export interface Row {
   /**
    * 名前
@@ -913,6 +904,14 @@ export interface Diff {
    * 変更後
    */
   now: Way
+  /**
+   * 体験の絵。案の change の scenes に見込みの数があるとき、同じ場面を、測った数で書く。画面では、案の絵の代わりに表示される
+   */
+  scenes?: Contrast[]
+  /**
+   * 実装で案の構成の絵と変わったときだけ書く
+   */
+  build?: Build
 }
 export interface Way {
   /**

@@ -1,5 +1,5 @@
 // Makes everything that says what a document of the page looks like from the one definition (internal/format/format.schema.json):
-// the types of the page (src/format.ts, src/format-goal.ts, src/format-run.ts), what it reads each document by (src/format-forms.ts) and the description for the skill (details/format.md, and details/tokens.md from tokens.json), and the schemas of what the skill writes (schemas/data). The app checks with the definition itself.
+// the types of the page (src/format.ts, src/format-goal.ts, src/format-run.ts, src/format-change.ts), what it reads each document by (src/format-forms.ts) and the description for the skill (details/format.md, and details/tokens.md from tokens.json), and the schemas of what the skill writes (schemas/data). The app checks with the definition itself.
 // Run by plugins/build.mjs. Never change these files by hand: the check of a PR makes them again and compares.
 import {compile} from 'json-schema-to-typescript'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -13,7 +13,7 @@ const what=n=>[!n.description?.includes(n['x-name'])&&n['x-name'],n.description]
 // Types. A field is described by its name on the page and what the definition says about it.
 const said=n=>{if(Array.isArray(n))return n.map(said);if(!n||typeof n!=='object')return n;const o={};for(const[k,v]of Object.entries(n))if(!k.startsWith('x-')&&k!=='title'&&k!=='examples'&&k!=='not'&&!(/^(min|max)Items$/.test(k)&&n.minItems!==n.maxItems))o[k]=k==='enum'||k==='required'?v:said(v);const d=what(n);if(d)o.description=d;return o}
 const types=await compile({...said(S),title:'Data'},'Data',{bannerComment:`// ${NOTE}`,additionalProperties:false,maxItems:4,style:{singleQuote:true,semi:false}})
-// Three files, so that none is too long to read: what the goals, the structure and the survey need, what a result and the product's own settings need, and the rest.
+// Four files, so that none is too long to read: what the goals, the structure and the survey need, what a result and the product's own settings need, the pictures of a change, and the rest.
 const blocks=types.match(/^(?:\/\*\*\n(?: \*.*\n)+)?export [\s\S]*?(?=\n(?:\/\*\*|export )|$(?![\s\S]))/gm).map(text=>({name:/^export (?:type|interface) (\w+)/m.exec(text)[1],text}))
 const uses=t=>blocks.filter(b=>b.name!==t.name&&new RegExp(`\\b${b.name}\\b`).test(t.text.replace(/\/\*[\s\S]*?\*\//g,'')))
 const reach=(names,seen=new Set())=>{for(const n of names)if(!seen.has(n)){seen.add(n);reach(uses(blocks.find(b=>b.name===n)).map(b=>b.name),seen)}return seen}
@@ -24,12 +24,14 @@ for(const n of reach(['Goal','Structure','Survey','Mix','Scenes','Shown']))if(!m
 for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','Ready','Looked','Use','View','View1','Improve','Proof'])home.set(n,'format-run')
 // What a plan is for and how it is made, read only through the plan.
 for(const n of['Choice','Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
+// The pictures of a change without a screen.
+for(const n of['Change','Contrast','Side','Amount','Member','Build','Block'])home.set(n,'format-change')
 // What an operation leaves.
 for(const n of['Events','Event','Related','Changed','Altered','Pending'])home.set(n,'format-goal')
 // How a work goes on, which the first file has no room for.
 home.set('Doing','format-goal')
 const at=n=>home.get(n)??'format'
-for(const name of['format','format-goal','format-run']){const list=blocks.filter(b=>at(b.name)===name),need=Object.groupBy(new Set(list.flatMap(b=>uses(b).map(u=>u.name)).filter(n=>at(n)!==name)),at)
+for(const name of['format','format-goal','format-run','format-change']){const list=blocks.filter(b=>at(b.name)===name),need=Object.groupBy(new Set(list.flatMap(b=>uses(b).map(u=>u.name)).filter(n=>at(n)!==name)),at)
  writeFileSync(join(root,`web/page/src/${name}.ts`),[`// ${NOTE}`,...Object.entries(need).map(([from,names])=>`import type {${names.join(',')}} from './${from}'`),'',...list.map(b=>b.text.trim()),...name==='format'?["export type * from './format-goal'","export type * from './format-run'"]:[],''].join('\n'))}
 
 // What the page reads each document by (src/readable.ts): only the kinds of values and what must be there, since a text that is too long or a new name is no reason not to show it.

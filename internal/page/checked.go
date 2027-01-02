@@ -211,7 +211,7 @@ func stale(before, now backup.Doc) (l []string) {
 			l = append(l, field(a, "picture"))
 		}
 		c := object(d, "change")
-		return append(l, field(c, "was"), field(c, "now"))
+		return append(l, field(c, "was"), field(c, "now"), fmt.Sprint(c["scenes"], c["build"]))
 	}
 	if slices.Equal(pictures(before), pictures(now)) {
 		return nil
