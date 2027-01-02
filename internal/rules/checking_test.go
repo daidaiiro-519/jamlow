@@ -82,6 +82,9 @@ func TestRepeatsCountOnceThreeWorksHadThem(t *testing.T) {
 		got := int64(0)
 		if l := checking(c.works...).Checking(0).Lasting; l != nil {
 			got = l.Again
+			if want := (Proof{Unit: "分", Rows: []Figure{{"検査のやり直し：mainの取り込み", 10}}}); !reflect.DeepEqual(*l.Proof, want) {
+				t.Errorf("%s: %+v", name, *l.Proof)
+			}
 		}
 		if got != c.want {
 			t.Errorf("%s: %d", name, got)
@@ -105,6 +108,9 @@ func TestACheckIsSlowBesideItsUsualTime(t *testing.T) {
 		s := ""
 		for _, c := range checking(usual, usual, usual, usual, usual, last).Checking(0).Slow {
 			s += fmt.Sprintf("%s%d/%d=%.1f ", c.Name, c.Took/60, c.Usual/60, c.Times)
+			if want := []Figure{{"いつもの" + c.Name, float64(c.Usual) / 60}, {"長くなった" + c.Name, float64(c.Took) / 60}}; !reflect.DeepEqual(c.Proof.Rows, want) {
+				t.Errorf("%+v", c.Proof)
+			}
 		}
 		return s
 	}

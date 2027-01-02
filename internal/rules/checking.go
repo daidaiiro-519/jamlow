@@ -124,6 +124,9 @@ type Pace struct {
 	Slow  []Slow  `json:"slow,omitempty"`
 	// Untold says that the results on GitHub could not be read.
 	Untold bool `json:"untold,omitempty"`
+	// Proof is what an improvement rests on, counted here so that its effect is
+	// later told by the same number.
+	Proof  *Proof `json:"proof,omitempty" jsonschema:"the proof of the improvement: put it in improve.proof as it is, and add rest"`
 	doneAt int64
 	time   *Time
 }
@@ -134,6 +137,7 @@ type Slow struct {
 	Took  int64   `json:"took"`
 	Usual int64   `json:"usual"`
 	Times float64 `json:"times"`
+	Proof *Proof  `json:"proof,omitempty" jsonschema:"the proof of the improvement: put it in improve.proof as it is, and add rest"`
 }
 
 // Paces are the last works together, and each of them, the newest first.
@@ -177,6 +181,7 @@ func (s *State) Checking(since int64) (p Paces) {
 	seen := slices.DeleteFunc(slices.Clone(p.Works), func(w Pace) bool { return w.Total == 0 })
 	if len(seen) >= lasting && !slices.ContainsFunc(seen[:lasting], func(w Pace) bool { return float64(w.Again) < telling*float64(w.Total) }) {
 		l := together(seen[:lasting])
+		l.Proof = l.repeated()
 		p.Lasting = &l
 	}
 	return p
@@ -227,7 +232,7 @@ func (w *Pace) slow(usual map[string]int64, whole float64) {
 	}
 	for _, c := range longest {
 		if u := usual[c.Name]; u > 0 && float64(c.Took) >= much*float64(u) && float64(c.Took-u) >= share*whole {
-			w.Slow = append(w.Slow, Slow{c.Name, c.Took, u, times(float64(c.Took), float64(u))})
+			w.Slow = append(w.Slow, Slow{c.Name, c.Took, u, times(float64(c.Took), float64(u)), &Proof{Unit: "分", Rows: []Figure{{"いつもの" + c.Name, inMinutes(u, 1)}, {"長くなった" + c.Name, inMinutes(c.Took, 1)}}}})
 		}
 	}
 	slices.SortFunc(w.Slow, func(a, b Slow) int { return cmp.Or(cmp.Compare(b.Took, a.Took), cmp.Compare(a.Name, b.Name)) })
@@ -288,6 +293,26 @@ func together(l []Pace) (all Pace) {
 	})
 	slices.SortStableFunc(all.Slow, func(a, b Slow) int { return cmp.Compare(b.Took, a.Took) })
 	return all
+}
+
+// reasons are the names of why a check ran once more, as the page tells them.
+var reasons = map[string]string{byMain: "mainの取り込み", byFix: "修正の後", byAgain: "同じコミットの再実行", byLocal: "変更のない検査の繰り返し"}
+
+// repeated is how long one work repeated checks by each reason, the longest last.
+func (w *Pace) repeated() *Proof {
+	p := Proof{Unit: "分"}
+	for _, s := range w.By {
+		if s.Why != "" {
+			p.Rows = append(p.Rows, Figure{"検査のやり直し：" + reasons[s.Why], inMinutes(s.Took, lasting)})
+		}
+	}
+	slices.Reverse(p.Rows)
+	return &p
+}
+
+// inMinutes is the mean of so many works, with one digit.
+func inMinutes(seconds, works int64) float64 {
+	return math.Round(float64(seconds)/float64(works)/6) / 10
 }
 
 // spanned is how many seconds these spans cover. What overlaps counts once.
