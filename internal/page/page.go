@@ -100,6 +100,8 @@ type Result struct {
 	Principles []Common `json:"principles,omitempty" jsonschema:"the principles of this stage: decide by them. Read the document of a situation (場面の例) only where it fits. A plan names those it used in checked.principles, a result tells what was done by them in inside.principles"`
 	// Handed is the one thing to change that the last look back handed to this stage.
 	Handed string `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
+	// Watch is what to look at in the stage, since how it is done was changed.
+	Watch []rules.Watched `json:"watch,omitempty" jsonschema:"how this stage is done was changed: look in the real work whether each of these is so, and tell it with watched as soon as it can be seen. Begin no trial for it"`
 	// Memories are what those who take the stage said themselves before.
 	Memories map[string][]rules.Memory `json:"memories,omitempty" jsonschema:"what each of those who take the stage said itself before, good or bad: start from it, and do not fall for the same thing twice. It changes no fact, number or pass criterion"`
 	// Known is what the makers have learned, for the one who makes the plan.
@@ -364,6 +366,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	r, err := p.store(all, own, *c.Event)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
+		r.Watch = c.Watch
 		r.Passed, r.Uses, r.UsedBy = c.Passed, c.Uses, c.UsedBy
 		before := []string{}
 		if d := p.rules.Doing[o.ID]; d != nil && o.Do == "next" {
@@ -416,6 +419,9 @@ func (p *Page) Compared(id string, with []string, t int64) (Result, error) {
 	e := p.data["items"][id]
 	if e == nil {
 		return Result{}, errors.New("アイテムがありません: " + id)
+	}
+	if l := p.rules.Unseen(id); len(l) > 0 {
+		return Result{Refused: rules.Unanswered(l), Missing: []string{"watched"}, Next: []string{"work の beat に watched を付けて保存した後に、もう一度実行する"}, Writes: []Write{}}, nil
 	}
 	left, marks := p.rules.Uncompared(id), map[string]any{}
 	if had, is := e["compared"].(map[string]any); is {

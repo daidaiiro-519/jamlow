@@ -445,6 +445,14 @@ export interface Item {
    * 届いた内容。ほかの作業から届いた会話。同じ内容を2回届けないために、work が書く
    */
   got?: Got[]
+  /**
+   * 次の作業で確かめること。作業の進め方を変えたアイテムだけに書く。受け入れの後、次の実際の作業に1回だけ届く。work の finish が書く
+   */
+  watch?: Watch[]
+  /**
+   * 確かめた結果。進め方の変更が、この作業で期待どおりに動いたか。work が書く
+   */
+  watched?: Watched[]
   title: unknown
 }
 export interface Source {
@@ -522,6 +530,50 @@ export interface Figure {
    * 値
    */
   n: number
+}
+export interface Watch {
+  /**
+   * 確かめる担当
+   */
+  who: 'dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune'
+  /**
+   * 確かめること。その段階で起きるはずのこと。できたかどうかを判断できるように書く
+   */
+  say: string
+}
+export interface Watched {
+  /**
+   * 番号。進め方を変えたアイテムのIDと、確かめることの順番
+   */
+  id: string
+  /**
+   * 確かめること。その段階で起きるはずのこと。できたかどうかを判断できるように書く
+   */
+  say: string
+  /**
+   * 確かめる段階
+   */
+  stage: string
+  /**
+   * 届いた日時
+   */
+  at: Ms
+  /**
+   * できたかどうか
+   */
+  ok?: boolean
+  /**
+   * 根拠
+   */
+  got?: string
+  /**
+   * 起きたこと
+   */
+  why?: string
+  /**
+   * 確かめた日時
+   */
+  done?: Ms
 }
 /**
  * 採用の前に、人が比較する案、受け入れ条件、推奨する案
