@@ -1,0 +1,46 @@
+# PRをmainにマージした後に、変更内容のファイル（changes/）から、版の番号、CHANGELOG.md、配布ファイルを作成し、1つのコミットでmainに保存する（約3分）。変更内容がなければ、何もしない。
+# 作成の途中で失敗すると、mainは変わらず、この実行が不合格になる。一時的な原因なら「Re-run all jobs」でやり直す。続けてマージされたときは、前の実行を中止し、まとめて1つの版にする。
+name: 版の作成
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: true
+jobs:
+  release:
+    name: 版と配布ファイルの作成
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: '${{ github.ref_name }}', persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: web/page/package.json, cache: npm, cache-dependency-path: 'web/*/package-lock.json'}
+      - name: 変更内容の確認
+        id: list
+        run: node plugins/release.mjs --list
+      - uses: actions/setup-go@v7
+        if: steps.list.outputs.needed == 'true'
+        with: {go-version-file: go.mod}
+      - name: 作成
+        id: make
+        if: steps.list.outputs.needed == 'true'
+        run: node plugins/release.mjs
+      - name: 確認
+        if: steps.list.outputs.needed == 'true'
+        run: node tests/structure.mjs && go test ./...
+      - name: 保存
+        if: steps.list.outputs.needed == 'true'
+        run: |
+          started=$(git rev-parse HEAD)
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "$VERSION を作成"
+          git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$GITHUB_REF_NAME" && exit
+          # 作成の間に別のPRがマージされたときは、そのマージの実行が、まとめて作成する。
+          [ "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" != "$started" ] && echo "::notice::作成の間に $GITHUB_REF_NAME が進んだので、次の実行で作成する"
+        env: {VERSION: '${{ steps.make.outputs.version }}', TOKEN: '${{ github.token }}'}

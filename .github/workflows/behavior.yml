@@ -24,6 +24,10 @@ jobs:
         with: {fetch-depth: 0, ref: '${{ github.event.pull_request.head.sha }}', persist-credentials: false}
       - uses: actions/setup-node@v7
         with: {node-version-file: web/page/package.json}
+      - uses: actions/setup-go@v7
+        with: {go-version-file: go.mod}
+      - name: プラグインの作成
+        run: node plugins/build.mjs
       - name: 影響がある依頼の確認
         id: list
         run: node tests/behavior.mjs --before "$BASE" --list

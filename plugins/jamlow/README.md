@@ -4,14 +4,14 @@
 
 ## 追加と更新
 
-このリポジトリを、Claudeのプラグインの画面（claude.ai/customize/plugins）でマーケットプレイスとして追加し、自動の同期を有効にします。mainブランチにマージすると、次に開いた会話から新しい版になります。プラグインのファイルだけが取得されます。
+このリポジトリを、Claudeのプラグインの画面（claude.ai/customize/plugins）でマーケットプレイスとして追加し、自動の同期を有効にします。mainブランチにマージすると、約3分で新しい版が自動で作成され、その後に開いた会話から新しい版になります。プラグインのファイルだけが取得されます。
 
 - バックログは、リポジトリごとの `.jamlow/page.json` で決まります。複数のリポジトリがあるフォルダ（クラウドなど）では、画面のあるリポジトリの名前とリンクを `list` が返します。
 - PC用アプリ（Linux x64とWindows x64）は `skills/jamlow/scripts/` にあります。インストールは不要です。
 - 画面は `skills/jamlow/assets/page/` にあります。導入と、新しい版への更新に使います。
 - iPhoneのウィジェットは `skills/jamlow/assets/widget/` にあります。
-- Goか `web/` を変更したら、`node plugins/build.mjs` で、画面、PC用アプリ、スキーマ、用語集とMCPのツールの一覧を作成し直します。
-- プラグインを変更したら、`plugin.json` の版の番号を上げます。`.claude-plugin/plugin.json` と `mcp.json` は、`plugin.json` から作成されるので、直接編集しません。
+- Goか `web/` を変更したら、`node plugins/build.mjs` で、画面、PC用アプリ、スキーマ、用語集とMCPのツールの一覧を作成して試します。スキーマ、用語集、形式の説明はコミットし、画面、PC用アプリ、MCPのツールの一覧は、`node plugins/build.mjs --undo` で元に戻します。
+- プラグインを変更したら、変更内容のファイルを [changes](../../changes/README.md) に追加します。版の番号、変更履歴、配布ファイルは、マージの後に自動で作成されます。
 
 変更を試すときは、次のコマンドで起動します。
 

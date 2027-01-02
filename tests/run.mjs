@@ -3,7 +3,7 @@
 //   node tests/run.mjs                        すべて実行する。変更前との比較は行わない
 //   node tests/run.mjs --only 画面,プラグイン   指定した検査だけを実行する。--base も指定すると、そのうち変更に関係する検査だけを実行する
 //   node tests/run.mjs --skip 画面             指定した検査を除いて実行する
-//   node tests/run.mjs --only 画面 --part 2/3   画面の検査を3つに分けた2つ目を実行し、結果を out/checks/part に保存する。プラグインのファイルは作り直さずに使う
+//   node tests/run.mjs --only 画面 --part 2/3   画面の検査を3つに分けた2つ目を実行し、結果を out/checks/part に保存する。プラグインの画面とPC用アプリは作成しない
 //   node tests/run.mjs --only 画面 --gather フォルダ   分けて実行した結果を1つのページにまとめる。実行されていない検査があれば不合格にする
 //   node tests/run.mjs --only 画面 --list       変更に関係する検査があるかを表示する。検査は実行しない
 // 画面の検査（1台で約8分）は、画面に関係する変更（PAGE）があるときだけ、脆弱性の検査は、使用中の技術か、それを呼び出すソースの変更（PARTS）があるときだけ実行する。ほかは毎回実行する。
@@ -57,16 +57,16 @@ const GROUPS=[
 ['構成',async()=>[await run('決めた場所以外のファイルの検出','すべてのファイルが、docs/STRUCTURE.md にある場所に置かれている',['node','tests/structure.mjs'])]],
 ['業務ルールとデータ',async()=>[...await goTests(),fixed('データ形式の定義との一致','画面の型とskillの説明が、データ形式の定義から作成した内容と同じ',forms)]],
 ['画面',async()=>{const {pageChecks,pageNames}=await import('../web/page/checks/run.mjs');return gather?together(pageNames(!!from)):pageChecks(run,oldPage,Math.max(2,availableParallelism()-2),share)}],
-['プラグイン',async()=>[fixed('配布するファイルとソースの一致','プラグインに入れるファイルが、今のソースから作成したものと同じ',stale),await run('動作の評価の件数と回数','1つのPRで評価する依頼は最大3件で、合格した依頼を繰り返さない。通し検証は、必要な変更でだけ実行し、検証をせずに完了と報告した会話を不合格にする',['node','--test','tests/turns.test.mjs','tests/through.test.mjs']),await run('変更履歴の書き忘れ','プラグインの版に対応する変更内容が、CHANGELOG.md に決めた形式で書かれている',['node','tests/changes.mjs']),await run('ほかのプロダクトの画面の検査','わざと崩した画面の崩れを見つけ、崩れのない画面では何も見つけない',['node','tests/screen.mjs'])]],
+['プラグイン',async()=>[await run('動作の評価の件数と回数','1つのPRで評価する依頼は最大3件で、合格した依頼を繰り返さない。通し検証は、必要な変更でだけ実行し、検証をせずに完了と報告した会話を不合格にする',['node','--test','tests/turns.test.mjs','tests/through.test.mjs']),await run('変更内容の書き忘れ','プラグインを変更したPRに、変更内容のファイル（changes/）があり、版の番号と配布ファイルを変更していない',['node','tests/changes.mjs',...from?['--base',from]:[]]),await run('版の自動作成','変更内容から、版の番号と変更履歴を正しく作成し、書き忘れと、PRで変更してはいけないファイルを見つける',['node','--test','tests/changes.test.mjs']),await run('ほかのプロダクトの画面の検査','わざと崩した画面の崩れを見つけ、崩れのない画面では何も見つけない',['node','tests/screen.mjs'])]],
 ['脆弱性',async()=>[await run('使用中の技術の脆弱性','配布する物に使用している技術に、影響のある脆弱性がない',['node','tests/vulnerabilities.mjs'])]],
 ['導入から受け入れまで',async()=>[await run('新しいプロジェクトでの一連の操作','導入、ゴールとアイテムの採用、実装、受け入れ、達成の判断、画面の更新を、順に実行する',['node','tests/whole.mjs'])]]]
 
 const wanted=only?.split(','),left=skip?.split(',')??[],when={画面:PAGE,脆弱性:PARTS},runs=n=>(!wanted||wanted.includes(n))&&!left.includes(n)&&(!changed||!when[n]||changed.some(f=>when[n].test(f)))
 for(const n of[...wanted??[],...left])if(!GROUPS.some(g=>g[0]===n))throw Error(`検査の名前が違う：${n}（${GROUPS.map(g=>g[0]).join('、')}）`)
 if(list){const needed=GROUPS.map(g=>g[0]).filter(runs);console.log(needed.length?`実行する検査：${needed.join('、')}`:'変更に関係する検査はない');if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,`needed=${!!needed.length}\n`);process.exit()}
-// The files of the plugin are made again from the source. The other checks use them, and what then differs from the commit was not made from it.
-if(!part&&!gather)must('node',['plugins/build.mjs'],root);const differ=(why,...files)=>git('status','--porcelain','--',...files).split('\n').filter(Boolean).map(l=>`理由：${l.replace(/^\S+\s+/,'')} が、${why}`)
-const stale=differ('ソースから作成したファイルと異なる','plugins/jamlow/skills/jamlow/scripts','plugins/jamlow/skills/jamlow/assets/page','plugins/jamlow/skills/jamlow/assets/parts.html','plugins/jamlow/.mcp.json','plugins/jamlow/.claude-plugin/plugin.json'),forms=differ('データ形式の定義から作成した内容と異なる','web/page/src/format.ts','web/page/src/format-goal.ts','web/page/src/format-run.ts','web/page/src/format-change.ts','web/page/src/format-forms.ts','plugins/jamlow/skills/jamlow/details/format.md','plugins/jamlow/skills/jamlow/details/words.md','plugins/jamlow/skills/jamlow/details/common.md','docs/GLOSSARY.md','plugins/jamlow/skills/jamlow/schemas','internal/format/words.json')
+// The files of the plugin are made from the source: a PR leaves them as they are (plugins/built.mjs), and the other checks use them. A part of the checks of the page needs only what comes from the definitions.
+if(!part&&!gather)must('node',['plugins/build.mjs'],root);if(part)must('node',['web/page/format.mjs'],root);const differ=(why,...files)=>git('status','--porcelain','--',...files).split('\n').filter(Boolean).map(l=>`理由：${l.replace(/^\S+\s+/,'')} が、${why}`)
+const forms=differ('データ形式の定義から作成した内容と異なる','web/page/src/format.ts','web/page/src/format-goal.ts','web/page/src/format-run.ts','web/page/src/format-change.ts','web/page/src/format-forms.ts','plugins/jamlow/skills/jamlow/details/format.md','plugins/jamlow/skills/jamlow/details/words.md','plugins/jamlow/skills/jamlow/details/common.md','docs/GLOSSARY.md','plugins/jamlow/skills/jamlow/schemas','internal/format/words.json')
 if(!gather){if(!existsSync(join(root,'web/page/node_modules')))must('npm',['ci','--no-audit','--no-fund'],join(root,'web/page'));must('node',['web/page/build.mjs'],root)}
 const groups=[]
 try{for(const[name,check]of GROUPS){if(!runs(name)){groups.push({name,skipped:true,results:[]});continue}console.log(`\n${name}`);let results;try{results=await check()}catch(e){results=[fixed(name,'検査を最後まで実行する',[`Error: ${e.message}`])]}groups.push({name,results})}}

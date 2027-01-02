@@ -1,13 +1,17 @@
 // データ形式の定義（internal/format）から作成するファイルと、プラグインに入れる画面とPC用アプリ（Linux と Windows の x64）、MCPのツールの一覧を作成する。
-// Goか画面を変更したら実行し、plugin.json の版の番号を上げる。同じソースからは、同じファイルができる。
+//   node plugins/build.mjs          手元で試すときと、検査の前に作成する
+//   node plugins/build.mjs --undo   コミットの前に、自動で作成するファイル（built.mjs）を、mainから分かれたときの内容に戻す
+// 版の番号と配布ファイルは、PRのマージの後に自動で作成する（release.mjs）。同じソースからは、同じファイルができる。
 import {execFileSync,spawn} from 'node:child_process';
 import {copyFileSync,existsSync,readFileSync,writeFileSync,mkdirSync,mkdtempSync} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {changes} from '../web/page/changes.mjs';
+import {undo} from './built.mjs';
 const root=join(import.meta.dirname,'..'),plugin=join(root,'plugins/jamlow'),app=join(plugin,'skills/jamlow/scripts');
 const shell=process.platform==='win32';
+if(process.argv.includes('--undo')){const l=undo(root,execFileSync('git',['merge-base','origin/main','HEAD'],{cwd:root,encoding:'utf8'}).trim());console.log(l.length?`元に戻したファイル：${l.join('、')}`:'変更されたファイルはない');process.exit()}
 if(!existsSync(join(root,'web/page/node_modules')))execFileSync('npm',['ci','--no-audit','--no-fund'],{cwd:join(root,'web/page'),stdio:'inherit',shell});
 execFileSync(process.execPath,[join(root,'web/page/format.mjs')],{stdio:'inherit'});
 // 導入と更新で、リポジトリを使わずに作成できるように、画面をプラグインに入れる。画面には、コミットの番号の代わりにプラグインの版を表示する。
