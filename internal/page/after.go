@@ -115,11 +115,10 @@ func (p *Page) Save(top, link string, in Saving, with Bundle, now time.Time) (Sa
 	if !slices.Contains(in.Skip, "widget") {
 		w = n.Widget(t)
 	}
-	if w != nil && w.Keep(top) != nil && w.Keep("") != nil {
-		s.Todo, w = append(s.Todo, "ウィジェットのファイルを書けません。もう一度 save を実行する"), nil
-	}
 	if w != nil && len(w.Others) > 0 && in.Live == "" {
 		s.Widget = w
+	} else if w != nil && w.Keep(top) != nil && w.Keep("") != nil {
+		s.Todo = append(s.Todo, "ウィジェットのファイルを書けません。もう一度 save を実行する")
 	} else if w != nil {
 		files := []Publish{{As: "data.json", Path: w.File}}
 		if len(w.Others) > 0 {

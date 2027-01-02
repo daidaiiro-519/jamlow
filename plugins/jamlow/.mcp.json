@@ -22,7 +22,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events, doing, product, remarks; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always events, doing, product, remarks; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
                     },
                     "path": {
                       "type": "string",
@@ -30,7 +30,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -105,7 +104,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events, imports; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always events, imports; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
                     },
                     "path": {
                       "type": "string",
@@ -113,7 +112,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -147,7 +145,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events, product, remarks, doing; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always events, product, remarks, doing; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
                     },
                     "path": {
                       "type": "string",
@@ -155,7 +153,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -206,7 +203,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events, doing; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for mend, principle and playback also product"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always events, doing; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for mend, principle and playback also product"
                     },
                     "path": {
                       "type": "string",
@@ -214,7 +211,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -342,7 +338,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; with a plan also product, remarks"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; with a plan also product, remarks"
                     },
                     "path": {
                       "type": "string",
@@ -350,7 +346,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -451,7 +446,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "the name of the collection"
+                      "description": "the name of the collection, needed only where path is empty"
                     },
                     "path": {
                       "type": "string",
@@ -459,7 +454,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -485,7 +479,7 @@
         },
         {
           "name": "save",
-          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
+          "description": "Everything that follows an acceptance, in one step: what goals still lacked and is done now (settled), what you wrote yourself (docs), the versions in the picture of the plugins, what the works used, the version of the page, the widget, the product's backup and its documents (principles, structure). After an adoption, a result, or where list says so in save, the same call keeps the backup. Returns files with their versions, to hand on unchanged, in this order: publish, calls, writes, commit. Stopped on the way, the same call on what is stored by then returns only the rest. Refuses data that was cut off or belongs to another page, and docs that somebody else changed meanwhile.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -499,7 +493,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always items, plans, answers, runs, mixes, order, goals, wishes, events; those that changed since the last save; the first save needs all also product, remarks, shots, screens, talk, imports"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always items, plans, answers, runs, mixes, order, goals, wishes, events; after an acceptance, or where there is a widget also product, doing; those that changed since the last save; the first save needs all also remarks, shots, screens, talk, imports"
                     },
                     "path": {
                       "type": "string",
@@ -507,7 +501,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -528,6 +521,66 @@
               "moved": {
                 "type": "boolean",
                 "description": "the page connected now takes the place of the one saved from before: only once the person said that it is the right one"
+              },
+              "docs": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "description": "set (the whole document), merge (some fields) or delete"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "collection/id"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "version": {
+                      "description": "the version of the document that you read and changed; left out for a new one"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "what you wrote yourself and would give to store, such as product/structure or product/scenes: it is checked in the same way"
+              },
+              "settled": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "what the goals still lacked (left) and is done now, word for word as it stands there: it is taken away. Where several conditions lack the same, put the name of the condition and ： before it"
+              },
+              "update": {
+                "type": "boolean",
+                "description": "put the newer page of this plugin in place: only once the person agreed to it. What the person asked for on the page is done without"
+              },
+              "skip": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "page or widget, or both: leave it for the next save, because it can't be published now"
+              },
+              "live": {
+                "type": "string",
+                "description": "where product/widget is there: absolute path of the data.json that the widget has right now, saved unchanged. Then the widget is brought up to date too"
               },
               "project": {
                 "type": "string",
@@ -562,7 +615,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for a result with inside also product; for a plan also product, remarks; for a wish also remarks"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for a result with inside also product; for a plan also product, remarks; for a wish also remarks"
                     },
                     "path": {
                       "type": "string",
@@ -570,7 +623,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
@@ -667,7 +719,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events, doing, product; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; at every step that Jam takes (案の作成) also remarks"
+                      "description": "left out, the kind is told from the documents; needed where path is empty. Of these: always events, doing, product; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; at every step that Jam takes (案の作成) also remarks"
                     },
                     "path": {
                       "type": "string",
@@ -675,7 +727,6 @@
                     }
                   },
                   "required": [
-                    "collection",
                     "path"
                   ],
                   "additionalProperties": false
