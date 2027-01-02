@@ -3663,7 +3663,7 @@
     "pass": {
      "$ref": "#/$defs/pass",
      "x-name": "ほかの作業に渡す内容",
-     "description": "決まった部分、変更、質問、返事を、相手の作業に届ける。work の talk が書く"
+     "description": "決まった部分、変更、質問、回答を、相手の作業に届ける。work の talk が書く"
     }
    }
   },
@@ -6240,7 +6240,7 @@
       "reply"
      ],
      "x-name": "種類",
-     "description": "use は使える部分、change は渡した内容の変更、ask は質問、reply は返事"
+     "description": "use は使える部分、change は渡した内容の変更、ask は質問、reply は回答"
     },
     "note": {
      "type": "string",

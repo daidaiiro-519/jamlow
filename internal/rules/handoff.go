@@ -190,28 +190,35 @@ func (i *Item) settle(now []Got, again []string) ([]Got, string) {
 // weigh says which results of the item stand, after what the works before it have become.
 func (s *State) weigh(i *Item, now []Got) {
 	i.redo, i.open, i.late, i.fixed, i.moved = make([]int64, len(i.conditions)), nil, nil, 0, 0
-	all := s.passed(i.ID)
-	for _, p := range all {
-		n := slices.IndexFunc(now, func(g Got) bool { return g.From == p.From && g.Line == p.At })
-		if n < 0 && p.Kind == ToRedo || n >= 0 && now[n].Open {
-			if i.moved = max(i.moved, p.At); !slices.Contains(i.open, p.Title) {
-				i.open = append(i.open, p.Title)
-			}
+	changed := func(title string, at int64) {
+		if i.moved = max(i.moved, at); !slices.Contains(i.open, title) {
+			i.open = append(i.open, title)
+		}
+	}
+	for _, p := range s.passed(i.ID) {
+		if p.Kind == ToRedo && !slices.ContainsFunc(now, func(g Got) bool { return g.From == p.From && g.Line == p.At }) {
+			changed(p.Title, p.At)
 		}
 	}
 	for _, g := range now {
+		// It stays open even where the line itself is not kept any more.
+		if g.Open {
+			changed(s.title(g.From), g.Line)
+		}
 		for n, r := range i.refs {
 			if slices.Contains(g.Again, r) {
 				i.redo[n] = max(i.redo[n], g.At)
 			}
 		}
 	}
-	for _, f := range s.formers(i.ID) {
+	formers := s.formers(i.ID)
+	for _, f := range formers {
 		back := s.refused(f)
-		if back == 0 {
+		// Nothing is mended any more in one that is withdrawn or replaced.
+		if back == 0 || s.find(f).Merged != nil || s.state(f) == "void" {
 			continue
 		}
-		at := s.mended(f, back)
+		at := s.mended(f, back, append([]string{i.ID}, formers...))
 		if at == math.MaxInt64 {
 			i.late = append(i.late, s.title(f))
 			at = back
@@ -235,18 +242,21 @@ func (s *State) refused(id string) int64 {
 	return 0
 }
 
-// mended is when what was sent back could be used again: it was handed over, or verified.
-func (s *State) mended(id string, back int64) int64 {
+// mended is when what was sent back could be used again: it was handed over to
+// one of these, or handed in again after the last of its checks.
+func (s *State) mended(id string, back int64, to []string) int64 {
 	at := int64(math.MaxInt64)
 	for _, x := range s.spokenOf(s.find(id)) {
-		if x.Pass != nil && (x.Pass.Kind == ToUse || x.Pass.Kind == ToRedo) && x.At > back {
+		if x.Pass != nil && (x.Pass.Kind == ToUse || x.Pass.Kind == ToRedo) && x.At > back && slices.ContainsFunc(x.Pass.To, func(id string) bool { o := s.final(id); return o != nil && slices.Contains(to, o.ID) }) {
 			at = min(at, x.At)
 		}
 	}
-	for _, r := range s.Runs[id].List {
-		if r.At > back {
-			at = min(at, r.At)
+	if st := s.state(id); st == "check" || st == "done" {
+		last := back
+		for _, r := range s.Runs[id].List {
+			last = max(last, r.At)
 		}
+		at = min(at, last)
 	}
 	return at
 }
@@ -348,6 +358,27 @@ func (s *State) halts(o Operation, w *Work) string {
 		w.Wait = &Wait{Text: shortly(names+"の作業が終わらないため、続けるかを判断", 50), At: o.T}
 	}
 	return ""
+}
+
+// without lets an item go on without those that have stopped, once the person
+// was asked about them: it does not use their result any more. d is what is
+// written to the item itself.
+func (s *State) without(id string, d Doc) (l []Write) {
+	w := s.Doing[id]
+	if w == nil || len(w.Asked) == 0 {
+		return nil
+	}
+	for _, e := range s.parts(id) {
+		left := slices.DeleteFunc(slices.Clone(e.After), func(x string) bool { o := s.final(x); return o != nil && slices.Contains(w.Asked, o.ID) })
+		switch {
+		case len(left) == len(e.After):
+		case e.ID == id:
+			d["after"] = left
+		default:
+			l = append(l, update("items/"+e.ID, Doc{"after": left}))
+		}
+	}
+	return l
 }
 
 // shortly cuts a text that is longer than it may be.

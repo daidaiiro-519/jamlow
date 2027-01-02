@@ -113,9 +113,10 @@ func (s *State) waitsFor(id, other string, seen []string) bool {
 	if slices.Contains(seen, id) {
 		return false
 	}
-	on, i := []string{}, s.item(id)
+	// It is not accepted before those whose result it uses either.
+	on, i := s.before(id), s.item(id)
 	if w := i.going(); w != nil && w.Wait != nil {
-		on = w.Wait.After
+		on = append(on, w.Wait.After...)
 	}
 	return slices.ContainsFunc(on, func(x string) bool { return s.waitsFor(x, other, append(seen, id)) })
 }

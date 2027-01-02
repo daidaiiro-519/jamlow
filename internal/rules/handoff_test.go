@@ -193,9 +193,17 @@ func TestWorkWhoseFormerStoppedAsksThePersonOnce(t *testing.T) {
 	if x.Act != Yours || !strings.Contains(s.Doing["B"].Wait.Text, "「データの形式」の作業が終わらないため、続けるかを判断") {
 		t.Errorf("%+v %+v", x, s.Doing["B"].Wait)
 	}
+	// Whoever goes on does so without that one, and is not held up by it again.
+	c := s.Resume("B", "", 5000)
+	written(t, c, "items/B", `{"after":[],"asked":5000,"stage":"実装の開始"}`)
+	done(t, s, c)
 	done(t, s, work(s, "B", "beat", 5000))
 	wait.T = 6000
 	refused(t, s.Work(wait), "確認済みです")
+	s.keep(t, c)
+	if l := s.before("B"); len(l) != 0 {
+		t.Error(l)
+	}
 }
 
 // c9: a single conversation does one after the other, and the next one is not shown as stopped.
@@ -234,4 +242,94 @@ func TestOnlyWhatCanBeUsedIsHandedOver(t *testing.T) {
 	refused(t, say(s, "A", ToUse, "B", "決まりました", strings.Repeat("長", 201), 3000), "200文字以内")
 	s.Sent["B"].State = "done"
 	refused(t, say(s, "A", ToUse, "B", "決まりました", "x", 3000), "終わっているため")
+}
+
+// back is B, handed in, after A, whose result it uses, was sent back.
+func back(t *testing.T) *State {
+	t.Helper()
+	s := pair(t)
+	proves(s, "A", 3000, 0)
+	proves(s, "B", 3000, 0, 1)
+	handed(t, s, "A", 4000)
+	handed(t, s, "B", 4000)
+	c := s.Do(Press{Do: "step", ID: "A", What: "refuse", Text: "日付が違う", T: 5000})
+	done(t, s, c)
+	s.Events = map[string]*Events{"A": {List: map[string]Event{"x": {At: 5000, Kind: SentBack, Of: "A", By: Person}}}}
+	s.keep(t, c)
+	done(t, s, work(s, "A", "begin", 5100))
+	done(t, s, work(s, "B", "begin", 5100, "検証"))
+	return s
+}
+
+func TestOnlyARepairThatReachedItCounts(t *testing.T) {
+	// A check that fails repairs nothing.
+	s := back(t)
+	r := s.Runs["A"]
+	r.List = append(r.List, Run{Accept: 0, Want: "出る", Got: "出ない", At: 6000})
+	s.Runs["A"] = r
+	proves(s, "B", 6500, 0, 1)
+	refused(t, work(s, "B", "finish", 7000), "差し戻されています")
+	// Nor does what went to another one.
+	name := "一覧の印刷"
+	s.Words["C"] = &Words{Ask: &name, Answers: s.Words["B"].Answers, Accept: s.Words["B"].Accept}
+	s.Entries = append(s.Entries, &Entry{ID: "C", After: []string{"A"}})
+	s.Sent["C"] = &Status{Answer: "案", At: 20, State: "working"}
+	done(t, s, say(s, "A", ToUse, "C", "印刷の形式が決まりました", "print.json", 7100))
+	refused(t, work(s, "B", "finish", 7200), "差し戻されています")
+	// Handed in again, it is repaired from its last check on, and the acceptance changes nothing about that.
+	proves(s, "A", 8000, 0)
+	handed(t, s, "A", 8100)
+	refused(t, work(s, "B", "finish", 8200), "一覧が出る")
+	proves(s, "B", 8300, 0, 1)
+	done(t, s, s.Do(Press{Do: "step", ID: "A", What: "accept", T: 9000}))
+	handed(t, s, "B", 9100)
+}
+
+func TestWhatIsWithdrawnHoldsNothingUp(t *testing.T) {
+	s := back(t)
+	s.find("A").Merged = &Merged{Into: "A", Kind: "out", Why: "不要", At: 6000}
+	handed(t, s, "B", 7000)
+}
+
+func TestNothingHandedOverIsLost(t *testing.T) {
+	// It comes with the end of a work too.
+	s := pair(t)
+	s.Sent["B"].State = "open"
+	s.Doing["B"] = &Work{Steps: []string{"要望の確認", "案の作成"}, At: 2000, Beat: 2000}
+	done(t, s, say(s, "A", ToUse, "B", "形式が決まりました", "format.json", 3000))
+	if c := work(s, "B", "end", 4000); len(c.Passed) != 1 {
+		t.Errorf("%+v", c)
+	}
+	// It stays where the person asks for another plan of the item it came from.
+	s = pair(t)
+	done(t, s, say(s, "A", ToRedo, "B", "形式を変えました", "format.json", 3000))
+	c := s.Do(Press{Do: "step", ID: "A", What: "redo", Text: "別の形で", T: 4000})
+	done(t, s, c)
+	s.keep(t, c)
+	if c := work(s, "B", "beat", 5000); len(c.Passed) != 1 || c.Passed[0].Kind != ToRedo {
+		t.Errorf("%+v", c.Passed)
+	}
+	// What the page ends reads nothing.
+	s = pair(t)
+	proves(s, "B", 2500, 0, 1)
+	done(t, s, say(s, "A", Asks, "B", "幅は足りますか", "", 3000))
+	c = s.Work(Operation{Do: "finish", ID: "B", T: 4000, Page: true})
+	done(t, s, c)
+	s.keep(t, c)
+	if len(c.Passed) != 0 || len(s.find("B").Got) != 0 || len(s.passed("B")) != 1 {
+		t.Errorf("%+v %+v", c.Passed, s.find("B").Got)
+	}
+	// An open change holds the item, even once its line is gone.
+	s = pair(t)
+	s.Doing["B"].Got = []Got{{From: "A", Line: 2500, At: 2600, Open: true}}
+	proves(s, "B", 3000, 0, 1)
+	refused(t, work(s, "B", "finish", 4000), "まだ確かめていません")
+}
+
+func TestNeitherWaitsForTheOneThatUsesItsResult(t *testing.T) {
+	s, n := pair(t), pair(t)
+	n.Doing["A"].Wait = &Wait{Text: "画面の確認", At: 3000, After: []string{"B"}}
+	if l := strings.Join(s.Broken(n, []string{"doing/A"}), "\n"); !strings.Contains(l, "お互いに待つと") {
+		t.Error(l)
+	}
 }

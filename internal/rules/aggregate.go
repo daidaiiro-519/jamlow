@@ -339,7 +339,24 @@ func (i *Item) unproven() string {
 
 // decided writes a decision of the person. The work that went on until then was
 // for the decision before it, so that it ends with it.
-func (i *Item) decided(w Write) []Write { return append([]Write{w}, i.rested()...) }
+func (i *Item) decided(w Write) []Write {
+	l := append([]Write{w}, i.rested()...)
+	if i.work == nil || !slices.ContainsFunc(i.work.Lines, func(x Line) bool { return x.Pass != nil }) {
+		return l
+	}
+	// What was handed over may not have been read yet: it stays with the item.
+	for _, kept := range i.told(nil) {
+		d, is := w.Data.(Doc)
+		if !is || w.Path != kept.Path {
+			l = append(l, kept)
+			continue
+		}
+		for k, v := range kept.Data.(Doc) {
+			d[k] = v
+		}
+	}
+	return l
+}
 
 func (i *Item) rested() []Write {
 	if i.work == nil {
@@ -481,7 +498,7 @@ func (i *Item) step(what, words string, t int64) Command {
 			}
 			c.Writes = append(c.Writes, i.awaiting(at, t))
 		default:
-			c.Writes = append(c.Writes, i.rested()...)
+			c.Writes = i.decided(c.Writes[0])
 		}
 		return c
 	}
@@ -589,7 +606,9 @@ type Operation struct {
 	// Queue and Again belong to the results that go from work to work (handoff.go).
 	Queue []string `json:"queue,omitempty" jsonschema:"with begin, only where no other conversation can be started: ids of the adopted items that this conversation does afterwards, in this order. The page shows them as next, not as stopped"`
 	Again []string `json:"again,omitempty" jsonschema:"once a change came in passed: ids of the conditions it touches, which are then verified again, or none alone where it touches none. Before that the item cannot be handed over"`
-	Talk  []Line   `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
+	// Page tells that the page itself ends the work: nobody reads there what arrives.
+	Page bool   `json:"page,omitempty" jsonschema:"leave out"`
+	Talk []Line `json:"talk,omitempty" jsonschema:"1 to 3 lines in which the six tell what the work has just shown, as page.md describes. The first says what failed (bad), was decided or went well (good) or was found (see), with kind and data; the lines after it answer what was done about it. Left out where nothing happened"`
 	// Playback is what the six make of the works before, once a day.
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
 	// Past are the items whose wishes the plan starts from.
@@ -642,7 +661,7 @@ func (s *State) work(o Operation) Command {
 	// What other works handed over reaches this one with whatever it does next.
 	var came []Passed
 	got := i.got()
-	if is {
+	if is && !o.Page {
 		if got, bad = i.settle(got, o.Again); bad != "" {
 			return no(bad)
 		}
@@ -761,14 +780,14 @@ func (s *State) work(o Operation) Command {
 		if is && i.Stage() == Making && i.state() == "working" {
 			// After a look at a wish about it, it waits to be begun as before.
 			if b := s.start(o.ID); b != nil && !(now.Wait != nil && now.Wait.Begin) {
-				return done("の作業を終了します。", append([]Write{i.awaiting(i.status.At, o.T)}, i.told(talk)...)...)
+				return hand(done("の作業を終了します。", append([]Write{i.awaiting(i.status.At, o.T)}, i.told(talk)...)...))
 			}
 			return no("「" + i.title + "」は「実装」の段階です。検証結果を保存して、finish で受け入れを依頼してください。")
 		}
 		if l := i.planned(talk); is && len(l) > 0 {
-			return done("の作業を終了します。", l...)
+			return hand(done("の作業を終了します。", l...))
 		}
-		return done("の作業を終了します。", append([]Write{{Op: "delete", Path: path}}, i.told(talk)...)...)
+		return hand(done("の作業を終了します。", append([]Write{{Op: "delete", Path: path}}, i.told(talk)...)...))
 	case "next":
 		if w.Step++; w.Step >= len(w.Steps) {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")

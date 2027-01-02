@@ -103,7 +103,8 @@ func (c Conversation) within(most int) Conversation {
 		func(x Line) bool { return !x.begins() },
 		// Whoever it was handed to may not have read it yet.
 		func(x Line) bool { return x.Kind != "bad" && x.Pass == nil },
-		func(x Line) bool { return x.Pass == nil })
+		func(x Line) bool { return x.Pass == nil },
+		func(x Line) bool { return x.Pass == nil || x.Pass.Kind != ToRedo })
 }
 
 // shortened leaves at most so many: first those that the first rule lets go,

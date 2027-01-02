@@ -240,7 +240,7 @@ func TestNoneWaitsForItself(t *testing.T) {
 	for _, x := range []*State{s, n} {
 		done(t, x, work(x, "D", "begin", 50))
 	}
-	// Only what is really waited for counts, not whose result is used.
+	// A is accepted only after D, whose result it uses.
 	s.find("A").After, n.find("A").After = []string{"D"}, []string{"D"}
 	for _, x := range []*State{s, n} {
 		for id, on := range map[string]string{"B": "D", "C": "B"} {
@@ -248,7 +248,7 @@ func TestNoneWaitsForItself(t *testing.T) {
 			x.Doing[id].Wait = &Wait{Text: "検証", At: 55, After: []string{on}}
 		}
 	}
-	for on, bad := range map[string]bool{"A": false, "B": true, "C": true} {
+	for on, bad := range map[string]bool{"A": true, "B": true, "C": true} {
 		n.Doing["D"].Wait = &Wait{Text: "検証", At: 55, After: []string{on}}
 		if l := strings.Join(s.Broken(n, []string{"doing/D"}), "\n"); strings.Contains(l, "お互いに待つと") != bad {
 			t.Errorf("%s: %q", on, l)
