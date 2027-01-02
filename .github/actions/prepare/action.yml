@@ -1,0 +1,26 @@
+# 画面の検査に使うフォント、ブラウザ、Node、Go、Pythonの準備。フォントとブラウザは保存した物を使い、ないときだけダウンロードする。
+# PRどうしでは保存した物を共有できないので、mainで保存する（.github/workflows/prepare.yml）。
+name: 検査の準備
+description: 検査に使うフォント、ブラウザ、言語を準備する
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with: {node-version-file: web/page/package.json, cache: npm, cache-dependency-path: 'web/*/package-lock.json'}
+    - uses: actions/setup-go@v7
+      with: {go-version-file: go.mod}
+    - uses: actions/setup-python@v7
+      with: {python-version: '3.15'}
+    - id: version
+      shell: bash
+      run: echo "key=$ImageOS-$(node -p 'require("./web/page/package.json").devDependencies.playwright')" >> "$GITHUB_OUTPUT"
+    - name: フォントとブラウザの読み込み
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/fonts
+          ~/.cache/ms-playwright
+        key: screens-${{ steps.version.outputs.key }}-${{ hashFiles('.github/actions/prepare/*') }}
+    - name: フォントとブラウザの準備
+      shell: bash
+      run: .github/actions/prepare/prepare.sh

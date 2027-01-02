@@ -1,0 +1,19 @@
+# 検査に使うフォントとブラウザを、すべてのPRで使えるように、mainで保存する（約1分）。7日間使わないと削除されるので、毎日使用する。
+name: 検査の準備
+on:
+  push:
+    branches: [main]
+    paths: ['.github/actions/prepare/**', .github/workflows/prepare.yml, web/page/package.json]
+  schedule: [{cron: '30 22 * * *'}] # 日本時間の7時30分
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    name: フォントとブラウザの保存
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/prepare
