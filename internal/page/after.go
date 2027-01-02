@@ -44,6 +44,7 @@ type Bundle struct {
 // brings up to date, and answers with what to publish and to store. Nothing is
 // kept of it: called again it finds what is left to do.
 func (p *Page) Save(top, link string, in Saving, with Bundle, now time.Time) (Saved, error) {
+	// Data with faults in its form is refused there, whatever came with it.
 	if p.partly {
 		return p.save(top, link, in, now)
 	}
@@ -114,12 +115,12 @@ func (p *Page) Save(top, link string, in Saving, with Bundle, now time.Time) (Sa
 	if !slices.Contains(in.Skip, "widget") {
 		w = n.Widget(t)
 	}
+	if w != nil && w.Keep(top) != nil && w.Keep("") != nil {
+		s.Todo, w = append(s.Todo, "ウィジェットのファイルを書けません。もう一度 save を実行する"), nil
+	}
 	if w != nil && len(w.Others) > 0 && in.Live == "" {
 		s.Widget = w
 	} else if w != nil {
-		if err := w.Keep(top); err != nil {
-			return Saved{}, err
-		}
 		files := []Publish{{As: "data.json", Path: w.File}}
 		if len(w.Others) > 0 {
 			var err error

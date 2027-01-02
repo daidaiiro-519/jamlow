@@ -319,6 +319,39 @@ func TestWhatIsPutIntoFiles(t *testing.T) {
 	}
 }
 
+// Two changes of one document go into one file, which holds both.
+func TestTwoChangesOfOneDocument(t *testing.T) {
+	p := accepted(t).read()
+	calls, rest, err := p.Filed(t.TempDir(), []Write{
+		{Op: "merge", Path: "items/P-90", Version: 1, Data: backup.Doc{"rank": "a"}},
+		{Op: "merge", Path: "items/P-90", Version: 1, Data: backup.Doc{"lines": []any{"x"}}},
+	})
+	if err != nil || len(rest) != 0 || len(calls) != 1 || len(calls[0]) != 1 {
+		t.Fatal(calls, rest, err)
+	}
+	doc := get(t, "", calls[0][0].File)
+	for _, part := range []string{`"rank":"a"`, `"lines":["x"]`, `"trouble"`} {
+		if !strings.Contains(strings.ReplaceAll(doc, " ", ""), part) {
+			t.Error(part, doc)
+		}
+	}
+}
+
+// A place that can't be written is no reason to leave the rest undone.
+func TestTheWidgetFindsAnotherPlace(t *testing.T) {
+	top, d := repo(t, filepath.Join(t.TempDir(), "app"), "app"), accepted(t)
+	if err := os.MkdirAll(filepath.Join(top, ".jamlow"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, ".jamlow", "widget"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, _ := d.save(top, Saving{}, bundle(t))
+	if s.Commit == nil || !slices.ContainsFunc(s.Publish, func(x Publish) bool { return x.As == "data.json" }) {
+		t.Errorf("%+v", s)
+	}
+}
+
 // What the page does not hold yet is not in the backup either: the next save
 // would take it for lost. Where the page or the widget can't be published, the
 // rest goes on without it.

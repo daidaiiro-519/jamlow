@@ -31,6 +31,9 @@ func (p *Page) Filed(top string, all []Write) (calls [][]FileWrite, rest []Write
 	gone := slices.ContainsFunc(all, func(w Write) bool { return w.Op == "delete" })
 	out := &filed{dir: dir, size: callBytes}
 	rest = []Write{}
+	if all, err = p.single(all); err != nil {
+		return nil, nil, err
+	}
 	type file struct {
 		FileWrite
 		doc backup.Doc
@@ -72,6 +75,35 @@ func (p *Page) Filed(top string, all []Write) (calls [][]FileWrite, rest []Write
 		}
 	}
 	return out.calls, rest, nil
+}
+
+// single has one write for a document that is written more than once: each goes
+// on from what the one before leaves, and a file holds all of it.
+func (p *Page) single(all []Write) ([]Write, error) {
+	at, l := map[string]int{}, []Write{}
+	for _, w := range all {
+		c, id := w.at()
+		path := c + "/" + id
+		i, again := at[path]
+		if !again || w.Op == "delete" || l[i].Op == "delete" || p.data[c] == nil {
+			at[path] = len(l)
+			l = append(l, w)
+			continue
+		}
+		next, err := numbered(w.Data)
+		if err != nil {
+			return nil, err
+		}
+		if w.Op != "set" {
+			was, err := p.after(l[i])
+			if err != nil {
+				return nil, err
+			}
+			next = merged(was, next)
+		}
+		l[i].Op, l[i].Data = "set", next
+	}
+	return l, nil
 }
 
 // desk is a new folder for the files of one answer. Another conversation may
