@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
 const here=dirname(fileURLToPath(import.meta.url)),repo=join(here,'../..'),out=join(here,'out')
 /** What the page is made from. */
-const MADE=['web/page/src','CHANGELOG.md','web/page/changes.mjs','web/page/build.mjs','web/page/vite.config.mjs','web/page/package.json','web/page/package-lock.json','internal/format/tokens.json','internal/rules','cmd/rules','go.mod']
+const MADE=['web/page/src','CHANGELOG.md','web/page/changes.mjs','web/page/build.mjs','web/page/vite.config.mjs','web/page/package.json','web/page/package-lock.json','internal/format/tokens.json','internal/format/members.json','internal/rules','cmd/rules','go.mod']
 const run=(cmd,args,o={})=>execFileSync(cmd,args,{cwd:repo,encoding:'utf8',stdio:['ignore','pipe','inherit'],...o})
 rmSync(out,{recursive:true,force:true});mkdirSync(out)
 const go={...process.env,GOTOOLCHAIN:readFileSync(join(repo,'go.mod'),'utf8').match(/^toolchain (\S+)/m)[1]},wasm=join(out,'rules.wasm')

@@ -40,7 +40,7 @@ func library() *State {
 
 func words(ids ...string) Replay {
 	r := Replay{Next: &Change{Who: "flow", Say: "失敗した検査だけを、やり直す", Measure: "requests"}}
-	for _, m := range turns {
+	for _, m := range six {
 		x := Said{Who: m, Kind: "good", Say: "うまくいった"}
 		for _, id := range ids {
 			x.Data = append(x.Data, Ref{Kind: OfAdopt, ID: id})

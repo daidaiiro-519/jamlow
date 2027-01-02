@@ -94,6 +94,8 @@ type Result struct {
 	Principles []Common `json:"principles,omitempty" jsonschema:"the principles of this stage: decide by them. Read the document of a situation (場面の例) only where it fits. A plan names those it used in checked.principles, a result tells what was done by them in inside.principles"`
 	// Handed is the one thing to change that the last look back handed to this stage.
 	Handed string `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
+	// Memories are what those who take the stage said themselves before.
+	Memories map[string][]rules.Memory `json:"memories,omitempty" jsonschema:"what each of those who take the stage said itself before, good or bad: start from it, and do not fall for the same thing twice. It changes no fact, number or pass criterion"`
 	// Known is what the makers have learned, for the one who makes the plan.
 	Known []Known `json:"known,omitempty" jsonschema:"what was learned and what the person remarked three times or more: use each in the plan, and write how in checked.uses of the plan"`
 	// Calls are the writes of a move, which are too many for one call.
@@ -295,7 +297,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		}
 		all = append(all, Change{Op: "set", Path: "runs/" + o.ID, Data: result})
 	}
-	o.Kinds = p.guided(o.ID)
+	o.Kinds, o.Looks = p.guided(o.ID), p.review() != nil
 	if field(p.data["answers"][o.ID], "answer") != "" {
 		o.Used = followed(p.data["plans"][o.ID])
 	}
@@ -351,6 +353,21 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		}
 		if len(c.Roles) > 0 {
 			r.Principles = commons(o.Kinds(c.Roles), before)
+			// A look back that comes with this begin is remembered already.
+			after := *p.rules
+			for _, w := range c.Writes {
+				if b, is := w.Data.(*rules.Playback); is {
+					after.Playback = b
+				}
+			}
+			for _, m := range c.Roles {
+				if l := after.Memories(m); len(l) > 0 {
+					if r.Memories == nil {
+						r.Memories = map[string][]rules.Memory{}
+					}
+					r.Memories[m] = l
+				}
+			}
 			if slices.Contains(c.Roles, "flow") || slices.Contains(c.Roles, "live") {
 				c.Text += recall(o.Used)
 			}
