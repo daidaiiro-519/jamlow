@@ -309,6 +309,16 @@ func TestNothingHandedOverIsLost(t *testing.T) {
 	if c := work(s, "B", "beat", 5000); len(c.Passed) != 1 || c.Passed[0].Kind != ToRedo {
 		t.Errorf("%+v", c.Passed)
 	}
+	// What reached a work stays where the person sends its own item back.
+	s = pair(t)
+	done(t, s, say(s, "A", ToRedo, "B", "形式を変えました", "format.json", 3000))
+	s.Doing["B"].Got = []Got{{From: "A", Line: 3000, At: 3100, Open: true}}
+	c = s.Do(Press{Do: "step", ID: "B", What: "redo", Text: "別の形で", T: 4000})
+	done(t, s, c)
+	s.keep(t, c)
+	if g := s.find("B").Got; len(g) != 1 || !g[0].Open {
+		t.Errorf("%+v", g)
+	}
 	// What the page ends reads nothing.
 	s = pair(t)
 	proves(s, "B", 2500, 0, 1)
@@ -330,6 +340,24 @@ func TestNeitherWaitsForTheOneThatUsesItsResult(t *testing.T) {
 	s, n := pair(t), pair(t)
 	n.Doing["A"].Wait = &Wait{Text: "画面の確認", At: 3000, After: []string{"B"}}
 	if l := strings.Join(s.Broken(n, []string{"doing/A"}), "\n"); !strings.Contains(l, "お互いに待つと") {
+		t.Error(l)
+	}
+}
+
+// Once repaired, what uses it is looked at like any other: an item without results does not pass as sound.
+func TestWhatWasNeverVerifiedIsFoundAfterARepairToo(t *testing.T) {
+	s := back(t)
+	proves(s, "A", 6000, 0)
+	handed(t, s, "A", 6100)
+	proves(s, "B", 6500, 0, 1)
+	handed(t, s, "B", 7000)
+	if l := s.Unsound(); len(l) != 0 {
+		t.Error(l)
+	}
+	r := s.Runs["B"]
+	r.List = nil
+	s.Runs["B"] = r
+	if l := s.Unsound(); len(l) != 1 || !strings.Contains(l[0], "B：") {
 		t.Error(l)
 	}
 }

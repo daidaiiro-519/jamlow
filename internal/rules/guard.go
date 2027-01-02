@@ -280,10 +280,9 @@ func (s *State) Unsound() []string {
 			continue
 		}
 		i := s.item(e.ID)
-		// What it uses has changed since: its situation tells that it has to be verified again.
-		if i.moved > 0 {
-			continue
-		}
+		// Where what it uses has changed since, its situation tells that it has
+		// to be verified again. Here counts only whether it was verified at all.
+		i.redo, i.open, i.late, i.fixed = make([]int64, len(i.conditions)), nil, nil, 0
 		if why := i.unproven(); why != "" {
 			bad = append(bad, e.ID+"：「受け入れ」の段階ですが、"+why+"最後の採用か差し戻しの後に確かめた結果だけを数えます。work の begin で検証を始め、確かめ直してください。")
 		}

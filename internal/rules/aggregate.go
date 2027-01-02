@@ -341,10 +341,10 @@ func (i *Item) unproven() string {
 // for the decision before it, so that it ends with it.
 func (i *Item) decided(w Write) []Write {
 	l := append([]Write{w}, i.rested()...)
-	if i.work == nil || !slices.ContainsFunc(i.work.Lines, func(x Line) bool { return x.Pass != nil }) {
+	if i.work == nil || len(i.work.Got) == 0 && !slices.ContainsFunc(i.work.Lines, func(x Line) bool { return x.Pass != nil }) {
 		return l
 	}
-	// What was handed over may not have been read yet: it stays with the item.
+	// What was handed over may not have been read yet, and what reached it is not told twice: both stay with the item.
 	for _, kept := range i.told(nil) {
 		d, is := w.Data.(Doc)
 		if !is || w.Path != kept.Path {
