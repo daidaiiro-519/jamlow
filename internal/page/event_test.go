@@ -255,6 +255,29 @@ func TestAChangeWithoutAnEventIsFound(t *testing.T) {
 	}
 }
 
+// Opening the notice of a goal only keeps when that was. What the goal says is
+// still found when it was changed directly.
+func TestOpeningTheNoticeOfAGoalIsNoChange(t *testing.T) {
+	l := newShelf(t)
+	l.fine(l.store("merge", "goals/product", `{"next":{"text":"予約を、電話なしで終えられる状態にする。","why":"電話の時間に限りがある","at":1790000000001,"conds":[{"name":"予約を、画面だけで終えられる","items":[]}]}}`))
+	l.data["goals"]["product"]["seen"] = json.Number("1790000000005")
+	if b := l.page().bypassed(); len(b) > 0 {
+		t.Fatal(b)
+	}
+	l.data["goals"]["product"]["next"].(map[string]any)["text"] = "別のゴール"
+	if b := strings.Join(l.page().bypassed(), "\n"); !strings.Contains(b, "プロダクトゴール（goals/product）を、操作を使わずに直接変更した跡") {
+		t.Fatal(b)
+	}
+	// An event of 0.63.1 or before has the time somebody looked in its mark.
+	goal := rules.Doc{"text": "予約を、電話なしで終えられる状態にする。", "seen": json.Number("1790000000005")}
+	whole := rules.MarkOf("plans/x", goal)
+	before := map[string]*rules.Events{"product": {List: map[string]rules.Event{"1": {At: 1, Changes: []rules.Changed{{Path: "goals/product", To: whole}}}}}}
+	all := func(string) bool { return true }
+	if b := rules.Bypassed(before, map[string]rules.Doc{"goals/product": goal}, all); len(b) > 0 {
+		t.Fatal(b)
+	}
+}
+
 // A page that was used before there were events keeps its whole history: read
 // as it is, moved on its own with the first operation, or all at once.
 func TestTheHistoryOfBeforeStays(t *testing.T) {
