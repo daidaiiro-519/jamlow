@@ -10,7 +10,7 @@ const E={goals:{},wishes:{'W-901':{said:'返却日を通知してほしい',at:T
  runs:{'P-94':good(1)},
  doing:{'P-91':work(['設計','実装','検証'],1,3),'P-92':work(['設計','実装','検証'],2,12),'W-901':work(['要望の確認','案の作成'],0,1)}};
 const stub=src.slice(src.indexOf('const stub=')+11,src.indexOf('await Promise.all')).trim().replace(/;$/,'').replace('window.D=D;',()=>`const E=${JSON.stringify(E)};for(const c in D)if(!['goals','product'].includes(c))D[c]={};for(const c in E)D[c]=E[c];D.product={...D.product,playback:{at:1,until:1,day:'1月14日',items:['P-94'],say:[{who:'live',kind:'bad',say:'予約中の本も、延長できてしまった',data:[{kind:'adopt',id:'P-94',label:'採用：棚の地図（案A）'}]}]}};D.talk={};D.mixes={};D.order={now:{ids:[]}};window.D=D;document.addEventListener('DOMContentLoaded',()=>document.title='図書館アプリ');`);
-const six6=JSON.parse(fs.readFileSync(__dirname+'/../../../internal/format/members.json','utf8')),DOCS=__dirname+'/../../../plugins/jamlow/skills/jamlow/details';
+const six6=JSON.parse(fs.readFileSync(__dirname+'/../../../internal/format/members.json','utf8')),DOCS=__dirname+'/../../../plugins/jamlow/skills/jamlow/details/members';
 let bad=0;
 require('http').createServer((q,s)=>{s.setHeader('content-type',q.url=='/'?'text/html':'application/octet-stream');try{s.end(fs.readFileSync(R+(q.url=='/'?'/index.html':q.url)))}catch{s.statusCode=404;s.end()}}).listen(8431,async()=>{const b=await chromium.launch();
 await Promise.all([320,390,1180].map(async W=>{const p=await b.newPage({viewport:{width:W,height:820}});p.setDefaultTimeout(9000);p.on('pageerror',e=>{bad++;console.log('ERR session',W,e.message)});await p.clock.install({time:T});await p.addInitScript('('+stub+')(false)');

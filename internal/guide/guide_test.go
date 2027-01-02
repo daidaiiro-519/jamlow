@@ -29,8 +29,8 @@ func TestText(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(skill, File(id))); name == "" || err != nil {
 			t.Error(id, err)
 		}
-		for _, s := range strings.Split(text, "（guide/")[1:] {
-			if _, err := os.Stat(filepath.Join(skill, "guide", s[:strings.Index(s, "）")])); err != nil {
+		for _, s := range strings.Split(text, "場面の例（")[1:] {
+			if _, err := os.Stat(filepath.Join(skill, "../references/principles", s[:strings.Index(s, "）")])); err != nil {
 				t.Error(err)
 			}
 		}

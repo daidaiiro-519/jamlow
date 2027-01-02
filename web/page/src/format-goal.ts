@@ -53,11 +53,11 @@ export interface Choice {
  */
 export interface Design {
   /**
-   * 使うデザインパターン
+   * 使うデザインパターン。この案で使うパターンと、使い方
    */
   patterns?: Applied[]
   /**
-   * 読み書きするデータ
+   * この案で読み書きするデータ。今あるデータを先に探す
    */
   data?: Datum[]
   /**
@@ -71,13 +71,13 @@ export interface Applied {
    */
   name: string
   /**
-   * この案での使い方
+   * この案での使い方。何を、どこで判定するか、または処理するかを書く
    */
   how: string
 }
 export interface Datum {
   /**
-   * データの名前
+   * データの名前。コレクションか表と、その中の値の名前を、コードのとおりに書く
    */
   name: string
   /**
@@ -104,7 +104,7 @@ export interface Aim {
    */
   from?: Ref[]
   /**
-   * 使う場面
+   * 人がこの目的で使う場面。案は、すべての場面で目的を満たす
    */
   scenes?: Moment[]
   /**

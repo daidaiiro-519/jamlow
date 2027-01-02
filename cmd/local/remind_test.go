@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -81,7 +82,7 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	top, app := t.TempDir(), transport.App
 	t.Cleanup(func() { transport.App = app })
 	transport.App = func() (string, error) { return filepath.Join(top, "scripts", "jamlow"), nil }
-	details := filepath.Join(top, "details")
+	details := filepath.Join(top, "details", "members")
 	if err := os.MkdirAll(details, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -107,12 +108,12 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	if !strings.Contains(s, "P-90（検証）") || !strings.Contains(s, "steps of live") || strings.Contains(s, "steps of flow") || !strings.Contains(s, "steps of tune") {
 		t.Error(s)
 	}
-	for _, want := range []string{"common.md\nAIとの共創の原則", "guide/checking.md\n検証の原則", "採用した案で使った原則：守る条件は"} {
+	for _, want := range []string{"common.md\nAIとの共創の原則", "principles/checking.md\n検証の原則", "採用した案で使った原則：守る条件は"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("%q is lost: %s", want, s)
 		}
 	}
-	if strings.Contains(s, "guide/design.md\n") {
+	if strings.Contains(s, "principles/design.md\n") {
 		t.Error("the principles of the step before:", s)
 	}
 	for name, s := range map[string]string{"a new conversation": told("startup", 0), "the next day": told("compact", 25*time.Hour)} {
@@ -133,6 +134,23 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	}
 	if at := strings.Index(s, "次のファイルも読む："); at < 0 || !strings.Contains(s[at:], "design.md") || strings.Contains(s[at:], "mix.md") {
 		t.Error("what did not fit is not named:", s[len(s)-600:])
+	}
+	// Many works, each with many principles, leave room for the documents of the first.
+	for n := range 30 {
+		write(fmt.Sprintf(`{"op":"set","path":"doing/Q-%02d","data":{"steps":["検証"],"step":0,"roles":["live"],"kinds":["newer"],"used":["%s"]}}`, n+10, strings.TrimSuffix(strings.Repeat(`守る条件は、データを変える所で守る","`, 20), `","`)))
+	}
+	s = told("compact", 0)
+	if n := len([]rune(s)); n >= 10000 || !strings.Contains(s, "ほかにも作業中のアイテムが25件") || !strings.Contains(s, "steps of live") {
+		t.Error(n, s)
+	}
+	// Those that are only counted still get the documents of who does them.
+	write(`{"op":"set","path":"doing/Z-99","data":{"steps":["実装"],"step":0,"roles":["flow"]}}`)
+	if s = told("compact", 0); strings.Contains(s, "Z-99") || !strings.Contains(s, "steps of flow") && !strings.Contains(s, "flow.md") {
+		t.Error(s)
+	}
+	write(`{"op":"delete","path":"doing/Z-99"}`)
+	for n := range 30 {
+		write(fmt.Sprintf(`{"op":"delete","path":"doing/Q-%02d"}`, n+10))
 	}
 	// A work that an earlier version began doesn't say whose documents it needs.
 	write(`{"op":"set","path":"doing/P-90","data":{"steps":["検証"],"step":0}}`)
@@ -230,5 +248,59 @@ func TestTheLookBackComesBeforeTheEndOfTheWork(t *testing.T) {
 				t.Error("a second time")
 			}
 		})
+	}
+}
+
+// A work that is being built goes on with the scope and the conditions that the
+// person adopted, as they were read last.
+func TestASummarisedConversationKeepsWhatWasAdopted(t *testing.T) {
+	dir := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData"} {
+		t.Setenv(k, filepath.Join(dir, "home"))
+	}
+	t.Setenv("CLAUDE_PROJECT_DIR", dir)
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	if err := call(ctx, "connect", []string{"--page", mine}, nil, new(bytes.Buffer)); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"--files"}
+	for name, text := range map[string]string{
+		"items":   `{"id":"P-90","version":1,"data":{"title":"本の検索","kind":"product","trouble":"t","rank":"r","at":1,"scope":{"change":["検索の欄"],"keep":["本の並び順"]},"took":[{"id":"P-91","accept":[0]}]}}` + "\n" + `{"id":"P-91","version":1,"data":{"title":"著者の検索","kind":"product","trouble":"t","rank":"r","at":1}}`,
+		"plans":   `{"id":"P-90","version":1,"data":{"ask":"本の検索","trouble":"t","accept":[{"name":"題名で探せる","given":"本がある","do":"題名を入れる","see":"その本だけが出る"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}` + "\n" + `{"id":"P-91","version":1,"data":{"ask":"著者の検索","trouble":"t","accept":[{"name":"著者で探せる","given":"本がある","do":"著者を入れる","see":"その人の本が出る"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}`,
+		"answers": `{"id":"P-90","version":1,"data":{"answer":"一覧","at":1,"state":"working","log":[]}}`,
+		"runs":    "", "mixes": "", "order": "", "goals": "", "wishes": "", "events": "", "doing": "", "product": "", "remarks": "",
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		args = append(args, name+"="+path)
+	}
+	if err := call(ctx, "list", args, nil, new(bytes.Buffer)); err != nil {
+		t.Fatal(err)
+	}
+	start := time.UnixMilli(1811811600000)
+	write := func(roles string) string {
+		remind([]byte(`{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"mcp__claude-artifacts__db_write","tool_input":{"ops":[{"op":"set","path":"doing/P-90","data":{"steps":["設計","実装","検証"],"step":1,"roles":[`+roles+`]}}]}}`), start)
+		return again([]byte(`{"hook_event_name":"SessionStart","session_id":"s","source":"compact"}`), start)
+	}
+	s := write(`"flow"`)
+	for _, want := range []string{"変更する範囲：検索の欄", "変更しない範囲：本の並び順", "条件1「題名で探せる」", "その本だけが出る", "条件2「著者で探せる」"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("%q is lost: %s", want, s)
+		}
+	}
+	if s = write(`"jam"`); strings.Contains(s, "採用した範囲") {
+		t.Error("nothing is adopted yet:", s)
+	}
+	// Where the file is gone, the list tells it.
+	if err := os.Remove(filepath.Join(dir, "plans")); err != nil {
+		t.Fatal(err)
+	}
+	if s = write(`"flow"`); !strings.Contains(s, "list に ids を指定して") {
+		t.Error(s)
 	}
 }

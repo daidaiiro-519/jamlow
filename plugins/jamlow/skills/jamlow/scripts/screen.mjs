@@ -1,4 +1,4 @@
-// プロダクトの画面を、3つの幅で実際に表示し、文字のはみ出し、ボタンの間隔、横スクロールを検査する。続けて4つの端末で表示し、絵の広がりと、横に並ぶ枠と絵のずれ、iPadの向きを変えた後の配置を検査する。使い方は details/screen.md。
+// プロダクトの画面を、3つの幅で実際に表示し、文字のはみ出し、ボタンの間隔、横スクロールを検査する。続けて4つの端末で表示し、絵の広がりと、横に並ぶ枠と絵のずれ、iPadの向きを変えた後の配置を検査する。使い方は details/pictures/screen.md。
 //   node screen.mjs '本の検索=http://localhost:3000/' '予約の完了=http://localhost:3000/book/1 >> button.reserve'
 //   node screen.mjs '本の検索=http://localhost:3000/' --devices 端末.webp   4つの端末の画面を、1枚に並べた画像も作る
 //   node screen.mjs '予約の完了=確認.html' --beside 'ホーム=http://localhost:3000/' --sheet 並べた画像.webp   同じ部品の色と角の丸みを、ほかの画面と比べる
@@ -140,7 +140,7 @@ if(o.devices){// 4つの端末の画面を、1つの画面につき2段に並べ
   await p.setContent(`<!doctype html><style>body{margin:0;padding:12px;width:924px;box-sizing:border-box;height:max-content;font:700 17px/1.4 sans-serif}h1{margin:0 0 6px;font-size:19px}section+section{margin-top:20px}div{display:flex;gap:16px;justify-content:center;margin-bottom:10px}figure{margin:0}img{display:block;box-sizing:border-box;width:100%;border:2px solid #cfd8d4;border-radius:10px;margin-top:4px}</style>${rows.map(({name,shots:[a,b,c,d]})=>`<section><h1>${clean(name)}</h1><div>${figure(a,tall*a.w/a.h)}${figure(b,tall*b.w/b.h)}</div><div>${figure(c,tall*.79)}${figure(d,tall*.79)}</div></section>`).join('')}`)
   await p.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));const size=await p.evaluate(()=>[document.body.offsetWidth,document.body.offsetHeight]),shot='data:image/png;base64,'+(await p.screenshot({clip:{x:0,y:0,width:size[0],height:size[1]},fullPage:true})).toString('base64'),data=await small(p,shot,...size,180000)
   writeFileSync(o.devices,Buffer.from(data.split(',')[1],'base64'));writeFileSync(o.devices.replace(/webp$/,'json'),JSON.stringify({devices:data}))
-  console.log(`4つの端末の画像：${o.devices}（${size.join('×')}）\n次に行うこと：画像を開き、details/screen.md の「4つの端末を見る」に従う。直した後に、${o.devices.replace(/webp$/,'json')} を、内容を会話に書かずに shots/<ID> へ merge で保存し、runs/<ID> の inside.devices に {"alt":"4つの端末の画像の説明","shot":"devices","size":[${size.join(',')}]} を書く`)}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
+  console.log(`4つの端末の画像：${o.devices}（${size.join('×')}）\n次に行うこと：画像を開き、details/pictures/screen.md の「4つの端末を見る」に従う。直した後に、${o.devices.replace(/webp$/,'json')} を、内容を会話に書かずに shots/<ID> へ merge で保存し、runs/<ID> の inside.devices に {"alt":"4つの端末の画像の説明","shot":"devices","size":[${size.join(',')}]} を書く`)}catch(e){await browser.close();stop(`未検証：${e.message}`)}}
 
 if(o.sheet){// ほかの画面と1枚に並べた画像。検査した画面には、オレンジの枠を付ける
  try{const cuts=await Promise.all([...screens,...others].map(async s=>{const p=await open(s,390),h=Math.ceil(Math.max(560,Math.min(1100,await p.evaluate(()=>Math.max(...[...document.body.children].map(e=>e.getBoundingClientRect().bottom),0)+16))));await p.setViewportSize({width:390,height:h});/* 下に固定した部品を、画像の途中に写さない */await p.waitForTimeout(200);const b=await p.screenshot();await p.close();return{...s,src:'data:image/png;base64,'+b.toString('base64')}}))

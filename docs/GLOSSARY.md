@@ -1,7 +1,7 @@
 <!-- web/page/src/terms.ts から作成。直接変更しない。更新：node plugins/build.mjs -->
 # Jamlow ｜ 用語集
 
-[共通の原則](../plugins/jamlow/skills/jamlow/details/common.md)の10に基づく、Jamlowの用語と定義。会話、画面、文書、コードでこの用語を使う。画面の用語集と同じ定義から作成する。書き方の基準は [DESIGN.md](DESIGN.md#言葉) にある。
+[共通の原則](../plugins/jamlow/skills/jamlow/details/principles/common.md)の10に基づく、Jamlowの用語と定義。会話、画面、文書、コードでこの用語を使う。画面の用語集と同じ定義から作成する。書き方の基準は [DESIGN.md](DESIGN.md#言葉) にある。
 
 ## アイテムの段階
 

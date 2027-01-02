@@ -207,7 +207,7 @@ export interface Block {
   sub?: string
 }
 /**
- * looked か none のどちらか1つと、uses を書く。画面のないプロダクトでは looked も none も書かない
+ * looked か none のどちらか1つを書く。画面のないプロダクトでは、どちらも書かない。学びか指摘が届いたときは uses、原則を使ったときは principles、絵があるときは blind も書く。looked と blind の書き方は screen.md と blind.md にある
  */
 export interface Ready {
   /**
@@ -219,7 +219,7 @@ export interface Ready {
    */
   none?: string
   /**
-   * 学びと指摘の使い方
+   * 学びと指摘の使い方。work の known に学びか指摘が届いたときだけ、届いた物を1件ずつ書く。届かなければ、値を入れない
    */
   uses?: Use[]
   /**
@@ -278,7 +278,7 @@ export interface Draw {
 }
 export interface Use {
   /**
-   * 学びか指摘のID
+   * 学びか指摘のID。known に届いた番号を、そのまま書く
    */
   id: string
   /**

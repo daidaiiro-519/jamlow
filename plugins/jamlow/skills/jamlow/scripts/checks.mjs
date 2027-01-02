@@ -1,4 +1,4 @@
-// 作業中のブランチのPRで、GitHubの検査が何回、何分動いたかを読み取り、ファイルに書く。やり直しの判定はしない。使い方は details/page.md の「検証結果の保存」。
+// 作業中のブランチのPRで、GitHubの検査が何回、何分動いたかを読み取り、ファイルに書く。やり直しの判定はしない。使い方は details/data/page.md の「検証結果の保存」。
 //   node checks.mjs --into checks.json        リポジトリのフォルダで実行する。--pr 12 でPRを指定できる（複数のときは繰り返す）
 // 終了コード：0 書いた、2 読み取れない（GitHubを使わない、gh がない、PRがないなど。検査の時間は「未計測」になる）
 import {execFile,execFileSync} from 'node:child_process'

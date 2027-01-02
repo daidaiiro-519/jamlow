@@ -41,6 +41,10 @@ var (
 	remark = regexp.MustCompile(`'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|` + "`(?:\\\\.|[^`\\\\])*`" + `|/\*(?s:.*?)\*/|(?m:^|[\s;{}>])//.*`)
 )
 
+// A 一覧 that says of what (延滞の一覧) is one of the product, and no other word
+// for the バックログ, unless it holds what the バックログ holds.
+var owned = regexp.MustCompile(`((?:^|[^ムク望])の)一覧`)
+
 // shown leaves out what a picture never shows: comments and styles. The rest
 // stays as it is, scripts and attributes too: most pictures write their text
 // from a script, and the words to find are Japanese, which the code around
@@ -69,6 +73,9 @@ func Words(collection string, doc any) (wrong, common []string) {
 		return l, nil
 	}
 	c.words(one["it"], nil, func(at []string, key, s string) {
+		if key == "was" {
+			return
+		}
 		picture := key == "picture" || key == "now"
 		if picture {
 			s = shown(s)
@@ -76,6 +83,7 @@ func Words(collection string, doc any) (wrong, common []string) {
 		for _, f := range agreed.Fine {
 			s = strings.ReplaceAll(s, f, "")
 		}
+		s = owned.ReplaceAllString(s, "$1")
 		for _, t := range agreed.Terms {
 			for _, w := range t.Not {
 				if !strings.Contains(s, w) {

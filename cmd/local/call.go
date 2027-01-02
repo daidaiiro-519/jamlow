@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/daidaiiro-519/jamlow/internal/page"
+	toolsOf "github.com/daidaiiro-519/jamlow/internal/tools"
 	"github.com/daidaiiro-519/jamlow/internal/transport"
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -36,7 +39,7 @@ func tools(ctx context.Context) (*mcp.ClientSession, []*mcp.Tool, error) {
 		}
 		return link, repos, err
 	}
-	s, err := transport.Page(transport.Project{Find: find, Connect: connect, Top: folder, Link: linkOf, Kept: kept})
+	s, err := transport.Page(transport.Project{Find: find, Connect: connect, Top: folder, Link: linkOf, Kept: kept, Memory: memory()})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -115,17 +118,25 @@ func help(ctx context.Context, w io.Writer, command string) error {
 		about := p.Description
 		if name == "files" && p.Items != nil {
 			about = "collection: " + p.Items.Properties["collection"].Description + "\n      path: " + p.Items.Properties["path"].Description
-		} else if len(p.Properties) > 0 {
-			l := []string{}
-			for _, k := range slices.Sorted(maps.Keys(p.Properties)) {
-				l = append(l, strings.TrimSuffix(k+": "+p.Properties[k].Description, ": "))
+		} else if l := p.Properties; len(l) > 0 || p.Items != nil && len(p.Items.Properties) > 0 {
+			of := p
+			if len(l) == 0 {
+				of, about = p.Items, "次の値を持つJSONの配列"
 			}
-			about = strings.Join(l, "\n      ")
+			for _, k := range slices.Sorted(maps.Keys(of.Properties)) {
+				must := ""
+				if slices.Contains(of.Required, k) {
+					must = "（必須）"
+				}
+				about += "\n      " + strings.TrimSuffix(k+must+": "+of.Properties[k].Description, ": ")
+			}
+			about = strings.TrimPrefix(about, "\n      ")
 		}
 		if about != "" {
 			fmt.Fprintf(w, "      %s\n", about)
 		}
 	}
+	fmt.Fprintf(w, "\n例：%s\n", toolsOf.Of(command).Example)
 	return nil
 }
 
@@ -253,6 +264,13 @@ func call(ctx context.Context, command string, args []string, stdin io.Reader, w
 	if err != nil {
 		return err
 	}
+	if r.IsError && r.StructuredContent != nil {
+		// The whole answer goes out as always, and the command fails.
+		if err := json.NewEncoder(w).Encode(r.StructuredContent); err != nil {
+			return err
+		}
+		return errRefused
+	}
 	if r.IsError {
 		said := []string{}
 		for _, x := range r.Content {
@@ -265,9 +283,21 @@ func call(ctx context.Context, command string, args []string, stdin io.Reader, w
 	return json.NewEncoder(w).Encode(r.StructuredContent)
 }
 
+// errRefused ends a command whose answer tells why nothing was decided.
+var errRefused = errors.New("操作を実行していません。理由は refused、次の操作は next にあります。")
+
+// memory is where this machine remembers what was read of a page.
+func memory() string {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(dir, "jamlow", "read")
+}
+
 // serve starts the MCP server of the page.
 func serve(ctx context.Context) error {
-	s, err := transport.Page(transport.Project{Find: findPage, Connect: connect, Top: folder, Link: linkOf, Kept: kept})
+	s, err := transport.Page(transport.Project{Find: findPage, Connect: connect, Top: folder, Link: linkOf, Kept: kept, Memory: memory()})
 	if err != nil {
 		return err
 	}

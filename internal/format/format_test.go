@@ -99,8 +99,11 @@ func TestAWordThePageHasAnotherOneForIsNamed(t *testing.T) {
 func TestTheWordsOfAPictureAreNamedToBeJudged(t *testing.T) {
 	const place = "「一覧」は、「バックログ」の意味なら「バックログ」に変更：案の1件目 の 完成イメージ"
 	for picture, want := range map[string]string{
-		"<p>支出の一覧</p>":                                               place,
-		`<jam-step name="支出の一覧">表示</jam-step>`:                       place,
+		// A 一覧 of the product's own things is no other word for the バックログ.
+		"<p>支出の一覧</p>":                                               "",
+		`<jam-step name="延滞の一覧">表示</jam-step>`:                       "",
+		"<p>アイテムの一覧</p>":                                             place,
+		`<jam-step name="一覧">表示</jam-step>`:                          place,
 		`<div id="r"></div><script>r.innerHTML='<p>一覧</p>'</script>`: place,
 		"<p>&#19968;覧</p>":                                           place,
 		"<p>利用場面</p>":                                                "「利用場面」は、「ユースケース」の意味なら「ユースケース」に変更：案の1件目 の 完成イメージ",

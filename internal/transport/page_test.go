@@ -63,7 +63,8 @@ func TestABacklogOnAPage(t *testing.T) {
 	} {
 		args["files"] = files
 		r, err := c.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
-		if err != nil || r.IsError {
+		// The item is not there: nothing is decided, and the answer says so.
+		if err != nil || r.IsError != (name == "press") {
 			t.Errorf("%s: %v %+v", name, err, r)
 		}
 	}
