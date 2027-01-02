@@ -2,6 +2,7 @@ package waste
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,7 +77,7 @@ func (w *work) run(command, out string) {
 
 func (w *work) wants(want rules.Waste) {
 	w.t.Helper()
-	if got, noted := Of([]string{session}, began.UnixMilli()); got != want || !noted {
+	if got, _, noted := Of([]string{session}, began.UnixMilli()); got != want || !noted {
 		w.t.Errorf("got %+v, want %+v", got, want)
 	}
 }
@@ -214,12 +215,12 @@ func TestOnlyTheWorkOnTheItemCounts(t *testing.T) {
 	f := w.file("a.txt", "1")
 	w.read(f, 1, 100, text(100))
 	w.read(f, 1, 100, text(100))
-	if got, noted := Of([]string{session}, w.now.Add(time.Second).UnixMilli()); noted || got != (rules.Waste{}) {
+	if got, _, noted := Of([]string{session}, w.now.Add(time.Second).UnixMilli()); noted || got != (rules.Waste{}) {
 		t.Error(got, noted)
 	}
 	since := w.now.Add(time.Second)
 	w.read(f, 1, 100, text(100))
-	if got, noted := Of([]string{session, "none"}, since.UnixMilli()); !noted || got != (rules.Waste{Read: 100}) {
+	if got, _, noted := Of([]string{session, "none"}, since.UnixMilli()); !noted || got != (rules.Waste{Read: 100}) {
 		t.Error(got, noted)
 	}
 }
@@ -312,4 +313,34 @@ func TestACheckAfterAChangeIsNoRetry(t *testing.T) {
 	w.file("new.txt", "1")
 	w.read(n, 1, 1, "1")
 	w.wants(rules.Waste{})
+}
+
+func TestChecksRepeatedWithoutAChangeTellTheirTime(t *testing.T) {
+	w := start(t)
+	took := func(command string, ms int) {
+		w.event("PostToolUse", "Bash", map[string]any{"command": command}, map[string]any{"stdout": "ok", "stderr": ""}, "")
+		dir, _ := folder()
+		path := filepath.Join(dir, session+".jsonl")
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The time a command takes comes from Claude Code.
+		if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"start":`+fmt.Sprint(w.now.UnixMilli()-10), `"start":`+fmt.Sprint(w.now.UnixMilli()-int64(ms)), 1)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	took("npm test", 4000)
+	took("npm test", 3000) // again, without a change
+	w.did("Edit", map[string]any{"file_path": "a.go"}, map[string]any{"ok": true})
+	took("npm test", 4000)
+	took("sleep 4; gh run list", 4000)
+	took("sleep 4; gh run list", 4000) // only waited
+	took("gh pr checks --watch", 4000)
+	took("gh pr checks --watch", 4000) // the same
+	took("ls", 2000)
+	took("ls", 2000) // changes nothing, so it is no check
+	if _, again, _ := Of([]string{session}, began.UnixMilli()); again != (rules.Repeats{N: 1, Took: 3}) {
+		t.Errorf("%+v", again)
+	}
 }

@@ -2,9 +2,11 @@ package page
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
@@ -15,11 +17,23 @@ import (
 // items for working better whose effect can be told now.
 type Review struct {
 	Data
+	// Drafts are what the checks call for, one for each cause to look for.
+	Drafts []Draft `json:"drafts,omitempty" jsonschema:"what repeats and slow call for, begun with the numbers that the page counted: find the cause, and propose each one with everything in it as it is"`
 	// Room is how many new proposals there may be beside those that wait.
 	Room int `json:"room" jsonschema:"how many new items with improve to propose at most"`
 	// Former are the proposals of before, so that none is made twice.
 	Former  []string `json:"former,omitempty" jsonschema:"proposed before, also those the person withdrew: don't propose these again"`
 	Effects []Due    `json:"effects,omitempty" jsonschema:"items for working better that are in use, and five more finished since: count the last figure of proof again from now, and store it as the result of the condition in runs"`
+}
+
+// Draft is an improvement up to what has to be thought about: its title, the
+// cause, the range, and what to do about it.
+type Draft struct {
+	Kind    string        `json:"kind"`
+	Trouble string        `json:"trouble" jsonschema:"what happened, with the numbers: add the cause after it"`
+	Rank    string        `json:"rank"`
+	Improve rules.Improve `json:"improve"`
+	Accept  []Condition   `json:"accept" jsonschema:"plan.accept: how the effect is told later"`
 }
 
 // Data is what the finished items tell, since some time.
@@ -32,6 +46,10 @@ type Data struct {
 	// Heavy are the works that used far more than usual, and that nothing came of yet.
 	Heavy []Heavy  `json:"heavy,omitempty" jsonschema:"works that used at least twice as much as usual: find out why, and propose an item that removes the cause, or store in usage.needed why it could not be done with less"`
 	Waste []Wasted `json:"waste,omitempty" jsonschema:"kinds of waste that each of the last three works had: propose an item that removes the cause"`
+	// Repeats and Slow are the same about the time of the checks.
+	Repeats *rules.Pace  `json:"repeats,omitempty" jsonschema:"checks that each of the last three works repeated, in seconds and by reason (main = mainの取り込み, fix = 修正の後, again = 同じコミットの再実行, local = 変更のない検査の繰り返し): propose an item that removes the cause"`
+	Slow    []rules.Slow `json:"slow,omitempty" jsonschema:"checks that took at least twice as long as usual, in seconds: find out why"`
+	Checks  []rules.Slow `json:"checks,omitempty" jsonschema:"how many seconds each check usually takes, the longest first: look at the longest ones too, since what always takes long stands out nowhere else"`
 }
 
 // Heavy is a work that used far more than the last ones usually did.
@@ -87,6 +105,7 @@ type Work struct {
 	Estimate int64    `json:"estimate,omitempty"`
 	Why      string   `json:"why,omitempty" jsonschema:"why it used more than estimated"`
 	// Waste tells what came of an improvement too, when a kind hardly occurs any more.
+	Time  *rules.Pace  `json:"time,omitempty" jsonschema:"how many seconds its checks took: total, again = the part for repeated ones, by = by reason"`
 	Waste *rules.Waste `json:"waste,omitempty" jsonschema:"about what of used was read for nothing: read = 同じファイルの読み直し, check = 変更のない検査の繰り返し, retry = 失敗した操作のやり直し, long = 長すぎる出力の読み込み. Absent where it was not noted"`
 }
 
@@ -155,20 +174,48 @@ func (p *Page) review() *Review {
 	}
 	d := p.told(since)
 	d.Heavy = p.heavy()
-	if d.Items >= after || len(d.Waste)+len(d.Heavy) > 0 || d.Items > 0 && p.achieved(since) {
-		r.Data = d
+	if d.Items >= after || len(d.Waste)+len(d.Heavy)+len(d.Slow) > 0 || d.Repeats != nil || d.Items > 0 && p.achieved(since) {
+		r.Data, r.Drafts = d, drafts(d.Repeats, d.Slow)
 	} else {
 		r.Room = 0
 	}
-	if nothing := len(d.Works)+len(d.Remarks)+len(d.Returned)+len(d.Stopped)+len(d.Waste)+len(d.Heavy) == 0; len(r.Effects) == 0 && (r.Room == 0 || nothing) {
+	if nothing := len(d.Works)+len(d.Remarks)+len(d.Returned)+len(d.Stopped)+len(d.Waste)+len(d.Heavy)+len(d.Slow)+len(d.Checks) == 0 && d.Repeats == nil; len(r.Effects) == 0 && (r.Room == 0 || nothing) {
 		return nil
 	}
 	return &r
 }
 
+// short is how much of the name of a check a draft takes, so that the cause
+// still has room beside it.
+const short = 16
+
+// drafts are begun here, so that the numbers and how the effect is told are the
+// same whoever writes the rest.
+func drafts(repeats *rules.Pace, slow []rules.Slow) (l []Draft) {
+	n := func(v float64) string { return strconv.FormatFloat(math.Round(v*10)/10, 'f', -1, 64) }
+	add := func(said, rank, name, see string, proof *rules.Proof) {
+		l = append(l, Draft{"harness", said, rank, rules.Improve{Data: "検査の時間", Proof: *proof},
+			[]Condition{{Name: name, Given: "変更を使い始めた後に、作業を5件終えた", Do: "「振り返り」の「使用量」を開く", See: see}}})
+	}
+	if repeats != nil {
+		r := repeats.Proof.Rows[0]
+		said := fmt.Sprintf("「%s」による検査のやり直し", strings.TrimPrefix(r.Name, rules.Repeated))
+		add(said+"に、1件平均"+n(r.N)+"分。", "検査を待つ時間を減らすため", "検査のやり直しの削減", said+"が、1件平均"+n(r.N)+"分から減っている", repeats.Proof)
+	}
+	for _, s := range slow {
+		name, now := []rune(s.Name), n(s.Proof.Rows[1].N)
+		if len(name) > short {
+			name = append(name[:short-1:short-1], '…')
+		}
+		add(fmt.Sprintf("検査「%s」に、いつもの%s倍の%s分。", string(name), n(s.Times), now), "検査を待つ時間を減らすため", "検査の時間の短縮", fmt.Sprintf("検査「%s」の時間が、%s分から減っている", string(name), now), s.Proof)
+	}
+	return l
+}
+
 // told is what the data since then tells.
 func (p *Page) told(since int64) (d Data) {
-	known, ends := map[string]bool{}, []ended{}
+	known, ends, times := map[string]bool{}, []ended{}, p.rules.Checking(since)
+	d.Repeats, d.Slow, d.Checks = times.Lasting, times.Slow, times.Usual
 	for _, e := range p.rules.Entries {
 		st, title := p.rules.Sent[e.ID], field(p.data["items"][e.ID], "title")
 		if at, _ := number(p.data["items"][e.ID], "asked"); at > since && field(p.data["items"][e.ID], "stage") != rules.Released {
@@ -194,7 +241,11 @@ func (p *Page) told(since int64) (d Data) {
 		if key := strings.Join(ids, " "); !known[key] {
 			known[key] = true
 			n, _ := p.rules.Estimate(e.ID)
-			d.Works = append(d.Works, Work{ids, e.Usage.Used, e.Usage.Reread, asked(e.Usage), n, e.Usage.Why, e.Usage.Waste})
+			w := Work{ids, e.Usage.Used, e.Usage.Reread, asked(e.Usage), n, e.Usage.Why, nil, e.Usage.Waste}
+			if i := slices.IndexFunc(times.Works, func(t rules.Pace) bool { return slices.Contains(t.Items, e.ID) }); i >= 0 {
+				w.Time = &times.Works[i]
+			}
+			d.Works = append(d.Works, w)
 			if e.Usage.Waste != nil {
 				at, _ := number(p.data["answers"][e.ID], "doneAt")
 				ends = append(ends, ended{at, ids, e.Usage})
