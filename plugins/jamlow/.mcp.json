@@ -752,6 +752,94 @@
                     "type": "boolean",
                     "description": "leave out"
                   },
+                  "watch": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "who": {
+                          "type": "string",
+                          "description": "who takes the stage where it can be seen: dig, jam, mix, flow, live or tune"
+                        },
+                        "say": {
+                          "type": "string",
+                          "description": "at most 40 letters: what has to happen in that stage, so that one can tell whether it did"
+                        }
+                      },
+                      "required": [
+                        "who",
+                        "say"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "with finish, only where the change is one of how the work itself is done (the documents, tools or hooks that Claude works by): 1 to 3 things that the next real works look at once it is accepted, in place of a trial with a made-up product"
+                  },
+                  "watched": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "of watch, as it was returned"
+                        },
+                        "ok": {
+                          "type": "boolean",
+                          "description": "whether it was so. What cannot be proven by the work is false"
+                        },
+                        "say": {
+                          "type": "string",
+                          "description": "at most 30 letters: what became of it, said on the stage by who takes it"
+                        },
+                        "data": {
+                          "type": [
+                            "null",
+                            "object"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "description": "wish (要望), adopt (採用), return (差し戻し), result (検証結果), usage (使用量) or check (作業中の検査の結果)"
+                            },
+                            "id": {
+                              "type": "string",
+                              "description": "of the wish, or of the item"
+                            },
+                            "accept": {
+                              "type": [
+                                "null",
+                                "integer"
+                              ],
+                              "description": "only with result in talk: the condition, from 0. With bad it counts as a failed check"
+                            },
+                            "label": {
+                              "type": "string",
+                              "description": "only with check, and needed there: what was checked and what came of it, at most 60 letters, as it was seen"
+                            }
+                          },
+                          "description": "what in this work proves it, as in talk. Left out only where ok is false and nothing was there to prove it",
+                          "required": [
+                            "kind",
+                            "id"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "ok",
+                        "say"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "where watch was returned, needed before the last stage of who looks at it ends: whether each was so, and what proves it"
+                  },
                   "talk": {
                     "type": [
                       "null",
