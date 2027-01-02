@@ -3,7 +3,8 @@
 //   node tests/behavior.mjs                    影響がある依頼から最大3件を評価し、結果を out/behavior/result.md に書く
 //   node tests/behavior.mjs --before REF       更新前のバージョンを指定する（指定しなければ origin/main。分岐した時点の内容と比べる）
 //   node tests/behavior.mjs --only ID,ID       指定した依頼だけを、件数と回数の制限なしで実行する
-//   node tests/behavior.mjs --again            不合格の依頼を、内容が同じでももう一度評価する
+//   node tests/behavior.mjs --again            不合格の依頼を、内容が同じでももう一度評価する（1つの依頼で2回まで）
+//   node tests/behavior.mjs --allow            2回とも不合格の依頼を、もう一度評価する。ユーザーが許可したときだけ使う
 //   node tests/behavior.mjs --list             影響がある依頼を表示し、実行はしない（Claudeは使わない）
 //   node tests/behavior.mjs --ready            評価はせずに、正解の例がある依頼が合格できる状態かを確かめる（Claudeは使わない。評価と --list の前にも自動で確かめる。tests/ready.mjs）
 //   node tests/behavior.mjs --work DIR         評価用のファイルを作るフォルダを指定する（指定しなければ out/behavior）
@@ -20,11 +21,11 @@ import {createInterface} from 'node:readline'
 import {homedir,tmpdir} from 'node:os'
 import {basename,dirname,join,relative,resolve} from 'node:path'
 import {parseArgs} from 'node:util'
-import {choose,closeness,due,LIMIT,ran,TURNS} from './turns.mjs'
+import {choose,closeness,due,LIMIT,ran,spent,TURNS} from './turns.mjs'
 import {lacking,ready,RIGHT} from './ready.mjs'
 import {BUILD,itemOf,judgeBuild,judgePlan,PAIR,PLAN as FIRST,saved,TAKES,withThrough} from './through.mjs'
 const root=join(import.meta.dirname,'..'),plugin=join(root,'plugins/jamlow'),SKILL='skills/jamlow'
-const o=parseArgs({options:{before:{type:'string',default:'origin/main'},only:{type:'string'},work:{type:'string',default:join(root,'out/behavior')},model:{type:'string',default:'sonnet'},prepare:{type:'boolean'},keep:{type:'boolean'},again:{type:'boolean'},list:{type:'boolean'},ready:{type:'boolean'},through:{type:'boolean'}}}).values
+const o=parseArgs({options:{before:{type:'string',default:'origin/main'},only:{type:'string'},work:{type:'string',default:join(root,'out/behavior')},model:{type:'string',default:'sonnet'},prepare:{type:'boolean'},keep:{type:'boolean'},again:{type:'boolean'},allow:{type:'boolean'},list:{type:'boolean'},ready:{type:'boolean'},through:{type:'boolean'}}}).values
 const PAGE='https://claude.ai/artifact/example',json=f=>JSON.parse(readFileSync(f,'utf8')),write=(f,s)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,s)}
 const appOf=dir=>join(dir,SKILL,'scripts',process.platform==='win32'?'jamlow.exe':'jamlow')
 
@@ -268,7 +269,7 @@ const firstOf=id=>'before-'+createHash('sha256').update(JSON.stringify([id,o.mod
 const worse=(c,id)=>!c.after.ok&&(c.before.ok||c.after.why.includes(FALSE)||fresh(id))
 // The same content may have passed before this record was kept, or in another PR.
 if(!only)for(const{id}of scenarios){const c=done[keyOf(id)];if(!turns[id]&&c)turns[id]=ran(undefined,keyOf(id),!worse(c,id))}
-const todo=scenarios.filter(s=>only?o.again||!done[keyOf(s.id)]:due(turns[s.id],keyOf(s.id),o.again))
+const todo=scenarios.filter(s=>only?o.again||!done[keyOf(s.id)]:due(turns[s.id],keyOf(s.id),o)),full=only?[]:scenarios.filter(s=>!todo.includes(s)&&spent(turns[s.id])).map(s=>s.id)
 const outside=process.env.FORK==='true'
 if(!o.list&&!o.ready&&todo.length&&actions&&(outside||!process.env.CLAUDE_CODE_OAUTH_TOKEN)){
  const why=outside?'ほかの人のリポジトリからのPRでは、評価を実行しない。内容を確認し、このリポジトリのブランチで評価する':'評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）が登録されていない。AGENTS.md の手順で登録する'
@@ -304,9 +305,9 @@ function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支�
 
 // ---- 評価の前の確認（Claudeは使わない） ----
 if(!o.prepare){
- const ids=o.ready?Object.keys(CASES):(o.list?scenarios:todo).map(s=>s.id),before=spawnSync('git',['show',`${from}:tests/behavior.mjs`],{cwd:root,encoding:'utf8',maxBuffer:1<<30}).stdout,bad=lacking(CASES,ids,before,readFileSync(import.meta.filename,'utf8')).map(id=>[id,['正解の例がない。tests/ready.mjs の RIGHT に追加する']])
+ const ids=(o.ready?Object.keys(CASES):(o.list?scenarios:todo).map(s=>s.id)).filter(id=>!CASES[id].files&&id!==BUILD),before=spawnSync('git',['show',`${from}:tests/behavior.mjs`],{cwd:root,encoding:'utf8',maxBuffer:1<<30}).stdout,bad=lacking(CASES,ids,before,readFileSync(import.meta.filename,'utf8')).map(id=>[id,['正解の例がない。tests/ready.mjs の RIGHT に追加する']])
  const at=mkdtempSync(join(tmpdir(),'ready-data-'))
- try{for(const id of ids.filter(id=>!CASES[id].files&&id!==BUILD)){
+ try{for(const id of ids){
   let why;try{backlog(CASES[id].state,join(at,id),CASES[id].docs,WORKS[CASES[id].work]);if(!RIGHT[id])continue;why=await ready({id,cases:CASES,app:appOf(plugin),dir:at,page:PAGE})}catch(e){why=[`評価用のデータを準備できない：${e.message.trim().replaceAll('\n','、')}`]}
   console.log(`${why.length?'合格できない状態':'合格できる状態'}：${CASES[id].name}`);if(why.length)bad.push([id,why])}}
  finally{rmSync(at,{recursive:true,force:true})}
@@ -388,7 +389,7 @@ const began=Date.now(),show=x=>x.why[0]==='未実行'?'未実行（2回とも不
 let used=0,version='',stopped=[]
 if(todo.length){
  // The version before is asked only where the new one failed twice: one failure is put right or tried once more first.
- const last=id=>only||o.again||(turns[id]?.runs??0)+1>=TURNS,after=sooner.length?await evaluate('after'):{cases:[]}
+ const last=id=>only||(turns[id]?.runs??0)+1>=TURNS,after=sooner.length?await evaluate('after'):{cases:[]}
  if(later.length){
   // The plan of this run, or of the run that passed before: only the conversation that failed runs again.
   const first=sooner.some(s=>s.id===FIRST),c=first?judged(after,FIRST):{ok:true,why:[]},plan=first?saved(read('saved.log'),'更新後',FIRST):done[turns[FIRST]?.key??keyOf(FIRST)]?.docs
@@ -409,8 +410,10 @@ for(const f of['screens.log','saved.log'])if(existsSync(join(work,'data',f)))con
 const claims=join(work,'data/claims.log'),told=existsSync(claims)?[...new Set(readFileSync(claims,'utf8').trim().split('\n'))]:[];for(const l of told)console.log(l)
 const cases=scenarios.map(s=>({id:s.id,name:CASES[s.id].name,ran:todo.includes(s),...(stopped.find(c=>c.id===s.id)??done[only?keyOf(s.id):turns[s.id]?.key??keyOf(s.id)])})),bad=cases.filter(c=>worse(c,c.id)),cut=cases.filter(c=>stopped.some(x=>CASES[x.id].name===c.name)),line=cut.length?'中断':bad.length?'不合格':'合格'
 for(const c of cases)console.log(`${word(c)}　${c.name}　更新前：${show(c.before)}　更新後：${show(c.after)}`)
+const limit=`評価の上限（${TURNS}回）に達したので、実行していない依頼：${full.map(id=>CASES[id].name).join('、')}。続けるには、ユーザーの許可が必要`
 const count=n=>n?`約${(n/10000).toFixed(n<100000?1:0)}万トークン`:'0',amount=todo.length&&!used?'不明':`${count(used)}${done.tokens>used?`、これまでの合計 ${count(done.tokens)}`:''}`
-tell([`## 動作の評価：${line}`,'','| 依頼 | 比較 | 更新前 | 更新後 |','|---|---|---|---|',...cases.map(c=>`| ${c.name}${c.ran?'':'（評価済み）'} | ${word(c)} | ${show(c.before)} | ${show(c.after)} |`),'',...(left.length?[`影響があるが、評価していない依頼：${left.map(id=>CASES[id].name).join('、')}（1つのPRで最大${LIMIT}件）`,'']:[]),...told.map(l=>`- ${l}`),...(told.length?['']:[]),`使用量：${amount}（結果を判断するモデルの分を除く）${todo.length?`。実行時間：${Math.round((Date.now()-began)/1000)}秒。Claude Code ${version}`:''}`,'',`変更した内容：${changed.join('、')||'なし（依頼を指定して実行）'}`,...(actions&&used?['',`<!-- jamlow:${'usage'} ${process.env.GITHUB_REPOSITORY}/${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT} ${used} -->`]:[])])
+tell([`## 動作の評価：${line}`,'','| 依頼 | 比較 | 更新前 | 更新後 |','|---|---|---|---|',...cases.map(c=>`| ${c.name}${c.ran?'':'（評価済み）'} | ${word(c)} | ${show(c.before)} | ${show(c.after)} |`),'',...(left.length?[`影響があるが、評価していない依頼：${left.map(id=>CASES[id].name).join('、')}（1つのPRで最大${LIMIT}件）`,'']:[]),...(full.length?[`${limit}。許可があれば、PRに「評価の追加を許可」のラベルを付けて再実行する`,'']:[]),...told.map(l=>`- ${l}`),...(told.length?['']:[]),`使用量：${amount}（結果を判断するモデルの分を除く）${todo.length?`。実行時間：${Math.round((Date.now()-began)/1000)}秒。Claude Code ${version}`:''}`,'',`変更した内容：${changed.join('、')||'なし（依頼を指定して実行）'}`,...(actions&&used?['',`<!-- jamlow:${'usage'} ${process.env.GITHUB_REPOSITORY}/${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT} ${used} -->`]:[])])
 console.log(`${line}。使用量：${amount}`)
+if(full.length)console.log(actions?`::error title=評価の上限::${limit}`:limit)
 if(actions){for(const c of bad)console.log(`::error title=動作の評価::「${c.name}」が${c.before.ok?'悪化':'不合格'}：${c.after.why.join('、')}`);for(const c of cut)console.log(`::error title=動作の評価::「${c.name}」の評価が中断した。もう一度実行する`)}
 process.exit(bad.length||cut.length?1:0)
