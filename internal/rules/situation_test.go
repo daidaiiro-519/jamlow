@@ -44,7 +44,7 @@ func TestWhatMoves(t *testing.T) {
 		"W-1 もっと速く  作業中 dig 要望の確認 ",
 		"W-3 未着手  待機中 dig 要望の確認 これから要望を確認",
 		"product 次のゴール案  操作待ち mix ゴール案の採用 内容を確認し、採用するかを判断",
-		"harness 次のゴール案を作成中  停止中 tune 案の作成 ",
+		"harness 次のゴール案の作成  停止中 tune 案の作成 ",
 	}; !slices.Equal(got, want) {
 		t.Errorf("%s", strings.Join(got, "\n"))
 	}
@@ -56,7 +56,7 @@ func TestWhatMoves(t *testing.T) {
 	// What an earlier press on the goal left waiting is over.
 	s.Goals["product"] = Goal{"text": "g", "conds": []any{map[string]any{"name": "c"}}, "lack": map[string]any{"at": 9000000., "said": "速さ"}}
 	s.Doing["product"] = &Work{Steps: []string{"案の作成"}, At: 1000000, Wait: &Wait{Text: "サインイン"}}
-	if got := line(); !slices.Contains(got, "product 達成条件の追加案を作成中  作業中 dig 要望の確認 ") {
+	if got := line(); !slices.Contains(got, "product 達成条件の追加案の作成  作業中 dig 要望の確認 ") {
 		t.Errorf("%q", got)
 	}
 }

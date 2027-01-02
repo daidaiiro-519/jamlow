@@ -9,16 +9,16 @@
  import Sign from './Sign.svelte'
  import Dino from './Dino.svelte'
  import {phrases} from './phrases'
- import {yoursToMove} from './statuses'
  import type {Cond} from './goal'
- type Look={id:string;title:string;art:number;state:string}
+ import type {Look as Shown} from './shape'
+ type Look=Shown&{id:string}
  // `ask` is what the person can always talk about here; the character says how it stands and offers it in one place.
  let {conds,items,met,go,draft=false,ask,apart=false,rank=()=>0}:{apart?:boolean;rank?:(id:string)=>number;ask?:{label:string;go:()=>void};draft?:boolean;conds:Cond[];items:(c:Cond)=>Look[];met:boolean[];go:(id:string)=>void}=$props()
  let seen=$state<{[n:string]:boolean}>({})
- let all=$derived(conds.map((c,i)=>{const its=items(c),bare=(c.now?.left??[]).filter(l=>!l.item);return{c,n:c.now,met:met[i],its:[...its.filter(x=>x.state!=='完了'),...its.filter(x=>x.state==='完了')],bare,done:its.filter(x=>x.state==='完了').length,of:its.length+bare.length}}))
- let left=$derived([...new Map(all.flatMap(a=>a.its).filter(x=>x.state!=='完了').map(x=>[x.id,x])).values()]), yours=$derived(left.filter(x=>yoursToMove(x.state)).length), rest=$derived(left.length+all.reduce((n,a)=>n+a.bare.length,0))
+ let all=$derived(conds.map((c,i)=>{const its=items(c),bare=(c.now?.left??[]).filter(l=>!l.item);return{c,n:c.now,met:met[i],its:[...its.filter(x=>!x.done),...its.filter(x=>x.done)],bare,done:its.filter(x=>x.done).length,of:its.length+bare.length}}))
+ let left=$derived([...new Map(all.flatMap(a=>a.its).filter(x=>!x.done).map(x=>[x.id,x])).values()]), yours=$derived(left.filter(x=>x.yours).length), rest=$derived(left.length+all.reduce((n,a)=>n+a.bare.length,0))
  // What comes next, in the words of the statuses themselves: nothing is said to be under way that isn't.
- let next=$derived(left.toSorted((x,y)=>rank(x.id)-rank(y.id))[0]), says=$derived(!rest?'達成条件は、すべて達成しました':yours===rest?`残り${rest}件は、あなたの確認待ちです`:yours?`残り${rest}件のうち、${yours}件があなたの確認待ちです`:`残りは${rest}件です`), then=$derived(!next||yours?'':next.state==='案の作成待ち'?`次は「${next.title}」の案を作成します`:`「${next.title}」は${next.state}です`)
+ let next=$derived(left.toSorted((x,y)=>rank(x.id)-rank(y.id))[0]), says=$derived(!rest?'達成条件は、すべて達成しました':yours===rest?`残り${rest}件は、あなたの操作待ちです`:yours?`残り${rest}件のうち、${yours}件があなたの操作待ちです`:`残りは${rest}件です`), then=$derived(!next||yours?'':next.stage==='案の作成'?`次は「${next.title}」の案を作成します`:`「${next.title}」は${next.state}です`)
  const levelOf=(t:typeof all[number])=>t.met?'達成':t.n?.level==='none'?'未着手':'途中'
  // One stands open, the first that isn't met yet, so that it can be seen what the others hold.
  let open=$state(untrack(()=>Math.max(0,all.findIndex(a=>!a.met)))), a=$derived(all[open])

@@ -5,9 +5,9 @@
  import Who from './Who.svelte'
  import type {Member,Work} from './session'
  let {id='',title,line='',work,late=false,unread=false,on=false,who,you=false,over='',stub='',tag='',bad=false,when='',open,onclick,children}:{id?:string;title:string;line?:string;work?:Work;late?:boolean;unread?:boolean;on?:boolean;who?:Member;you?:boolean;over?:string;stub?:string;tag?:string;bad?:boolean;when?:string;open?:boolean;onclick?:()=>void;children?:Snippet}=$props()
- const yours=$derived(work?.state==='you'||you)
+ const yours=$derived(work?.act==='you'||you)
 </script>
-{#snippet face()}<i>{#if stub}<strong>{stub}</strong>{:else}<Who who={work?.who??who} you={yours||work?.state==='play'||work?.state==='hold'} {over}/>{/if}</i><span>{#if when}<small class="when">{when}</small>{/if}<b>{title}{#if unread}<em>新着</em>{/if}</b>{#if line}<small class:late>{line}</small>{/if}{#if children}<span class="acts">{@render children()}</span>{/if}</span>{#if tag}<u class:bad>{tag}</u>{/if}{#if open!==undefined}<svg class="fold" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>{/if}{/snippet}
+{#snippet face()}<i>{#if stub}<strong>{stub}</strong>{:else}<Who who={work?.who??who} you={yours||work?.act==='play'||work?.act==='hold'&&!work.begin} {over}/>{/if}</i><span>{#if when}<small class="when">{when}</small>{/if}<b>{title}{#if unread}<em>新着</em>{/if}</b>{#if line}<small class:late>{line}</small>{/if}{#if children}<span class="acts">{@render children()}</span>{/if}</span>{#if tag}<u class:bad>{tag}</u>{/if}{#if open!==undefined}<svg class="fold" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>{/if}{/snippet}
 {#if children}<div class="ticket holds" class:you={yours} class:on data-work={id} data-who={work?.who}>{#if onclick}<button class="choose" aria-pressed={on} aria-label={`${title}をステージに表示`} {onclick}></button>{/if}{@render face()}</div>
 {:else}<svelte:element this={onclick?'button':'div'} class="made ticket" class:you={yours} role={onclick?undefined:'group'} aria-expanded={open} data-id={id||undefined} {onclick}>{@render face()}</svelte:element>{/if}
 

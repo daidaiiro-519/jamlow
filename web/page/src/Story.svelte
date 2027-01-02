@@ -28,7 +28,7 @@
  const sort=(k:string)=>k==='accept'?'done':k==='adopt'?'adopt':'other'
  const VIA={page:'画面の操作',chat:'会話での依頼'}
 </script>
-{#snippet node(k:string)}<i class={k}>{#if k==='you'||k==='claude'}<svg viewBox="-13 -13 26 26" aria-hidden="true">{@render face(k==='you'?0:1)}</svg>{:else}<StatusIcon name={k==='done'?'完了':k==='adopt'?'採用待ち':'履歴'}/>{/if}</i>{/snippet}
+{#snippet node(k:string)}<i class={k}>{#if k==='you'||k==='claude'}<svg viewBox="-13 -13 26 26" aria-hidden="true">{@render face(k==='you'?0:1)}</svg>{:else}<StatusIcon name={k==='done'?'完了':k==='adopt'?'採用':'履歴'}/>{/if}</i>{/snippet}
 <ol class="story">
  {#each steps as x}{#if x.wish}{@const f=x.wish}{@const c=cut(saidOf(f.w!),f.part)}{@const short=long(saidOf(f.w!))&&!whole.includes(f.wish)}<li>{@render node('you')}<div><p class="t"><b>要望</b><time>{when(f.w!.at)}</time></p><blockquote><span class:short>{#if short&&c[1]}<mark>{c[1]}</mark>{:else}{c[0]}{#if c[1]}<mark>{c[1]}</mark>{/if}{c[2]}{/if}</span>{#if short}<button class="quiet" onclick={()=>whole=[...whole,f.wish]}>全文を表示</button>{/if}</blockquote></div></li>
  {:else if x.made&&e}<li>{@render node('claude')}<div><p class="t"><b>{sibs.length>1?`${sibs.length}つのアイテムに整理`:before>1?`${before}件の要望を1つに整理`:'アイテムに整理'}</b><time>{when(x.at)}</time></p>

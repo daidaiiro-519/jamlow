@@ -370,6 +370,17 @@ type Working struct {
 	To string `json:"to,omitempty"`
 	// Wish is the one whose work it is, where that is not the item's own.
 	Wish string `json:"wish,omitempty"`
+	// Steps are those of the work once it was begun, Step the one it is at.
+	Steps []string `json:"steps,omitempty"`
+	Step  int      `json:"step,omitempty"`
+}
+
+// by puts the steps of its work with it.
+func (n Working) by(w *Work) Working {
+	if w != nil && w.Step >= 0 && w.Step < len(w.Steps) {
+		n.Steps, n.Step = w.Steps, w.Step
+	}
+	return n
 }
 
 const product, harness = "product", "harness"
@@ -416,7 +427,8 @@ func (s *State) Works(now int64) []Working {
 		if x.Stage == Choosing || x.Stage == Checking {
 			w = nil
 		}
-		out = append(out, Working{x, e.ID, kindOfItem(e), i.title, s.who(e.Kind, on, w, usual), e.ID, wish})
+		n := Working{Situation: x, ID: e.ID, Kind: kindOfItem(e), Title: i.title, Who: s.who(e.Kind, on, w, usual), To: e.ID, Wish: wish}
+		out = append(out, n.by(w))
 	}
 	for _, w := range s.Wishes {
 		if held[w.ID] || w.Done || w.Off > 0 {
@@ -440,7 +452,7 @@ func (s *State) Works(now int64) []Working {
 		if n.Who = dig; d != nil {
 			n.Who = d.Takers(OnWish)[d.Step]
 		}
-		out = append(out, n)
+		out = append(out, n.by(d))
 	}
 	for _, k := range []string{product, harness} {
 		if n := s.judging(k, now); n != nil {
@@ -523,10 +535,12 @@ func (s *State) judging(k string, now int64) *Working {
 		if d == nil {
 			return nil
 		}
-		if n.Title = "次のゴール案を作成中"; !isSet(g, "done") {
-			n.Title = "達成条件の追加案を作成中"
+		if n.Title = "次のゴール案の作成"; !isSet(g, "done") {
+			n.Title = "達成条件の追加案の作成"
 		}
 		n.Who, n.Situation = who(d.Takers(OnGoal)[d.Step]), s.at(k, "", d, 0, now)
+		x := n.by(d)
+		return &x
 	}
 	return n
 }

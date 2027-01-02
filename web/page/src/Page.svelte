@@ -1,5 +1,5 @@
 <script lang="ts">
- import {stateOf} from './query'
+ import {named} from './doing'
  import GoalView from './Goal.svelte'
  import ScenesView from './Scenes.svelte'
  import StructureView from './Structure.svelte'
@@ -47,7 +47,7 @@
 {#if !app.open}
 <Home/>
 {:else if app.open==='goal'&&app.goal}
- <Bar to={backTo(app.fromList)} back={goBack}/><div class="goals">{#key app.kind}<GoalView work={app.drafting} now={app.clock} of={app.kind} goal={app.goal} met={app.v.met} ready={app.ready} problem={app.asking&&app.goal.next?'':app.problem} {go} items={app.v.forCond} sending={!!app.sending} consult={()=>talkTo(app.kind)} rank={id=>{const n=app.order.ids.indexOf(id);return n<0?1e6:n}} judge={app.v.ripe} press={pressGoal} stateOf={id=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'案の作成待ち'}}/>{/key}</div>
+ <Bar to={backTo(app.fromList)} back={goBack}/><div class="goals">{#key app.kind}<GoalView work={app.drafting} now={app.clock} of={app.kind} goal={app.goal} met={app.v.met} ready={app.ready} problem={app.asking&&app.goal.next?'':app.problem} {go} items={app.v.forCond} sending={!!app.sending} consult={()=>talkTo(app.kind)} rank={id=>{const n=app.order.ids.indexOf(id);return n<0?1e6:n}} judge={app.v.ripe} press={pressGoal} stateOf={id=>{const i=app.v.list.find(x=>x.id===id);return named(i?.is)||'案の作成'}}/>{/key}</div>
 {:else if app.open==='structure'&&(app.structure||app.product)}
  <Bar to={backSide()} back={closeSide}/><Top title={`${app.kind==='product'?'プロダクト':'ハーネス'}の構成`} sub={app.kind==='product'?'できることと仕組み':'AIの役割と仕組み'} s={1}/>{#if app.product}<ScenesView scenes={app.v.scenes} url={app.scenes?.url}/>{/if}{#if app.structure}{#if app.product}<h2 class="chart">構成図</h2>{/if}<div class="whole">{#key app.kind}<StructureView s={app.structure} guard={app.kind==='product'?{...app.security,ready:app.ready,busy:!!app.sending,problem:app.problem,start:guard,mend}:undefined} go={id=>id==='harness'?(app.kind='harness',scrollTo(0,0)):go(id)}/>{/key}</div>{/if}
 {:else if app.open==='device'||app.open===PROBE}

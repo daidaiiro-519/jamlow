@@ -1,5 +1,5 @@
 <script lang="ts">
- // An item in any list but the backlog: the same ticket as on home, with its status where home has it in the heading.
+ // An item in any list but the backlog: the same ticket as on home, with where it stands.
  import Ticket from './Ticket.svelte'
  import {app} from './state.svelte'
  let {id,title,state,...rest}:{id:string;title:string;state:string;line?:string;tag?:string;bad?:boolean;open?:boolean;onclick?:()=>void}=$props()

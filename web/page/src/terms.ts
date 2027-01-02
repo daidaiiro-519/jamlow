@@ -1,9 +1,9 @@
 // The terms this page uses, one per meaning. Established terms are used as they are; checks/words.py refuses the ones listed under `not`.
-import {statuses} from './statuses'
+import {acts,statuses} from './statuses'
 export type Term={word:string;means:string;not?:string}
-const left:{[n:string]:string}={'案の作成待ち':'準備中','採用待ち':'確認待ち'}
 export const terms:{title:string;list:Term[]}[]=[
- {title:'アイテムのステータス',list:statuses.map(s=>({word:s.name,means:s.means+(s.who?`次は${s.who}が、${s.next}。`:''),not:left[s.name]}))},
+ {title:'アイテムの段階',list:statuses.map(s=>({word:s.name,means:s.means,not:s.not}))},
+ {title:'作業の動き',list:acts.map(a=>({word:a.name,means:a.means,not:a.not}))},
  {title:'プロセス',list:[
   {word:'要望',means:'プロダクトや作り方に対して利用者が求めること。発言の原文のまま保存する。',not:'要求'},
   {word:'バックログ',means:'アイテムを優先順位の順に並べたもの。プロダクトと作り方で分ける。',not:'一覧'},
@@ -16,7 +16,7 @@ export const terms:{title:string;list:Term[]}[]=[
   {word:'受け入れ',means:'検証結果をもとに、人がアイテムを完了と判断すること。条件を満たさない場合は差し戻す。',not:'承認'},
   {word:'推奨',means:'Claudeが最も適していると判断した案。採用は人が判断する。',not:'おすすめ'},
   {word:'取り込み',means:'重複するアイテムの必要な内容を、別のアイテムに統合すること。',not:'マージ'},
-  {word:'取り下げ',means:'採用待ちのアイテムを対象から外すこと。履歴に残り、元に戻せる。'},
+  {word:'取り下げ',means:'採用前のアイテムを対象から外すこと。履歴に残り、元に戻せる。'},
   {word:'無効',means:'過去の採用が、新しい採用に置き換えられた状態。スレッドは参照しない。'},
   {word:'採用理由',means:'その案を採用した理由。会話で述べた場合に保存する。'},
   {word:'実装',means:'採用した案を、プロダクトや作り方に組み込むこと。',not:'反映'},
@@ -43,11 +43,7 @@ export const terms:{title:string;list:Term[]}[]=[
   {word:'場面',means:'利用者がプロダクトを使う目的のまとまり。例：探す、予約する。「今のプロダクト」では、できることを場面ごとに分ける。',not:'シーン'},
   {word:'できること',means:'受け入れたプロダクトのアイテム1件が、利用者にもたらした動き。',not:'機能一覧'},
   {word:'セッション',means:'今の作業を、段階ごとに担当する6体のマスコットと一緒に表示するタブ。Jamlowを開くと、最初に表示される。'},
-  {word:'あなたの操作待ち',means:'人が操作するまで進まない状態。採用、受け入れ、Claudeが頼んだ操作、ゴール案の採用、ゴールの達成の判断の5種類。'},
   {word:'判断待ち',means:'GitHubで届いたほかの人の要望を、バックログに追加するか、人がまだ判断していない状態。'},
-  {word:'開始前',means:'作業の条件がそろっていないか、まだ始めていない状態。例：ほかのアイテムの完了後に始める実装。'},
-  {word:'待機中',means:'GitHubの検査やほかの作業など、人の操作ではない物を待っている状態。待つ物と、状況を確認する予定の時刻を表示する。'},
-  {word:'更新なし',means:'最後の更新か予定の時刻から、10分以上更新がない状態。'},
   {word:'作り方',means:'プロダクトをよりよく開発するための仕組みと進め方。ハーネス、テスト、設計の整理、進め方など。使う人に届く変更はプロダクトに、作る人とAIの開発をよくする変更は作り方に入れる。'},
   {word:'ハーネス',means:'AIエージェントを動かす仕組み。Skills、Agents、Hooksなど。'}]},
  {title:'文脈によって意味が異なる用語',list:[
