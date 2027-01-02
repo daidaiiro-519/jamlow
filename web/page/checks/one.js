@@ -11,6 +11,7 @@ const RULES=[
  ['達成条件か要望の状態の名前を、画面で決めている',/(['"`])(?:途中|整理中|対応なし)\1/,()=>true],
  ['調査の結果（達成の度合い、残り）から、達成状況を画面で判定している',/\b(?:now|n)!?\??\.(?:level\b|left\b(?!\.length\}))(?<!#each n\.left)/,f=>!f.endsWith('widget.js')],
  ['達成条件のアイテムを、画面で数えている',/\bc(?:ond)?\.items\s*(?:\?\?\s*\[\]\))?\??\./,()=>true],
+ ['要望のアイテムの段階から、要望の結果を画面で判定している',/\bw(?:ish)?\.(?:is\.turn\b|items\b.*\.stage\b)/,()=>true],
  ['要望の結果を、画面で判定している',/\bw(?:ish)?\.(?:(?:done|off|issue!?\??\.what)\s*(?:\?(?![.?])|[!=]==?|&&|\|\|)|note\s*\?(?![.?]))/,()=>true]]
 // The form of a stored work is looked at once, and its data is handed to the rules once, and so is a survey. What was taken back is no word of the person's. An accepted item stays in the session for ten minutes.
 const KNOWN=[['web/page/src/stage.ts','for(const w of wishes)if(!w.off&&'],['web/page/src/rules.ts','const reachOf='],['web/page/src/doing.ts','export const doingOk='],['web/page/src/stage.ts','export const RECENT=']]

@@ -9,9 +9,10 @@ type Outcome struct {
 	// Kind is what it is, State that in words. One with items that are not all finished has the state of the first of them.
 	Kind  string `json:"kind"`
 	State string `json:"state"`
-	// Over tells that nothing more comes of it, Yours that the person has to do something.
-	Over  bool `json:"over,omitempty"`
-	Yours bool `json:"yours,omitempty"`
+	// Over tells that nothing more comes of it, Yours that the person has to do something, Accept that it is to accept the result.
+	Over   bool `json:"over,omitempty"`
+	Yours  bool `json:"yours,omitempty"`
+	Accept bool `json:"accept,omitempty"`
 	// Items are those made from it. Turn is the one that stands for it.
 	Items []string `json:"items,omitempty"`
 	Turn  string   `json:"turn,omitempty"`
@@ -67,6 +68,7 @@ func (s *State) outcome(w *Wish, items map[string]Situation, now int64) Outcome 
 	case len(left) > 0:
 		x := items[o.Turn]
 		o.Yours = x.Act == Yours
+		o.Accept = o.Yours && x.Stage == Checking
 		return is(InItem, x.Named(x.Act))
 	case w.Issue != nil && w.Issue.What == "" && len(o.Items) == 0:
 		// What somebody sent on GitHub waits for the person's decision first.

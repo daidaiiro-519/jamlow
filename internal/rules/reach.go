@@ -54,11 +54,12 @@ func (s *State) reach(cond any) Reach {
 	own := map[string]bool{}
 	for _, x := range list(o, "items") {
 		id, _ := x.(string)
-		own[id] = true
 		i := s.item(id)
-		if i.entry == nil && i.words == nil {
+		// The list holds only items with an entry, so nothing else can stand in a condition.
+		if i.entry == nil {
 			continue
 		}
+		own[id] = true
 		switch i.Stage() {
 		case Out, Replaced:
 			continue
@@ -76,7 +77,7 @@ func (s *State) reach(cond any) Reach {
 			continue
 		}
 		// An item of another condition does what is left here: it is left until that one is finished.
-		if i := s.item(l.Item); i.entry == nil && i.words == nil {
+		if i := s.item(l.Item); i.entry == nil {
 			l.Item = ""
 		} else if st := i.Stage(); st == Finished || st == Out || st == Replaced {
 			continue

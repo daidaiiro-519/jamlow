@@ -96,9 +96,17 @@ func TestAConditionWithSomethingLeftIsNeverMet(t *testing.T) {
 		{"nothing begun", []any{"B"}, map[string]any{"level": "none", "left": []any{}}, None, 0, 1, "通知の改善"},
 		{"begun since the survey", []any{"A", "B"}, map[string]any{"level": "none", "left": []any{}}, Part, 1, 2, "通知の改善"},
 		{"unknown item", []any{"Z"}, left(bare), Part, 0, 1, "実際の端末で確認"},
+		{"left to an unknown item of its own", []any{"A", "Z"}, left(of("Z")), Part, 1, 2, "通知"},
+		{"an item with plans but without an entry", []any{"A", "X"}, left(of("X")), Part, 1, 2, "通知"},
 	} {
 		s := aimed(t)
+		s.Words["X"] = s.Words["A"]
 		r := s.reach(map[string]any{"items": x.items, "now": x.now})
+		for _, id := range r.Items {
+			if s.find(id) == nil {
+				t.Errorf("%s: %s is in no list", x.say, id)
+			}
+		}
 		if r.Level != x.level || r.Name != levels[x.level] || r.Done != x.done || r.Of != x.of || strings.Join(r.names(), "、") != x.left {
 			t.Errorf("%s: %+v", x.say, r)
 		}

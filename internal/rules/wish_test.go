@@ -41,6 +41,9 @@ func TestEveryOutcomeOfAWish(t *testing.T) {
 		if o.Kind != x.kind || o.State != x.state || o.Turn != x.turn || o.Over != x.over || o.Yours != x.yours {
 			t.Errorf("%s: %+v", x.say, o)
 		}
+		if o.Accept {
+			t.Errorf("%s: nothing is there to accept: %+v", x.say, o)
+		}
 		// Home and the session never differ: a wish without an item that is not over is a work there, and one that is over is none.
 		shown := false
 		for _, n := range s.Works(now) {
@@ -49,5 +52,16 @@ func TestEveryOutcomeOfAWish(t *testing.T) {
 		if x.w.Of == "" && len(x.items) == 0 && x.w.Issue == nil && shown == o.Over {
 			t.Errorf("%s: over %v, in the session %v", x.say, o.Over, shown)
 		}
+	}
+}
+
+// A wish waits to be accepted exactly while the result of its item does.
+func TestAWishIsAcceptedWithItsItem(t *testing.T) {
+	s := aimed(t)
+	s.Sent["B"] = &Status{Answer: "一覧", At: now, State: "check", Since: now}
+	checked(s, "B", 0, 1)
+	s.Wishes, s.find("B").From = []*Wish{{ID: "W", At: now, Said: "見たい"}}, []Origin{{Wish: "W"}}
+	if f := s.Facts(now); f.Wishes["W"].Accept != (f.Items["B"].Stage == Checking) || !f.Wishes["W"].Accept {
+		t.Errorf("%+v, %+v", f.Wishes["W"], f.Items["B"])
 	}
 }
