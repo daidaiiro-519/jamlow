@@ -110,9 +110,8 @@ html.wide .named{position:relative;display:block}html.wide .named .dino{position
 html.wide .work+.wide{display:block;width:min(420px,100%);margin:14px auto 0}
 html.wide .inside:has(>.trail:not(.done)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 html.wide .inside:has(>.trail:not(.done))>*{grid-column:1/-1;min-width:0}
-html.wide .inside>.trail:not(.done){grid-column:1!important;grid-row:3;margin:12px 0 0 -4px}
-html.wide .inside:has(>.trail:not(.done))>.yard{grid-column:2!important;grid-row:3;margin:12px -4px 0 0}
-html.wide .inside:has(>.trail:not(.done))>h2{grid-row:1}html.wide .inside:has(>.trail:not(.done))>h2+*{grid-row:2}
+html.wide .inside>.trail:not(.done){grid-column:1!important;grid-row:1;margin:2px 0 0 -4px}
+html.wide .inside:has(>.trail:not(.done))>.yard{grid-column:2!important;grid-row:1;margin:2px -4px 0 0}
 @media(max-width:1399px){html.wide.chat .fixed>h2:nth-of-type(1) .land,html.wide.chat .fixed>h2:before{height:214px}}
 /* The goal's own screen: the talk about the goal starts from its picture, in the same corner at every width. */
 html.wide .goals>header{position:relative;min-height:auto}html.wide .talk>.dino{position:relative}html.wide .goals>header:has(>.review) .name{min-height:44px;margin-right:220px}html.wide .goals>header:has(>.review) .goal{padding-top:12px!important}
