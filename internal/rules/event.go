@@ -137,7 +137,7 @@ func sum(b []byte) string {
 // loose are the fields that change without an operation: when somebody looked,
 // what the six say and feel, what was used, and the time of the work.
 var loose = map[string][]string{
-	"items": {"seen", "lines", "felt", "given", "usage"}, "answers": {"seen"}, "wishes": {"seen"}, "mixes": {"seen"}, "product": {"seen"},
+	"items": {"seen", "lines", "felt", "given", "usage"}, "answers": {"seen"}, "wishes": {"seen"}, "mixes": {"seen"}, "product": {"seen"}, "goals": {"seen"},
 	"doing": {"beat", "until", "at", "lines", "felt", "given", "roles"},
 }
 
@@ -201,6 +201,19 @@ func MarkOf(path string, d Doc) string {
 		return ""
 	}
 	b, err := json.Marshal(firm(path, d))
+	if err != nil {
+		return ""
+	}
+	return sum(b)
+}
+
+// seenMark is the mark of a goal as it was up to 0.63.1, when the time somebody
+// looked still counted. The events of then keep it.
+func seenMark(path string, d Doc) string {
+	if d == nil || !strings.HasPrefix(path, "goals/") {
+		return MarkOf(path, d)
+	}
+	b, err := json.Marshal(firm("", d))
 	if err != nil {
 		return ""
 	}
@@ -727,7 +740,7 @@ func Bypassed(events map[string]*Events, docs map[string]Doc, read func(path str
 		}
 	}
 	for path := range followed(events) {
-		if read(path) && !open[path] && !known(path, MarkOf(path, docs[path])) {
+		if read(path) && !open[path] && !known(path, MarkOf(path, docs[path])) && !known(path, seenMark(path, docs[path])) {
 			l = append(l, path)
 		}
 	}

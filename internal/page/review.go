@@ -294,13 +294,16 @@ func (p *Page) heavy() (l []Heavy) {
 		return Took{n(a.Total), n(a.Used), n(a.Requests), n(a.Each), n(a.Plan), n(a.Build), n(a.After), n(a.Checks), n(runs)}
 	}
 	for _, w := range works {
-		if !w.Heavy || slices.ContainsFunc(p.rules.Entries, func(e *rules.Entry) bool {
+		if !w.Heavy && !w.Redone || slices.ContainsFunc(p.rules.Entries, func(e *rules.Entry) bool {
 			return slices.Contains(w.Items, e.ID) && e.Usage != nil && e.Usage.Needed != "" || e.Improve != nil && slices.Contains(w.Items, e.Improve.Of)
 		}) {
 			continue
 		}
 		h := Heavy{Items: w.Items, Title: field(p.data["items"][w.Items[0]], "title"), Times: w.Times, By: w.By, Cause: w.Cause, Also: w.Also, Now: took(w.Amount, w.Runs), Usual: took(usual, 0)}
-		h.Proof = proof(w.Cause, h.Usual, h.Now)
+		if !w.Heavy { // Only its checks stand out, which were run again: they are compared.
+			h.By, h.Cause, h.Also, h.Times = "used", "checks", false, math.Round(w.Checks/usual.Checks*100)/100
+		}
+		h.Proof = proof(h.Cause, h.Usual, h.Now)
 		for _, x := range p.rules.Wishes {
 			if slices.Contains(w.Items, x.Of) && x.Off == 0 {
 				h.Wishes++

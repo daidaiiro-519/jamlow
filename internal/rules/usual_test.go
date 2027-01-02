@@ -85,3 +85,22 @@ func TestChecksOutsideTheConversationCountToo(t *testing.T) {
 		t.Errorf("%+v", l[0])
 	}
 }
+
+// Checks that were run again can use far more than usual in a work that does
+// not stand out as a whole.
+func TestChecksThatWereRunAgainStandOut(t *testing.T) {
+	s := finished(6)
+	for i, e := range s.Entries {
+		e.Usage.Talks[0].Checks, e.Usage.Talks[0].Runs = 100, int64(i%2+1)
+	}
+	last := &s.Entries[5].Usage.Talks[0]
+	for _, c := range []struct {
+		checks, runs int64
+		want         bool
+	}{{270, 4, true}, {200, 2, true}, {190, 4, false}, {270, 1, false}} {
+		last.Checks, last.Runs = c.checks, c.runs
+		if _, l := s.Loads(); l[0].Redone != c.want || l[0].Heavy || l[1].Redone {
+			t.Errorf("%+v: %+v", c, l[0])
+		}
+	}
+}

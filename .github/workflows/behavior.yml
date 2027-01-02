@@ -1,4 +1,4 @@
-# Claudeが読む手順や案内を変更したPRで、変更に関係が深い依頼を最大3件、1回ずつ評価する。合格した依頼は、同じPRで繰り返さない。不合格の依頼だけは、直した後にもう1回評価する。内容は tests/behavior.mjs、選び方は tests/turns.mjs にある。案と実装の両方に関わる手順の変更では、3件のうち2件分で、新しい会話での通し検証を1回行う（tests/through.mjs）。
+# Claudeが読む手順や案内を変更したPRで、変更に関係が深い依頼を最大3件、1回ずつ評価する。合格した依頼は、同じPRで繰り返さない。不合格の依頼だけは、もう1回評価する。再実行しても2回を超えない。超えるときは、ユーザーが許可した後に、PRにラベル「評価の追加を許可」を付けて再実行する（1回で外れる）。内容は tests/behavior.mjs、選び方は tests/turns.mjs にある。案と実装の両方に関わる手順の変更では、3件のうち2件分で、新しい会話での通し検証を1回行う（tests/through.mjs）。
 # 使用量は、評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）を登録した人のアカウントに加算される。ほかの人のリポジトリからのPRにはトークンを渡さず、評価しない（GitHubの標準の動作に加えて、ここでも確認する）。
 name: 動作の評価
 # 下書き（Draft）のPRでは評価しない。修正が終わってからPRをレビュー可能にすると評価する。
@@ -41,10 +41,17 @@ jobs:
       - name: 画面の検査の準備
         if: steps.list.outputs.needed == 'true'
         run: cd web/page && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: 上限を超える評価の許可
+        id: allow
+        if: steps.list.outputs.needed == 'true' && env.FORK == 'false'
+        run: |
+          if gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name' | grep -qx '評価の追加を許可'; then
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/$(jq -rn '"評価の追加を許可"|@uri')" --silent; echo allow=true >> "$GITHUB_OUTPUT"; fi
+        env: {GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}'}
       - name: 評価
         id: evaluate
         if: steps.list.outputs.needed == 'true'
-        run: node tests/behavior.mjs --before "$BASE" ${{ github.run_attempt > 1 && '--again' || '' }}
+        run: node tests/behavior.mjs --before "$BASE" ${{ github.run_attempt > 1 && '--again' || '' }} ${{ steps.allow.outputs.allow == 'true' && '--allow' || '' }}
         env: {CLAUDE_CODE_OAUTH_TOKEN: "${{ env.FORK == 'false' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}"}
       - name: 評価済みの結果の保存
         if: ${{ !cancelled() && hashFiles('out/behavior/done.json') != '' }}
