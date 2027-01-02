@@ -1,9 +1,8 @@
 <script lang="ts">
  // How the changed place looks before and after, with a named frame around each part that changes. Both are only ever run in a frame without access to this page.
  import look from '../../../plugins/jamlow/skills/jamlow/assets/parts.html?raw'
- import type {Change} from './format'
  import {untrack} from 'svelte'
- let {c,names,says}:{c:Change;names:string[];says?:string[]}=$props()
+ let {c,names,says}:{c:{was:string;now:string};names:string[];says?:string[]}=$props()
  let frame=$state<HTMLIFrameElement>(), tall=$state(420), come=$state(false)
  const plain=(h:string)=>h.replace(/<script[\s\S]*?<\/script>/gi,'')
  const line=(i:number)=>{const badge=`<em>${i?'変更後':'変更前'}</em>`;return says?`<p>${badge}<span>${says[i].replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')}</span></p>`:badge}

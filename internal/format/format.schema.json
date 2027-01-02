@@ -2935,6 +2935,21 @@
     "now": {
      "$ref": "#/$defs/way",
      "x-name": "変更後"
+    },
+    "scenes": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 3,
+     "items": {
+      "$ref": "#/$defs/contrast"
+     },
+     "x-name": "体験の絵",
+     "description": "案の change の scenes に見込みの数があるとき、同じ場面を、測った数で書く。画面では、案の絵の代わりに表示される"
+    },
+    "build": {
+     "$ref": "#/$defs/build",
+     "x-name": "構成の絵",
+     "description": "実装で案の構成の絵と変わったときだけ書く"
     }
    }
   },
@@ -4672,17 +4687,13 @@
   "change": {
    "type": "object",
    "additionalProperties": false,
-   "required": [
-    "was",
-    "now"
-   ],
    "properties": {
     "was": {
      "type": "string",
      "minLength": 1,
      "maxLength": 60000,
      "x-name": "変更前",
-     "description": "今の画面の、変更する部分とその周りのHTML。画面がない変更は、今の流れを jam-flow などで描く"
+     "description": "今の画面の、変更する部分とその周りのHTML。画面が変わる変更だけで、now と一緒に書く"
     },
     "now": {
      "type": "string",
@@ -4690,6 +4701,240 @@
      "maxLength": 60000,
      "x-name": "変更後",
      "description": "同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope=\"同じ文\" を付ける。wasの同じ部分にも付ける"
+    },
+    "scenes": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 3,
+     "items": {
+      "$ref": "#/$defs/contrast"
+     },
+     "x-name": "体験の絵",
+     "description": "画面のない変更で、使う人から見て変わる場面。was と now の代わりに書く。絵は画面が描く"
+    },
+    "build": {
+     "$ref": "#/$defs/build",
+     "x-name": "構成の絵",
+     "description": "構成が変わるときだけ書く。画面が変わる変更でも書ける"
+    }
+   }
+  },
+  "contrast": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "was",
+    "now"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 24,
+     "x-name": "場面",
+     "description": "いつ、何についての絵か（例：検査を待つ時間）"
+    },
+    "was": {
+     "$ref": "#/$defs/side",
+     "x-name": "変更前"
+    },
+    "now": {
+     "$ref": "#/$defs/side",
+     "x-name": "変更後"
+    }
+   }
+  },
+  "side": {
+   "type": "object",
+   "description": "bar、rows、marks、pic のどれか1つで描く。変更前と変更後で、同じ物を使う",
+   "additionalProperties": false,
+   "minProperties": 1,
+   "properties": {
+    "say": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 14,
+     "x-name": "絵の下の短い文",
+     "description": "絵が示す結果（例：担当だけ再開）。bar には書かない"
+    },
+    "bar": {
+     "$ref": "#/$defs/amount",
+     "x-name": "量の棒",
+     "description": "時間、件数、使用量など、数が変わるとき"
+    },
+    "rows": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "$ref": "#/$defs/member"
+     },
+     "x-name": "人や会話の状態",
+     "description": "誰か、何かの状態が変わるとき"
+    },
+    "marks": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "enum": [
+       "ok",
+       "no",
+       "todo"
+      ]
+     },
+     "x-name": "確認の印",
+     "description": "合格（ok）、不合格（no）、未検証（todo）が変わるとき"
+    },
+    "pic": {
+     "type": "string",
+     "pattern": "^<svg [\\s\\S]*</svg>$",
+     "maxLength": 4000,
+     "x-name": "絵",
+     "description": "上の3つで表せない物の状態（消える、残るなど）を描くSVG。viewBoxは「0 0 132 62」、色はデザイントークンで書く"
+    }
+   }
+  },
+  "amount": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "n",
+    "text"
+   ],
+   "properties": {
+    "n": {
+     "type": "number",
+     "minimum": 0,
+     "x-name": "数",
+     "description": "棒の長さ。変更前と変更後を同じ単位で書く"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12,
+     "x-name": "表示する数",
+     "description": "単位を付ける（例：4分24秒）"
+    },
+    "time": {
+     "type": "boolean",
+     "x-name": "待つ時間",
+     "description": "人が待つ時間のとき true。人と時計を一緒に描く"
+    },
+    "guess": {
+     "type": "boolean",
+     "x-name": "見込み",
+     "description": "まだ測っていない数のとき true。受け入れ待ちにする前に、測った数を runs の inside.diff.scenes に書く"
+    }
+   }
+  },
+  "member": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "state"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12,
+     "x-name": "名前",
+     "description": "変更前と変更後で、同じ順に書く"
+    },
+    "state": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 8,
+     "x-name": "状態",
+     "description": "例：再開、休み"
+    },
+    "art": {
+     "enum": [
+      "claude",
+      "person",
+      "file"
+     ],
+     "x-name": "絵",
+     "description": "会話（claude）、人（person）、ファイルやデータ（file）。なければ claude"
+    },
+    "off": {
+     "type": "boolean",
+     "x-name": "動いていない",
+     "description": "止まっているか、対象から外れたとき true"
+    }
+   }
+  },
+  "build": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "was",
+    "now"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 24,
+     "x-name": "構成の名前",
+     "description": "何の構成か（例：検査の動かし方）"
+    },
+    "was": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+       "$ref": "#/$defs/block"
+      }
+     },
+     "x-name": "変更前",
+     "description": "上から順の段。1段に、並ぶ部品を3つまで"
+    },
+    "now": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+       "$ref": "#/$defs/block"
+      }
+     },
+     "x-name": "変更後",
+     "description": "変わらない部品は、変更前と同じ段に、同じ名前と説明で書く。違う部品だけに、画面が色を付ける"
+    }
+   }
+  },
+  "block": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12,
+     "x-name": "部品の名前",
+     "description": "部品の役割が分かる名前"
+    },
+    "sub": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 14,
+     "x-name": "短い説明",
+     "description": "数や状態（例：22件）"
     }
    }
   },

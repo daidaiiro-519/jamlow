@@ -11,5 +11,6 @@ export type Answer={name:string;say:string;said:string;out:string;works?:string;
 // `go` and `on` are the screen and the part of it where the check happens, `to` the screen the operation itself leads to;
 // a condition without them has nothing to operate, and its record (`how`) is what there is to look at.
 import type {Accept} from './format'
+import type {Change} from './format-change'
 export type {Accept}
-export type Words={accept:Accept[];pick?:{name:string;why:string};rank?:string;ask:string;shows:string;art:number;trouble:string;answers:Answer[];change?:{was:string;now:string};table?:{head:string[];rows:string[][]};aim?:{say?:string;from?:string[]}}
+export type Words={accept:Accept[];pick?:{name:string;why:string};rank?:string;ask:string;shows:string;art:number;trouble:string;answers:Answer[];change?:Change;table?:{head:string[];rows:string[][]};aim?:{say?:string;from?:string[]}}

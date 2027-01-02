@@ -45,8 +45,11 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 	}
 	if in.Scope != nil && in.Plan != nil {
 		if missing := unpictured(in.Scope, in.Plan); len(missing) > 0 {
-			return Result{}, fmt.Errorf("plan の change に、変更前（was）と変更後（now）の絵を指定し、now の中の変更する部分に data-scope を付けてください。付いていない範囲：%s", strings.Join(missing, "、"))
+			return Result{}, fmt.Errorf("plan の change に、変更前（was）と変更後（now）の絵を指定し、now の中の変更する部分に data-scope を付けてください。画面のない変更なら、代わりに scenes を書いてください。付いていない範囲：%s", strings.Join(missing, "、"))
 		}
+	}
+	if why := unclear(object(in.Plan, "change")); len(why) > 0 {
+		return Result{}, fmt.Errorf("plan の change：%s", strings.Join(why, "。"))
 	}
 	if in.Improve != nil {
 		if in.Scope == nil || in.Plan == nil {
@@ -111,6 +114,10 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 // unpictured are the parts that change and that the picture after the change does
 // not show.
 func unpictured(scope, plan backup.Doc) (l []string) {
+	// Scenes are pictures of what the person meets, not of a place on a screen.
+	if len(array(object(plan, "change"), "scenes")) > 0 {
+		return nil
+	}
 	now := field(object(plan, "change"), "now")
 	for _, c := range values(scope, "change") {
 		if name, _ := c.(string); !strings.Contains(now, `data-scope="`+html.EscapeString(name)+`"`) && !strings.Contains(now, `data-scope="`+name+`"`) {
