@@ -32,14 +32,56 @@ type Widget struct {
 // feed is the file as the widget reads it, at most 16 KB.
 type feed struct {
 	// Name and Others are set where the person has more than one product.
-	Name   string         `json:"name,omitempty"`
-	At     string         `json:"at,omitempty"`
-	Page   string         `json:"page"`
-	Wait   int            `json:"wait"`
-	You    []rules.Moving `json:"you"`
-	Play   []rules.Moving `json:"play"`
-	Others []Sibling      `json:"others,omitempty"`
-	Off    []Sibling      `json:"off,omitempty"`
+	Name   string    `json:"name,omitempty"`
+	At     string    `json:"at,omitempty"`
+	Page   string    `json:"page"`
+	Wait   int       `json:"wait"`
+	You    []tile    `json:"you"`
+	Play   []tile    `json:"play"`
+	Others []Sibling `json:"others,omitempty"`
+	Off    []Sibling `json:"off,omitempty"`
+}
+
+// tile is one work as the widget shows it, at the time it is published.
+type tile struct {
+	ID     string       `json:"id"`
+	Title  string       `json:"title"`
+	Status string       `json:"status"`
+	Who    string       `json:"who"`
+	To     string       `json:"to,omitempty"`
+	Talk   []rules.Line `json:"talk,omitempty"`
+	// From Turns on it reads Then, if nobody does anything: the widget can't ask the rules.
+	Turns int64  `json:"turns,omitempty"`
+	Then  string `json:"then,omitempty"`
+}
+
+// tiles are the works as the widget shows them: what waits for the person, and
+// the others, those first of which somebody has to know.
+func (p *Page) tiles(now int64) (you, play []tile) {
+	all := p.rules.Works(now)
+	for _, a := range rules.Acts {
+		for _, w := range all {
+			if w.Act != a.Act {
+				continue
+			}
+			t := tile{ID: w.ID, Title: w.Title, Status: w.Named(w.Act), Who: w.Who, Talk: p.rules.Talk(w.ID), Turns: w.Turns}
+			if t.Turns > 0 {
+				t.Then = w.Named(rules.Silent)
+			}
+			switch {
+			case w.To == "goal":
+				t.To = "goal-" + w.ID
+			case w.To == "":
+				t.To = "session"
+			}
+			if w.Act == rules.Yours {
+				you = append(you, t)
+			} else {
+				play = append(play, t)
+			}
+		}
+	}
+	return you, play
 }
 
 // shown is how many works of each kind the widget can turn through, and told how
@@ -51,16 +93,25 @@ const (
 )
 
 // Widget is nil where the product has no widget, where product or doing was not
-// read, and where the widget already shows the same works in the same status.
+// read, and where the widget already shows the same works where they stand.
 func (p *Page) Widget(t int64) *Widget {
 	doc := p.data["product"]["widget"]
 	if doc == nil || p.data["doing"] == nil || p.partly {
 		return nil
 	}
-	you, play := p.rules.Moving()
+	you, play := p.tiles(t)
 	now, was := []any{}, values(doc, "shown")
-	for _, m := range append(append([]rules.Moving{}, you...), play...) {
-		now = append(now, m.ID+" "+m.Status)
+	for _, m := range append(append([]tile{}, you...), play...) {
+		key := m.ID + " " + m.Status
+		// The widget tells by itself that the time of a work has run out.
+		if id, is := strings.CutSuffix(key, rules.ActName(rules.Silent)); is {
+			for _, w := range was {
+				if w == id+rules.ActName(rules.Playing) || w == id+rules.ActName(rules.Holding) {
+					key, _ = w.(string)
+				}
+			}
+		}
+		now = append(now, key)
 	}
 	name, others := p.products()
 	names := []string{}
@@ -77,8 +128,8 @@ func (p *Page) Widget(t int64) *Widget {
 	if alike(now, was) && doc["at"] != nil {
 		return nil
 	}
-	short := func(l []rules.Moving) []rules.Moving {
-		out := []rules.Moving{}
+	short := func(l []tile) []tile {
+		out := []tile{}
 		for _, m := range l[:min(len(l), shown)] {
 			if r := []rune(m.Title); len(r) > told {
 				m.Title = string(r[:told]) + "…"

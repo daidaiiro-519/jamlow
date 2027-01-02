@@ -10,8 +10,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
 // Every product has a page of its own. Where the person has several, each page
@@ -139,7 +137,7 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 					all[i].Page = o.Page
 				}
 			} else if !slices.ContainsFunc(off, o.same) {
-				all = append(all, feed{Name: o.Name, Page: o.Page, You: []rules.Moving{}, Play: []rules.Moving{}})
+				all = append(all, feed{Name: o.Name, Page: o.Page, You: []tile{}, Play: []tile{}})
 			}
 		}
 	}

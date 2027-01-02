@@ -43,11 +43,11 @@ func read(t *testing.T, with map[string]string) *Page {
 func TestAWriteNamesTheVersionItWasDecidedOn(t *testing.T) {
 	p := read(t, map[string]string{"items": item, "plans": plan})
 	r := p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, 7)
-	if r.Refused != "" || len(stateOf(r.Writes)) != 1 || r.Writes[0].Version != nil {
+	if r.Refused != "" || len(stateOf(r.Writes)) != 2 || r.Writes[0].Version != nil {
 		t.Fatalf("a new adoption: %+v", r)
 	}
 	p = read(t, map[string]string{"items": item, "plans": plan, "answers": `{"id":"P-90","version":9,"data":{"answer":"一覧","at":1,"state":"check","step":2,"log":[]}}`, "runs": `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"want":"s","got":"s"}]}}`})
-	if got := p.List()[0].Status; got != "受け入れ待ち" {
+	if got := p.List()[0].Status; got != "受け入れ" {
 		t.Error(got)
 	}
 	r = p.Press(rules.Press{Do: "step", ID: "P-90", What: "refuse", Text: "遅い"}, 7)
@@ -150,7 +150,7 @@ func TestWhatClaudeWritesIsCheckedBeforeItIsStored(t *testing.T) {
 		want string
 	}{
 		"a value is missing":      {[]Change{{"set", "runs/P-90", doc(`{"list":[` + strings.Replace(run, `"got":"表示される",`, "", 1) + `]}`)}}, "「実際の結果」（got）を入力してください"},
-		"something is untested":   {[]Change{{"set", "runs/P-90", doc(`{"list":[` + strings.Replace(run, `"by"`, `"rest":"iPhone","by"`, 1) + `]}`)}, check}, "未検証が残っているのに、受け入れ待ち"},
+		"something is untested":   {[]Change{{"set", "runs/P-90", doc(`{"list":[` + strings.Replace(run, `"by"`, `"rest":"iPhone","by"`, 1) + `]}`)}, check}, "未検証が残っているのに、受け入れを依頼済み"},
 		"nothing is tested":       {[]Change{check}, "検証結果がない条件があります：検索できる"},
 		"an acceptance":           {[]Change{{"merge", "answers/P-90", doc(`{"state":"done"}`)}}, "人の操作（press）だけで保存できます"},
 		"a picture says nothing":  {[]Change{{"set", "runs/P-90", doc(`{"list":[` + marked("") + `]}`)}}, "検証結果の1件目：絵のどこで何を確認できたかを、points に書く"},
@@ -268,7 +268,7 @@ func TestWhatWasSentBackIsListed(t *testing.T) {
 func TestAnItemWithAnOpenWishGoesBackToClaude(t *testing.T) {
 	wish := `{"id":"m1","version":3,"data":{"said":"大きく","at":1,"of":"P-90"}}`
 	p := read(t, map[string]string{"items": item, "plans": plan, "wishes": wish})
-	if i := p.List()[0]; i.Status != "案の作成待ち" || len(i.Held) != 1 || i.Held[0] != "m1：大きく" {
+	if i := p.List()[0]; i.Status != "案の作成" || len(i.Held) != 1 || i.Held[0] != "m1：大きく" {
 		t.Errorf("%+v", i)
 	}
 	if r := p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, 7); !strings.Contains(r.Refused, "要望の対応中") || len(r.Writes) != 0 {
@@ -278,7 +278,7 @@ func TestAnItemWithAnOpenWishGoesBackToClaude(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 	p = read(t, map[string]string{"items": item, "plans": plan, "wishes": wish, "answers": `{"id":"P-90","version":1,"data":{"answer":"一覧","at":1,"state":"check","step":2,"log":[]}}`})
-	if s := p.List()[0].Status; s != "実装中" {
+	if s := p.List()[0].Status; s != "実装" {
 		t.Error(s)
 	}
 }
@@ -346,12 +346,12 @@ func TestAFaultInWhatWasReadIsNamed(t *testing.T) {
 	if l := p.Listed(); len(l.Items) != 1 || len(l.Faults) != 1 || !strings.HasPrefix(l.Faults[0], "アイテム P-90：") || !strings.Contains(l.Faults[0], "（rank）を入力してください") {
 		t.Errorf("%+v", l)
 	}
-	if r := press(p); len(stateOf(r.Writes)) != 1 || len(r.Faults) != 1 {
+	if r := press(p); len(stateOf(r.Writes)) != 2 || len(r.Faults) != 1 {
 		t.Errorf("%+v", r)
 	}
 	// They can't read this one: nothing is decided until it is corrected, and store takes the correction.
 	p = read(t, map[string]string{"items": ms(item), "plans": plan[:strings.Index(plan, `"answers"`)] + `"answers":"x"}}`})
-	if l := p.Listed(); len(l.Items) != 1 || l.Items[0].Status != "案の作成待ち" || !strings.Contains(strings.Join(l.Faults, ""), "P-90 の 案：リスト（[]）で入力してください") {
+	if l := p.Listed(); len(l.Items) != 1 || l.Items[0].Status != "案の作成" || !strings.Contains(strings.Join(l.Faults, ""), "P-90 の 案：リスト（[]）で入力してください") {
 		t.Errorf("%+v", l)
 	}
 	if r := press(p); r.Refused == "" || len(r.Writes) != 0 || len(r.Faults) == 0 {

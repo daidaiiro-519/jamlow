@@ -57,7 +57,7 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 		}
 	}
 	if len(names) > 0 {
-		say += fmt.Sprintf("\n重複する採用待ち%d件（%s）を整理します。", len(names), strings.Join(names, "、"))
+		say += fmt.Sprintf("\n採用前の重複%d件（%s）を整理します。", len(names), strings.Join(names, "、"))
 		writes = append(writes, update("items/"+id, Doc{"took": took}))
 	}
 	if reason != "" {
@@ -118,7 +118,7 @@ func (s *State) barred(id, but string) string {
 	}
 	for _, x := range s.Clash(id, st.Answer) {
 		if x != but {
-			return "採用済みの「" + s.title(x) + "」と矛盾するため、「" + s.title(id) + "」の採用を有効に戻せません。先に、「" + s.title(x) + "」を採用待ちに戻してください。"
+			return "採用済みの「" + s.title(x) + "」と矛盾するため、「" + s.title(id) + "」の採用を有効に戻せません。先に、「" + s.title(x) + "」を採用前に戻してください。"
 		}
 	}
 	return ""
@@ -158,7 +158,7 @@ func (s *State) Keep(id, old, why string, t int64) Command {
 		return no("このアイテムは終了しています。")
 	}
 	if s.stands(id) {
-		return no("「" + s.title(id) + "」は採用済みです。取り下げる場合は、先に採用待ちに戻してください。")
+		return no("「" + s.title(id) + "」は採用済みです。取り下げる場合は、先に採用前に戻してください。")
 	}
 	if why = trim(why); why != "" {
 		if old == "" {
@@ -184,7 +184,10 @@ func (s *State) Restore(id string, t int64) Command {
 		if to := s.find(e.Merged.Into); to != nil && slices.ContainsFunc(to.Took, func(x Taken) bool { return x.ID == id }) {
 			writes = append(writes, update("items/"+to.ID, without(to, id)))
 		}
-		return Command{Text: "「" + s.title(id) + "」を採用待ちに戻します。", Writes: writes}
+		if i := s.item(id); i.state() == "working" && i.going() == nil {
+			writes = append(writes, i.awaiting(t, t))
+		}
+		return Command{Text: "「" + s.title(id) + "」の取り下げか統合を取り消します。", Writes: writes}
 	}
 	st := s.Sent[id]
 	if st == nil || st.State != "void" {
@@ -198,6 +201,9 @@ func (s *State) Restore(id string, t int64) Command {
 		was = "done"
 	}
 	writes := []Write{update("answers/"+id, Doc{"state": was, "by": nil})}
+	if was == "working" {
+		writes = append(writes, s.item(id).awaiting(t, t))
+	}
 	if !s.stands(st.By) {
 		return Command{Text: "「" + s.title(id) + "」の採用を有効に戻します。", Writes: writes}
 	}
@@ -205,7 +211,7 @@ func (s *State) Restore(id string, t int64) Command {
 		by := s.item(st.By)
 		writes = append(writes, by.decided(update("answers/"+st.By, Doc{"state": "open"}))...)
 	}
-	return Command{Text: "「" + s.title(id) + "」の採用を有効に戻します。「" + s.title(st.By) + "」は採用待ちに戻します。", Writes: writes}
+	return Command{Text: "「" + s.title(id) + "」の採用を有効に戻します。「" + s.title(st.By) + "」は採用前に戻します。", Writes: writes}
 }
 
 // without is an item less the one it had taken in, and less the wishes that

@@ -18,7 +18,7 @@ func TestTheWidgetFollowsTheStatus(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
 	data := map[string]string{"items": item, "plans": plan, "product": hung}
 	w := read(t, data).Widget(now)
-	if w == nil || w.feed.Wait != 1 || w.feed.You[0].Status != "採用待ち" || w.feed.At != "2027-06-01T01:00:00Z" {
+	if w == nil || w.feed.Wait != 1 || w.feed.You[0].Status != "採用・操作待ち" || w.feed.At != "2027-06-01T01:00:00Z" {
 		t.Fatalf("%+v", w)
 	}
 	if len(w.Writes) != 1 || w.Writes[0].Path != "product/widget" || w.Writes[0].Op != "merge" || w.Writes[0].Version == nil {
@@ -33,7 +33,7 @@ func TestTheWidgetFollowsTheStatus(t *testing.T) {
 	}
 	// What a press leaves is known before it is stored.
 	r, err := p.Shown(p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, now), now+2)
-	if err != nil || r.Refused != "" || r.Widget == nil || r.Widget.feed.Wait != 0 || len(r.Widget.feed.Play) != 0 {
+	if err != nil || r.Refused != "" || r.Widget == nil || r.Widget.feed.Wait != 0 || len(r.Widget.feed.Play) != 1 || r.Widget.feed.Play[0].Status != "実装・待機中" || r.Widget.feed.Play[0].Then != "実装・停止中" {
 		t.Errorf("%+v %v", r, err)
 	}
 	if r, _ := p.Shown(Result{Refused: "x"}, now); r.Widget != nil {
@@ -57,7 +57,7 @@ func TestTheWidgetFileIsKeptOutOfGit(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(w.File)
-	if want := `{"at":"2027-06-01T01:00:00Z","page":"https://claude.ai/artifact/x","wait":1,"you":[{"id":"P-90","title":"検索","status":"採用待ち","who":"mix"}],"play":[]}`; err != nil || string(b) != want {
+	if want := `{"at":"2027-06-01T01:00:00Z","page":"https://claude.ai/artifact/x","wait":1,"you":[{"id":"P-90","title":"検索","status":"採用・操作待ち","who":"mix"}],"play":[]}`; err != nil || string(b) != want {
 		t.Errorf("%s %v", b, err)
 	}
 	if b, _ = os.ReadFile(filepath.Join(top, ".jamlow", ".gitignore")); string(b) != "widget/\n" {
@@ -98,7 +98,7 @@ func TestTheWidgetAloneIsNotSaved(t *testing.T) {
 	top, data := repo(t, filepath.Join(t.TempDir(), "app"), "app"), library()
 	data["product"] += "\n" + hung
 	save(t, all(t, data), top, Saving{Visibility: "private"}, 5)
-	data["product"] = strings.Replace(data["product"], `"page":"https://claude.ai/artifact/x"`, `"at":1,"shown":["P-90 採用待ち"],"page":"https://claude.ai/artifact/x"`, 1)
+	data["product"] = strings.Replace(data["product"], `"page":"https://claude.ai/artifact/x"`, `"at":1,"shown":["P-90 採用・操作待ち"],"page":"https://claude.ai/artifact/x"`, 1)
 	if u := all(t, data).Unsaved(top); u != "" {
 		t.Error(u)
 	}
@@ -130,7 +130,7 @@ func TestTheWidgetWaitsForItsOwnWrite(t *testing.T) {
 func TestTheWidgetOpensTheRestoredPage(t *testing.T) {
 	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
 	with := library()
-	with["product"] += "\n" + strings.Replace(hung, `"page"`, `"at":1,"shown":["P-90 採用待ち"],"page"`, 1)
+	with["product"] += "\n" + strings.Replace(hung, `"page"`, `"at":1,"shown":["P-90 採用・操作待ち"],"page"`, 1)
 	p := all(t, with)
 	save(t, p, top, Saving{Visibility: "private"}, 5)
 	r := restore(t, top, all(t, map[string]string{}))

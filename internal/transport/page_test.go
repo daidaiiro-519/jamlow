@@ -31,7 +31,7 @@ func TestABacklogOnAPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	if got := c.InitializeResult().Instructions; !strings.Contains(got, "artifact/x") || !strings.Contains(got, "実装待ち") {
+	if got := c.InitializeResult().Instructions; !strings.Contains(got, "artifact/x") || !strings.Contains(got, "実装") {
 		t.Error(got)
 	}
 	all, err := c.ListTools(ctx, nil)

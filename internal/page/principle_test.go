@@ -137,7 +137,7 @@ func TestAnItemWaitsForAcceptanceOnlyWithEveryPrinciple(t *testing.T) {
 	for _, with := range []string{"", inside} {
 		p := read(t, map[string]string{"items": item, "plans": plan, "answers": answer, "runs": fmt.Sprintf(run, with), "product": principles(used)})
 		r, err := p.Store([]Change{{"merge", "answers/P-90", backup.Doc{"state": "check", "doneAt": float64(1767000000002)}}}, now0)
-		if err != nil || (with == "") != strings.Contains(r.Refused, "受け入れ待ちにする") || (with != "") != (r.Refused == "") {
+		if err != nil || (with == "") != strings.Contains(r.Refused, "受け入れを依頼する") || (with != "") != (r.Refused == "") {
 			t.Errorf("%q: %+v %v", with, r, err)
 		}
 	}

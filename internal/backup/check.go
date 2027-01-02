@@ -122,7 +122,7 @@ func (d Data) Faults() ([]string, error) {
 			say(at, "無効だが、置き換えた採用がない")
 		}
 		if n := s.Unverified(id); str(a, "state") == "check" && n > 0 {
-			say(at, fmt.Sprintf("未検証が残っているのに、受け入れ待ち：%d件", n))
+			say(at, fmt.Sprintf("未検証が残っているのに、受け入れを依頼済み：%d件", n))
 		}
 	}
 	for _, id := range sorted(items) {

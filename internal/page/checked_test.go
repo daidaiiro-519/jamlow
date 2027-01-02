@@ -62,7 +62,7 @@ func TestAPlanIsNotShownBeforeItWasChecked(t *testing.T) {
 			more["plans"] = c.plans
 		}
 		p := learned(t, more)
-		if s := p.List("P-95")[0].Status; s != "案の作成待ち" {
+		if s := p.List("P-95")[0].Status; s != "案の作成" {
 			t.Fatal(name, s)
 		}
 		r, err := p.Compared("P-95", []string{"P-90"}, now0)
@@ -70,7 +70,7 @@ func TestAPlanIsNotShownBeforeItWasChecked(t *testing.T) {
 			t.Fatal(name, err)
 		}
 		if c.names == nil {
-			if n, _ := p.with(r.Writes); r.Refused != "" || n.List("P-95")[0].Status != "採用待ち" {
+			if n, _ := p.with(r.Writes); r.Refused != "" || n.List("P-95")[0].Status != "採用" {
 				t.Errorf("%s: %+v", name, r)
 			}
 			continue

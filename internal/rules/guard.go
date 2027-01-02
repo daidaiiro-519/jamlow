@@ -45,7 +45,9 @@ func (s *State) Broken(next *State, changed []string) (bad []string) {
 				if w.Step < 0 || w.Step >= len(w.Steps) {
 					say("今の段階（step）が、段階（steps）の数を超えています。")
 				}
-				say(next.workable(id, w.Steps))
+				say(s.unfit(next, id, w))
+			} else if i := next.item(id); i.entry != nil && s.Doing[id] != nil && i.Stage() == Making && i.state() == "working" && !i.held {
+				say("作業は削除できません。" + impossible(Making, "") + "検証が終わったら、work の finish で受け入れを依頼してください。")
 			}
 		case "answers":
 			say(s.redecided(next, id))
@@ -74,6 +76,30 @@ func (s *State) Broken(next *State, changed []string) (bad []string) {
 		bad = append(bad, slices.DeleteFunc(next.clashing(), func(l string) bool { return slices.Contains(s.clashing(), l) })...)
 	}
 	return bad
+}
+
+// unfit tells why a work cannot stand as it is written down.
+func (s *State) unfit(next *State, id string, w *Work) string {
+	if w.Wait != nil {
+		if why := w.Wait.wrong(); why != "" {
+			return why
+		}
+		for _, x := range w.Wait.After {
+			if x == id || next.find(x) == nil {
+				return "待つアイテム「" + x + "」が正しくありません。"
+			}
+		}
+		if i := next.item(id); w.Wait.Begin {
+			if i.entry == nil || i.state() != "working" {
+				return "開始を待つことは、採用した後の「" + stages[Making] + "」の段階だけで保存できます。"
+			}
+			if was := s.item(id); was.begun() && was.state() == "working" {
+				return "開始した作業を、開始の前に戻すことはできません。"
+			}
+			return i.workable(w.Steps)
+		}
+	}
+	return next.workable(id, w.Steps)
 }
 
 func (s *State) wish(id string) *Wish {
@@ -116,7 +142,7 @@ func (s *State) redecided(next *State, id string) string {
 		return "「" + was.State + "」から「" + now.State + "」への変更は、人の操作（press）だけで保存できます。"
 	case now.State == "check":
 		if why := next.item(id).unproven(); why != "" {
-			return why + "未検証が残っているため、受け入れ待ちにできません。"
+			return why + "未検証が残っているため、受け入れを依頼できません。"
 		}
 	}
 	return ""
@@ -195,7 +221,7 @@ func (s *State) overruled(next *State, id string) string {
 // adopted, would be other ones than the person decided on. More conditions are
 // no harm while the item is being made: they have to be checked like the others.
 func (s *State) loosened(next *State) (bad []string) {
-	const again = "採用した後の条件の削除と変更は、人の操作だけで行えます。人に頼まれたときは、press の step（reopen）で採用待ちに戻し、条件を変えてから、press の adopt で採用し直してください。条件の追加は、そのまま保存できます。"
+	const again = "採用した後の条件の削除と変更は、人の操作だけで行えます。人に頼まれたときは、press の step（reopen）で採用前に戻し、条件を変えてから、press の adopt で採用し直してください。条件の追加は、そのまま保存できます。"
 	for _, e := range s.Entries {
 		ended := e.Merged != nil || s.state(e.ID) == "void"
 		if !ended && !s.stands(e.ID) {
@@ -235,7 +261,7 @@ func (s *State) Unsound() []string {
 			continue
 		}
 		if why := s.item(e.ID).unproven(); why != "" {
-			bad = append(bad, e.ID+"：受け入れ待ちですが、"+why+"最後の採用か差し戻しの後に確かめた結果だけを数えます。work の begin で検証を始め、確かめ直してください。")
+			bad = append(bad, e.ID+"：「受け入れ」の段階ですが、"+why+"最後の採用か差し戻しの後に確かめた結果だけを数えます。work の begin で検証を始め、確かめ直してください。")
 		}
 	}
 	return bad
@@ -249,7 +275,7 @@ func (s *State) clashing() (bad []string) {
 		}
 		for _, x := range s.Clash(e.ID, s.Sent[e.ID].Answer) {
 			if e.ID < x {
-				bad = append(bad, e.ID+"、"+x+"：矛盾する2つの採用「"+s.title(e.ID)+"」と「"+s.title(x)+"」が、両方とも有効です。どちらを残すかを人に確認し、もう一方を press の step（reopen）で採用待ちに戻してください。")
+				bad = append(bad, e.ID+"、"+x+"：矛盾する2つの採用「"+s.title(e.ID)+"」と「"+s.title(x)+"」が、両方とも有効です。どちらを残すかを人に確認し、もう一方を press の step（reopen）で採用前に戻してください。")
 			}
 		}
 	}

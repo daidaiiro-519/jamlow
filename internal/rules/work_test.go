@@ -44,7 +44,7 @@ func TestTheWorkGoesOnOnceThePersonLetsIt(t *testing.T) {
 	if u := c.Writes[0].Data.(Doc)["usage"].(Usage); c.Text != "「検索」を、見込みを超えて続行します。" || u.Over.OK != 5 || len(u.From) != 4 || s.find("A").Usage.Over.OK != 0 {
 		t.Errorf("%+v", c)
 	}
-	s.Sent["A"].Step = 1
+	s.Doing = map[string]*Work{"A": {Steps: []string{"設計", "実装"}, Step: 1, At: 1, Beat: 1}}
 	c = s.Do(Press{Do: "resume", ID: "A", Text: "実装", T: 6})
 	if c.Text != "「検索」の作業を再開してください。\n止まった段階：実装" || c.Writes[0].Data.(Doc)["asked"] != int64(6) || c.Writes[0].Data.(Doc)["stage"] != "実装" {
 		t.Errorf("%+v", c)
@@ -70,11 +70,10 @@ func TestThePersonTellsThatItIsDone(t *testing.T) {
 	} {
 		s := working()
 		s.Entries, s.Doing = s.Entries[:1], c.doing
-		s.Sent = map[string]*Status{"A": {Answer: "一覧", At: 1, State: "working", Step: 1}}
+		s.Sent = map[string]*Status{"A": {Answer: "一覧", At: 1, State: "working"}}
 		s.Entries[0].Asked = c.asked
-		you, _ := s.Moving()
-		if got := len(you) == 1; got != c.waiting {
-			t.Errorf("%s: %v", c.name, you)
+		if x := s.Situation("A", 9); (x.Act == Yours) != c.waiting {
+			t.Errorf("%s: %+v", c.name, x)
 		}
 		if got := s.Resume("A", "", 9).Text; got != c.say {
 			t.Errorf("%s: %q", c.name, got)
@@ -83,7 +82,7 @@ func TestThePersonTellsThatItIsDone(t *testing.T) {
 	// A phone whose clock is behind tells it as well.
 	s := working()
 	s.Entries, s.Doing = s.Entries[:1], map[string]*Work{"A": {Steps: []string{"実装"}, At: 2, Wait: &Wait{Text: "サインイン", At: 5}}}
-	s.Sent = map[string]*Status{"A": {Answer: "一覧", At: 1, State: "working", Step: 1}}
+	s.Sent = map[string]*Status{"A": {Answer: "一覧", At: 1, State: "working"}}
 	if d := s.Resume("A", "", 4).Writes[0].Data.(Doc); d["asked"] != int64(6) {
 		t.Errorf("%v", d)
 	}

@@ -7,6 +7,7 @@ package rules
 
 import (
 	"encoding/json"
+	"maps"
 	"strings"
 	"unicode"
 )
@@ -76,7 +77,6 @@ type Status struct {
 	By     string  `json:"by"`
 	Reason *string `json:"reason"`
 	Log    []Past  `json:"log"`
-	Step   int     `json:"step"`
 	Miss   string  `json:"miss"`
 	DoneAt int64   `json:"doneAt"`
 	// Since is from when results count: the adoption or the last 差し戻し. One
@@ -101,6 +101,8 @@ type Wish struct {
 	Answered int64  `json:"answered"`
 	Off      int64  `json:"off"`
 	Issue    *Issue `json:"issue"`
+	// Note is what Claude answered.
+	Note string `json:"note"`
 }
 
 // Issue is where a wish of somebody else came from. The person decides (What)
@@ -173,6 +175,8 @@ type Entry struct {
 	Until string   `json:"until,omitempty"`
 	// Asked is when the person last let the work go on: what it waited for before is done.
 	Asked int64 `json:"asked,omitempty"`
+	// Stage is where the work stood when the person let it go on.
+	Stage string `json:"stage,omitempty"`
 }
 
 // holds tells whether the work waits for what only the person can do.
@@ -282,6 +286,10 @@ func (s *State) after(writes []Write) (*State, error) {
 	for id, st := range s.Sent {
 		n.Sent[id] = st
 	}
+	n.Doing = maps.Clone(s.Doing)
+	if n.Doing == nil {
+		n.Doing = map[string]*Work{}
+	}
 	n.Entries, n.Wishes = append([]*Entry{}, s.Entries...), append([]*Wish{}, s.Wishes...)
 	for _, w := range writes {
 		kind, id, _ := strings.Cut(w.Path, "/")
@@ -292,6 +300,16 @@ func (s *State) after(writes []Write) (*State, error) {
 				return nil, err
 			}
 			n.Sent[id] = st
+		case "doing":
+			if w.Op == "delete" {
+				delete(n.Doing, id)
+				continue
+			}
+			d, err := merged(n.Doing[id], w)
+			if err != nil {
+				return nil, err
+			}
+			n.Doing[id] = d
 		case "items":
 			for i, e := range n.Entries {
 				if e.ID != id {

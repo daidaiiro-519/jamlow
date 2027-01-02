@@ -24,8 +24,8 @@ type Known struct {
 // heed is how many remarks a plan has to answer, those made most often first.
 const heed = 8
 
-// choosing is the status in which the person is asked to adopt a plan.
-const choosing = "採用待ち"
+// choosing is the name of the stage in which the person is asked to adopt a plan.
+const choosing = "採用"
 
 func (p *Page) known() []Known {
 	l, all := []Known{}, []Known{}
@@ -171,22 +171,22 @@ func (p *Page) settled(r Result) (Result, error) {
 	if r.Refused != "" || p.partly {
 		return r, nil
 	}
-	then, err := p.with(r.Writes)
+	next, err := p.with(r.Writes)
 	if err != nil {
 		return Result{}, err
 	}
-	if then.partly {
+	if next.partly {
 		return r, nil
 	}
-	was, bad := p.rules.Facts().Items, []string{}
-	for id, i := range then.rules.Facts().Items {
+	was, then, bad := p.rules.Facts(0).Items, next.rules.Facts(0).Items, []string{}
+	for id, i := range then {
 		if i.Status != choosing || was[id].Status == choosing {
 			continue
 		}
 		if p.data["product"] == nil || p.data["remarks"] == nil {
 			return Result{}, fmt.Errorf("product と remarks の一覧も files に指定してください。%s を「%s」に進める前に、案の確認が終わったかを調べるためです", id, choosing)
 		}
-		if l := then.unchecked(then.data["plans"][id]); len(l) > 0 {
+		if l := next.unchecked(next.data["plans"][id]); len(l) > 0 {
 			bad = append(bad, id+" は、確認が終わっていないため「"+choosing+"」に進めません。足りない確認：\n・"+strings.Join(l, "\n・"))
 		}
 	}
@@ -194,7 +194,25 @@ func (p *Page) settled(r Result) (Result, error) {
 		slices.Sort(bad)
 		return Result{Refused: strings.Join(bad, "\n"), Writes: []Write{}}, nil
 	}
+	// Whoever changes a plan compares the ones again that were compared with it: nobody else knows of it.
+	again := []string{}
+	for _, id := range slices.Sorted(maps.Keys(then)) {
+		if i := then[id]; i.Stage == rules.Planning && was[id].Stage == rules.Choosing && i.Task == "案の比較" && !replans(r.Writes, id) {
+			again = append(again, id+"（"+i.For+"）")
+		}
+	}
+	if len(again) > 0 {
+		r.Text += "この変更で、ほかの案の比べ直しが必要になりました。続けて、compare で比べ直し、結果を保存してください：" + strings.Join(again, "、") + "。"
+	}
 	return r, nil
+}
+
+// replans tells whether the writes are about the plans of this item itself.
+func replans(all []Write, id string) bool {
+	return slices.ContainsFunc(all, func(w Write) bool {
+		c, of := w.at()
+		return of == id && (c == "plans" || c == "wishes")
+	})
 }
 
 // stale tells what was checked on the pictures before they were changed.

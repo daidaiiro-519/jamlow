@@ -26,10 +26,11 @@ func TestHowAWorkStands(t *testing.T) {
 		{"asked to go on", Work{Wait: check}, 36, 34 * minute, Stands{State: Silent, Since: 20 * minute, Until: 20 * minute, Asked: true}},
 		{"asked too long ago", Work{Wait: check}, 46, 34 * minute, Stands{State: Silent, Since: 20 * minute, Until: 20 * minute}},
 		{"waits for the person", Work{Wait: person}, 300, 0, Stands{State: Yours, Since: 5 * minute}},
-		{"the person has done it", Work{Wait: person}, 50, 40 * minute, Stands{State: Playing, Since: 40 * minute}},
+		{"the person has done it", Work{Wait: person}, 50, 40 * minute, Stands{State: Holding, Since: 40 * minute, Asked: true}},
 		{"and nothing came of it", Work{Wait: person}, 51, 40 * minute, Stands{State: Silent, Since: 40 * minute}},
 	} {
-		if got := c.w.Stands(c.now*minute+map[bool]int64{true: 1}[c.want.State == Silent], c.asked); got != c.want {
+		got := c.w.Stands(c.now*minute+map[bool]int64{true: 1}[c.want.State == Silent], c.asked)
+		if got.Turns = 0; got != c.want {
 			t.Errorf("%s: %+v", c.name, got)
 		}
 	}
@@ -54,8 +55,8 @@ func TestAWaitWithATimeIsNotForThePerson(t *testing.T) {
 	if s.find("B").holds(s.Doing["B"]) {
 		t.Error("the person is asked for nothing")
 	}
-	if you, play := s.Moving(); len(play) != 1 || play[0].ID != "B" || len(you) != 1 {
-		t.Errorf("%+v %+v", you, play)
+	if x := s.Situation("B", now+4); x.Act != Holding || x.For != "GitHubの検査" {
+		t.Errorf("%+v", x)
 	}
 	for minutes, why := range map[int64]string{-1: "1〜60分", 61: "1〜60分"} {
 		refused(t, s.Work(Operation{Do: "beat", ID: "B", T: now + 4, Minutes: minutes}), why)

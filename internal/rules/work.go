@@ -148,7 +148,7 @@ func (s *State) Resume(id, stage string, t int64) Command {
 		return no("このアイテムは、作業中ではありません。")
 	}
 	say := "「" + s.title(id) + "」の作業を再開してください。"
-	d := Doc{"asked": t, "stage": "開始前"}
+	d := Doc{"asked": t, "stage": "実装の開始"}
 	if b := s.start(id); b != nil {
 		// Whoever lets it begin does not wait for anything any more, and it had not stopped.
 		if !b.Ready() {

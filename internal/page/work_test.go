@@ -46,15 +46,15 @@ func TestTheWorkIsWrittenWithTheStatus(t *testing.T) {
 	for _, x := range []struct {
 		do, result, status, paths, refused string
 	}{
-		{"next", "", "実装待ち", "", "先に begin"},
-		{"begin", "", "実装中", "doing/P-90 answers/P-90", ""},
-		{"next", "", "実装中", "doing/P-90", ""},
-		{"next", "", "実装中", "doing/P-90 answers/P-90", ""},
-		{"finish", "", "実装中", "", "検証結果がない条件"},
-		{"finish", `{"list":[]}`, "実装中", "", "1件以上"},
-		{"finish", strings.Replace(runs, `"got":"表示される",`, "", 1), "実装中", "", "実際の結果"},
-		{"finish", runs, "受け入れ待ち", "runs/P-90 answers/P-90 doing/P-90 items/P-90", ""},
-		{"begin", "", "受け入れ待ち", "", "受け入れ待ちのため"},
+		{"next", "", "実装", "", "先に begin"},
+		{"begin", "", "実装", "doing/P-90", ""},
+		{"next", "", "実装", "doing/P-90", ""},
+		{"next", "", "実装", "doing/P-90", ""},
+		{"finish", "", "実装", "", "検証結果がない条件"},
+		{"finish", `{"list":[]}`, "実装", "", "1件以上"},
+		{"finish", strings.Replace(runs, `"got":"表示される",`, "", 1), "実装", "", "実際の結果"},
+		{"finish", runs, "受け入れ", "runs/P-90 answers/P-90 doing/P-90 items/P-90", ""},
+		{"begin", "", "受け入れ", "", "「受け入れ」の段階は、「作業中」にできません"},
 	} {
 		r, status := do(rules.Operation{Do: x.do, ID: "P-90"}, x.result)
 		paths := []string{}

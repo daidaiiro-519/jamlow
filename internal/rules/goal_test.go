@@ -8,7 +8,7 @@ import (
 // aimed is a goal with three conditions: one met by a finished item, one by a survey, and one that waits for item B.
 func aimed(t *testing.T) *State {
 	s := load(t, two)
-	s.Sent = map[string]*Status{"A": {Answer: "即時", State: "done", At: 1, Step: 2}}
+	s.Sent = map[string]*Status{"A": {Answer: "即時", State: "done", At: 1}}
 	c := func(name string, now any, items ...any) any {
 		return map[string]any{"name": name, "items": append([]any{}, items...), "now": now}
 	}
@@ -19,7 +19,7 @@ func aimed(t *testing.T) *State {
 func TestAGoalIsAchievedOnlyOnceEveryConditionIsMet(t *testing.T) {
 	s := aimed(t)
 	refused(t, s.Judge("product", "done", "", now), "達成条件が1件、残っています：家族のカードの通知。ゴールは変更していません。")
-	s.Sent["B"] = &Status{Answer: "一覧", State: "check", At: 1, Step: 2}
+	s.Sent["B"] = &Status{Answer: "一覧", State: "check", At: 1}
 	refused(t, s.Judge("product", "done", "", now), "家族のカードの通知")
 	s.Sent["B"].State = "done"
 	c := s.Judge("product", "done", "", now)
@@ -41,7 +41,7 @@ func TestClaudeCannotStoreThatAGoalIsAchieved(t *testing.T) {
 	broken := func(was, now any, met bool) string {
 		s, next := aimed(t), aimed(t)
 		if met {
-			next.Sent["B"] = &Status{Answer: "一覧", State: "done", At: 1, Step: 2}
+			next.Sent["B"] = &Status{Answer: "一覧", State: "done", At: 1}
 		}
 		s.Goals["product"]["done"], next.Goals["product"]["done"] = was, now
 		return strings.Join(s.Broken(next, []string{"goals/product"}), "\n")

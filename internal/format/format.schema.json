@@ -331,7 +331,7 @@
    "x-name": "構成"
   },
   "mixes": {
-   "description": "採用待ちのアイテムの、まとめて検討する組み合わせ。Claudeが照合のときに見つけて追加し、人の操作はstateに保存する",
+   "description": "採用前のアイテムの、まとめて検討する組み合わせ。Claudeが照合のときに見つけて追加し、人の操作はstateに保存する",
    "type": "object",
    "propertyNames": {
     "pattern": "^M-[0-9]{2,}$"
@@ -722,7 +722,7 @@
      "type": "string",
      "maxLength": 80,
      "x-name": "人が判断する開始の条件",
-     "description": "アイテムの完了では決まらない条件と、人が開始を止めたとき。人がすることを1文で書く。「あなたの操作待ち」に、「開始する」と一緒に表示される",
+     "description": "アイテムの完了では決まらない条件と、人が開始を止めたとき。人がすることを1文で書く。「操作待ち」に、「開始する」と一緒に表示される",
      "examples": [
       "試す人が決まったら、「開始する」を押してください。"
      ]
@@ -867,12 +867,12 @@
     "aim": {
      "$ref": "#/$defs/aim",
      "x-name": "目的と使う場面",
-     "description": "案を作り始める前に整理した、人がこの変更で実現したいこと。足りない間は「採用待ち」に進めない。目的は、案の上に表示される"
+     "description": "案を作り始める前に整理した、人がこの変更で実現したいこと。足りない間は「採用」の段階に進めない。目的は、案の上に表示される"
     },
     "checked": {
      "$ref": "#/$defs/ready",
      "x-name": "見せる前の確認",
-     "description": "案を見せる前に確かめたこと。足りない間は「採用待ち」に進めない。画面には表示しない"
+     "description": "案を見せる前に確かめたこと。足りない間は「採用」の段階に進めない。画面には表示しない"
     }
    },
    "x-output": "plan",
@@ -953,7 +953,7 @@
       "open",
       "void"
      ],
-     "description": "working で step 0 は実装待ち、1以上は実装中。check は受け入れ待ち、done は完了、open は採用待ち、redo は案の作成待ち、void は無効",
+     "description": "working は実装、check は受け入れ、done は完了、open は採用、redo は案の作成、void は無効",
      "x-name": "ステータス"
     },
     "was": {
@@ -2448,7 +2448,7 @@
     "design": {
      "$ref": "#/$defs/design",
      "x-name": "設計",
-     "description": "デザインパターンを保存しているプロダクトで書く。足りない間は「採用待ち」に進めない。画面には表示しない"
+     "description": "デザインパターンを保存しているプロダクトで書く。足りない間は「採用」の段階に進めない。画面には表示しない"
     },
     "picture": {
      "type": "string",
@@ -3452,15 +3452,40 @@
        "$ref": "#/$defs/ms",
        "x-name": "状況を確認する日時",
        "description": "人の操作ではない物（GitHubの検査など）を待つときだけ書く。text は待つ物の名前。画面の「待機中」に表示される。work の minutes が書く"
+      },
+      "begin": {
+       "type": "boolean",
+       "x-name": "開始を待つ",
+       "description": "採用した後、まだ始めていないとき true。採用の操作が書く"
+      },
+      "after": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 5,
+       "uniqueItems": true,
+       "items": {
+        "$ref": "#/$defs/ref"
+       },
+       "x-name": "完了を待つアイテム"
+      },
+      "count": {
+       "type": "integer",
+       "minimum": 1,
+       "x-name": "完了を待つ件数",
+       "description": "since の後に完了した件数を数える。text は、そろった後に行うこと"
+      },
+      "since": {
+       "$ref": "#/$defs/ms",
+       "x-name": "件数を数え始めた日時"
       }
      },
      "x-name": "待つ物",
-     "description": "until がなければ、人の操作を待つ。待つ物がなくなったら削除する"
+     "description": "until、begin、after、count のどれもなければ、人の操作を待つ。待つ物がなくなったら削除する"
     },
     "until": {
      "$ref": "#/$defs/ms",
      "x-name": "次に更新する日時",
-     "description": "5分以上かかる処理の間、更新できないときに書く。10分を過ぎても更新がないと、画面に「更新なし」と表示される。work の minutes が書く"
+     "description": "5分以上かかる処理の間、更新できないときに書く。10分を過ぎても更新がないと、画面に「停止中」と表示される。work の minutes が書く"
     },
     "lines": {
      "type": "array",
@@ -4825,7 +4850,7 @@
     "guess": {
      "type": "boolean",
      "x-name": "見込み",
-     "description": "まだ測っていない数のとき true。受け入れ待ちにする前に、測った数を runs の inside.diff.scenes に書く"
+     "description": "まだ測っていない数のとき true。受け入れを依頼する前に、測った数を runs の inside.diff.scenes に書く"
     }
    }
   },
