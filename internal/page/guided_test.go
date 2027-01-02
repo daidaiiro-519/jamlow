@@ -95,6 +95,46 @@ func TestAPlanNamesItsPrinciples(t *testing.T) {
 	}
 }
 
+// An item that was compared long ago is not asked for what its plan was made by,
+// but a plan that is made anew is.
+func TestAPlanMadeAnewNamesItsPrinciples(t *testing.T) {
+	compared := strings.Replace(item, `"at":1`, `"at":1,"compared":{"P-80":1}`, 1)
+	for doing, asked := range map[string]bool{
+		"": false,
+		`{"id":"P-90","version":1,"data":{"steps":["案の作成","案の比較"],"step":1,"at":1,"beat":1,"roles":["mix"],"kinds":["common"]}}`: true,
+	} {
+		p := read(t, map[string]string{"items": compared, "plans": guidedPlan(""), "doing": doing})
+		if s := p.unprincipled("P-90", p); (s != "") != asked {
+			t.Errorf("%s: %q", doing, s)
+		}
+	}
+}
+
+// What is stored when a plan is made anew is the plan to be replaced: it does not
+// tell which principles the new one needs.
+func TestWhoPlansGetsEveryPrinciple(t *testing.T) {
+	words := strings.Replace(plan, `"ask"`, `"aim":{"none":"文言だけの変更"},"ask"`, 1)
+	p := read(t, map[string]string{"items": item, "plans": words})
+	for member, want := range map[string]string{"jam": "common thinking design security look", "flow": "common"} {
+		if got := strings.Join(p.guided("P-90")([]string{member}), " "); got != want {
+			t.Errorf("%s: %s", member, got)
+		}
+	}
+}
+
+// A design that is added while the same member goes on brings its principles with it.
+func TestWhatAPlanGainsIsGivenToo(t *testing.T) {
+	doing := `{"id":"P-90","version":1,"data":{"steps":["設計","実装","検証"],"step":0,"at":1800000000000,"beat":1800000000000,"roles":["flow"],"kinds":["common"]}}`
+	p := read(t, map[string]string{"items": item, "plans": guidedPlan(byDesign), "doing": doing, "answers": strings.Replace(adopted("P-90", "working", ""), `"step":1`, `"step":0`, 1)})
+	r, err := p.Work(rules.Operation{Do: "next", ID: "P-90"}, nil, now)
+	if err != nil || r.Refused != "" {
+		t.Fatal(r.Refused, err)
+	}
+	if with, without := kindsOf(r.Principles); with != "design security look " || without != "" {
+		t.Errorf("%q %q", with, without)
+	}
+}
+
 // A result tells what was done by the principles that the plan names.
 func TestAResultTellsOfThePrinciples(t *testing.T) {
 	run := func(names ...string) backup.Data {

@@ -303,6 +303,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	if c.Refused != "" {
 		return Result{Refused: c.Refused, Writes: []Write{}}, nil
 	}
+	var kinds []string
 	for _, w := range c.Writes {
 		b, err := json.Marshal(w.Data)
 		if err != nil {
@@ -314,6 +315,11 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		}
 		if w.Op == "update" {
 			w.Op = "merge"
+		}
+		if w.Path == "doing/"+o.ID {
+			for _, k := range values(d, "kinds") {
+				kinds = append(kinds, fmt.Sprint(k))
+			}
 		}
 		all, own[w.Path] = append(all, Change{Op: w.Op, Path: w.Path, Data: d}), true
 	}
@@ -335,11 +341,15 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	r, err := p.store(all, own, *c.Event)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
-		if len(c.Roles) > 0 {
-			before := []string{}
-			if d := p.rules.Doing[o.ID]; d != nil && o.Do == "next" {
-				before = d.Kinds
+		before := []string{}
+		if d := p.rules.Doing[o.ID]; d != nil && o.Do == "next" {
+			before = d.Kinds
+			// The same member goes on, but the plan rests on more than before.
+			if len(c.Roles) == 0 {
+				r.Principles = commons(slices.DeleteFunc(kinds, func(k string) bool { return slices.Contains(before, k) }), nil)
 			}
+		}
+		if len(c.Roles) > 0 {
 			r.Principles = commons(o.Kinds(c.Roles), before)
 			if slices.Contains(c.Roles, "flow") || slices.Contains(c.Roles, "live") {
 				c.Text += recall(o.Used)
