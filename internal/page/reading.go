@@ -160,8 +160,17 @@ func (r Reading) Read(files []File, also ...string) (*Page, error) {
 	return p, err
 }
 
-// Whole takes every collection, for a backup of all of it.
+// Whole takes every collection, for a backup of all of it. Plans and results are
+// the largest, and nothing in them changes without an event: those alone may be
+// left out where they were read before. In the others the usage, or that
+// somebody looked, changes without one.
 func (r Reading) Whole(files []File) (*Page, error) {
+	lacks := func(c string) bool {
+		return !slices.ContainsFunc(files, func(f File) bool { return f.Collection == c })
+	}
+	if large := []string{"plans", "runs"}; slices.ContainsFunc(large, lacks) && !slices.ContainsFunc(Needs, func(c string) bool { return !slices.Contains(large, c) && lacks(c) }) {
+		return r.Read(files)
+	}
 	p, err := Read(files)
 	if err == nil {
 		r.note(p, files, r.last())

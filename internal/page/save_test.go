@@ -96,7 +96,7 @@ func all(t *testing.T, with map[string]string) *Page {
 
 func save(t *testing.T, p *Page, top string, in Saving, at int64) Saved {
 	t.Helper()
-	s, err := p.Save(top, link, in, time.UnixMilli(at))
+	s, err := p.Save(top, link, in, Bundle{}, time.UnixMilli(at))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -509,7 +509,7 @@ func TestSaveKeepsTheRightPage(t *testing.T) {
 	old := library()
 	old["goals"] = strings.Replace(old["goals"], "読みたい本", "古い本", 1)
 	other := func(in Saving) Saved {
-		s, err := all(t, old).Save(top, "https://claude.ai/"+"artifact/Other", in, time.UnixMilli(6))
+		s, err := all(t, old).Save(top, "https://claude.ai/"+"artifact/Other", in, Bundle{}, time.UnixMilli(6))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -535,7 +535,7 @@ func TestSaveAfterARestore(t *testing.T) {
 	changed := library()
 	changed["goals"] = strings.Replace(changed["goals"], "読みたい本", "新しい本", 1)
 	next := func(at int64) Saved {
-		s, err := all(t, changed).Save(top, "https://claude.ai/"+"artifact/New", Saving{}, time.UnixMilli(at))
+		s, err := all(t, changed).Save(top, "https://claude.ai/"+"artifact/New", Saving{}, Bundle{}, time.UnixMilli(at))
 		if err != nil {
 			t.Fatal(err)
 		}

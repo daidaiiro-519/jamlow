@@ -108,14 +108,14 @@ type Result struct {
 	Passed []rules.Passed `json:"passed,omitempty" jsonschema:"what the works on other items hand over to this one. It comes only once: read it before you go on. use is a part to be used from now on, change another state of what was handed over before, ask a question to be answered with pass (reply), reply the answer to one"`
 	Uses   []rules.Tie    `json:"uses,omitempty" jsonschema:"the items whose result this work uses. Begin without waiting for them"`
 	UsedBy []rules.Tie    `json:"usedBy,omitempty" jsonschema:"the unfinished items that use the result of this work: decide the parts they use first, and hand each over with talk and pass as soon as it is decided, and again when it changes"`
-	// Calls are the writes of a move, which are too many for one call.
-	Calls [][]FileWrite `json:"calls,omitempty" jsonschema:"send each list as the files of one db_write_files, one call at a time"`
+	// Calls are the writes in files, which Claude only hands on.
+	Calls [][]FileWrite `json:"calls,omitempty" jsonschema:"send each list unchanged as the files of one db_write_files, one call at a time, before writes"`
 	// Asked is what the person wrote about the same screen or feature before.
 	Asked []Asked `json:"asked,omitempty" jsonschema:"what the person wrote before about the items in past, the newest first: find what the person wants to reach by it, and write that into aim of the plan. Where they differ, the newer one holds"`
 	// Patterns and Designs are what a plan and its making start from.
 	Patterns []Pattern `json:"patterns,omitempty" jsonschema:"the design patterns that this product keeps to: choose those that the change uses, before the plan is made, and make it in the same way"`
 	Designs  []Design  `json:"designs,omitempty" jsonschema:"the designs of the items that are not finished, the item itself among them: where one of them already holds what happens here, use its data and add none"`
-	Writes   []Write   `json:"writes" jsonschema:"send these in one call, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
+	Writes   []Write   `json:"writes" jsonschema:"where it holds any, send these in one call after calls, as the ops of db_write or the writes of ArtifactData; where if_version holds a text, put the version there that the list showed"`
 }
 
 // Document is the document of one of the six.
@@ -128,7 +128,7 @@ type Document struct {
 // File is one saved page of a collection, one document a line, or a folder with
 // one file per document.
 type File struct {
-	Collection string `json:"collection" jsonschema:"the name of the collection"`
+	Collection string `json:"collection,omitempty" jsonschema:"the name of the collection, needed only where path is empty"`
 	Path       string `json:"path" jsonschema:"absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"`
 }
 

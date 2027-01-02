@@ -75,7 +75,7 @@ func isList(s *jsonschema.Schema) bool { return s.Type == "array" || slices.Cont
 func holds(name string, s *jsonschema.Schema) string {
 	switch {
 	case name == "files":
-		return "<種類>=<パス> …"
+		return "<パス> …（データがない種類は <種類>=）"
 	case s.Type == "object" || isList(s) && s.Items != nil && s.Items.Type == "object":
 		return "<JSONか、JSONのファイルのパス。- なら標準入力>"
 	case isList(s):
@@ -165,9 +165,13 @@ func arguments(s *jsonschema.Schema, args []string, stdin io.Reader) (map[string
 		if name == "files" {
 			files := []any{}
 			for _, v := range values {
+				// A path alone is a file whose kind the tool finds out.
 				collection, path, is := strings.Cut(v, "=")
-				if !is {
-					return nil, fmt.Errorf("--files は <種類>=<パス> の形で指定してください：%s", v)
+				if !is || strings.ContainsAny(collection, `/\`) {
+					collection, path = "", v
+					if _, err := os.Stat(v); err != nil {
+						return nil, fmt.Errorf("--files の場所がありません：%s。保存したファイルのパスか、データがない種類なら <種類>= を指定してください", v)
+					}
 				}
 				files = append(files, map[string]any{"collection": collection, "path": path})
 			}

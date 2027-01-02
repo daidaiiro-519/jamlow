@@ -27,6 +27,7 @@ type Saving struct {
 	Folder     string `json:"folder,omitempty" jsonschema:"only the first time, for a public product: absolute path of the folder for the data, in a private repository the person chose"`
 	Repository string `json:"repository,omitempty" jsonschema:"absolute path of the repository that holds the backup, where it does not stand beside the product's"`
 	Moved      bool   `json:"moved,omitempty" jsonschema:"the page connected now takes the place of the one saved from before: only once the person said that it is the right one"`
+	Told
 }
 
 // Saved is what a save wrote. Claude commits and pushes it.
@@ -41,32 +42,15 @@ type Saved struct {
 	Found     []string `json:"found,omitempty" jsonschema:"files of the public repository that hold what the person said, or a link to the page or a conversation: take it out before they are pushed"`
 	// Ignored would be lost with this computer.
 	Ignored []string `json:"ignored,omitempty" jsonschema:"git ignores these files: change the rule in .gitignore, so that the backup can be pushed"`
-	Commit  []string `json:"commit,omitempty" jsonschema:"commit what changed in these repositories and push it"`
-	Writes  []Write  `json:"writes,omitempty" jsonschema:"what the work has used by now: send these in one call to the page, unchanged"`
-}
-
-// Save writes everything that was read to the backup, together with what the
-// work has used by now, which the page is told too.
-func (p *Page) Save(top, link string, in Saving, now time.Time) (Saved, error) {
-	all := []Write{}
-	if !p.partly {
-		all = p.Recounted()
-	}
-	for _, w := range all {
-		id := strings.TrimPrefix(w.Path, "items/")
-		if p.folder {
-			id = w.ID
-		}
-		p.data["items"][id] = merged(p.data["items"][id], w.Data.(backup.Doc))
-	}
-	s, err := p.save(top, link, in, now)
-	if s.Refused == "" {
-		s.Writes = all
-		if s.Commit != nil {
-			s.Text += p.untold()
-		}
-	}
-	return s, err
+	// Publish, Calls and Writes come in this order: the page names the version and the works it shows.
+	Publish []Publish     `json:"publish,omitempty" jsonschema:"publish these before anything is stored, each to its artifact (to), on top of the version that is live; its other files stay. Where one can't be published, store nothing and call save again without update or live"`
+	Calls   [][]FileWrite `json:"calls,omitempty" jsonschema:"then send each list unchanged as the files of one db_write_files, one call at a time"`
+	Writes  []Write       `json:"writes,omitempty" jsonschema:"then send these in one call to the page, unchanged"`
+	Commit  []string      `json:"commit,omitempty" jsonschema:"at last commit what changed in these repositories and push it"`
+	Read    []string      `json:"read,omitempty" jsonschema:"once the writes are stored, read these again for the next operation, beside those it always needs"`
+	// Todo is what needs somebody to judge.
+	Todo   []string `json:"todo,omitempty" jsonschema:"what this can't decide: settle each, and hand all of it to one more save"`
+	Widget *Widget  `json:"widget,omitempty" jsonschema:"the widget is out of date, and live was not given: publish the file as widget.md describes, after the writes are stored"`
 }
 
 // save makes the documents of the product again from the data as well. Written
@@ -387,11 +371,13 @@ type Restored struct {
 	Different []string `json:"different,omitempty" jsonschema:"documents that the page has too, with another content: they are not written over, since the page may be newer"`
 }
 
-// FileWrite is one entry of db_write_files.
+// FileWrite is one entry of db_write_files. Version is the one it was decided
+// on; a document that is not there yet has none.
 type FileWrite struct {
-	Op   string `json:"op"`
-	Path string `json:"path"`
-	File string `json:"file_path"`
+	Op      string `json:"op"`
+	Path    string `json:"path"`
+	File    string `json:"file_path"`
+	Version any    `json:"ifVersion,omitempty"`
 }
 
 // filed are documents written to files, in as many calls as it takes.
@@ -405,6 +391,10 @@ type filed struct {
 func files(dir string) (*filed, error) { return &filed{dir: dir, size: callBytes}, os.RemoveAll(dir) }
 
 func (f *filed) add(path string, doc any) error {
+	return f.put(FileWrite{Op: "set", Path: path}, doc)
+}
+
+func (f *filed) put(w FileWrite, doc any) error {
 	b, err := json.Marshal(doc)
 	if err != nil {
 		return err
@@ -415,15 +405,15 @@ func (f *filed) add(path string, doc any) error {
 		}
 	}
 	f.n++
-	file := filepath.Join(f.dir, strconv.Itoa(f.n)+".json")
-	if err := os.WriteFile(file, b, 0o644); err != nil {
+	w.File = filepath.Join(f.dir, strconv.Itoa(f.n)+".json")
+	if err := os.WriteFile(w.File, b, 0o644); err != nil {
 		return err
 	}
 	if last := len(f.calls) - 1; last < 0 || f.size+len(b) > callBytes || len(f.calls[last]) == callFiles {
 		f.calls, f.size = append(f.calls, nil), 0
 	}
 	f.size += len(b)
-	f.calls[len(f.calls)-1] = append(f.calls[len(f.calls)-1], FileWrite{"set", path, file})
+	f.calls[len(f.calls)-1] = append(f.calls[len(f.calls)-1], w)
 	return nil
 }
 

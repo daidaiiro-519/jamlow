@@ -21,7 +21,7 @@ func add[In, Out any](s *mcp.Server, t *mcp.Tool, h mcp.ToolHandlerFor[In, Out])
 		panic(err)
 	}
 	if f := form.Properties["files"]; f != nil && f.Items != nil && is.Kinds() != "" {
-		f.Items.Properties["collection"].Description = is.Kinds()
+		f.Items.Properties["collection"].Description = "left out, the kind is told from the documents; needed where path is empty. Of these: " + is.Kinds()
 	}
 	t.InputSchema = form
 	mcp.AddTool(s, t, h)
