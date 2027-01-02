@@ -120,6 +120,20 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 			t.Errorf("%s: %s", name, s)
 		}
 	}
+	// Claude Code cuts what is longer than 10,000 characters: what does not fit is named.
+	for _, m := range []string{"jam", "mix"} {
+		if err := os.WriteFile(filepath.Join(details, m+".md"), []byte("steps of "+m+strings.Repeat("案", 4000)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"op":"set","path":"doing/P-90","data":{"steps":["案の作成","案の比較"],"step":1,"roles":["jam","mix"],"kinds":["common","thinking","design","security","checking","look"]}}`)
+	s = told("compact", 0)
+	if n := len([]rune(s)); n >= 10000 || !strings.Contains(s, "steps of mix") {
+		t.Error(n, s[:200])
+	}
+	if at := strings.Index(s, "次のファイルも読む："); at < 0 || !strings.Contains(s[at:], "design.md") || strings.Contains(s[at:], "mix.md") {
+		t.Error("what did not fit is not named:", s[len(s)-600:])
+	}
 	// A work that an earlier version began doesn't say whose documents it needs.
 	write(`{"op":"set","path":"doing/P-90","data":{"steps":["検証"],"step":0}}`)
 	if s := told("compact", 0); !strings.Contains(s, "list の going の files") {

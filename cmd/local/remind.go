@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf16"
 
 	"github.com/daidaiiro-519/jamlow/internal/guide"
 	"github.com/daidaiiro-519/jamlow/internal/transport"
@@ -246,6 +247,10 @@ func works(session string) (string, map[string]going) {
 	return path, all
 }
 
+// fits is how long a text of a hook may be, with room for the files that are
+// named after it: Claude Code cuts what is longer than 10,000 characters.
+const fits = 9000
+
 // again is what a conversation that was just summarised has to read once more:
 // the documents of those who take the steps its works are at.
 func again(b []byte, now time.Time) string {
@@ -280,15 +285,27 @@ func again(b []byte, now time.Time) string {
 	if len(roles) == 0 {
 		said += "担当の文書は、list の going の files にあります。"
 	}
+	// What does not fit is named, to be read from its file.
+	left := []string{}
+	add := func(file, text string) {
+		if text = "\n\n" + file + "\n" + text; len(utf16.Encode([]rune(said+text))) > fits {
+			left = append(left, file)
+			return
+		}
+		said += text
+	}
 	for _, m := range roles {
 		if text, err := os.ReadFile(transport.Role(m)); err == nil {
-			said += "\n\n" + transport.Role(m) + "\n" + string(text)
+			add(transport.Role(m), string(text))
 		}
 	}
 	for _, k := range kinds {
 		if name, text := guide.Text(k); text != "" {
-			said += "\n\n" + transport.Guide(k) + "\n" + name + "の原則（この段階の判断に使う。場面の例は、合う物だけを読む）\n" + text
+			add(transport.Guide(k), name+"の原則（この段階の判断に使う。場面の例は、合う物だけを読む）\n"+text)
 		}
+	}
+	if len(left) > 0 {
+		said += "\n\n続ける前に、次のファイルも読む：" + strings.Join(left, "、")
 	}
 	return said
 }
