@@ -22,8 +22,13 @@ type Line struct {
 	Look string `json:"look,omitempty" jsonschema:"sad for an answer where it is not known yet; a failure is sad by itself; joy only where all is done"`
 	Kind string `json:"kind,omitempty" jsonschema:"needed in the first line: good (良かった、決めた), bad (だめだった) or see (気づいた)"`
 	Data *Ref   `json:"data,omitempty" jsonschema:"needed in the first line: what proves it. Without it nothing is kept"`
-	At   int64  `json:"at,omitempty" jsonschema:"leave out"`
+	// Pass hands it over to the work on other items.
+	Pass *Pass `json:"pass,omitempty" jsonschema:"hands the line over to the work on other items, where it arrives once as passed: as soon as a part is decided that another one uses, and whenever it changes. Needs no data"`
+	At   int64 `json:"at,omitempty" jsonschema:"leave out"`
 }
+
+// begins tells that the line begins a talk: it tells what happened, or hands something over.
+func (x Line) begins() bool { return x.Data != nil || x.Pass != nil }
 
 // What is kept of a conversation, how much is said at once and how long a line
 // and the words of a check are.
@@ -51,10 +56,17 @@ func (s *State) spoken(id string, l []Line, t int64) (Conversation, string) {
 			return nil, fmt.Sprintf("セリフは、1〜%d文字で書いてください：「%s」", letters, x.Say)
 		case x.Look != "" && x.Look != "sad" && x.Look != "joy":
 			return nil, "セリフの look は、sad か joy だけです。"
-		case n == 0 && x.Data == nil:
+		case n == 0 && !x.begins():
 			return nil, "根拠のデータがない会話は、保存できません。最初のセリフの data に、" + proofs + "のどれかを指定してください。起きたことがなければ、talk を省略してください。"
 		case x.Data == nil && x.Kind != "":
 			return nil, "kind は、根拠のデータ（data）があるセリフだけに書いてください：「" + x.Say + "」"
+		}
+		if x.Pass != nil {
+			p := *x.Pass
+			if p.Note = trim(p.Note); p.wrong(s, id) != "" {
+				return nil, p.wrong(s, id)
+			}
+			x.Pass = &p
 		}
 		if x.Data != nil {
 			if why := sorted(x.Kind); why != "" {
@@ -88,8 +100,10 @@ func (c Conversation) and(more Conversation) Conversation {
 // within is what stays of it where there is room for so many.
 func (c Conversation) within(most int) Conversation {
 	return shortened(c, most,
-		func(x Line) bool { return x.Data == nil },
-		func(x Line) bool { return x.Kind != "bad" })
+		func(x Line) bool { return !x.begins() },
+		// Whoever it was handed to may not have read it yet.
+		func(x Line) bool { return x.Kind != "bad" && x.Pass == nil },
+		func(x Line) bool { return x.Pass == nil })
 }
 
 // shortened leaves at most so many: first those that the first rule lets go,
@@ -122,7 +136,7 @@ func (c Conversation) proven() (l Conversation) {
 // another one gave to it.
 func (c Conversation) last() []Line {
 	n := len(c) - 1
-	for n >= 0 && c[n].Data == nil {
+	for n >= 0 && !c[n].begins() {
 		n--
 	}
 	if n < 0 {

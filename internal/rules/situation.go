@@ -69,7 +69,7 @@ var possible = map[string][]string{
 	Planning: {Yours, Silent, Playing, Holding},
 	Choosing: {Yours},
 	Making:   {Yours, Silent, Playing, Holding},
-	Checking: {Yours},
+	Checking: {Yours, Holding},
 	Finished: {"", Yours, Silent, Playing, Holding},
 	Out:      {""},
 	Replaced: {""},
@@ -226,9 +226,11 @@ func (s *State) idle(id string, now int64) Situation {
 	switch {
 	case b.Ask != "":
 		x.Act, x.For, x.Turn, x.Since = Yours, b.Ask, ToAct, b.At
-	case len(b.On) > 0:
-		x.Act, x.For, x.Since = Holding, strings.TrimSuffix(b.Line, "。"), b.At
 	default:
+		if f, _ := s.behind(s.item(id)); f != nil {
+			x.Act, x.For, x.Since = Holding, "「"+f.title+"」の次に始める", b.At
+			break
+		}
 		x.For = "これから実装を開始"
 		return unbegun(x, b.At, s.find(id).Asked, now)
 	}
@@ -262,6 +264,12 @@ func (s *State) Situation(id string, now int64) Situation {
 		}
 		return must(Situation{Stage: stage, Act: Yours, Task: "案の採用", For: "案を比較し、採用する案を判断", Turn: ToAdopt, Since: since})
 	case Checking:
+		if l := s.first(id); len(l) > 0 {
+			if slices.ContainsFunc(l, func(f *Item) bool { return f.Stage() != Checking }) {
+				return must(Situation{Stage: stage, Act: Holding, Task: "結果の受け入れ", For: titled(l) + "の次に受け入れ", Since: i.status.DoneAt})
+			}
+			return must(Situation{Stage: stage, Act: Yours, Task: "結果の受け入れ", For: titled(l) + "の次に、結果を確認し、受け入れるか、差し戻すかを判断", Turn: ToAccept, Since: i.status.DoneAt})
+		}
 		return must(Situation{Stage: stage, Act: Yours, Task: "結果の受け入れ", For: "結果を確認し、受け入れるか、差し戻すかを判断", Turn: ToAccept, Since: i.status.DoneAt})
 	}
 	asked := int64(0)
@@ -304,7 +312,10 @@ func (s *State) Situation(id string, now int64) Situation {
 	}
 	if s.start(id) == nil {
 		// A result that was handed over lacks a check: it has to be verified again.
-		return unbegun(Situation{Stage: stage, Task: "検証", For: "これから検証", Checks: true}, max(i.status.At, i.status.DoneAt), asked, now)
+		if len(i.late) > 0 {
+			return must(Situation{Stage: stage, Act: Holding, Task: "検証", For: "「" + strings.Join(i.late, "」「") + "」の直しの後に、もう一度検証", Checks: true, Begin: true, Since: i.moved})
+		}
+		return unbegun(Situation{Stage: stage, Task: "検証", For: "これから検証", Checks: true}, max(i.status.At, i.status.DoneAt, i.moved), asked, now)
 	}
 	return s.idle(id, now)
 }
@@ -593,10 +604,11 @@ func (s *State) lately(id string, kept Conversation) []Line {
 			l = append(l, d.Lines...)
 		}
 	}
+	l = append(l, s.heardBy(id)...)
 	slices.SortStableFunc(l, func(a, b Line) int { return cmp.Compare(a.At, b.At) })
 	l = l.last()
 	for i := range l {
-		l[i].At, l[i].Kind, l[i].Data = 0, "", nil
+		l[i].At, l[i].Kind, l[i].Data, l[i].Pass = 0, "", nil, nil
 	}
 	return l
 }

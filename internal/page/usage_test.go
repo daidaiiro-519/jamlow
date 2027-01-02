@@ -215,7 +215,7 @@ func TestWorkWithATimeIsNotNamedBeforeIt(t *testing.T) {
 	}
 }
 
-// What could begin and did not is named like work that stopped; what waits for another item is not.
+// What could begin and did not is named like work that stopped; also where it uses the result of another item.
 func TestAdoptedWorkThatDoesNotBeginIsNamed(t *testing.T) {
 	still := func(id string) string {
 		return strings.Replace(adopted(id, "working", ""), `"step":1`, `"step":0`, 1)
@@ -229,10 +229,13 @@ func TestAdoptedWorkThatDoesNotBeginIsNamed(t *testing.T) {
 	for _, s := range p.Stopped(t0 + 30*60000) {
 		got += fmt.Sprintf("%s %s %d %s %v\n", s.ID, s.Stage, s.Minutes, s.Wait, s.Asked)
 	}
-	if want := "P-90 検証 30  false\nP-92 実装 30  false\nP-93 実装 30 試す人が決まったら押してください。 false\n"; got != want {
+	if want := "P-90 検証 30  false\nP-91 実装 30  false\nP-92 実装 30  false\nP-93 実装 30 試す人が決まったら押してください。 false\n"; got != want {
 		t.Errorf("%s", got)
 	}
-	if l := p.List("P-91"); l[0].Waits != "「検索」の完了後に開始" || l[0].Status != "実装" {
+	if l := p.List("P-91"); l[0].Waits != "" || l[0].Status != "実装" {
+		t.Errorf("%+v", l)
+	}
+	if l := p.List("P-93"); l[0].Waits != "試す人が決まったら押してください。" {
 		t.Errorf("%+v", l)
 	}
 }

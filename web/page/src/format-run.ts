@@ -366,6 +366,10 @@ export interface Line {
    * 話した日時
    */
   at: Ms
+  /**
+   * ほかの作業に渡す内容。決まった部分、変更、質問、返事を、相手の作業に届ける。work の talk が書く
+   */
+  pass?: Pass
 }
 /**
  * 会話と感想の根拠のデータ。データがない会話と感想は保存できない
@@ -387,6 +391,20 @@ export interface Based {
    * 表示する文。check では、何を検査してどうなったかを書く（60文字以内）。ほかは work が書く
    */
   label?: string
+}
+export interface Pass {
+  /**
+   * 渡す相手のアイテム
+   */
+  to: Ref[]
+  /**
+   * 種類。use は使える部分、change は渡した内容の変更、ask は質問、reply は返事
+   */
+  kind: 'use' | 'change' | 'ask' | 'reply'
+  /**
+   * 内容と、使える場所。use と change では必須。ブランチ、文書など
+   */
+  note?: string
 }
 export interface Felt {
   /**
@@ -419,6 +437,28 @@ export interface Given {
    * 次に変えること
    */
   say: string
+}
+export interface Got {
+  /**
+   * 渡したアイテム
+   */
+  from: Ref
+  /**
+   * 渡した日時
+   */
+  line: Ms
+  /**
+   * 届いた日時
+   */
+  at: Ms
+  /**
+   * 確かめ直す条件が未定。変更が届き、関係する条件をまだ選んでいないとき true
+   */
+  open?: boolean
+  /**
+   * 確かめ直す条件。届いた日時より後の結果だけを数える
+   */
+  again?: string[]
 }
 export interface Remark {
   /**

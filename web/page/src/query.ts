@@ -62,7 +62,7 @@ export function view(s:Stored,here:At,rules:Rules){
  const history=adoptions(list.map(i=>({id:i.id,title:i.title,art:i.art,words:words[i.id],past:pastOf(i.id),answer:sent[i.id]?.answer,state:named(i.is)})))
  const place=(id:string)=>{const n=order.ids.indexOf(id);return n<0?999:n}
  const mine=list.filter(i=>i.kind===kind).sort((a,b)=>place(a.id)-place(b.id)), at=(...s:Stage[])=>mine.filter(i=>s.includes(i.stage))
- const begun=(i:Item)=>!i.is.begin, queue=at('choose','wait'), checks=at('check'), yours=[...checks,...at('choose')], making=at('making').filter(begun), done=at('done'), decided=at('making').filter(i=>!begun(i)), over=at(...OVER)
+ const begun=(i:Item)=>!i.is.begin, queue=at('choose','wait'), checks=at('check'), yours=[...checks.filter(i=>i.is.act==='you'),...at('choose')], making=at('making').filter(begun), done=at('done'), decided=at('making').filter(i=>!begun(i)), over=at(...OVER)
  // Items Claude proposes to decide together, and those that were put together. Once one is adopted alone, or has changed, nothing is left to put together.
  const mixOf=(m:Mix):Mixed|undefined=>{const on=m.kind==='same'?rules.mixes[m.id].merged:m.state==='mixed'
   return m.kind==='same'&&on||rules.mixes[m.id].mixable?{...m,on,items:m.ids.map(i=>({id:i,title:titleOf(i),art:item(i)?.art??1}))}:undefined}

@@ -248,7 +248,15 @@ func (s *State) Step(id, what, words string, t int64) Command {
 	if why := s.barred(id, ""); what == "undone" && s.state(id) == "redo" && why != "" {
 		return Command{Refused: why}
 	}
-	return s.item(id).step(what, words, t)
+	// What uses the result of another one is accepted after it.
+	if l := s.first(id); what == "accept" && len(l) > 0 && s.item(id).Stage() == Checking {
+		return Command{Refused: "先に、" + titled(l) + "を受け入れてください。「" + s.title(id) + "」は、その結果を使っています。"}
+	}
+	c := s.item(id).step(what, words, t)
+	if say := s.falls(id); what == "refuse" && c.Refused == "" && say != "" {
+		c.Text += "\n結果を使う" + say + "は、検証に戻ります。"
+	}
+	return c
 }
 
 // Reorder keeps a place for every item; those not named follow the others.

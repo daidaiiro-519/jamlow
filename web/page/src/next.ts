@@ -32,6 +32,8 @@ function ofItem():Next|null{
  if(w.turn==='操作')return{small,text:'操作が終わったら伝えてください',main:sends('完了を伝える',e=>resume('',e)),also:talk()}
  if(app.v.testing.includes(i.id))return{small:YOURS,text:'メッセージを送信すると検証できます',main:{name:'送信して検証',go:()=>talkTo(app.place)}}
  if(w.act==='stop'&&!w.asked)return{small,text:w.begin?'まだ始まっていません':'作業が止まっています',main:sends((w.begin?'開始':'再開')+'を依頼',e=>resume(w.begin?'':w.task,e))}
+ // The item whose result it uses is accepted first.
+ if(i.stage==='check'&&w.act==='hold')return{small,text:w.for!,main:{name:'確認を始める',go:()=>step1(app.open,0)}}
  if(i.stage==='check'){const n=app.v.stops(app.open).length;return n?{small,text:`受け入れ条件${n}件の検証が終わりました`,main:{name:'確認を始める',go:()=>step1(app.open,0)}}:{small,text:i.title,main:sends('受け入れる',accept),also:sends('差し戻す',()=>ask('back'))}}
  return null}
 /** Nothing where the bottom already holds an adoption, a check or an order to save, and where there is nothing to do: the entry for wishes stands there then. */

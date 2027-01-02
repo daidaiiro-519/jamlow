@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Run,View} from './format-run'
+import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Got,Run,View} from './format-run'
 import type {Goal,Structure,Scenes,Mix,Shown,Doing,Events,Choice,Aim,Made} from './format-goal'
 import type {Change,Ready,Contrast,Build} from './format-change'
 
@@ -418,7 +418,7 @@ export interface Item {
    */
   stage?: string
   /**
-   * 完了を待つアイテム。実装に、そのアイテムの結果が必要なときだけ書く。全部の受け入れで、実装の開始がClaudeに依頼される。同じ場所を変更するだけなら書かず、並行で進める
+   * 結果を使うアイテム。そのアイテムの結果を使うときだけ書く。作業は待たずに始まり、決まった部分は6体の会話で届く。受け入れは、そのアイテムの後になる。同じ場所を変更するだけなら書かない
    */
   after?: Ref[]
   /**
@@ -441,6 +441,10 @@ export interface Item {
    * 引き継いだ内容。前の振り返りの「次に変えること」。work が書く
    */
   given?: Given
+  /**
+   * 届いた内容。ほかの作業から届いた会話。同じ内容を2回届けないために、work が書く
+   */
+  got?: Got[]
   title: unknown
 }
 export interface Source {

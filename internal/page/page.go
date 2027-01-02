@@ -96,6 +96,10 @@ type Result struct {
 	Handed string `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
 	// Known is what the makers have learned, for the one who makes the plan.
 	Known []Known `json:"known,omitempty" jsonschema:"what was learned and what the person remarked three times or more: use each in the plan, and write how in checked.uses of the plan"`
+	// Passed, Uses and UsedBy tie the work to those on other items.
+	Passed []rules.Passed `json:"passed,omitempty" jsonschema:"what the works on other items hand over to this one. It comes only once: read it before you go on. use is a part to be used from now on, change another state of what was handed over before, ask a question to be answered with pass (reply), reply the answer to one"`
+	Uses   []rules.Tie    `json:"uses,omitempty" jsonschema:"the items whose result this work uses. Begin without waiting for them"`
+	UsedBy []rules.Tie    `json:"usedBy,omitempty" jsonschema:"the unfinished items that use the result of this work: decide the parts they use first, and hand each over with talk and pass as soon as it is decided, and again when it changes"`
 	// Calls are the writes of a move, which are too many for one call.
 	Calls [][]FileWrite `json:"calls,omitempty" jsonschema:"send each list as the files of one db_write_files, one call at a time"`
 	// Asked is what the person wrote about the same screen or feature before.
@@ -341,6 +345,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	r, err := p.store(all, own, *c.Event)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
+		r.Passed, r.Uses, r.UsedBy = c.Passed, c.Uses, c.UsedBy
 		before := []string{}
 		if d := p.rules.Doing[o.ID]; d != nil && o.Do == "next" {
 			before = d.Kinds

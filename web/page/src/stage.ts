@@ -22,8 +22,9 @@ export function eventsOf(id:string,{wishes,sent,entries,doing,past}:From):Event[
   if(p.kind==='refuse')add('差し戻し',p.reason??'',p.at)
   else if(p.kind==='accept')add('受け入れ',`「${e?.title??''}」を受け入れ`,p.at)
   else if(p.kind==='adopt')add('採用',`「${p.plan??sent[id]?.answer??''}」を採用`,p.at)}
- const lines:Line[]=[...(e?.lines??[]),...(doing[id]?.lines??[]),...wishes.filter(w=>w.of===id).flatMap(w=>doing[w.id]?.lines??[])]
- return[...l,...lines.map(x=>({who:x.who,to:x.to,say:x.say,look:x.look,head:!!x.data,at:x.at}))].sort((a,b)=>a.at-b.at)}
+ // What the works on other items hand over to this one belongs to its talk too.
+ const lines:Line[]=[...(e?.lines??[]),...(doing[id]?.lines??[]),...wishes.filter(w=>w.of===id).flatMap(w=>doing[w.id]?.lines??[]),...entries.filter(x=>x.id!==id).flatMap(x=>[...(x.lines??[]),...(doing[x.id]?.lines??[])]).filter(x=>x.pass?.to.some(to=>to===id||entries.some(t=>t.id===to&&t.merged?.into===id)))]
+ return[...l,...lines.map(x=>({who:x.who,to:x.to,say:x.say,look:x.look,head:!!(x.data||x.pass),at:x.at}))].sort((a,b)=>a.at-b.at)}
 /** Where the play begins: with the last three, and with the whole of the talk that the first of them belongs to, since an answer alone says nothing. */
 export const startOf=(l:Event[])=>{const n=Math.max(0,l.length-3);for(let i=n;i>n-3&&l[i]&&l[i].who!=='you';i--)if(l[i].head)return i;return n}
 /** Everything stops when a result is sent back, until its work goes on. */

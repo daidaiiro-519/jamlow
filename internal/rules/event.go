@@ -969,6 +969,7 @@ func (o Operation) event(writes []Write) Event {
 	}
 	for _, w := range writes {
 		now, is := w.Data.(Work)
+		is = is && w.Path == "doing/"+o.ID
 		switch {
 		case !is:
 		// It is asked nothing of the person: the history tells what the work waits for.

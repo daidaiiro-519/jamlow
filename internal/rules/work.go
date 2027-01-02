@@ -165,9 +165,6 @@ func (s *State) Resume(id, stage string, t int64) Command {
 			if e.ID == id {
 				x = d
 			}
-			if len(e.After) > 0 {
-				x["after"] = []string{}
-			}
 			if e.Until != "" {
 				x["until"] = ""
 			}

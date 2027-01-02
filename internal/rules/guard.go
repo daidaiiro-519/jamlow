@@ -116,8 +116,6 @@ func (s *State) waitsFor(id, other string, seen []string) bool {
 	on, i := []string{}, s.item(id)
 	if w := i.going(); w != nil && w.Wait != nil {
 		on = w.Wait.After
-	} else if b := s.start(id); b != nil {
-		on = b.On
 	}
 	return slices.ContainsFunc(on, func(x string) bool { return s.waitsFor(x, other, append(seen, id)) })
 }
@@ -280,7 +278,12 @@ func (s *State) Unsound() []string {
 		if s.state(e.ID) != "check" || e.Merged != nil {
 			continue
 		}
-		if why := s.item(e.ID).unproven(); why != "" {
+		i := s.item(e.ID)
+		// What it uses has changed since: its situation tells that it has to be verified again.
+		if i.moved > 0 {
+			continue
+		}
+		if why := i.unproven(); why != "" {
 			bad = append(bad, e.ID+"：「受け入れ」の段階ですが、"+why+"最後の採用か差し戻しの後に確かめた結果だけを数えます。work の begin で検証を始め、確かめ直してください。")
 		}
 	}

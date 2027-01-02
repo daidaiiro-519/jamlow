@@ -78,8 +78,8 @@ export type Outcome={kind:'met'|'declined'|'withdrawn'|'undecided'|'item'|'handl
 export type Situation={stage?:Stage;status?:StatusName|Ended;act?:Act;state?:string;task?:string;for?:string;turn?:'採用'|'受け入れ'|'操作'|'達成の判断';begin?:boolean;checks?:boolean;since?:number;until?:number;asked?:boolean}
 /** A work that is not finished: of an item, a wish or a goal. `to` is the screen the person acts on, `wish` the one whose work it is where that is not the item's own, and `steps` are there once it was begun. */
 export type Work=Situation&{act:Act;state:string;task:string;id:string;kind:Kind;title:string;who:Member;to?:string;wish?:string;steps?:string[];step?:number}
-/** When the work on an adopted item can begin: `on` are the items whose completion it waits for, `ask` what only the person can decide, `line` either in words. With none of them it can begin since `at`. */
-export type Start={on?:string[];ask?:string;line?:string;at:number}
+/** When the work on an adopted item can begin: `ask` is what only the person can decide, `line` the same in words. Without it, it can begin since `at`, whatever goes on with other items. */
+export type Start={ask?:string;line?:string;at:number}
 /** What the work on an item is expected to use, in tokens, and how many finished items tell so. */
 export type Estimate={tokens:number;items:number}
 /** What one finished item took: all tokens, those of the conversations and of the checks outside of them, how often Claude was asked, the tokens of one request, and the requests of each stage. What isn't known is left out. */

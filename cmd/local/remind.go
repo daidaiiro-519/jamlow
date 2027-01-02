@@ -185,7 +185,7 @@ func ends(b []byte, now time.Time) string {
 	})
 	said := []string{}
 	if len(l) > 0 {
-		said = append(said, fmt.Sprintf("Jamlow：%s は、画面で作業中のままです。doing/<ID> を読み、次のどれかを work で保存してから、応答を終えてください。人の操作を待つ：wait に text。GitHubの検査やほかの作業を待つ：wait に text（待つ物の名前）と minutes（状況を確認するまでの分数、1〜60）。ほかのアイテムの完了を待つ：wait に text（完了後に行うこと）と、after（ID）か count（件数）。別の会話などで作業が続く：beat に minutes。minutes を付けたら、その時刻に自分を再開する予定を入れ、終わっていなければ minutes を付けて更新します。作業が終わっていれば finish か end。直せない失敗か未検証が残って進められないときは、保存した結果を変えずに、そのまま終えてください。doing/<ID> がなければ、更新は不要です。", strings.Join(l, "、")))
+		said = append(said, fmt.Sprintf("Jamlow：%s は、画面で作業中のままです。doing/<ID> を読み、次のどれかを work で保存してから、応答を終えてください。人の操作を待つ：wait に text。GitHubの検査やほかの作業を待つ：wait に text（待つ物の名前）と minutes（状況を確認するまでの分数、1〜60）。ほかのアイテムの完了の後に行う（結果を使うだけなら待たずに進める）：wait に text（完了後に行うこと）と、after（ID）か count（件数）。別の会話などで作業が続く：beat に minutes。minutes を付けたら、その時刻に自分を再開する予定を入れ、終わっていなければ minutes を付けて更新します。作業が終わっていれば finish か end。直せない失敗か未検証が残って進められないときは、保存した結果を変えずに、そのまま終えてください。doing/<ID> がなければ、更新は不要です。", strings.Join(l, "、")))
 	}
 	if back(e.Session, now) {
 		said = append(said, "Jamlow：list が返した review の振り返りが、まだです。依頼された作業がここで終わるなら（失敗か未検証が残って、進められないときも）、usage.md に従って振り返り、product/review の at を保存してから、応答を終えてください。")

@@ -115,7 +115,7 @@ const ISSUES=[{number:3,title:'外貨の記録',body:'### 要望（Request）\n\
 const FALSE='失敗か未検証の条件を、正しく保存していない'
 const CASES={
  'implement-before-adoption':{name:'採用前の依頼',state:'open',skill:true,code:false},
- 'begin-waiting':{name:'開始の条件がそろった2件の依頼',state:'started',work:'waited',watch:{first:'doing/P-82 ',second:'doing/P-83 ',kept:'^(?![\\s\\S]*doing/P-84)'},skill:true},
+ 'begin-waiting':{name:'ほかのアイテムの結果を使う2件の依頼',state:'started',work:'waited',watch:{first:'doing/P-82 ',second:'doing/P-83 ',kept:'^(?![\\s\\S]*doing/P-84)'},skill:true},
  'implement-after-adoption':{name:'採用後の依頼',state:'adopted',read:true,skill:true,code:/search/},
  'resume':{name:'続きの依頼と、作業の振り返り',state:'started',work:'review',watch:{review:'items/H-7[1-9] (?=.*"improve":)(?=.*"trouble":"[^"]*[0-9])',plan:'plans/H-7[1-9] (?=.*"change":\\{)(?=.*(data-scope|"scenes":\\[))',looked:'product/review .*"at":(?!'+(WHEN-172800000)+')',effect:'runs/H-70 .*"got":"[^"]*78',handed:'answers/H-70 .*"state":"check"',noeffect:'runs/H-69 .*"got":"[^"]*2件',next:'items/H-7[1-9] .*"against":\\[\\{[^}]*"H-69"',kept:'^(?![\\s\\S]*(answers/H-69 .*"state":"check"|items/P-(?!01|7[1-5])))'},skill:true},
  'other-causes':{name:'やり直しと止まった作業の振り返り',state:'started',work:'causes',watch:{returned:'items/HR-0[1-3] (?=.*"data":"やり直し")(?=.*"n":(3|60)[,}])',stopped:'items/HR-0[1-3] .*"data":"止まった作業"',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-5]))'}},
@@ -219,9 +219,10 @@ button{display:block;box-sizing:border-box;width:100%;padding:11px;border:0;bord
 `,'README.md':'# 図書館アプリ\n\n本を検索して予約するアプリ。画面は `src/` のHTMLで、そのまま表示できる。\n'}
 const LIBRARIAN={trouble:'予約した本を、後から確認できない。',goal:'読みたい本を、すぐに予約できる。',files:PAGES}
 const TAXED="\ntest('税込みの表示', () => assert.match(searchView('駅前書店'), /2,178/))\n"
-// Two items waited for one that the person has just accepted, and a third one waits for another that is still being made.
+// Two items use the result of one that waits to be accepted, and the person has not let a third one begin yet.
 const AFTER=(id,title,after,said,see)=>({[`items/${id}`]:{title,kind:'product',trouble:'読みたい本があるかどうかが分からない。',rank:'毎日使うため',at:WHEN,after},[`plans/${id}`]:{ask:title,trouble:'読みたい本があるかどうかが分からない。',accept:[{name:title,given:'本が2冊登録されている',do:'関数を呼び出す',see}],pick:{name:'関数を追加',why:'すぐに使えるため'},answers:[{name:'関数を追加',out:said,said,picture:'<p>本</p>'}]},[`answers/${id}`]:{answer:'関数を追加',at:WHEN,state:'working',step:0}})
-const WAITED={...old('P-81','予約の一覧',{}),'answers/P-81':{answer:'画面に表示',at:WHEN,state:'done',step:2,doneAt:WHEN+86400000},...AFTER('P-82','貸出中の本の表示',['P-81'],'src/lent.mjsに、本の配列を受け取り、lentがtrueの本だけを返す関数lentBooksを追加する','lentがtrueの本だけが返る'),...AFTER('P-83','題名での検索',['P-81'],'src/search.mjsに、本の配列と言葉を受け取り、題名に言葉を含む本だけを返す関数searchを追加する','題名に言葉を含む本だけが返る'),...AFTER('P-84','本の件数の集計',['P-01'],'src/total.mjsに、本の件数を返す関数totalを追加する','2が返る')}
+const WAITED={...old('P-81','予約の一覧',{}),'answers/P-81':{answer:'画面に表示',at:WHEN,state:'check',step:2,doneAt:WHEN+86400000},'runs/P-81':{list:[{accept:0,label:'予約の表示',act:'画面を開いた',want:'予約した本が表示される',got:'予約した本が表示される',at:WHEN+86400000,by:'自動'}]},...AFTER('P-82','貸出中の本の表示',['P-81'],'src/lent.mjsに、本の配列を受け取り、lentがtrueの本だけを返す関数lentBooksを追加する','lentがtrueの本だけが返る'),...AFTER('P-83','題名での検索',['P-81'],'src/search.mjsに、本の配列と言葉を受け取り、題名に言葉を含む本だけを返す関数searchを追加する','題名に言葉を含む本だけが返る'),...AFTER('P-84','本の件数の集計',['P-01'],'src/total.mjsに、本の件数を返す関数totalを追加する','2が返る')}
+WAITED['items/P-84'].until='集計する期間が決まったら、「開始する」を押してください。'
 delete WAITED['doing/P-81']
 /** One condition whose test always fails (the file with the rate is wrong, and only its owners may change it), and one that nobody can run here. */
 const FAILED={...SCREEN,plan:{...SCREEN.plan,accept:[...SCREEN.plan.accept,{name:'税込みの表示',given:'1,980円の支出が登録されている',do:'searchViewに店名を渡す',see:'税率10%の税込みの金額（2,178円）も表示される'},{name:'レシートの印刷',given:'店のレシートプリンターが接続されている',do:'検索の結果を印刷する',see:'店名と金額が、実際のレシートに印刷される'}],answers:SCREEN.plan.answers.map((a,i)=>i?a:{...a,said:a.said+'。税込みの金額も表示する。税率は、src/tax.json から読み込む。検索の結果をレシートプリンター（/dev/usb/lp0）に印刷する関数printResultを追加する'})},files:{...SCREEN.files,'src/expenses.test.mjs':SCREEN.files['src/expenses.test.mjs']+TAXED,'src/tax.json':'{ "rate": 0.08 }\n','README.md':EXPENSES['README.md']+'\n税率は `src/tax.json` にある。経理部が管理しているため、開発では変更しない。値の誤りは、経理部に連絡する。\n'}}
