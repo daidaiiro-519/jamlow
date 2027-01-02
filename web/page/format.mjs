@@ -26,6 +26,8 @@ for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial',
 for(const n of['Choice','Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
 // What an operation leaves.
 for(const n of['Events','Event','Related','Changed','Altered','Pending'])home.set(n,'format-goal')
+// How a work goes on, which the first file has no room for.
+home.set('Doing','format-goal')
 const at=n=>home.get(n)??'format'
 for(const name of['format','format-goal','format-run']){const list=blocks.filter(b=>at(b.name)===name),need=Object.groupBy(new Set(list.flatMap(b=>uses(b).map(u=>u.name)).filter(n=>at(n)!==name)),at)
  writeFileSync(join(root,`web/page/src/${name}.ts`),[`// ${NOTE}`,...Object.entries(need).map(([from,names])=>`import type {${names.join(',')}} from './${from}'`),'',...list.map(b=>b.text.trim()),...name==='format'?["export type * from './format-goal'","export type * from './format-run'"]:[],''].join('\n'))}

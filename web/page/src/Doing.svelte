@@ -6,11 +6,11 @@
  import Dino from './Dino.svelte'
  import Wished from './Wished.svelte'
  import {longer} from './land'
- import {ago,late as lateOf,type Doing} from './doing'
- let {d,now,title,onclick,wish,asks,since}:{d:Doing;now:number;title:string;onclick?:()=>void;asks?:Snippet;since?:string;wish?:{said:string;more:number}}=$props()
+ import {ago,late as lateOf,lineOf,type Going} from './doing'
+ let {d,now,title,onclick,wish,asks,since}:{d:Going;now:number;title:string;onclick?:()=>void;asks?:Snippet;since?:string;wish?:{said:string;more:number}}=$props()
  let n=$derived(d.steps.length), width=$state(0), W=$derived(longer(width)), x=(i:number)=>W*(i+.5)/n, late=$derived(!asks&&lateOf(d,now)), at=$derived(`${x(d.step)/W*100}%`), fold=$derived(!!wish&&x(d.step)>.39*W&&x(d.step)<=.56*W)
 </script>
-{#snippet inside()}<span class="name">{title}{#if onclick}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>{/if}</span><span class="when" class:late>{since??ago(d,now)}</span>{#if asks}<div class="asks" style:--at={at}>{@render asks()}</div>{/if}
+{#snippet inside()}<span class="name">{title}{#if onclick}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>{/if}</span><span class="when" class:late>{since??(d.wait?.until?lineOf:ago)(d,now)}</span>{#if asks}<div class="asks" style:--at={at}>{@render asks()}</div>{/if}
  <i class="land" bind:clientWidth={width}><svg viewBox="0 0 {W} 92" aria-hidden="true"><g transform="scale({W/360} 1)"><path d="M0 58Q80 36 180 52T360 42V82H0Z" fill="var(--sand)"/><path d="M0 74Q90 58 190 70T360 64V92H0Z" fill="var(--hill)"/></g>
   <path d={`M${x(0)} 70H${x(n-1)}`} stroke="var(--white)" stroke-width="7" stroke-linecap="round"/>{#if d.step}<path d={`M${x(0)} 70H${x(d.step)}`} stroke="var(--main)" stroke-width="7" stroke-linecap="round"/>{/if}
   {#each d.steps as _,i}<circle class:beat={i===d.step&&!late&&!asks} cx={x(i)} cy="70" r="11" fill={i<d.step?'var(--main)':i===d.step?'var(--notice)':'var(--white)'} stroke={i<d.step?'var(--main)':i===d.step?'var(--notice)':'var(--outline)'} stroke-width="3"/>{#if i<d.step}<path d={`M${x(i)-5.500} 70l4 4 7.500-8`} fill="none" stroke="var(--white)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>{/if}{/each}</svg><i class="walker" style:left={at}><Dino s={asks?3:1} still={late}/></i>{#if !late&&!onclick&&!asks}<i class="tell" class:left={x(d.step)>.56*W} class:fold style:--at={at}>{#if fold}今は<wbr/>操作不要です{:else}今は操作不要です{/if}</i>{/if}</i>

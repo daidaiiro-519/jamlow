@@ -41,7 +41,7 @@
 <div class="live1"><Stage work={chosen} {events} {sign} next={turns?next:undefined} {who} press={m=>who=who===m?'':m} bind:self/></div>
 {#if self}<Myself close={()=>self=false}/>{/if}
 {#if who}{@const p=members[who]}<div class="person">{@html thing(who)}<div><b>{p.name}</b><p>{p.is}<br>{p.role}：{p.means}<br>担当：{p.part}（{p.plays}）<br>行き詰まったとき：{p.stuck}</p></div></div>{/if}
-{#if shown.length||done.length}{@render group('あなたの操作待ち',shown.filter(w=>w.state==='you'),undefined,true)}{@render group('更新なし',shown.filter(w=>w.state==='stop'),undefined,true)}{@render group('作業中',shown.filter(w=>w.state==='play'))}{@render group('開始前',some,idle.length)}{#if some.length<idle.length}<button class="quiet more1" onclick={()=>all=true}>開始前をすべて表示（{idle.length}件）</button>{/if}{@render group('完了',done)}
+{#if shown.length||done.length}{@render group('あなたの操作待ち',shown.filter(w=>w.state==='you'),undefined,true)}{@render group('更新なし',shown.filter(w=>w.state==='stop'),undefined,true)}{@render group('作業中',shown.filter(w=>w.state==='play'))}{@render group('待機中',shown.filter(w=>w.state==='hold'))}{@render group('開始前',some,idle.length)}{#if some.length<idle.length}<button class="quiet more1" onclick={()=>all=true}>開始前をすべて表示（{idle.length}件）</button>{/if}{@render group('完了',done)}
 {:else}<p class="none1">{who?'担当する作業はありません':'作業はありません'}</p>{/if}
 {#if app.problem}<p class="problem" role="alert">{app.problem}</p>{/if}
 {#if who}<button class="quiet more1" onclick={()=>who=''}>全員の作業を表示</button>{/if}

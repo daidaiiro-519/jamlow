@@ -3,7 +3,7 @@
  import {takeBack} from '../rules'
  import DoingView from '../Doing.svelte'
  import Waiting from '../Waiting.svelte'
- import {stopOf,itemWork,unbegun} from '../doing'
+ import {forPerson,stopOf,itemWork,unbegun} from '../doing'
  import InsideView from '../Inside.svelte'
  import Changed from '../Changed.svelte'
  import More from '../More.svelte'
@@ -27,14 +27,14 @@
  let {it,w}:{it:NonNullable<typeof app.it>;w:NonNullable<typeof app.w>}=$props()
  let waits=$derived(app.v.waits(it)), late=$derived(stopOf(it,app.doing,app.clock)), stops=$derived(!app.wished&&late), idle=$derived(late&&!late.asked?unbegun(late.at,app.clock):'')
  // What is asked of the person, and why the work stands still, comes first; the button for it stands at the bottom.
- let early=$derived(!!waits||!!stops||!!itemWork(it,app.doing)?.wait)
+ let early=$derived(!!waits||!!stops||forPerson(itemWork(it,app.doing)))
  let own=$derived(app.fixed&&!app.single)
  // Before the adoption the person looks at the finished picture first, and at the conditions after it.
  let first=$derived(it.stage==='choose'&&!app.ended)
  // What is going on stays above the picture too.
  let above=$derived(early||first&&(!!doingOf(it)||!!app.wished))
 </script>
- {#snippet working()}{#if doingOf(it)&&!waits}<div class="now2"><DoingView title={app.wished?'要望に対応中':it.stage==='wait'?'案を作成中':stateOf(it)} d={doingOf(it)!} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>{/if}
+ {#snippet working()}{#if doingOf(it)&&!waits}<div class="now2"><DoingView title={app.wished?'要望に対応中':it.stage==='wait'?'案を作成中':it.stage==='done'?'受け入れ後のマージ':stateOf(it)} d={doingOf(it)!} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>{/if}
   {#if !doingOf(it)&&!waits&&(app.fixed||app.wished)&&!['check','done','void'].includes(it.stage)}<div class="stage" aria-live="polite">
   {#if app.wished}<Dino s={workOf(it)<0?0:workOf(it)}/><p><b>要望に対応中</b>完了後に通知します<small class="wish">要望：{app.wished.said}</small>{#if app.holding.length>1}<small>ほか{app.holding.length-1}件</small>{/if}</p>
   {:else if it.stage==='wait'}<Dino s={0}/><p><b>案の作成待ち</b>Claudeが新しい案を作成しています。完了後に通知します<small>フィードバック：{app.st?.miss}</small></p>

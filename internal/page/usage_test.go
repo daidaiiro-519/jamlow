@@ -188,6 +188,33 @@ func TestWorkThatNoLongerMovesIsNamed(t *testing.T) {
 	}
 }
 
+// What waits for something other than the person is no stop until its time has
+// passed, and accepted work that is still to be merged is watched as well.
+func TestWorkWithATimeIsNotNamedBeforeIt(t *testing.T) {
+	at := func(id, steps, more string) string {
+		return fmt.Sprintf(`{"id":"%s","version":1,"data":{"steps":["%s"],"step":0,"at":%d,"beat":%d%s}}`+"\n", id, steps, t0, t0, more)
+	}
+	until := func(minutes int64) int64 { return t0 + minutes*60000 }
+	p := read(t, map[string]string{
+		"items":   one("P-90", "検索", "") + one("P-91", "通知", "") + one("P-92", "印刷", "") + one("P-93", "集計", ""),
+		"plans":   planned("P-90", "P-91", "P-92", "P-93"),
+		"answers": adopted("P-90", "working", "") + adopted("P-91", "working", "") + adopted("P-92", "done", "") + adopted("P-93", "done", fmt.Sprintf(`,"doneAt":%d`, t0)),
+		// The last was left from just before the acceptance.
+		"doing": at("P-93", "検証", "") + at("P-90", "実装", fmt.Sprintf(`,"wait":{"text":"GitHubの検査","at":%d,"until":%d}`, t0, until(20))) + at("P-91", "検証", fmt.Sprintf(`,"until":%d`, until(25))) + at("P-92", "マージ", fmt.Sprintf(`,"wait":{"text":"前のマージ","at":%d,"until":%d}`, t0, until(15))),
+	})
+	for minutes, want := range map[int64]string{25: "", 26: "P-92 ", 31: "P-90 P-92 ", 36: "P-90 P-91 P-92 "} {
+		got := ""
+		for _, s := range p.Stopped(until(minutes)) {
+			if got += s.ID + " "; s.Wait != "" || s.Minutes < 10 {
+				t.Errorf("%+v", s)
+			}
+		}
+		if got != want {
+			t.Errorf("after %d minutes: %s", minutes, got)
+		}
+	}
+}
+
 // What could begin and did not is named like work that stopped; what waits for another item is not.
 func TestAdoptedWorkThatDoesNotBeginIsNamed(t *testing.T) {
 	still := func(id string) string {
