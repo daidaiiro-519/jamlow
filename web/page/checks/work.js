@@ -17,20 +17,20 @@ const ok=(t,v)=>{if(!v){bad++;console.log('FAIL work',W,t)}},w=async t=>{await p
 const shot=async name=>{await w();if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)){bad++;console.log('WIDE work',W,name)}await p.screenshot({path:`/tmp/wk${W}-${name}.png`,fullPage:true})};
 const says=async(id,d)=>{await p.evaluate(([id,d])=>{if(d)D.doing={...D.doing,[id]:{at:D.doing[id]?.at??Date.now(),beat:Date.now(),...d}};else{const{[id]:_,...r}=D.doing;D.doing=r}claudeWrites('P-95',{})},[id,d]);await w()},entry=async(id,d)=>{await p.evaluate(([id,d])=>{D.items[id]={...D.items[id],...d};claudeWrites('P-95',{})},[id,d]);await w()};
 const open=async id=>{const c=p.locator(`[data-id="${id}"]`);for(let i=0;i<5&&!await c.count();i++){await p.locator('.strip>button').nth(i).click();await w(150)}await c.first().click();await w()},home=async()=>{await p.click('.back');await w()};
-const rings=side=>p.frameLocator('.scope iframe').locator('.side.'+side+' b.name').evaluateAll(l=>l.map(e=>e.innerText.trim()).join('、')).catch(e=>e.message.split('\n')[0]);
+const rings=side=>p.frameLocator('.changed iframe').locator('.side.'+side+' b.name').evaluateAll(l=>l.map(e=>e.innerText.trim()).join('、')).catch(e=>e.message.split('\n')[0]);
 // Right after scrolling, Chromium still sends a click to the frame that stood there before.
 const tap=async q=>{await p.locator(q).first().scrollIntoViewIfNeeded();await p.waitForTimeout(150);await p.locator(q).first().click()};
 const told=()=>p.evaluate(()=>sentTexts.at(-1));
 try{await p.goto('http://localhost:8361/');await w(3000);await p.waitForSelector('.ask,.nextbar');
 // 1. Before the adoption: the range stands above the conditions, and the estimate says what it comes from.
-await open('P-91');ok('the range is above the conditions',await p.evaluate(()=>{const a=document.querySelector('.scope'),b=document.querySelector('#conds');return!!a&&!!(a.compareDocumentPosition(b)&4)}));
+await open('P-91');ok('the range is above the conditions',await p.evaluate(()=>{const a=document.querySelector('.changed'),b=document.querySelector('#conds');return!!a&&!!(a.compareDocumentPosition(b)&4)}));
 ok('no usage on the item',!/トークン|見込み/.test(await p.innerText('.body')));
 // Only the pictures before and after: what changes has its name on the frame, what stays has none, and nothing can be pressed.
-await w(900);ok('before: '+await rings('was'),(await rings('was'))==='本の詳細の表示');ok('after: '+await rings('now'),(await rings('now'))==='検索の入力欄、本の詳細の表示');ok('one frame for each name',await p.frameLocator('.scope iframe').locator('.side.now .ring').count()===2);
-ok('nothing but the pictures: '+await text('.scope'),(await text('.scope')).trim()==='変更する範囲'&&await n('.scope button')===0&&!/変更しない/.test(await p.innerText('.body')));
-ok('names inside, and apart',await p.frameLocator('.scope iframe').locator('.side').evaluateAll(l=>l.every(s=>{const a=s.getBoundingClientRect(),q=[...s.querySelectorAll('b.name')].map(e=>e.getBoundingClientRect());return[...s.querySelectorAll('.ring,b.name')].every(r=>{const b=r.getBoundingClientRect();return b.left>=a.left-1&&b.right<=a.right+1&&b.bottom<=a.bottom+1&&b.top>=a.top-1})&&q.every((x,i)=>q.every((y,j)=>i>=j||x.right<=y.left||y.right<=x.left||x.bottom<=y.top||y.bottom<=x.top))})));ok('beside each other on a wide screen',await p.frameLocator('.scope iframe').locator('.side').evaluateAll(l=>l[0].getBoundingClientRect().top===l[1].getBoundingClientRect().top)===(W>1000));await shot('before');await home();
+await w(900);ok('before: '+await rings('was'),(await rings('was'))==='本の詳細の表示');ok('after: '+await rings('now'),(await rings('now'))==='検索の入力欄、本の詳細の表示');ok('one frame for each name',await p.frameLocator('.changed iframe').locator('.side.now .ring').count()===2);
+ok('nothing but the pictures: '+await text('.changed'),(await text('.changed')).trim()==='変更点'&&await n('.changed button')===0&&!/変更しない/.test(await p.innerText('.body')));
+ok('names inside, and apart',await p.frameLocator('.changed iframe').locator('.side').evaluateAll(l=>l.every(s=>{const a=s.getBoundingClientRect(),q=[...s.querySelectorAll('b.name')].map(e=>e.getBoundingClientRect());return[...s.querySelectorAll('.ring,b.name')].every(r=>{const b=r.getBoundingClientRect();return b.left>=a.left-1&&b.right<=a.right+1&&b.bottom<=a.bottom+1&&b.top>=a.top-1})&&q.every((x,i)=>q.every((y,j)=>i>=j||x.right<=y.left||y.right<=x.left||x.bottom<=y.top||y.bottom<=x.top))})));ok('beside each other on a wide screen',await p.frameLocator('.changed iframe').locator('.side').evaluateAll(l=>l[0].getBoundingClientRect().top===l[1].getBoundingClientRect().top)===(W>1000));await shot('before');await home();
 // Without a range nothing stands in its place.
-await open('P-92');ok('no empty range',await n('.scope')===0);await shot('none');await home();
+await open('P-92');ok('no empty range',await n('.changed')===0);await shot('none');await home();
 // 2. While it is built.
 await says('P-93',{steps:['設計','実装','検証'],step:1});await open('P-93');ok('moving: as before',await n('.doing')===1&&await n('.hold')===0&&!(await p.innerText('.body')).includes('再開を依頼')&&(await text('.tell'))==='今は操作不要です');await shot('moving');
 await w(11*M);ok('stopped: '+await text('.when'),/^1[01]分間、更新がありません/.test(await text('.when'))&&(await text('.doing li.cur')).trim()==='実装'&&await n('button:has-text("再開を依頼")')===1);await shot('stopped');
@@ -44,7 +44,7 @@ await open('P-93');await says('P-93',{steps:['設計','実装','検証'],step:1,
 await entry('P-93',{usage:{from:['P-97'],over:{to:4800000,why:'要望に合わせて、検証を追加するため',at:T+20*M}}});ok('over: '+await text('.hold'),/使用量が見込みを超えます/.test(await text('.hold'))&&/約300万/.test(await text('.hold'))&&/約480万/.test(await text('.hold'))&&/検証を追加/.test(await text('.hold')));await shot('over');
 await tap('.nextbar .go');await w();ok('goes on: '+await told(),(await told())==='「予約の追加」を、見込みを超えて続行します。'&&await n('.hold')===0&&await n('.doing')===1);await home();
 // 3. Once it is built.
-await open('P-94');ok('no usage once it is built either',!/トークン|見込み/.test(await p.innerText('.body'))&&await n('.scope')===0);ok('what stayed as it is',/貸出の画面/.test(await text('.inside'))&&(await text('.inside')).includes('変更しない範囲の確認の結果'));await shot('built');await home();
+await open('P-94');ok('no usage once it is built either',!/トークン|見込み/.test(await p.innerText('.body'))&&await n('.changed')===0);ok('what stayed as it is',await p.evaluate(()=>{document.querySelector('.more').open=true;const t=document.querySelector('.more .inside').innerText;return t.includes('貸出の画面')&&t.includes('変更しない範囲の確認の結果')}));await shot('built');await home();
 // 4. What Claude found in the data stands in 採用待ち like every other item, and the notice opens its screen.
 await p.evaluate(([idea,plan])=>{D.items['P-95']={...D.items['P-95'],usage:{used:6000000,reread:4500000,with:['P-96'],from:['P-97'],why:'検査をやり直したため'}};D.items['P-96']={...D.items['P-96'],usage:{used:6000000,reread:4500000,with:['P-95'],from:['P-97']}};D.items['P-02']={...D.items['P-02'],usage:{from:['P-97'],unknown:'会話の記録が残っていない'}};D.items['H-91']=idea;D.plans['H-91']=plan;
 D.wishes={...D.wishes,'W-91':{said:'地図がほしい',at:1,seen:1,doneAt:Date.now(),done:true,note:'地図を追加'},'W-92':{said:'文字の色を濃くしてほしい。\n読みにくい。',at:1,seen:1,doneAt:Date.now(),done:true,note:'文字の色を変更'},'W-93':{said:'並べ替えたい',at:1},'W-94':{said:'前の要望',at:1},'W-95':{said:'後の要望',at:Date.now()},'W-96':{said:'整理前の要望',at:1,of:'P-92'}};D.items['P-95'].from=[{wish:'W-91'}];D.items['P-92'].from=[{wish:'W-93'}];D.items['P-94'].from=[{wish:'W-94'}];D.items['P-97'].from=[{wish:'W-95'}];D.product={...D.product,review:{at:Date.now(),list:[{name:'前の形式の改善案'}]}};claudeWrites('P-95',{})},
@@ -64,6 +64,6 @@ await p.click('.point:has-text("次の改善")');await w();ok('the improvements 
 const card=()=>p.locator('.card').allInnerTexts().then(l=>l.join('\n'));
 ok('usage: '+(await card()).replace(/\s+/g,' '),/1件あたりの平均\s*約300万トークン/.test(await card())&&/ほか1件と同時に実装/.test(await card())&&/約600万トークン/.test(await card())&&/うち約450万トークンは、同じ会話の読み直し/.test(await card())&&/超過の理由：検査をやり直したため/.test(await card())&&/未計測\s*会話の記録が残っていない/.test(await card()));await shot('spent');await home();
 await home();await kinds(0);
-await open('P-02');ok('an older item stays as it was',!/トークン/.test(await p.innerText('.body'))&&await n('.scope')===0);await home();
+await open('P-02');ok('an older item stays as it was',!/トークン/.test(await p.innerText('.body'))&&await n('.changed')===0);await home();
 }catch(e){bad++;await p.screenshot({path:`/tmp/wk${W}-fail.png`,fullPage:true});console.log('FAIL work',W,e.message.split('\n').slice(0,4).join(' '))}}));
 console.log(bad?'work failed':'work ok');await b.close();process.exit()})
