@@ -5650,10 +5650,11 @@
       "return",
       "result",
       "usage",
-      "check"
+      "check",
+      "echo"
      ],
      "x-name": "データの種類",
-     "description": "wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量、check は作業中の検査の結果"
+     "description": "wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量、check は作業中の検査の結果、echo は届けた後の反応（リブの感想に、業務ルールが加える。Claudeは書かない）"
     },
     "id": {
      "type": "string",

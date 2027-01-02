@@ -118,6 +118,8 @@ type Facts struct {
 	Conditions map[string][]Place `json:"conditions"`
 	// History tells what happened to each item, the oldest first.
 	History map[string][]Moment `json:"history"`
+	// Memories are what each of the six remembers.
+	Memories map[string][]Memory `json:"memories"`
 }
 
 // Estimated is a number of tokens, and how many finished items it comes from.
@@ -133,8 +135,13 @@ type MixFacts struct {
 
 // Facts are those at a moment: what goes on depends on the time.
 func (s *State) Facts(now int64) Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Outcome{}, map[string]Estimated{}, Usual{}, map[string]Situation{}, s.Works(now), 0, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}}
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Outcome{}, map[string]Estimated{}, Usual{}, map[string]Situation{}, s.Works(now), 0, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}, map[string][]Memory{}}
 	f.Turns = next(f.Works)
+	for _, m := range six {
+		if l := s.Memories(m); len(l) > 0 {
+			f.Memories[m] = l
+		}
+	}
 	f.Usual.Amount, f.Usual.Works = s.Loads()
 	f.Usual.Time = s.Checking(0)
 	for _, w := range s.Wishes {

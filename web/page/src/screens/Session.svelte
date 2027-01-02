@@ -42,7 +42,7 @@
 <div class="head1"><h1 class="session">{sessionName()}の<wbr>セッション</h1>{#if alert}<button class="waits" onclick={jump}>{alert[0]} {alert[1]}件</button>{/if}</div>
 <div class="live1"><Stage work={chosen} {events} {sign} next={turns?next:undefined} {who} press={m=>who=who===m?'':m} bind:self/></div>
 {#if self}<Myself close={()=>self=false}/>{/if}
-{#if who}{@const p=members[who]}<div class="person">{@html thing(who)}<div><b>{p.name}</b><p>{p.is}<br>{p.role}：{p.means}<br>担当：{p.part}（{p.plays}）<br>行き詰まったとき：{p.stuck}</p></div></div>{/if}
+{#if who}{@const p=members[who]}{@const l=app.facts.memories[who]}<div class="person">{@html thing(who)}<div><b>{p.name}</b><p>{p.is}<br>{p.role}：{p.job}<br>担当：{p.part}（{p.plays}）<br>行き詰まったとき：{p.stuck}</p></div><dl><dt>好きな物</dt><dd>{p.loves}</dd><dt>譲れないこと</dt><dd>{p.keeps}</dd><dt>苦手と仲間</dt><dd>{p.weak}。{members[p.friend as Member].name}が{p.helps}</dd><dt>最近の思い出</dt>{#each l??[] as m (m.say)}<dd>「{m.say}」</dd>{:else}<dd>まだありません</dd>{/each}</dl></div>{/if}
 {#if shown.length||done.length}{#each acts as a,n (a.act)}{@const l=shown.filter(w=>w.act===a.act)}{@render group(a.name,a.act==='hold'?some:l,l.length,n<2)}{/each}{#if some.length<holds.length}<button class="quiet more1" onclick={()=>all=true}>待機中をすべて表示（{holds.length}件）</button>{/if}{@render group('完了',done)}
 {:else}<p class="none1">{who?'担当する作業はありません':'作業はありません'}</p>{/if}
 {#if app.problem}<p class="problem" role="alert">{app.problem}</p>{/if}
@@ -51,7 +51,7 @@
 <style common>
  .head1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:12px 2px 4px}.session{min-width:0;margin:0;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--size-title);line-height:1.3;color:var(--main)}
  .waits{flex:none;min-height:44px;margin:0;padding:0 14px!important;border:1.5px solid var(--notice-ink)!important;border-radius:22px!important;background:var(--white);color:var(--notice-ink);font-weight:700;font-size:var(--size-text)}
- .person{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;margin:12px 0 0;padding:10px 14px;border-radius:16px;background:var(--mint)}.person :global(svg){display:block;width:100%}.person b{display:block;font-size:var(--size-title);line-height:1.35;color:var(--main)}.person p{margin:0;word-break:auto-phrase;font-size:var(--size-text);line-height:1.55}
+ .person{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;margin:12px 0 0;padding:10px 14px;border-radius:16px;background:var(--mint)}.person :global(svg){display:block;width:100%}.person b{display:block;font-size:var(--size-title);line-height:1.35;color:var(--main)}.person dl{grid-column:1/-1;margin:0;font-size:var(--size-text);line-height:1.55;word-break:auto-phrase}.person dt{margin-top:6px;font-size:var(--size-note);font-weight:700;color:var(--main)}.person dd{margin:0;overflow-wrap:anywhere}.person p{margin:0;word-break:auto-phrase;font-size:var(--size-text);line-height:1.55}
  .group1{scroll-margin-top:60px;margin:18px 2px 6px;font-size:var(--size-head);line-height:1.4;color:var(--main)}.group1.you{color:var(--notice-ink)}
  .tickets{display:grid;gap:10px}
  .more1{display:block;width:100%;margin-top:10px}.none1{margin:14px 0 0;padding:14px;border-radius:16px;background:var(--paper);text-align:center;font-size:var(--size-text)}
