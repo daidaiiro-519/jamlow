@@ -8,13 +8,14 @@
 | `cmd/` | 実行ファイルの入口（Go） |
 | `internal/` | 業務ルール、データの保存、MCPなどの処理（Go） |
 | `web/page/` | 画面のソースと、画面の検査 |
-| `plugins/` | 配布するプラグイン（skill、PC用アプリ、MCPの設定） |
+| `plugins/` | 配布するプラグイン（skill、PC用アプリ、MCPの設定）と、版と配布ファイルの作成 |
 | `tests/` | PC用アプリ、プラグイン、構成の検査と、検査用のデータ |
 | `.github/` | GitHubで動く検査と評価、依存の更新、要望と不具合の送信フォームの設定 |
 | `.claude-plugin/` | プラグインの配布元の設定 |
 | `.jamlow/` | 画面のデータのバックアップの保存先の設定。データは非公開のリポジトリに置く |
 | `README.md` | プロダクトの紹介 |
-| `CHANGELOG.md` | バージョンごとの変更内容 |
+| `changes/` | 次の版に入れる変更内容。マージの後に `CHANGELOG.md` に移す |
+| `CHANGELOG.md` | バージョンごとの変更内容。自動で作成する |
 | `AGENTS.md` | AIが最初に読む索引 |
 | `REVIEW.md` | 自動レビューのルール |
 | `CLAUDE.md` | Claudeの入口（`AGENTS.md` を開く） |

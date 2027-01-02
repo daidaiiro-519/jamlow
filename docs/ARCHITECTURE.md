@@ -105,7 +105,7 @@ flowchart LR
 | 検査と管理 | Node.js | 26 | ビルドと検査の実行 |
 | 検査と管理 | Python | 3.15 | 用語の検査 |
 | 検査と管理 | JSON Schema |  | データ形式の検査 |
-| 検査と管理 | GitHub Actions |  | PRごとの検査 |
+| 検査と管理 | GitHub Actions |  | PRごとの検査と、マージの後の版の作成 |
 | 検査と管理 | Dependabot |  | 新しい版の確認 |
 | 検査と管理 | govulncheck |  | Goの脆弱性の検査 |
 | 検査と管理 | npm audit |  | npmの脆弱性の検査 |
