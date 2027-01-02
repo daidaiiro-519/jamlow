@@ -35,9 +35,10 @@
  .fig{display:block;height:44px;max-width:100%;margin:0 auto}.pic :global(img){display:block;height:58px;max-width:100%;margin:0 auto}
  .amount{position:relative;height:22px;border-radius:11px;background:var(--white);box-shadow:inset 0 0 0 2px var(--wire);overflow:hidden}.amount u{position:absolute;inset:0 auto 0 0;margin:0!important;min-width:4px;border-radius:11px;background:var(--wire)}.now .amount{box-shadow:inset 0 0 0 2px var(--notice)}.now .amount u{background:var(--notice)}.now .amount.guess u{background:repeating-linear-gradient(115deg,var(--notice) 0 5px,var(--peach) 5px 10px)}
  .big{font-size:var(--size-title);font-weight:700;line-height:1.25;word-break:auto-phrase}.big small{display:block;font-size:var(--size-note);line-height:1.4;color:var(--sub)}
- @media(max-width:359px){.big{font-size:var(--size-text)}}
  .who{display:flex;align-items:center;gap:5px;text-align:left;font-size:var(--size-note);line-height:1.35}.who svg{flex:none;width:37px;height:34px}.who span{min-width:0;word-break:auto-phrase;overflow-wrap:anywhere}.who b{display:block;color:inherit}.who.off{color:var(--sub)}
  .marks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.marks svg{width:30px;height:30px}
  .made{gap:0}.row,.wires{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}.wires{height:12px}.wires i{justify-self:center;width:3px;background:var(--wire)}
- .block{box-sizing:border-box;min-width:0;padding:5px 2px;border:2px solid var(--wire);border-radius:11px;background:var(--tint);font-size:var(--size-note);line-height:1.35;word-break:auto-phrase;overflow-wrap:anywhere}.block b{display:block;color:var(--ink)}.block span{display:block;color:var(--sub)}.block.new{border-width:3px;padding:4px 1px;border-color:var(--notice);background:var(--peach)}
+ .block{box-sizing:border-box;min-width:0;padding:5px 1px;border:2px solid var(--wire);border-radius:11px;background:var(--tint);font-size:var(--size-note);line-height:1.35;word-break:auto-phrase;overflow-wrap:anywhere}.block b{display:block;color:var(--ink)}.block span{display:block;color:var(--sub)}.block.new{border-color:var(--notice);background:var(--peach)}
+ /* Three parts beside each other still hold a word of three letters in the narrowest phone. */
+ @media(max-width:359px){.big{font-size:var(--size-text)}.contrasts{margin:0 -7px}.two{gap:6px}.side{padding-left:4px;padding-right:4px}.row,.wires{gap:3px}.block{padding-left:0;padding-right:0}}
 </style>
