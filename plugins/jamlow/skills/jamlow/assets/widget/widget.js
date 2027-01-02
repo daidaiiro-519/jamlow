@@ -139,8 +139,9 @@ widget = {
       more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次へ" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { minScale: 0.7, color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
     const slip = (x, w, h, font) => open(x, ticket(w, h, h - 4, false, x.you ? PEACH : BLANK, HStack({ spacing: 0, width: w, height: h }, VStack({ width: h - 4, height: h }, face(x.who, h - 18)), VStack({ align: "leading", spacing: 3, padding: { leading: 12, trailing: 10 }, ...LEFT }, name(x, font, 2), every ? HStack({ spacing: 6, ...LEFT }, t(x.line, font, "bold", { color: x.you ? HOT : SUB, fixedSize: true }), t(x.name, font, "regular", { color: SUB, ...LEFT })) : line(x, font)))));
-    const tall = (x, w, h) => open(x, ticket(w, h, h - 42, true, x.you ? PEACH : BLANK, VStack({ align: "leading", spacing: 0, width: w, height: h, padding: { leading: 8, trailing: 4 } }, VStack({ height: h - 42, ...LEFT }, name(x, 13, 3)),
-      HStack({ spacing: 3, height: 42, ...LEFT }, small && !MANY ? face(x.who, 32) : null, VStack({ align: "leading", spacing: 3, ...LEFT }, line(x, 13), every || (MANY && small) ? t(x.name, 13, "regular", { color: SUB, minScale: 0.7, ...LEFT }) : small || MANY ? ago({ font: 13, color: SUB, ...LEFT }) : null)))));
+    // 段階と動きは、小さいサイズでは2行に分ける。縮めると読めないため。
+    const low = small ? 50 : 42, tall = (x, w, h) => open(x, ticket(w, h, h - low, true, x.you ? PEACH : BLANK, VStack({ align: "leading", spacing: 0, width: w, height: h, padding: { leading: 8, trailing: 4 } }, VStack({ height: h - low, ...LEFT }, name(x, 13, 3)),
+      HStack({ spacing: 3, height: low, ...LEFT }, small && !MANY ? face(x.who, 32) : null, VStack({ align: "leading", spacing: small ? 0 : 3, ...LEFT }, small ? t(x.line.replace("・", "・\n"), 13, "bold", { color: x.you ? HOT : SUB, lineLimit: 2, ...LEFT }) : line(x, 13), every || (MANY && small) ? t(x.name, 13, "regular", { color: SUB, minScale: 0.7, ...LEFT }) : small || MANY ? ago({ font: 13, color: SUB, ...LEFT }) : null)))));
     const body = H - 14 - 32 - 14;
     let show;
     if (big) {
