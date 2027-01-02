@@ -2,7 +2,6 @@
  import {stateOf} from '../query'
  import {takeBack} from '../rules'
  import DoingView from '../Doing.svelte'
- import Scope from '../Scope.svelte'
  import Waiting from '../Waiting.svelte'
  import {stopOf,itemWork,unbegun} from '../doing'
  import InsideView from '../Inside.svelte'
@@ -50,8 +49,7 @@
  {#if app.replied&&!app.wished&&!app.ended&&['choose','check'].includes(it.stage)}<p class="reason"><small>要望への対応</small>{app.replied.note}</p>{/if}
  {#if app.ended}<div class="list end"><div class="ended"><p><StatusIcon name={stateOf(it)}/>{app.v.endOf(it).note}</p><Undo id={app.open}/></div></div>{/if}
  {#if above}<div class="early">{@render working()}</div>{/if}
- {#if it.e?.scope&&w.change&&!app.ended&&['wait','choose','decided','making'].includes(it.stage)}{#key it.id+w.change.now}<Scope s={it.e.scope} c={w.change}/>{/key}{/if}
- {#if app.inside}{#key app.open}<Changed shots={app.shots[app.open]} s={app.structure} inside={app.inside}/>{/key}{/if}
+ {#if !app.ended}{#key app.open}<Changed shots={app.shots[app.open]} diff={app.inside?.diff} c={w.change} s={it.e?.scope}/>{/key}{/if}
  {#snippet plans()}
  {#if w.aim?.say&&!app.inside}<p class="aim"><b>目的{w.aim.from?.length?'':'（推測）'}</b>{w.aim.say}</p>{/if}
  {#if !app.single}
