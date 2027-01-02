@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -30,7 +31,7 @@ func TestSameAsTool(t *testing.T) {
 	}
 	defer c.Close()
 	files, list := []any{}, []string{"--files"}
-	for _, name := range []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes", "product", "remarks", "doing", "imports", "shots", "screens", "talk"} {
+	for _, name := range []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes", "events", "product", "remarks", "doing", "imports", "shots", "screens", "talk"} {
 		path := filepath.Join(dir, name)
 		if err := os.WriteFile(path, nil, 0o600); err != nil {
 			t.Fatal(err)
@@ -42,13 +43,14 @@ func TestSameAsTool(t *testing.T) {
 	cases := []struct {
 		command, name, value string // the argument besides files
 		text                 bool   // the value is a text, not JSON
+		refused              bool   // nothing is decided: the answer tells why, and the command fails
 	}{
 		{command: "connect", name: "page", value: mine, text: true},
 		{command: "list"},
 		{command: "list", name: "ids", value: `["P-01"]`},
 		{command: "import"},
 		{command: "propose", name: "item", value: item},
-		{command: "press", name: "press", value: `{"do":"adopt","id":"P-99"}`},
+		{command: "press", name: "press", value: `{"do":"adopt","id":"P-99","name":"一覧"}`, refused: true},
 		{command: "work", name: "work", value: `{"do":"begin","id":"product"}`},
 		{command: "store", name: "docs", value: `[{"op":"delete","path":"wishes/W-01"}]`},
 		{command: "save", name: "visibility", value: "private", text: true},
@@ -56,7 +58,7 @@ func TestSameAsTool(t *testing.T) {
 		{command: "widget", name: "file", value: "/none/part.json", text: true},
 		{command: "compare", name: "id", value: "P-99", text: true},
 	}
-	tried, now := map[string]bool{}, regexp.MustCompile(`\d{13}`)
+	tried, now := map[string]bool{}, regexp.MustCompile(`\d{13}|"(mark|from|to)":"[0-9a-z]{8,}"`)
 	for _, x := range cases {
 		tried[x.command] = true
 		in, args := map[string]any{}, []string{}
@@ -98,7 +100,9 @@ func TestSameAsTool(t *testing.T) {
 		}
 		var out bytes.Buffer
 		cli := ""
-		if err := call(ctx, x.command, args, nil, &out); err != nil {
+		if err := call(ctx, x.command, args, nil, &out); errors.Is(err, errRefused) != x.refused || r.IsError != (err != nil) {
+			t.Errorf("%s: %v, %v", x.command, err, r.Content)
+		} else if err != nil && !x.refused {
 			cli = err.Error()
 		} else {
 			cli = strings.TrimSpace(out.String())
@@ -133,6 +137,104 @@ func TestSameAsTool(t *testing.T) {
 			if !strings.Contains(one.String(), "\n  --"+name+" ") {
 				t.Errorf("%s --%s is not in the help", tool.Name, name)
 			}
+		}
+	}
+}
+
+// Where nothing is done, the tool and the command both fail, and tell what is
+// missing and what to do next.
+func TestWhatIsRefusedTellsWhatToDoNext(t *testing.T) {
+	ctx, dir := context.Background(), t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData"} {
+		t.Setenv(k, filepath.Join(dir, "home"))
+	}
+	t.Setenv("CLAUDE_PROJECT_DIR", dir)
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	c, all, err := tools(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := call(ctx, "connect", []string{"--page", mine}, nil, new(bytes.Buffer)); err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string]string{
+		"items":  `{"id":"P-01","version":1,"data":{"title":"本の検索","kind":"product","trouble":"t","rank":"r","at":1811811600000}}` + "\n" + `{"id":"P-02","version":1,"data":{"title":"予約","kind":"product","trouble":"t","rank":"r","at":1811811600001}}`,
+		"plans":  `{"id":"P-01","version":1,"data":{"ask":"本の検索","trouble":"t","accept":[{"name":"n","given":"g","do":"d","see":"s"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}` + "\n" + `{"id":"P-02","version":1,"data":{"ask":"予約","trouble":"t","accept":[{"name":"n","given":"g","do":"d","see":"s"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}`,
+		"events": "", "answers": "", "runs": "", "mixes": "", "order": "", "goals": "", "wishes": "", "doing": "", "product": "", "remarks": "", "imports": "",
+	}
+	given, list := []any{}, []string{"--files"}
+	for name, text := range rows {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		given, list = append(given, map[string]any{"collection": name, "path": path}), append(list, name+"="+path)
+	}
+	tried := map[string]bool{}
+	for _, x := range []struct {
+		command, args string
+		want          []string
+	}{
+		{"press", `{"press":{"do":"adopt","id":"P-01"}}`, []string{`"missing":["name"]`, "案の名前", "「一覧」", `\"do\":\"adopt\"`}},
+		{"press", `{"press":{"do":"step","id":"P-01","what":"later"}}`, []string{`"missing":["what"]`, "受け入れる", "差し戻す"}},
+		{"press", `{"press":{"do":"keep","id":"P-01"}}`, []string{`"missing":["text"]`, "人の言葉"}},
+		{"press", `{"press":{"do":"buy"}}`, []string{`"missing":["do"]`, "案を採用する"}},
+		{"press", `{"press":{"do":"step","id":"P-01","what":"accept"}}`, []string{"refused", "「採用」の段階", "/jam"}},
+		{"work", `{"work":{"do":"finish","id":"P-01"}}`, []string{"refused", "「採用」の段階", "press の adopt", "もう一度 work"}},
+		{"work", `{"work":{"do":"begin"}}`, []string{"必要な値がありません", "次の操作："}},
+		{"compare", `{"id":"P-02"}`, []string{`"missing":["with"]`, "P-01", "もう一度 compare"}},
+		{"propose", `{"item":{"title":"a","kind":"product","trouble":"t"}}`, []string{"rank", "次の操作："}},
+		{"store", `{"docs":[{"op":"set","path":"wishes/W-01","data":{"text":"x"}}]}`, []string{"refused", "next", "format.md"}},
+		{"store", `{"docs":[{"path":"wishes/W-01"}]}`, []string{"op", "次の操作：", "docs.json"}},
+		{"list", `{"command":"sing"}`, []string{"/dig", "次の操作："}},
+		{"import", `{"files":[]}`, []string{"events", "次の操作："}},
+		{"save", `{"files":[]}`, []string{"events", "次の操作："}},
+		{"restore", `{}`, []string{"refused", "next", "backup.md"}},
+		{"connect", `{"page":"x"}`, []string{"次の操作：", "https://claude.ai/artifact/"}},
+		{"widget", `{"file":"/none/a","live":"/none/b"}`, []string{"次の操作：", "widget.md"}},
+	} {
+		tried[x.command] = true
+		in := map[string]any{}
+		if err := json.Unmarshal([]byte(x.args), &in); err != nil {
+			t.Fatal(err)
+		}
+		args := []string{}
+		for k, v := range in {
+			if s, is := v.(string); is {
+				args = append(args, "--"+k, s)
+			} else if k != "files" {
+				b, _ := json.Marshal(v)
+				args = append(args, "--"+k, string(b))
+			}
+		}
+		if _, is := in["files"]; !is && !slices.Contains([]string{"restore", "connect", "widget"}, x.command) {
+			in["files"], args = given, append(args, list...)
+		}
+		r, err := c.CallTool(ctx, &mcp.CallToolParams{Name: x.command, Arguments: in})
+		if err != nil || !r.IsError {
+			t.Errorf("%s %s: the tool did not fail: %v", x.command, x.args, err)
+			continue
+		}
+		var out bytes.Buffer
+		err = call(ctx, x.command, args, nil, &out)
+		if err == nil {
+			t.Errorf("%s %s: the command did not fail", x.command, x.args)
+			continue
+		}
+		for who, said := range map[string]string{"tool": r.Content[0].(*mcp.TextContent).Text, "command": out.String() + err.Error()} {
+			for _, w := range x.want {
+				if !strings.Contains(said, w) {
+					t.Errorf("%s %s, %s: no %q in %s", x.command, x.args, who, w, said)
+				}
+			}
+		}
+	}
+	for _, x := range all {
+		if !tried[x.Name] {
+			t.Error("no refusal of", x.Name)
 		}
 	}
 }

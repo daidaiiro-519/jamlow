@@ -21,6 +21,7 @@ import (
 	"github.com/daidaiiro-519/jamlow/internal/backup"
 	"github.com/daidaiiro-519/jamlow/internal/format"
 	"github.com/daidaiiro-519/jamlow/internal/rules"
+	"github.com/daidaiiro-519/jamlow/internal/tools"
 )
 
 // Needs are the collections every operation reads. With one missing a rule
@@ -81,9 +82,14 @@ type Result struct {
 	// Faults are those of the documents that were read, not of the writes.
 	Faults  []string `json:"faults,omitempty" jsonschema:"what is wrong with the form of the data that was read: correct it with store"`
 	Refused string   `json:"refused,omitempty"`
-	Words   []string `json:"words,omitempty" jsonschema:"words to replace before storing"`
-	Common  []string `json:"common,omitempty" jsonschema:"words to replace only where they have the meaning given; what the product itself calls so stays"`
-	Look    []string `json:"look,omitempty" jsonschema:"colours and sizes of text that a picture writes by itself: use the design token named, or name a colour of the product itself once as --own-..."`
+	// Missing and Next tell how to go on after it was refused.
+	Missing []string `json:"missing,omitempty" jsonschema:"the values that were not given"`
+	Next    []string `json:"next,omitempty" jsonschema:"what to do next: do the one that fits what the person asked for"`
+	// Read are the collections that these writes change.
+	Read   []string `json:"read,omitempty" jsonschema:"once the writes are stored, read these again for the next operation, beside those it always needs; the others need not be read again"`
+	Words  []string `json:"words,omitempty" jsonschema:"words to replace before storing"`
+	Common []string `json:"common,omitempty" jsonschema:"words to replace only where they have the meaning given; what the product itself calls so stays"`
+	Look   []string `json:"look,omitempty" jsonschema:"colours and sizes of text that a picture writes by itself: use the design token named, or name a colour of the product itself once as --own-..."`
 	// Widget is set where the writes change what the product's widget shows.
 	Widget *Widget `json:"widget,omitempty" jsonschema:"the widget is out of date: publish the file as widget.md describes, after the writes are stored"`
 	// Documents are those of the members who take the stage that begins.
@@ -116,7 +122,7 @@ type Document struct {
 // File is one saved page of a collection, one document a line, or a folder with
 // one file per document.
 type File struct {
-	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"`
+	Collection string `json:"collection" jsonschema:"the name of the collection"`
 	Path       string `json:"path" jsonschema:"absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"`
 }
 
@@ -129,6 +135,14 @@ func Read(files []File, also ...string) (*Page, error) {
 		return nil, fmt.Errorf("読み取っていないデータがあります: %s", strings.Join(missing, "、"))
 	}
 	p := &Page{data: backup.Data{}, versions: map[string]any{}}
+	if err := p.load(files); err != nil {
+		return nil, err
+	}
+	return p, p.ready()
+}
+
+// load takes the documents from the files.
+func (p *Page) load(files []File) error {
 	for _, f := range files {
 		c := f.Collection
 		if p.data[c] == nil {
@@ -139,7 +153,7 @@ func Read(files []File, also ...string) (*Page, error) {
 		}
 		at, err := os.Stat(f.Path)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		from := f.Path
 		if at.IsDir() {
@@ -150,14 +164,14 @@ func Read(files []File, also ...string) (*Page, error) {
 		}
 		rows, err := backup.Rows(from)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if at.IsDir() && len(rows) == 0 {
-			return nil, fmt.Errorf("%s: %s にデータのファイルがありません。データがない種類は、場所を空にしてください", c, f.Path)
+			return fmt.Errorf("%s: %s にデータのファイルがありません。データがない種類は、場所を空にしてください", c, f.Path)
 		}
 		for _, r := range rows {
 			if r.Version == nil && !at.IsDir() {
-				return nil, fmt.Errorf("%s: %s の版がありません。データベースの一覧を、そのまま保存してください", c, r.ID)
+				return fmt.Errorf("%s: %s の版がありません。データベースの一覧を、そのまま保存してください", c, r.ID)
 			}
 			p.versions[c+"/"+r.ID] = r.Version
 			p.data[c][r.ID] = r.Data
@@ -167,11 +181,11 @@ func Read(files []File, also ...string) (*Page, error) {
 	for _, c := range []string{"plans", "answers"} {
 		for id := range p.data[c] {
 			if p.data["items"][id] == nil {
-				return nil, fmt.Errorf("%s のアイテムを読み取っていません。一覧の続き（nextCursor）も保存してください", id)
+				return fmt.Errorf("%s のアイテムを読み取っていません。一覧の続き（nextCursor）も保存してください", id)
 			}
 		}
 	}
-	return p, p.ready()
+	return nil
 }
 
 // ready checks the form of everything that was read, and makes the rules.
@@ -252,6 +266,9 @@ func (p *Page) Shown(r Result, t int64) (Result, error) {
 func (p *Page) Press(press rules.Press, t int64) Result {
 	if press.T == 0 {
 		press.T = t
+	}
+	if why, missing, next := tools.Missing(press); why != "" {
+		return Result{Refused: why, Missing: missing, Next: append([]string{next}, p.stands(press.ID)...), Writes: []Write{}}
 	}
 	// Claude runs it because the person asked for it in the conversation.
 	press.Via = "chat"
@@ -384,7 +401,7 @@ func (p *Page) Compared(id string, with []string, t int64) (Result, error) {
 	}
 	for _, o := range left {
 		if !slices.Contains(with, o) {
-			return Result{Refused: "まだ照合していないアイテムがあります: " + strings.Join(left, "、"), Writes: []Write{}}, nil
+			return Result{Refused: "まだ照合していないアイテムがあります: " + strings.Join(left, "、"), Missing: []string{"with"}, Writes: []Write{}}, nil
 		}
 		marks[o] = p.rules.Mark(id) + "-" + p.rules.Mark(o)
 	}

@@ -48,6 +48,8 @@ type Item struct {
 type Listed struct {
 	Items []Item `json:"items"`
 	Note  string `json:"note,omitempty"`
+	// Command is where the person's command begins.
+	Command *Begun `json:"command,omitempty" jsonschema:"where the command of the person begins: do what say tells, and end where until tells"`
 	// Stopped are the works that no longer move, so that somebody notices.
 	Stopped []Stopped `json:"stopped,omitempty" jsonschema:"work that no longer moves: name each item and why it stopped in the last reply, also when the request is about something else; continue one yourself only where asked is true"`
 	// Going are the works that were begun, for a conversation that takes one up.

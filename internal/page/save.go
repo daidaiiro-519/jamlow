@@ -33,6 +33,8 @@ type Saving struct {
 type Saved struct {
 	Text    string `json:"text"`
 	Refused string `json:"refused,omitempty"`
+	// Next tells how to go on after it was refused.
+	Next []string `json:"next,omitempty" jsonschema:"what to do next"`
 	// Folder is where the data was written.
 	Folder    string   `json:"folder,omitempty"`
 	Documents []string `json:"documents,omitempty" jsonschema:"documents of the product that were made again from the data"`
@@ -372,6 +374,8 @@ func (p *Page) Unsaved(top string) string {
 type Restored struct {
 	Text    string `json:"text"`
 	Refused string `json:"refused,omitempty"`
+	// Next tells how to go on after it was refused.
+	Next []string `json:"next,omitempty" jsonschema:"what to do next"`
 	// Page is the one the data was saved from. It may still be there.
 	Page   string `json:"page,omitempty" jsonschema:"the page the data was saved from: where it still opens, connect to it and restore nothing"`
 	Saved  string `json:"saved,omitempty" jsonschema:"when the backup was saved"`

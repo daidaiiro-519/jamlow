@@ -1,0 +1,134 @@
+{
+  "$comment": "MCPのツール、CLI、コマンド（/jam など）の元データ。ツールの説明、CLIの --help、details/data/page.md の表、plugins/jamlow/commands/、READMEの全体の図を、ここから作成する。更新：node plugins/build.mjs",
+  "always": ["events"],
+  "proven": ["items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes"],
+  "kinds": {
+    "events": "イベント（変更の記録）",
+    "items": "アイテム",
+    "plans": "案と受け入れ条件",
+    "answers": "採用と受け入れの記録",
+    "runs": "検証結果",
+    "mixes": "まとめて検討する組み合わせ",
+    "order": "優先順位",
+    "goals": "ゴール",
+    "wishes": "要望",
+    "doing": "作業の状況",
+    "product": "プロダクトの設定、原則、構成",
+    "remarks": "くり返された指摘",
+    "imports": "PCから統合した記録",
+    "shots": "検証の画像",
+    "screens": "今のプロダクトの画像",
+    "talk": "画面での会話"
+  },
+  "tools": [
+    {
+      "name": "list", "does": "バックログを読む", "reads": "data",
+      "about": "Read the backlog in its order, with the status of every item. principles names what every work on this product keeps to, propose what the person said often enough to become one, update a newer page. faults names what is wrong with the form of the data: correct it with store. Name ids to read their conditions, plans and history too. Pass command where the person began with one of the six commands: the answer tells where it begins, or why it does not fit and which command does.",
+      "also": ["product", "remarks", "doing"],
+      "example": "jamlow list --files events=<パス> … --command jam --ids P-01",
+      "next": "不足しているデータを files に加え、もう一度 list を実行してください。"
+    },
+    {
+      "name": "press", "does": "人の判断を記録する", "reads": "data",
+      "about": "Work out what one operation of the person changes. Only after the person said so. Returns the writes; nothing is stored yet.",
+      "also": ["doing"],
+      "when": [{"kinds": ["product"], "if": "mend、principle、playback", "on": "for mend, principle and playback"}],
+      "example": "jamlow press --press '{\"do\":\"adopt\",\"id\":\"P-01\",\"name\":\"一覧で選ぶ\"}' --files events=<パス> …",
+      "next": "不足している値を加え、もう一度 press を実行してください。"
+    },
+    {
+      "name": "propose", "does": "アイテムを追加する", "reads": "data",
+      "about": "Work out the writes for a new item, with or without its plan, when the person asked for it. Does not adopt.",
+      "when": [{"kinds": ["product", "remarks"], "if": "案も一緒に追加する", "on": "with a plan"}],
+      "example": "jamlow propose --item item.json --files events=<パス> …（item.json は {\"title\":…,\"kind\":\"product\",\"trouble\":…,\"rank\":…}）",
+      "next": "示された値を直し、もう一度 propose を実行してください。値の書き方：details/data/format.md。"
+    },
+    {
+      "name": "compare", "does": "ほかのアイテムとの照合を記録する", "reads": "data",
+      "about": "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. Leave with out where no other item is unfinished. It ends the work on the plan, so that the person can adopt it. Refuses a plan whose checks (checked) are not complete, and tells which are missing.",
+      "also": ["doing", "product", "remarks"],
+      "example": "jamlow compare --id P-02 --with P-01 --files events=<パス> …（比べる相手がないときは --with を省く）",
+      "next": "示されたアイテムの案を読んで比べ、with にIDを指定して、もう一度 compare を実行してください。"
+    },
+    {
+      "name": "work", "does": "作業の段階を進める", "reads": "data",
+      "about": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them, and decide by the principles returned with them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet.",
+      "also": ["doing", "product"],
+      "when": [{"kinds": ["remarks"], "if": "案の作成の段階（begin と next）", "on": "at every step that Jam takes (案の作成)"}],
+      "example": "jamlow work --work '{\"do\":\"begin\",\"id\":\"P-01\"}' --files events=<パス> …",
+      "next": "アイテムの段階に合う do を指定して、もう一度 work を実行してください。"
+    },
+    {
+      "name": "store", "does": "自分で書いたデータを確かめる", "reads": "data",
+      "about": "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). Refuses to change what the person decided, and names the press for it. Tells which value is missing or wrong, else returns the writes. Also pass every collection you write to. Never for what press, propose or compare returned. Nothing is stored yet.",
+      "when": [{"kinds": ["product"], "if": "検証結果", "on": "for a result with inside"}, {"kinds": ["product", "remarks"], "if": "案", "on": "for a plan"}, {"kinds": ["remarks"], "if": "要望", "on": "for a wish"}],
+      "example": "jamlow store --docs docs.json --files events=<パス> …（docs.json は [{\"op\":\"set\",\"path\":\"wishes/W-01\",\"data\":{…}}]。op は set、merge、delete）",
+      "next": "示された値を直し、もう一度 store を実行してください。値の書き方：details/data/format.md。"
+    },
+    {
+      "name": "save", "does": "バックアップに保存する", "reads": "all",
+      "about": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
+      "when": [{"kinds": ["product", "remarks", "shots", "screens", "talk", "imports"], "if": "前の保存の後に変わった種類（最初の保存では、すべて）", "on": "those that changed since the last save; the first save needs all"}],
+      "example": "jamlow save --files events=<パス> items=<パス> …",
+      "next": "不足しているデータを最後のページまで読み取り、もう一度 save を実行してください。手順：details/data/backup.md。"
+    },
+    {
+      "name": "restore", "does": "バックアップから続ける", "reads": "none",
+      "about": "Go on with a product whose page is not connected here, or is gone. Without files: finds the last save in the product's backup, on every branch that was fetched, and the page it came from. With files, what a new page holds of every collection that save needs: makes the writes for what is missing there. Never writes over a document of the page, and can be repeated.",
+      "example": "jamlow restore",
+      "next": "details/data/backup.md の「続きを始める」の手順で進めてください。"
+    },
+    {
+      "name": "connect", "does": "画面に接続する", "reads": "none",
+      "about": "Remember the page of this project in the project's folder (.jamlow/page.json), right after you made the page or once the person named it. The other tools work from the next call on. Never the page of another project.",
+      "example": "jamlow connect --page https://claude.ai/artifact/…",
+      "next": "画面のリンク（https://claude.ai/artifact/…）を page に指定して、もう一度 connect を実行してください。"
+    },
+    {
+      "name": "widget", "does": "ウィジェットのデータを合わせる", "reads": "none",
+      "about": "Only where a returned widget has others: lay the file of this product into what the widget shows of the other products. Returns the files to publish. Nothing is published yet.",
+      "example": "jamlow widget --file <widget.file> --live <data.json のパス>",
+      "next": "file と live のパスを確かめ、もう一度 widget を実行してください。手順：details/data/widget.md。"
+    },
+    {
+      "name": "import", "does": "PCのデータを画面に統合する", "reads": "data",
+      "about": "Work out the writes that bring what the app had stored on this PC to the page, when the person asked for it. Changes nothing on this PC and can be repeated: then it tells how many rows are the same.",
+      "also": ["imports"],
+      "example": "jamlow import --files events=<パス> … imports=<パス>",
+      "next": "不足しているデータを files に加え、もう一度 import を実行してください。"
+    }
+  ],
+  "values": {
+    "id": "対象のID", "name": "案の名前", "text": "人の言葉", "old": "維持する採用のID", "ids": "順番に並べたアイテムのID", "what": "操作の種類", "picks": "アイテムごとに採用する案の名前",
+    "olds": "置き換える過去の採用のID（list の clash）", "folds": "統合するアイテムのID（list の folds）", "each": "アイテムごとに統合するID"
+  },
+  "presses": [
+    {"do": "adopt", "does": "案を採用する", "need": ["id", "name"], "may": ["text", "olds", "folds"], "example": {"do": "adopt", "id": "P-01", "name": "一覧で選ぶ"}},
+    {"do": "step", "does": "採用した後の判断", "need": ["id", "what"], "may": ["text"], "what": {"accept": "受け入れる", "refuse": "差し戻す", "redo": "新しい案を頼む", "undone": "新しい案の依頼を取り消す", "reopen": "採用前に戻す", "why": "採用の理由を変える"}, "words": ["refuse", "redo", "why"], "example": {"do": "step", "id": "P-01", "what": "refuse", "text": "文字が小さい"}},
+    {"do": "keep", "does": "アイテムを取り下げる", "need": ["id"], "any": ["text", "old"], "example": {"do": "keep", "id": "P-01", "text": "今は要らない"}},
+    {"do": "restore", "does": "取り下げか統合を取り消す", "need": ["id"], "example": {"do": "restore", "id": "P-01"}},
+    {"do": "reorder", "does": "優先順位を変える", "need": ["ids"], "example": {"do": "reorder", "ids": ["P-02", "P-01"]}},
+    {"do": "hurry", "does": "案の作成を優先する", "need": ["id"], "example": {"do": "hurry", "id": "P-01"}},
+    {"do": "resume", "does": "待たずに作業を始めるか、再開する", "need": ["id"], "example": {"do": "resume", "id": "P-01"}},
+    {"do": "goOn", "does": "使用量の見込みを超えて続ける", "need": ["id"], "example": {"do": "goOn", "id": "P-01"}},
+    {"do": "correct", "does": "アイテムの整理の修正を頼む", "need": ["id", "text"], "example": {"do": "correct", "id": "P-01", "text": "2件に分ける"}},
+    {"do": "takeBack", "does": "アイテムへの未対応の要望を取り消す", "need": ["id"], "example": {"do": "takeBack", "id": "P-01"}},
+    {"do": "triage", "does": "GitHubの要望を追加するか決める", "need": ["id", "what"], "what": {"add": "追加する", "decline": "見送る"}, "example": {"do": "triage", "id": "W-01", "what": "add"}},
+    {"do": "mix", "does": "似たアイテムをまとめるか決める", "need": ["id", "what"], "what": {"mix": "まとめて検討する", "apart": "別々に検討する", "undo": "取り消す"}, "example": {"do": "mix", "id": "M-01", "what": "mix"}},
+    {"do": "adoptMix", "does": "まとめて採用する", "need": ["id", "picks"], "may": ["each"], "example": {"do": "adoptMix", "id": "M-01", "picks": {"P-01": "一覧で選ぶ"}}},
+    {"do": "goal", "does": "ゴールの判断（id は product か harness）", "need": ["id", "what"], "may": ["text"], "what": {"adopt": "採用する", "decline": "変更案を見送る", "done": "達成した", "lack": "まだ達成していない", "undo": "判断を取り消す"}, "words": ["lack"], "example": {"do": "goal", "id": "product", "what": "adopt"}},
+    {"do": "principle", "does": "原則の判断", "need": ["id", "what"], "what": {"add": "追加する", "decline": "追加しない", "end": "使うのをやめる", "all": "追加案をすべて追加する"}, "whole": ["all"], "example": {"do": "principle", "id": "R-01", "what": "add"}},
+    {"do": "renew", "does": "画面の更新を頼む", "example": {"do": "renew"}},
+    {"do": "guard", "does": "脆弱性の検査を始める", "example": {"do": "guard"}},
+    {"do": "mend", "does": "脆弱性の修正のマージを認める", "need": ["name"], "example": {"do": "mend", "name": "react"}},
+    {"do": "playback", "does": "次に変えることを取り消す", "need": ["what"], "what": {"cancel": "取り消す"}, "example": {"do": "playback", "what": "cancel"}}
+  ],
+  "commands": [
+    {"name": "dig", "who": "ディゴ", "does": "困りごとを整理する", "first": "今の画面と過去の要望を調べる", "gives": "誰が何に困っているかと、変える範囲", "until": "「要望の確認」だけを行う。案は作らない", "hint": "困りごとか要望"},
+    {"name": "jam", "who": "ジャム", "does": "案を作る", "first": "困りごとを短く確かめて、案を考える", "gives": "2つ以上の案、完成イメージ、おすすめ", "until": "案の比較まで続け、採用するかどうかを人に聞く", "hint": "作りたい物"},
+    {"name": "mix", "who": "ミック", "does": "今ある案を比べ直す", "first": "案の違いと、ほかのアイテムとの重なりを調べる", "gives": "違い、おすすめ、まとめ方", "until": "比べた結果を返信する。新しい案は増やさない", "hint": "比べたい案かアイテム"},
+    {"name": "flow", "who": "フロウ", "does": "採用した案を作る", "first": "採用した内容と、変えない範囲を読む", "gives": "動く物と、条件ごとの結果", "until": "検証まで続け、受け入れるかどうかを人に聞く", "hint": "採用したアイテム"},
+    {"name": "live", "who": "リブ", "does": "動かして確かめる", "first": "利用者と同じ操作で、受け入れ条件を1つずつ試す", "gives": "条件ごとの、できた、できない", "until": "結果を返信する。作り直しはしない", "hint": "確かめたいアイテム"},
+    {"name": "tune", "who": "チュン", "does": "作り方を直す", "first": "最近のやり直しと、無駄な使用量を調べる", "gives": "一番効く直し方の案", "until": "案を示し、採用するかどうかを人に聞く。プロダクトの機能は変えない", "hint": "気になる進め方"}
+  ]
+}

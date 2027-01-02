@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -230,5 +231,59 @@ func TestTheLookBackComesBeforeTheEndOfTheWork(t *testing.T) {
 				t.Error("a second time")
 			}
 		})
+	}
+}
+
+// A work that is being built goes on with the scope and the conditions that the
+// person adopted, as they were read last.
+func TestASummarisedConversationKeepsWhatWasAdopted(t *testing.T) {
+	dir := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData"} {
+		t.Setenv(k, filepath.Join(dir, "home"))
+	}
+	t.Setenv("CLAUDE_PROJECT_DIR", dir)
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	if err := call(ctx, "connect", []string{"--page", mine}, nil, new(bytes.Buffer)); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"--files"}
+	for name, text := range map[string]string{
+		"items":   `{"id":"P-90","version":1,"data":{"title":"本の検索","kind":"product","trouble":"t","rank":"r","at":1,"scope":{"change":["検索の欄"],"keep":["本の並び順"]}}}`,
+		"plans":   `{"id":"P-90","version":1,"data":{"ask":"本の検索","trouble":"t","accept":[{"name":"題名で探せる","given":"本がある","do":"題名を入れる","see":"その本だけが出る"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}`,
+		"answers": `{"id":"P-90","version":1,"data":{"answer":"一覧","at":1,"state":"working","log":[]}}`,
+		"runs":    "", "mixes": "", "order": "", "goals": "", "wishes": "", "events": "", "doing": "", "product": "", "remarks": "",
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		args = append(args, name+"="+path)
+	}
+	if err := call(ctx, "list", args, nil, new(bytes.Buffer)); err != nil {
+		t.Fatal(err)
+	}
+	start := time.UnixMilli(1811811600000)
+	write := func(roles string) string {
+		remind([]byte(`{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"mcp__claude-artifacts__db_write","tool_input":{"ops":[{"op":"set","path":"doing/P-90","data":{"steps":["設計","実装","検証"],"step":1,"roles":[`+roles+`]}}]}}`), start)
+		return again([]byte(`{"hook_event_name":"SessionStart","session_id":"s","source":"compact"}`), start)
+	}
+	s := write(`"flow"`)
+	for _, want := range []string{"変更する範囲：検索の欄", "変更しない範囲：本の並び順", "条件1「題名で探せる」", "その本だけが出る"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("%q is lost: %s", want, s)
+		}
+	}
+	if s = write(`"jam"`); strings.Contains(s, "採用した範囲") {
+		t.Error("nothing is adopted yet:", s)
+	}
+	// Where the file is gone, the list tells it.
+	if err := os.Remove(filepath.Join(dir, "plans")); err != nil {
+		t.Fatal(err)
+	}
+	if s = write(`"flow"`); !strings.Contains(s, "list に ids を指定して") {
+		t.Error(s)
 	}
 }
