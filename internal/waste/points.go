@@ -37,7 +37,7 @@ func (e event) points(key []byte, now int64) (l []operation) {
 		return nil
 	}
 	if strings.Contains(e.Tool, "db_write") || strings.HasSuffix(e.Tool, "ArtifactData") {
-		Writes(e.Input, func(path, op string, data map[string]any) {
+		Writes(e.Input, func(path, op string, data map[string]any, there bool) {
 			o := operation{Start: now, End: now, Kind: stage}
 			c, id, _ := strings.Cut(path, "/")
 			switch c {
@@ -52,7 +52,8 @@ func (e event) points(key []byte, now int64) (l []operation) {
 					}
 				}
 			case "items":
-				if o.Known = op != "set"; !o.Known {
+				// A new item has no version yet. What changes one may come as the whole of it too.
+				if o.Known = op != "set" || there; !o.Known {
 					o.Phase = Plan
 				}
 			case "answers":
@@ -156,8 +157,9 @@ func used(v any) (n int64) {
 }
 
 // Writes goes through the documents that a tool for the page's database was
-// given to write, in the forms of both tools.
-func Writes(v any, each func(path, op string, data map[string]any)) {
+// given to write, in the forms of both tools. there says that it was written on
+// a version, so that it was not new.
+func Writes(v any, each func(path, op string, data map[string]any, there bool)) {
 	switch v := v.(type) {
 	case []any:
 		for _, x := range v {
@@ -183,6 +185,6 @@ func Writes(v any, each func(path, op string, data map[string]any)) {
 		if b, err := os.ReadFile(text("file_path")); data == nil && err == nil {
 			_ = json.Unmarshal(b, &data)
 		}
-		each(path, op, data)
+		each(path, op, data, v["ifVersion"] != nil || v["if_version"] != nil)
 	}
 }

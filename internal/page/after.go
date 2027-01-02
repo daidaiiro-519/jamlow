@@ -20,8 +20,9 @@ import (
 // Told is what only Claude or the person can tell a save.
 type Told struct {
 	Docs    []Edit   `json:"docs,omitempty" jsonschema:"what you wrote yourself and would give to store, such as product/structure or product/scenes: it is checked in the same way"`
-	Settled []string `json:"settled,omitempty" jsonschema:"what the goals still lacked (left) and is done now, word for word as it stands there: it is taken away"`
+	Settled []string `json:"settled,omitempty" jsonschema:"what the goals still lacked (left) and is done now, word for word as it stands there: it is taken away. Where several conditions lack the same, put the name of the condition and ： before it"`
 	Update  bool     `json:"update,omitempty" jsonschema:"put the newer page of this plugin in place: only once the person agreed to it. What the person asked for on the page is done without"`
+	Skip    []string `json:"skip,omitempty" jsonschema:"page or widget, or both: leave it for the next save, because it can't be published now"`
 	Live    string   `json:"live,omitempty" jsonschema:"where product/widget is there: absolute path of the data.json that the widget has right now, saved unchanged. Then the widget is brought up to date too"`
 }
 
@@ -61,7 +62,7 @@ func (p *Page) Save(top, link string, in Saving, with Bundle, now time.Time) (Sa
 		func() ([]Change, string) {
 			l, unknown := n.done(in.Settled)
 			for _, x := range unknown {
-				s.Text += "達成条件の残りに、この文はありません（前に済んだか、文が違います）：" + x + "\n"
+				s.Text += "達成条件の残りから外していません（前に済んだか、文が違います）：" + x + "\n"
 			}
 			return l, ""
 		},
@@ -98,7 +99,11 @@ func (p *Page) Save(top, link string, in Saving, with Bundle, now time.Time) (Sa
 	if err := then(n.Recounted()); err != nil {
 		return Saved{}, err
 	}
-	if u := n.Newer(with.Version, with.Page); u != nil && (in.Update || u.Asked) {
+	u, w := n.Newer(with.Version, with.Page), (*Widget)(nil)
+	if slices.Contains(in.Skip, "page") {
+		u = nil
+	}
+	if u != nil && (in.Update || u.Asked) {
 		s.Publish = append(s.Publish, Publish{To: link, As: "index.html", Path: u.File})
 		if err := then(n.writes(Write{Op: "merge", Path: "product/page", Data: backup.Doc{"version": u.To, "at": t}})); err != nil {
 			return Saved{}, err
@@ -106,7 +111,10 @@ func (p *Page) Save(top, link string, in Saving, with Bundle, now time.Time) (Sa
 	} else if u != nil {
 		s.Todo = append(s.Todo, fmt.Sprintf("新しい版の画面（%s → %s）：人が更新に同意したら、update を付けて、もう一度 save を実行する", u.From, u.To))
 	}
-	if w := n.Widget(t); w != nil && len(w.Others) > 0 && in.Live == "" {
+	if !slices.Contains(in.Skip, "widget") {
+		w = n.Widget(t)
+	}
+	if w != nil && len(w.Others) > 0 && in.Live == "" {
 		s.Widget = w
 	} else if w != nil {
 		if err := w.Keep(top); err != nil {
@@ -130,20 +138,56 @@ func (p *Page) Save(top, link string, in Saving, with Bundle, now time.Time) (Sa
 	for _, x := range n.rules.Remains() {
 		s.Todo = append(s.Todo, fmt.Sprintf("達成条件「%s」の残り：%s。済んだ物は、settled に同じ文を書く", x.Cond, strings.Join(x.Left, "、")))
 	}
+	if l := n.rules.Open(); len(in.Settled) > 0 && len(l) > 0 {
+		s.Todo = append(s.Todo, "残りがないのに、達成になっていない条件："+strings.Join(l, "、")+"。今の状態を調べ、docs で goals の now を更新する")
+	}
 	if l := n.unplaced(); len(l) > 0 {
 		s.Todo = append(s.Todo, "「今のプロダクト」にないアイテム："+strings.Join(l, "、")+"。structure.md に従って、docs に product/scenes を書く")
 	}
-	kept, err := n.save(top, link, in, now)
+	stored, late := n.storedOnly(p)
+	kept, err := stored.save(top, link, in, now)
 	if err != nil || kept.Refused != "" {
 		return kept, err
 	}
 	kept.Text = strings.TrimSpace(s.Text + kept.Text)
+	if kept.Commit != nil && len(late) > 0 {
+		kept.Text += "\n新しいデータは、画面に保存した後の save で、バックアップに入ります：" + strings.Join(late, "、")
+	}
 	if kept.Commit != nil {
 		kept.Text += n.untold()
 	}
 	kept.Publish, kept.Todo, kept.Widget = s.Publish, s.Todo, s.Widget
-	kept.Writes, err = p.once(all, n)
-	return kept, err
+	if kept.Writes, err = p.once(all, n); err != nil || !p.folder {
+		return kept, err
+	}
+	// The files tell no version there. What Claude changed goes out with the one
+	// that was read, so that the database refuses it where that is not the last.
+	for i, w := range kept.Writes {
+		if k := slices.IndexFunc(in.Docs, func(e Edit) bool { return e.Path == w.Collection+"/"+w.ID && e.Version != nil }); k >= 0 && w.Pin != "" {
+			kept.Writes[i].Pin = fmt.Sprint(in.Docs[k].Version)
+		}
+	}
+	return kept, nil
+}
+
+// storedOnly is this page without the items, plans, wishes and results that the
+// page does not hold yet. In the backup they would seem lost on the page, should
+// the writes never reach it.
+func (n *Page) storedOnly(p *Page) (*Page, []string) {
+	late, out := []string{}, *n
+	out.data = maps.Clone(n.data)
+	for _, c := range []string{"items", "plans", "wishes", "runs"} {
+		out.data[c] = maps.Clone(n.data[c])
+		maps.DeleteFunc(out.data[c], func(id string, _ backup.Doc) bool {
+			fresh := p.data[c][id] == nil
+			if fresh {
+				late = append(late, c+"/"+id)
+			}
+			return fresh
+		})
+	}
+	slices.Sort(late)
+	return &out, late
 }
 
 // become is the page once these writes are stored, with the numbers of the
@@ -195,12 +239,20 @@ func (p *Page) edited(all []Edit) (l []Change, why string) {
 			return nil, "save の docs では、削除できません。store を使ってください：" + e.Path
 		}
 		was := p.data[c][id]
+		if was == nil && e.Version != nil && p.data[c] != nil {
+			late = append(late, e.Path+"（削除されています）")
+			continue
+		}
 		if was != nil {
 			now, err := p.after(Write{Op: e.Op, Path: e.Path, Data: e.Data})
 			if err != nil {
 				return nil, err.Error()
 			}
 			if reflect.DeepEqual(now, plainNumbers(was)) {
+				continue
+			}
+			if p.folder && e.Version == nil && replaces(e.Change) {
+				late = append(late, e.Path)
 				continue
 			}
 			if v := p.versions[e.Path]; !p.folder && fmt.Sprint(v) != fmt.Sprint(e.Version) && (e.Version != nil || replaces(e.Change)) {
@@ -240,32 +292,55 @@ func replaces(c Change) bool {
 	return c.Op == "set" || list(c.Data)
 }
 
-// done takes what is done away from what the goals in use still lack.
+// done takes what is done away from what the goals in use still lack. What fits
+// nothing, or more than one condition, stays and is told.
 func (p *Page) done(said []string) (l []Change, unknown []string) {
-	seen := map[string]bool{}
-	for _, goal := range []string{"product", "harness"} {
-		conds, changed := []any{}, false
-		for _, c := range array(p.data["goals"][goal], "conds") {
-			c = maps.Clone(c)
-			left := []any{}
-			for _, x := range array(object(c, "now"), "left") {
-				if s := field(x, "text"); slices.Contains(said, s) {
-					seen[s], changed = true, true
-					continue
+	const named = "："
+	goals, times := []string{"product", "harness"}, map[string]int{}
+	each := func(do func(goal string, cond map[string]any, text string)) {
+		for _, g := range goals {
+			for _, c := range array(p.data["goals"][g], "conds") {
+				for _, x := range array(object(c, "now"), "left") {
+					do(g, c, field(x, "text"))
 				}
-				left = append(left, x)
 			}
+		}
+	}
+	each(func(_ string, c map[string]any, text string) {
+		times[text]++
+		times[field(c, "name")+named+text]++
+	})
+	fits := func(c map[string]any, text string) bool {
+		return slices.ContainsFunc(said, func(s string) bool {
+			return times[s] == 1 && (s == text || s == field(c, "name")+named+text)
+		})
+	}
+	changed := map[string]bool{}
+	each(func(g string, c map[string]any, text string) { changed[g] = changed[g] || fits(c, text) })
+	for _, g := range goals {
+		if !changed[g] {
+			continue
+		}
+		conds := []any{}
+		for _, c := range array(p.data["goals"][g], "conds") {
+			c = maps.Clone(c)
 			if now := maps.Clone(object(c, "now")); now != nil && now["left"] != nil {
+				left := []any{}
+				for _, x := range array(now, "left") {
+					if !fits(c, field(x, "text")) {
+						left = append(left, x)
+					}
+				}
 				now["left"], c["now"] = left, map[string]any(now)
 			}
 			conds = append(conds, map[string]any(c))
 		}
-		if changed {
-			l = append(l, Change{Op: "merge", Path: "goals/" + goal, Data: backup.Doc{"conds": conds}})
-		}
+		l = append(l, Change{Op: "merge", Path: "goals/" + g, Data: backup.Doc{"conds": conds}})
 	}
 	for _, s := range said {
-		if !seen[s] {
+		if times[s] > 1 {
+			unknown = append(unknown, s+"（同じ文が複数の条件にあります。「条件の名前：文」で書いてください）")
+		} else if times[s] == 0 {
 			unknown = append(unknown, s)
 		}
 	}

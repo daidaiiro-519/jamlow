@@ -31,22 +31,42 @@ func (p *Page) Filed(top string, all []Write) (calls [][]FileWrite, rest []Write
 	gone := slices.ContainsFunc(all, func(w Write) bool { return w.Op == "delete" })
 	out := &filed{dir: dir, size: callBytes}
 	rest = []Write{}
-	for _, first := range []bool{true, false} {
-		for _, w := range all {
-			c, id := w.at()
-			if slices.Contains(contents, c) != first {
-				continue
+	type file struct {
+		FileWrite
+		doc backup.Doc
+	}
+	var first, then []file
+	n := 0
+	for _, w := range all {
+		c, id := w.at()
+		content := slices.Contains(contents, c)
+		// Of what was not read, nobody knows here what the document holds.
+		if gone && !content || w.Op == "delete" || p.data[c] == nil {
+			rest = append(rest, w)
+			continue
+		}
+		d, err := p.after(w)
+		if err != nil {
+			return nil, nil, err
+		}
+		f := file{FileWrite{Op: "set", Path: c + "/" + id, Version: w.Version}, d}
+		if content {
+			first = append(first, f)
+			continue
+		}
+		b, err := json.Marshal(d)
+		if err != nil {
+			return nil, nil, err
+		}
+		then, n = append(then, f), n+len(b)
+	}
+	for _, l := range [][]file{first, then} {
+		for i, f := range l {
+			// The status and its event go into one call, as long as one can hold them.
+			if last := len(out.calls) - 1; i == 0 && len(then) > 0 && f.Path == then[0].Path && last >= 0 && (len(out.calls[last])+len(then) > callFiles || out.size+n > callBytes) {
+				out.calls, out.size = append(out.calls, nil), 0
 			}
-			// Of what was not read, nobody knows here what the document holds.
-			if gone && !first || w.Op == "delete" || p.data[c] == nil {
-				rest = append(rest, w)
-				continue
-			}
-			d, err := p.after(w)
-			if err != nil {
-				return nil, nil, err
-			}
-			if err := out.put(FileWrite{Op: "set", Path: c + "/" + id, Version: w.Version}, d); err != nil {
+			if err := out.put(f.FileWrite, f.doc); err != nil {
 				return nil, nil, err
 			}
 		}

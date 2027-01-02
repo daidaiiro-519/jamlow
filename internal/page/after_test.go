@@ -318,3 +318,99 @@ func TestWhatIsPutIntoFiles(t *testing.T) {
 		t.Error(calls, rest)
 	}
 }
+
+// What the page does not hold yet is not in the backup either: the next save
+// would take it for lost. Where the page or the widget can't be published, the
+// rest goes on without it.
+func TestASaveThatNeverReachesThePage(t *testing.T) {
+	top, d, with := repo(t, filepath.Join(t.TempDir(), "app"), "app"), accepted(t), bundle(t)
+	wish := Edit{Change: Change{Op: "set", Path: "wishes/W-100", Data: map[string]any{"said": "返却日を見たい", "at": 1798000000000}}}
+	if s, calls := d.save(top, Saving{Told: Told{Docs: []Edit{wish}}}, with); len(calls) != 1 || !strings.Contains(s.Text, "wishes/W-100") {
+		t.Fatalf("%+v", s)
+	}
+	d.docs["product/update"], d.at["product/update"] = map[string]any{"version": "0.10.0", "asked": 1798000000000}, 1
+	if s, _ := d.save(top, Saving{}, with); s.Refused != "" || len(s.Publish) != 2 {
+		t.Errorf("%+v", s)
+	}
+	s, calls := d.save(top, Saving{Told: Told{Skip: []string{"page", "widget"}}}, with)
+	if len(s.Publish) != 0 || len(calls) != 1 || slices.ContainsFunc(calls[0], func(w FileWrite) bool { return w.Path == "product/page" || w.Path == "product/widget" }) {
+		t.Errorf("%+v %v", s, calls)
+	}
+}
+
+// Folders tell no version: what Claude changed goes out with the one it read.
+func TestTheVersionWhereTheFilesTellNone(t *testing.T) {
+	top, d := repo(t, filepath.Join(t.TempDir(), "app"), "app"), accepted(t)
+	p := d.read()
+	p.folder = true
+	data := cloned(d.docs["product/structure"])
+	data["parts"] = data["parts"].([]any)[:1]
+	data["links"] = []any{}
+	try := func(version any) Saved {
+		s, err := p.Save(top, link, Saving{Visibility: "private", Told: Told{Docs: []Edit{{Change{Op: "set", Path: "product/structure", Data: data}, version}}}}, Bundle{}, time.UnixMilli(now))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	if s := try(nil); !strings.Contains(s.Refused, "product/structure") {
+		t.Errorf("%+v", s)
+	}
+	s := try(7)
+	if i := slices.IndexFunc(s.Writes, func(w Write) bool { return w.ID == "structure" }); i < 0 || s.Writes[i].Pin != "7" {
+		t.Errorf("%+v", s)
+	}
+}
+
+func cloned(doc map[string]any) map[string]any {
+	b, _ := json.Marshal(doc)
+	n := map[string]any{}
+	_ = json.Unmarshal(b, &n)
+	return n
+}
+
+// A document that somebody deleted does not come back.
+func TestWhatIsDeletedStaysAway(t *testing.T) {
+	top, d := repo(t, filepath.Join(t.TempDir(), "app"), "app"), accepted(t)
+	data := d.docs["product/structure"]
+	delete(d.docs, "product/structure")
+	if s, _ := d.save(top, Saving{Told: Told{Docs: []Edit{{Change{Op: "set", Path: "product/structure", Data: data}, 1}}}}, Bundle{}); !strings.Contains(s.Refused, "削除") {
+		t.Errorf("%+v", s)
+	}
+}
+
+// The same words in two conditions are taken away only from the one that is
+// named, and a condition that lacks nothing but is not reached is told.
+func TestWhatIsSettled(t *testing.T) {
+	top, d := repo(t, filepath.Join(t.TempDir(), "app"), "app"), accepted(t)
+	now := func() map[string]any {
+		return map[string]any{"short": "実機", "icon": "M1 1h9", "level": "part", "at": 1798000000000, "have": []any{}, "left": []any{map[string]any{"text": "実機での確認"}}}
+	}
+	d.docs["goals/product"]["conds"] = []any{map[string]any{"name": "探せる", "items": []any{}, "now": now()}, map[string]any{"name": "借りられる", "items": []any{}, "now": now()}}
+	if s, _ := d.save(top, Saving{Told: Told{Settled: []string{"実機での確認"}}}, Bundle{}); !strings.Contains(s.Text, "複数の条件") {
+		t.Errorf("%+v", s)
+	}
+	s, calls := d.save(top, Saving{Told: Told{Settled: []string{"探せる：実機での確認"}}}, Bundle{})
+	if !slices.ContainsFunc(s.Todo, func(x string) bool { return strings.Contains(x, "達成になっていない条件：探せる。") }) || !d.send(calls[0]) {
+		t.Errorf("%+v", s)
+	}
+	if b, _ := json.Marshal(d.docs["goals/product"]); strings.Count(string(b), "実機での確認") != 1 {
+		t.Error(string(b))
+	}
+}
+
+// The status and its event go out together, also where contents come before them.
+func TestTheStatusIsStoredInOneCall(t *testing.T) {
+	p, all := accepted(t).read(), []Write{}
+	for i := range callFiles - 1 {
+		all = append(all, Write{Op: "set", Path: fmt.Sprint("shots/", i), Data: backup.Doc{"at": 1}})
+	}
+	all = append(all, Write{Op: "merge", Path: "items/P-90", Data: backup.Doc{"rank": "a"}}, Write{Op: "set", Path: "events/P-90", Data: backup.Doc{"list": 1}})
+	p.data["shots"] = map[string]backup.Doc{}
+	if calls, _, err := p.Filed(t.TempDir(), all); err != nil || len(calls) != 2 || len(calls[1]) != 2 {
+		t.Error(len(calls), err)
+	}
+	if calls, _, _ := p.Filed(t.TempDir(), all[40:]); len(calls) != 1 {
+		t.Error(len(calls))
+	}
+}

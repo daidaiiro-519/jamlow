@@ -139,6 +139,23 @@ type Remain struct {
 	Left []string `json:"left"`
 }
 
+// Open are the conditions of the goals in use that are not reached, although
+// nothing is left to do for them: somebody has to look how far they are.
+func (s *State) Open() (l []string) {
+	for _, k := range []string{product, harness} {
+		g := s.Goals[k]
+		if g == nil || isSet(g, "done") {
+			continue
+		}
+		for n, r := range s.reaches(conds(g)) {
+			if len(r.Left) == 0 && r.Level == Part {
+				l = append(l, name(conds(g)[n]))
+			}
+		}
+	}
+	return l
+}
+
 // Remains are those of the goals in use. While an item is still to be finished there are none.
 func (s *State) Remains() (l []Remain) {
 	for _, k := range []string{product, harness} {

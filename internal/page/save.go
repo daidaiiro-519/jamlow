@@ -43,7 +43,7 @@ type Saved struct {
 	// Ignored would be lost with this computer.
 	Ignored []string `json:"ignored,omitempty" jsonschema:"git ignores these files: change the rule in .gitignore, so that the backup can be pushed"`
 	// Publish, Calls and Writes come in this order: the page names the version and the works it shows.
-	Publish []Publish     `json:"publish,omitempty" jsonschema:"publish these before anything is stored, each to its artifact (to), on top of the version that is live; its other files stay. Where one can't be published, store nothing and call save again without update or live"`
+	Publish []Publish     `json:"publish,omitempty" jsonschema:"publish these before anything is stored, each to its artifact (to), on top of the version that is live; its other files stay. Where one can't be published, store nothing and call save again with skip"`
 	Calls   [][]FileWrite `json:"calls,omitempty" jsonschema:"then send each list unchanged as the files of one db_write_files, one call at a time"`
 	Writes  []Write       `json:"writes,omitempty" jsonschema:"then send these in one call to the page, unchanged"`
 	Commit  []string      `json:"commit,omitempty" jsonschema:"at last commit what changed in these repositories and push it"`

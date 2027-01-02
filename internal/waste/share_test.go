@@ -179,7 +179,9 @@ func TestEveryFormOfWritingIsUnderstood(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := []string{}
-		Writes(v, func(path, op string, data map[string]any) { got = append(got, fmt.Sprint(path, op, data["state"])) })
+		Writes(v, func(path, op string, data map[string]any, _ bool) {
+			got = append(got, fmt.Sprint(path, op, data["state"]))
+		})
 		if strings.Join(got, " ") != "answers/P-1mergecheck" {
 			t.Errorf("%s: %v", name, got)
 		}
@@ -196,5 +198,18 @@ func TestTurningPointsHoldNoNames(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join(dir, session+".jsonl"))
 	if err != nil || strings.Contains(string(raw), "himitsu") || strings.Count(string(raw), "\n") != 6 {
 		t.Errorf("%v %s", err, raw)
+	}
+}
+
+// A change that comes as the whole item is no new item: it has a version.
+func TestAnItemThatIsThereIsNotPlannedAgain(t *testing.T) {
+	for version, known := range map[string]bool{"": false, `,"ifVersion":3`: true, `,"if_version":"3"`: true} {
+		e := event{Name: "PostToolUse", Tool: "mcp__pages__db_write_files"}
+		if err := json.Unmarshal([]byte(`{"files":[{"op":"set","path":"items/P-1"`+version+`}]}`), &e.Input); err != nil {
+			t.Fatal(err)
+		}
+		if l := e.points([]byte("k"), 1); len(l) != 1 || l[0].Known != known || (l[0].Phase == Plan) == known {
+			t.Errorf("%s: %+v", version, l)
+		}
 	}
 }

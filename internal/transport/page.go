@@ -46,6 +46,17 @@ func Bundled() string {
 // widgetCode is the code of the widget, which lies beside the page.
 func widgetCode() string { return filepath.Join(filepath.Dir(Bundled()), "..", "widget", "widget.js") }
 
+// filed puts the writes into files. A disk that can't be written is no reason to
+// lose what was decided: then they are returned as they are.
+func filed(p *page.Page, dir string, all []page.Write) ([][]page.FileWrite, []page.Write) {
+	for _, d := range []string{dir, ""} {
+		if calls, rest, err := p.Filed(d, all); err == nil {
+			return calls, rest
+		}
+	}
+	return nil, all
+}
+
 // App tells where this app lies. A test puts it elsewhere.
 var App = os.Executable
 
@@ -203,7 +214,7 @@ func Page(project Project) (*mcp.Server, error) {
 			}
 			r.Widget = keep(r.Widget)
 			if err == nil {
-				r.Calls, r.Writes, err = p.Filed(home(""), r.Writes)
+				r.Calls, r.Writes = filed(p, home(""), r.Writes)
 			}
 			return nil, r, err
 		}
@@ -408,8 +419,8 @@ func Page(project Project) (*mcp.Server, error) {
 			return nil, r, err
 		}
 		r.Read, r.Widget = was.Returned(r.Writes), keep(r.Widget)
-		r.Calls, r.Writes, err = p.Filed(dir, r.Writes)
-		return nil, r, err
+		r.Calls, r.Writes = filed(p, dir, r.Writes)
+		return nil, r, nil
 	})
 	add(s, &mcp.Tool{Name: "restore", Annotations: &mcp.ToolAnnotations{DestructiveHint: &no, IdempotentHint: true, OpenWorldHint: &closed}}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		Files      []page.File `json:"files,omitempty"`
