@@ -85,6 +85,10 @@ func TestAPlanGoesBackToWhatWasDelivered(t *testing.T) {
 	if w := write(t, on, "plans/P-95", `{"trouble":"予約の場所が分からない"}`); !strings.Contains(w.Refused, "P-90「検索」") {
 		t.Errorf("%+v", w)
 	}
+	in := Proposal{Title: "予約の一覧", Kind: "product", Trouble: "x", Rank: "y", Plan: merged(p.data["plans"]["P-95"], document(t, `{"aim":{"from":["W-95"]}}`))}
+	if r, err := on.Propose(in, now); err != nil || !strings.Contains(r.Refused, "P-90「検索」") {
+		t.Errorf("a new item: %+v %v", r, err)
+	}
 	// Where nothing was chosen, nothing is asked for.
 	if w := write(t, reserving(t, aim, map[string]string{"doing": begun}), "plans/P-95", `{"trouble":"予約の場所が分からない"}`); w.Refused != "" {
 		t.Error(w.Refused)

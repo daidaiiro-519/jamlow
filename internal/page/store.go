@@ -275,6 +275,11 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 				}
 			}
 		}
+		if c == "plans" {
+			if err := p.undone(); err != nil {
+				return "", err
+			}
+		}
 		for _, why := range p.aimed(c, id, then) {
 			bad = append(bad, w.Path+"："+why)
 		}

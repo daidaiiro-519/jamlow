@@ -80,8 +80,14 @@ func (s *State) echoes(d *Due, t int64) *Echoes {
 	if n := len(x.List) - shownOf; n > 0 {
 		x.List, x.Rest = x.List[:shownOf], n
 	}
+	told := map[string]bool{}
+	for _, l := range back {
+		for _, w := range l {
+			told[w] = true
+		}
+	}
 	for _, w := range s.Wishes {
-		if s.find(w.Of) == nil && w.Off == 0 && w.At > max(d.from, since) {
+		if s.find(w.Of) == nil && !told[w.ID] && w.Off == 0 && w.At > max(d.from, since) {
 			x.Loose = append(x.Loose, w.ID)
 		}
 	}

@@ -628,7 +628,7 @@ type Operation struct {
 	// Playback is what the six make of the works before, once a day.
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
 	// Past are the items whose wishes the plan starts from.
-	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them. Leave it out where only words or looks change"`
+	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them, and delivered what those accepted before were made for. Leave it out where only words or looks change"`
 	// Kinds and Used are what the common principles say to the members who take a step.
 	Kinds func(members []string) []string `json:"-"`
 	Used  []string                        `json:"-"`

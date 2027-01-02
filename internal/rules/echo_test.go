@@ -210,13 +210,13 @@ func TestAWishThatBecameAnItemIsHeardToo(t *testing.T) {
 	s := library()
 	acceptedOn(s, "P-01", hour(1, 10))
 	acceptedOn(s, "P-02", hour(1, 11))
-	s.Wishes = append(s.Wishes, &Wish{ID: "W-02", Of: "P-08", Said: "返却日が、まだ小さい", At: hour(1, 15)}, &Wish{ID: "W-03", Of: "P-08", Said: "前からの要望", At: hour(1, 9)})
+	s.Wishes = append(s.Wishes, &Wish{ID: "W-02", Said: "返却日が、まだ小さい", At: hour(1, 15)}, &Wish{ID: "W-03", Of: "P-08", Said: "前からの要望", At: hour(1, 9)})
 	made := s.find("P-08")
 	s.Words["P-08"].Aim = &struct {
 		Before []Before `json:"before"`
 	}{[]Before{{Item: "P-01", Lacks: "返却日が、ひと目で分からない", From: []string{"W-02", "W-03"}}, {Item: "P-02"}}}
 	d := s.Due(hour(2, 9), jst)
-	if d == nil || len(d.Echoes.List) != 2 || !slices.Equal(d.Echoes.List[0].Said, []string{"返却日が、まだ小さい"}) || d.Echoes.List[0].ID != "P-01" || len(d.Echoes.List[1].Said) != 0 {
+	if d == nil || len(d.Echoes.List) != 2 || !slices.Equal(d.Echoes.List[0].Said, []string{"返却日が、まだ小さい"}) || d.Echoes.List[0].ID != "P-01" || len(d.Echoes.List[1].Said) != 0 || len(d.Echoes.Loose) != 0 {
 		t.Fatalf("%+v", d)
 	}
 	made.Merged = &Merged{Into: "P-08", Kind: "out"}

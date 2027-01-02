@@ -1,6 +1,7 @@
 package page
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -35,11 +36,15 @@ func (p *Page) delivered(past []string) (l []Delivered) {
 }
 
 // unlooked tells which of the delivered items that the plan starts from its aim
-// says nothing about. The work names them, on the item or on a wish it is made from.
+// says nothing about. The work names them, on the item or on a wish it is made
+// from: a new item is tied to that one only by the aim of its plan.
 func (p *Page) unlooked(id string, then backup.Data) string {
 	of, l := []string{id}, []string{}
 	for _, f := range array(then["items"][id], "from") {
 		of = append(of, field(f, "wish"))
+	}
+	for _, w := range values(object(then["plans"][id], "aim"), "from") {
+		of = append(of, fmt.Sprint(w))
 	}
 	told := array(object(then["plans"][id], "aim"), "before")
 	for _, o := range of {
@@ -54,6 +59,14 @@ func (p *Page) unlooked(id string, then backup.Data) string {
 		return ""
 	}
 	return "前に届けた物の見直し：aim の before に、次の1件ずつについて、その目的に足りなかったこと（lacks）を1文と、それが分かった要望のID（from）で書く。なければ item だけを書く（画面に「足りない所はない」と表示される）：" + strings.Join(l, "、")
+}
+
+// undone asks for what the works name, without which nothing could be looked at.
+func (p *Page) undone() error {
+	if p.data["doing"] == nil {
+		return errors.New("doing の一覧も files に指定してください。案の元になる、前に届けた物を調べるためです")
+	}
+	return nil
 }
 
 // misnamed tells what the aim says about items that were never delivered, or

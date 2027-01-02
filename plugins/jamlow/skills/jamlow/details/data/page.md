@@ -23,10 +23,10 @@
 |---|---|---|
 | `list` | `events`、`product`、`remarks`、`doing` | — |
 | `press` | `events`、`doing` | mend、principle、playback：`product` |
-| `propose` | `events` | 案も一緒に追加する：`product`、`remarks` |
+| `propose` | `events` | 案も一緒に追加する：`product`、`remarks`、`doing` |
 | `compare` | `events`、`doing`、`product`、`remarks` | — |
 | `work` | `events`、`doing`、`product` | 案の作成の段階（begin と next）：`remarks` |
-| `store` | `events` | 検証結果：`product`／案：`product`、`remarks`／要望：`remarks` |
+| `store` | `events` | 検証結果：`product`／案：`product`、`remarks`、`doing`／要望：`remarks` |
 | `import` | `events`、`imports` | — |
 
 `save` が読む種類は [backup.md](backup.md) にある。ほかの操作は、データを読まない。
