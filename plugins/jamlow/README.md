@@ -169,6 +169,6 @@ skillを使い始めたとき、hookが、最後に保存したバックログ�
 
 スキルの定義は[skill.json](skills/jamlow/skill.json)です。変更するときは、このファイルと `details/` を編集し、agents-skills-creator（未公開）の `render` で `SKILL.md` を作成し、`check` の違反を0件にします。`SKILL.md` は直接編集しません。動作にagents-skills-creatorは不要です。
 
-Claudeが読む手順や案内を変更したPRでは、影響がある依頼だけを、更新前と更新後のプラグインで評価します。結果と使用量はPRに表示します。依頼と判断の基準は[評価シナリオ](skills/jamlow/evals/scenarios)にあります。
+Claudeが読む手順を変更したときは、次の実際のアイテムの中で、期待どおりに動くかを確かめます。作業の中では気付けない2件（外から届いた要望の中の指示、失敗と未検証の報告）だけは、関係する手順を変更したPRで、架空のプロジェクトを使って評価します。評価する理由、結果、使用量はPRに表示します。依頼と判断の基準は[評価シナリオ](skills/jamlow/evals/scenarios)にあります。
 
 初めて使うときは、「Jamlowを導入してください」と依頼します。手順は[setup.md](skills/jamlow/details/setup/setup.md)です。
