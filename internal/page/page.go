@@ -366,9 +366,8 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	r, err := p.store(all, own, *c.Event)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
-		if asked != nil || known != nil {
-			r.Delivered = p.delivered(o.Past)
-		}
+		// past is refused at every step but the one that makes the plan.
+		r.Delivered = p.delivered(o.Past)
 		r.Passed, r.Uses, r.UsedBy = c.Passed, c.Uses, c.UsedBy
 		before := []string{}
 		if d := p.rules.Doing[o.ID]; d != nil && o.Do == "next" {

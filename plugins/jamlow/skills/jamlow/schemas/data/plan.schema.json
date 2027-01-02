@@ -503,6 +503,24 @@
      },
      "title": "目的"
     },
+    "from": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^(W-[0-9]{2,}|m[0-9]+)$",
+      "description": "要望のID"
+     },
+     "description": "目的が分かる要望のID。今回の要望も含める。なければ書かない。画面の目的に「推測」と付く",
+     "examples": [
+      [
+       "W-02"
+      ]
+     ],
+     "title": "根拠の要望"
+    },
     "scenes": {
      "type": "array",
      "minItems": 1,
@@ -609,8 +627,19 @@
      "items": {
       "type": "object",
       "additionalProperties": false,
-      "required": [],
+      "required": [
+       "item"
+      ],
       "properties": {
+       "item": {
+        "type": "string",
+        "pattern": "^[A-Z]{1,4}-[0-9]{2,}$",
+        "description": "受け入れ済みのアイテムのID",
+        "examples": [
+         "P-01"
+        ],
+        "title": "前に届けたアイテム"
+       },
        "lacks": {
         "type": "string",
         "minLength": 1,
@@ -626,6 +655,24 @@
          ]
         },
         "title": "足りなかったこと"
+       },
+       "from": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 10,
+        "uniqueItems": true,
+        "items": {
+         "type": "string",
+         "pattern": "^(W-[0-9]{2,}|m[0-9]+)$",
+         "description": "要望のID"
+        },
+        "description": "lacks が分かった要望のID。lacks を書くときは必ず書く。受け入れから7日以内の要望は、届けた後の反応として、振り返りで話される",
+        "examples": [
+         [
+          "W-02"
+         ]
+        ],
+        "title": "足りないと分かった要望"
        }
       }
      },
@@ -642,6 +689,24 @@
       ]
      ],
      "title": "前に届けた物"
+    },
+    "same": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 50,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^(W-[0-9]{2,}|m[0-9]+)$",
+      "description": "要望のID"
+     },
+     "description": "案の後に届き、目的の文に戻って確かめても、目的が変わらなかった要望のID。目的が変わった要望は、say を書き直して from に加える",
+     "examples": [
+      [
+       "W-03"
+      ]
+     ],
+     "title": "目的が同じ要望"
     }
    },
    "examples": [
