@@ -367,7 +367,7 @@ export interface Line {
    */
   at: Ms
   /**
-   * ほかの作業に渡す内容。決まった部分、変更、質問、回答を、相手の作業に届ける。work の talk が書く
+   * ほかの作業に渡す内容。決まった部分、変更、質問と答えを、相手の作業に届ける。work の talk が書く
    */
   pass?: Pass
 }
@@ -398,7 +398,7 @@ export interface Pass {
    */
   to: Ref[]
   /**
-   * 種類。use は使える部分、change は渡した内容の変更、ask は質問、reply は回答
+   * 種類。use は使える部分、change は渡した内容の変更、ask は質問、reply は答え
    */
   kind: 'use' | 'change' | 'ask' | 'reply'
   /**
