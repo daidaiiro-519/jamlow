@@ -6597,7 +6597,7 @@
      "type": "string",
      "pattern": "^.+-[0-9]+$",
      "x-name": "番号",
-     "description": "進め方を変えたアイテムのIDと、確かめることの順番"
+     "description": "進め方を変えたアイテムのIDと、確かめることの番号"
     },
     "say": {
      "type": "string",

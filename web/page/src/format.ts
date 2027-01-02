@@ -543,7 +543,7 @@ export interface Watch {
 }
 export interface Watched {
   /**
-   * 番号。進め方を変えたアイテムのIDと、確かめることの順番
+   * 進め方を変えたアイテムのIDと、確かめることの番号
    */
   id: string
   /**
