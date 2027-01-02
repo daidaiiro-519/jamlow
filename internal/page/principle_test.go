@@ -96,7 +96,7 @@ func TestThreeEqualRemarksAreProposedOnce(t *testing.T) {
 
 func TestAResultTellsOfEveryPrinciple(t *testing.T) {
 	inside := func(kept ...any) []Change {
-		return []Change{{"set", "runs/P-90", backup.Doc{"list": []any{map[string]any{"accept": float64(0), "label": "操作", "act": "検索した", "want": "s", "got": "s", "at": float64(1767000000005), "by": "実際の操作"}},
+		return []Change{{"set", "runs/P-90", backup.Doc{"list": []any{map[string]any{"accept": float64(0), "label": "操作", "act": "検索した", "want": "s", "got": "s", "at": float64(1767000000005), "by": "実際の操作", "blind": map[string]any{"none": "文言だけの変更"}}},
 			"inside": map[string]any{"parts": []any{"page"}, "how": []any{map[string]any{"name": "検索"}}, "tech": []any{}, "made": []any{map[string]any{"name": "検索の画面"}}, "principles": append([]any{}, kept...)}}}}
 	}
 	sent := map[string]string{"items": item, "plans": plan, "product": principles(used + "," + proposed)}
@@ -132,7 +132,7 @@ func TestAResultTellsOfEveryPrinciple(t *testing.T) {
 
 func TestAnItemWaitsForAcceptanceOnlyWithEveryPrinciple(t *testing.T) {
 	answer := `{"id":"P-90","version":1,"data":{"answer":"一覧","at":1767000000001,"state":"working","step":1}}`
-	run := `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"label":"操作","act":"検索した","want":"s","got":"s","at":1767000000001,"by":"実際の操作"}]%s}}`
+	run := `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"label":"操作","act":"検索した","want":"s","got":"s","at":1767000000001,"by":"実際の操作","blind":{"none":"文言だけの変更"}}]%s}}`
 	inside := `,"inside":{"parts":["page"],"how":[{"name":"検索"}],"tech":[],"made":[{"name":"検索の画面"}],"principles":[{"id":"PR-01","how":"14px以上にした"}]}`
 	for _, with := range []string{"", inside} {
 		p := read(t, map[string]string{"items": item, "plans": plan, "answers": answer, "runs": fmt.Sprintf(run, with), "product": principles(used)})

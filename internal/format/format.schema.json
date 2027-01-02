@@ -1908,7 +1908,7 @@
   },
   "view": {
    "type": "object",
-   "description": "実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）",
+   "description": "実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）。画面のない結果は draw で描く。検証結果では、文字だけの panes は受け入れ待ちに進めない",
    "additionalProperties": false,
    "required": [
     "alt"
@@ -1923,6 +1923,11 @@
     {
      "required": [
       "panes"
+     ]
+    },
+    {
+     "required": [
+      "draw"
      ]
     }
    ],
@@ -2016,6 +2021,10 @@
       }
      },
      "x-name": "文字の結果"
+    },
+    "draw": {
+     "$ref": "#/$defs/draw",
+     "x-name": "値から描く絵"
     }
    }
   },
@@ -2716,6 +2725,10 @@
       "$ref": "#/$defs/point"
      },
      "x-name": "絵で確認できること"
+    },
+    "blind": {
+     "$ref": "#/$defs/blind",
+     "x-name": "絵だけを見た照合"
     }
    },
    "x-output": "result",
@@ -2775,7 +2788,7 @@
     },
     "line": {
      "type": "integer",
-     "description": "文字の結果での行。0から数える",
+     "description": "draw の行か、文字の結果での行。0から数える",
      "minimum": 0,
      "x-name": "印を付ける行"
     },
@@ -4555,6 +4568,15 @@
       "$ref": "#/$defs/use"
      },
      "x-name": "学びと指摘の使い方"
+    },
+    "blind": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/blind"
+     },
+     "x-name": "絵だけを見た照合",
+     "description": "「変更点」と、すべての案の絵を1件ずつ。照合できないか、しないときは、理由の1件だけ"
     }
    }
   },
@@ -5822,6 +5844,222 @@
       "type": "object"
      },
      "x-name": "残りの保存"
+    }
+   }
+  },
+  "drawn": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "description": "mark、bar、same、turn のどれか1つで描く",
+   "oneOf": [
+    {
+     "required": [
+      "mark",
+      "state"
+     ]
+    },
+    {
+     "required": [
+      "bar"
+     ]
+    },
+    {
+     "required": [
+      "same"
+     ]
+    },
+    {
+     "required": [
+      "turn"
+     ]
+    }
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 18,
+     "x-name": "名前",
+     "description": "何についての行か（例：貸出の件数）"
+    },
+    "art": {
+     "enum": [
+      "claude",
+      "person",
+      "file",
+      "screen",
+      "data",
+      "time",
+      "talk",
+      "check"
+     ],
+     "x-name": "絵",
+     "description": "Claude（claude）、人（person）、ファイル（file）、画面（screen）、データ（data）、時間（time）、会話や通知（talk）、検査（check）。時間と量の棒では書かなくてよい"
+    },
+    "mark": {
+     "enum": [
+      "ok",
+      "no",
+      "todo",
+      "off"
+     ],
+     "x-name": "状態の印",
+     "description": "できた（ok）、できない、止めた、不合格（no）、未検証か待ち（todo）、対象から外れて動いていない（off）"
+    },
+    "state": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 22,
+     "x-name": "状態",
+     "description": "実際の結果の値（例：2件表示）。mark と一緒に書く"
+    },
+    "bar": {
+     "$ref": "#/$defs/amount",
+     "x-name": "量の棒",
+     "description": "測った数。ほかの行の棒と、同じ単位で比べる"
+    },
+    "goal": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "n",
+      "text"
+     ],
+     "properties": {
+      "n": {
+       "type": "number",
+       "minimum": 0,
+       "x-name": "数"
+      },
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 12,
+       "x-name": "表示する数"
+      }
+     },
+     "x-name": "目標の線",
+     "description": "bar に、目標の位置を線で示す"
+    },
+    "same": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 14
+     },
+     "x-name": "比べた2つの値",
+     "description": "2つの物の実際の値。同じなら「＝」、違えば「≠」が付く。何と何を比べたかは sides に書く"
+    },
+    "turn": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 14
+     },
+     "x-name": "操作の前と後の値",
+     "description": "変わった数や状態の、前と後（例：47件、0件）"
+    }
+   }
+  },
+  "draw": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rows"
+   ],
+   "description": "画面のない結果を、実際の値から描く絵。文字だけの結果の代わりに使う",
+   "properties": {
+    "do": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20,
+     "x-name": "行った操作",
+     "description": "絵の先頭に、押すボタンとして描く（例：同じ本をもう一度予約）"
+    },
+    "sides": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10
+     },
+     "x-name": "2つの列の見出し",
+     "description": "same か turn の左と右の見出し（例：画面、データ）"
+    },
+    "rows": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 6,
+     "items": {
+      "$ref": "#/$defs/drawn"
+     },
+     "x-name": "行"
+    }
+   }
+  },
+  "blind": {
+   "type": "object",
+   "additionalProperties": false,
+   "minProperties": 1,
+   "description": "絵だけを見た別の会話の答えと、書いてある内容との照合。書き方は blind.md",
+   "properties": {
+    "of": {
+     "$ref": "#/$defs/text",
+     "x-name": "見た絵",
+     "description": "案の checked だけに書く。「変更点」か、案の名前。undone か none では書かない"
+    },
+    "got": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "x-name": "絵だけを見た答え",
+     "description": "別の会話の答えを、そのまま短く書く"
+    },
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "照合した日時"
+    },
+    "edge": {
+     "$ref": "#/$defs/ms",
+     "x-name": "境界の検査が合格した日時",
+     "description": "scripts/pictures.mjs が、直す所が0件のときに表示した値をそのまま書く"
+    },
+    "bad": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "x-name": "違う点",
+     "description": "答えが、書いてある内容と違うときだけ書く。絵を描き直して、もう一度照合する"
+    },
+    "again": {
+     "type": "boolean",
+     "x-name": "描き直した後の照合",
+     "description": "描き直した絵の、2回目の照合のとき true。まだ違えば、画面に「絵は未確認」と表示される"
+    },
+    "undone": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "照合できない理由",
+     "description": "別の会話かブラウザを使えない環境だけに書く。画面に「絵の照合は未実施」と表示される"
+    },
+    "none": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "照合しない理由",
+     "description": "文言だけの変更だけに書く"
     }
    }
   }

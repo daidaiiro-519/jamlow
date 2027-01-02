@@ -8,6 +8,6 @@
 <div class="diff">{@render way('変更前',diff.was,false)}{@render way('変更後',diff.now,true)}</div>
 <style>
  .diff{margin:0 -9px;border-radius:16px;overflow:hidden}
- .way{padding:10px 10px 14px;background:var(--tint)}.way.now{padding-bottom:26px;background:radial-gradient(120% 34px at 40% 100%,var(--hill) 98%,transparent) no-repeat,linear-gradient(var(--cream) 55%,var(--sand))}
+ .way{padding:10px 10px 14px;background:var(--tint)}.way.now{background:var(--cream)}
  p{display:flex;align-items:center;gap:9px;margin:0 0 9px;font-size:var(--size-text);line-height:1.4;color:var(--ink)}p b{flex:none;padding:2px 10px;border-radius:12px;background:var(--gray);color:var(--white)!important;font-size:var(--size-note)}.now p b{background:var(--notice)}.now p span{font-weight:700}
 </style>

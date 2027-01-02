@@ -20,7 +20,7 @@ func learned(t *testing.T, more map[string]string) *Page {
 		"plans":   plan + "\n" + strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan),
 		"wishes":  w,
 		"remarks": r,
-		"runs":    `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"label":"操作","act":"開く","want":"s","got":"s","at":1811811600000,"by":"確認"}],"inside":{"screens":[{"name":"ホーム","wide":[390]}]}}}`,
+		"runs":    `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"label":"操作","act":"開く","want":"s","got":"s","at":1811811600000,"by":"確認","blind":{"none":"文言だけの変更"}}],"inside":{"screens":[{"name":"ホーム","wide":[390]}]}}}`,
 		"product": `{"id":"playback","version":1,"data":{"at":1811811600000,"until":1811811600000,"day":"1日","items":["P-90"],"say":[],"next":{"id":"N-01","who":"jam","say":"並べて比べる","measure":"returns","base":1,"at":1811811600000}}}`,
 	}
 	for k, v := range more {
@@ -39,7 +39,7 @@ func document(t *testing.T, s string) (d backup.Doc) {
 
 const looked = `"looked":{"screens":["予約"],"with":["ホーム"],"at":1811811600000,"view":{"alt":"並べた画像","shot":"beside","size":[696,900]}}`
 const aim = `"say":"予約した本が、すぐに分かる","from":["W-01"],"scenes":[{"name":"予約が1件のとき","tried":"開くと1件表示された"}]`
-const uses = `"uses":[{"id":"N-01","how":"ホームと並べた"},{"id":"R-01","how":"文字を16pxにした"}]`
+const uses = `"blind":[{"none":"文言だけの変更"}],"uses":[{"id":"N-01","how":"ホームと並べた"},{"id":"R-01","how":"文字を16pxにした"}]`
 
 func checkedPlan(c string) string {
 	return plan + "\n" + strings.Replace(strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan), `"ask"`, `"aim":{`+aim+`},"checked":{`+c+`},"ask"`, 1)

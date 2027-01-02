@@ -119,6 +119,10 @@
       "file": "details/check.md"
     },
     {
+      "when": "案か検証結果の絵ができて、人に示す前",
+      "file": "details/blind.md"
+    },
+    {
       "when": "Jamlowを導入するとき、導入を途中から再開するとき",
       "file": "details/setup.md"
     },

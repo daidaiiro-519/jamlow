@@ -7,11 +7,13 @@
  // since pictures of the same shape make different items look alike.
  import type {View} from './structure'
  import Dino from './Dino.svelte'
+ import Draw from './Draw.svelte'
  let {v,shots,pins=[]}:{pins?:{at?:number[];line?:number;pane?:number}[];v:View;shots?:{[name:string]:string}}=$props()
  const src=$derived(v.shot&&/^data:image\//.test(shots?.[v.shot]??'')?shots![v.shot]:'')
 </script>
 {#if v.shot}<div class="shot" style:aspect-ratio={v.size?.join('/')} data-shot={v.shot}>{#if src}<img {src} alt={v.alt}/>{:else}{#if shots}<span>{v.alt}</span>{:else}<span class="load" role="status"><Dino s={0}/>絵を読み込み中</span>{/if}{/if}{#if v.mark&&src}<i style:left="{v.mark[0]}%" style:top="{v.mark[1]}%" style:width="{v.mark[2]}%" style:height="{v.mark[3]}%"></i>{/if}{#if src}{#each pins as q,i}{#if q.at}<u style:left="{q.at[0]}%" style:top="{q.at[1]}%" aria-hidden="true">{pin(i)}</u>{/if}{/each}{/if}</div>{/if}
 {#if v.panes}<div class="panes" role="group" aria-label={v.alt}>{#each v.panes as p,n}<div class="pane {p.look}"><b>{p.title}</b><ul>{#each p.lines as l,m}{@const q=pins.findIndex(q=>q.line===m&&(q.pane??0)===n)}<li class={pins.length&&l.k==='good'&&p.look==='talk'?'':l.k} class:pinned={q>=0}>{l.t}{#if q>=0}<u aria-hidden="true">{pin(q)}</u>{/if}</li>{/each}</ul></div>{/each}</div>{/if}
+{#if v.draw}<Draw d={v.draw} alt={v.alt} {pins}/>{/if}
 <style>
  u{position:absolute;translate:-50% -50%;margin:0!important;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--main);color:var(--white);box-shadow:0 0 0 2px var(--white),0 2px 6px var(--shade);font:700 var(--size-text)/1 sans-serif;text-decoration:none}.pinned{position:relative;padding-right:30px}li u{left:calc(100% - 13px);top:50%}.talk .pinned{margin-right:14px;padding-right:22px!important}:is(.term,.files,.plain) .pinned{padding-top:2px;padding-bottom:3px}:is(.term,.files,.plain) li u{width:19px;height:19px;font-size:var(--size-note);left:calc(100% - 11px)}.talk li u{left:100%}
  .shot{position:relative;border:3px solid var(--area);border-radius:16px;background:var(--white);overflow:hidden}img{display:block;width:100%;height:100%}span{display:block;padding:12px;font-size:var(--size-small);color:var(--sub)}
