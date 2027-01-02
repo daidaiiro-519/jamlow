@@ -3,18 +3,22 @@
 //   node tests/run.mjs                        すべて実行する。変更前との比較は行わない
 //   node tests/run.mjs --only 画面,プラグイン   指定した検査だけを実行する。--base も指定すると、そのうち変更に関係する検査だけを実行する
 //   node tests/run.mjs --skip 画面             指定した検査を除いて実行する
-// 画面の検査（約8分）は、画面に関係する変更（PAGE）があるときだけ、脆弱性の検査は、使用中の技術か、それを呼び出すソースの変更（PARTS）があるときだけ実行する。ほかは毎回実行する。
-// GitHubでは、画面以外をpushのたびに、画面を、PRの下書きを解除した後に実行する（.github/workflows/checks.yml）。脆弱性は1日1回も検査する（vulnerabilities.yml）。
+//   node tests/run.mjs --only 画面 --part 2/3   画面の検査を3つに分けた2つ目を実行し、結果を out/checks/part に保存する。プラグインのファイルは作り直さずに使う
+//   node tests/run.mjs --only 画面 --gather フォルダ   分けて実行した結果を1つのページにまとめる。実行されていない検査があれば不合格にする
+//   node tests/run.mjs --only 画面 --list       変更に関係する検査があるかを表示する。検査は実行しない
+// 画面の検査（1台で約8分）は、画面に関係する変更（PAGE）があるときだけ、脆弱性の検査は、使用中の技術か、それを呼び出すソースの変更（PARTS）があるときだけ実行する。ほかは毎回実行する。
+// GitHubでは、画面以外をpushのたびに、画面を、PRの下書きを解除した後に3台で実行する（.github/workflows/checks.yml）。脆弱性は1日1回も検査する（vulnerabilities.yml）。
 // 準備：Node 26、Go、Python 3 と playwright（tests/requirements.txt）。画面の変更前との差は、不合格にせずに表示する。意図した変更かどうかは、人が判断する。
 import {execFileSync,spawn} from 'node:child_process'
-import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {appendFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {availableParallelism,tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {parseArgs} from 'node:util'
 import {report} from './report.mjs'
 const root=join(import.meta.dirname,'..'),out=join(root,'out/checks'),win=process.platform==='win32'
-const {base,only,skip}=parseArgs({options:{base:{type:'string'},only:{type:'string'},skip:{type:'string'}}}).values
-const PAGE=/^(web|internal|cmd)\/|^go\.(mod|sum)$|^tests\/(run|report)\.mjs$|^\.github\/workflows\/checks\.yml$/,PARTS=/^(web|internal|cmd)\/|^go\.(mod|sum)$|^tests\/vulnerabilities\.mjs$/
+const {base,only,skip,part,gather,list}=parseArgs({options:{base:{type:'string'},only:{type:'string'},skip:{type:'string'},part:{type:'string'},gather:{type:'string'},list:{type:'boolean'}}}).values
+const share=part?.split('/').map(Number)??[1,1];if(!(share[0]>=1&&share[0]<=share[1]))throw Error(`--part は 2/3 の形で指定する：${part}`)
+const PAGE=/^(web|internal|cmd)\/|^go\.(mod|sum)$|^tests\/(run|report)\.mjs$|^\.github\/(workflows\/checks\.yml$|actions\/)/,PARTS=/^(web|internal|cmd)\/|^go\.(mod|sum)$|^tests\/vulnerabilities\.mjs$/
 const git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8'}).trim(),must=(cmd,args,cwd)=>execFileSync(cmd,args,{cwd,stdio:['ignore','ignore','inherit'],shell:win})
 const from=base&&git('merge-base',base,'HEAD'),changed=from?git('diff','--name-only','-z',from).split('\0'):null
 const began=Date.now();rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true})
@@ -41,25 +45,34 @@ let old=null
 const before=()=>{if(!from)return null;if(!old){old=mkdtempSync(join(tmpdir(),'old-'));git('worktree','add','-q','--detach','--force',old,from)}return old}
 const oldPage=()=>{const o=before();if(!o)return null;const at=join(o,'web/page');must('npm',['ci','--no-audit','--no-fund','--ignore-scripts'],at);must('node',['build.mjs'],at);return join(at,'out')}
 
+/** The results of all machines. `names` is every check there has to be, so that none is lost where a machine stopped. */
+let took=0
+function together(names){const all=existsSync(gather)?readdirSync(gather).filter(f=>f.endsWith('.json')&&f!=='same.json').map(f=>JSON.parse(readFileSync(join(gather,f),'utf8'))):[]
+ if(all.length)cpSync(gather,out,{recursive:true});took=Math.max(0,...all.map(p=>p.ms))
+ const results=all.flatMap(p=>p.results),lost=names.filter(n=>!results.some(r=>r.name===n)),at=r=>names.indexOf(r.name)
+ for(const r of results)console.log(r.ok?'合格':'不合格',r.name)
+ return[...results.sort((a,b)=>at(a)-at(b)),...lost.length?[fixed('すべての検査の実行','分けて実行した検査の結果が、すべてそろっている',lost.map(n=>`理由：「${n}」が実行されていない`))]:[]]}
+
 const GROUPS=[
 ['構成',async()=>[await run('決めた場所以外のファイルの検出','すべてのファイルが、docs/STRUCTURE.md にある場所に置かれている',['node','tests/structure.mjs'])]],
 ['業務ルールとデータ',async()=>[...await goTests(),fixed('データ形式の定義との一致','画面の型とskillの説明が、データ形式の定義から作成した内容と同じ',forms)]],
-['画面',async()=>{const {pageChecks}=await import('../web/page/checks/run.mjs');return pageChecks(run,oldPage(),Math.max(2,availableParallelism()-2))}],
+['画面',async()=>{const {pageChecks,pageNames}=await import('../web/page/checks/run.mjs');return gather?together(pageNames(!!from)):pageChecks(run,oldPage,Math.max(2,availableParallelism()-2),share)}],
 ['プラグイン',async()=>[fixed('配布するファイルとソースの一致','プラグインに入れるファイルが、今のソースから作成したものと同じ',stale),await run('動作の評価の件数と回数','1つのPRで評価する依頼は最大3件で、合格した依頼を繰り返さない。通し検証は、必要な変更でだけ実行し、検証をせずに完了と報告した会話を不合格にする',['node','--test','tests/turns.test.mjs','tests/through.test.mjs']),await run('変更履歴の書き忘れ','プラグインの版に対応する変更内容が、CHANGELOG.md に決めた形式で書かれている',['node','tests/changes.mjs']),await run('ほかのプロダクトの画面の検査','わざと崩した画面の崩れを見つけ、崩れのない画面では何も見つけない',['node','tests/screen.mjs'])]],
 ['脆弱性',async()=>[await run('使用中の技術の脆弱性','配布する物に使用している技術に、影響のある脆弱性がない',['node','tests/vulnerabilities.mjs'])]],
 ['導入から受け入れまで',async()=>[await run('新しいプロジェクトでの一連の操作','導入、ゴールとアイテムの採用、実装、受け入れ、達成の判断、画面の更新を、順に実行する',['node','tests/whole.mjs'])]]]
 
 const wanted=only?.split(','),left=skip?.split(',')??[],when={画面:PAGE,脆弱性:PARTS},runs=n=>(!wanted||wanted.includes(n))&&!left.includes(n)&&(!changed||!when[n]||changed.some(f=>when[n].test(f)))
 for(const n of[...wanted??[],...left])if(!GROUPS.some(g=>g[0]===n))throw Error(`検査の名前が違う：${n}（${GROUPS.map(g=>g[0]).join('、')}）`)
+if(list){const needed=GROUPS.map(g=>g[0]).filter(runs);console.log(needed.length?`実行する検査：${needed.join('、')}`:'変更に関係する検査はない');if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,`needed=${!!needed.length}\n`);process.exit()}
 // The files of the plugin are made again from the source. The other checks use them, and what then differs from the commit was not made from it.
-must('node',['plugins/build.mjs'],root);const differ=(why,...files)=>git('status','--porcelain','--',...files).split('\n').filter(Boolean).map(l=>`理由：${l.replace(/^\S+\s+/,'')} が、${why}`)
+if(!part&&!gather)must('node',['plugins/build.mjs'],root);const differ=(why,...files)=>git('status','--porcelain','--',...files).split('\n').filter(Boolean).map(l=>`理由：${l.replace(/^\S+\s+/,'')} が、${why}`)
 const stale=differ('ソースから作成したファイルと異なる','plugins/jamlow/skills/jamlow/scripts','plugins/jamlow/skills/jamlow/assets/page','plugins/jamlow/skills/jamlow/assets/parts.html','plugins/jamlow/.mcp.json','plugins/jamlow/.claude-plugin/plugin.json'),forms=differ('データ形式の定義から作成した内容と異なる','web/page/src/format.ts','web/page/src/format-goal.ts','web/page/src/format-run.ts','web/page/src/format-forms.ts','plugins/jamlow/skills/jamlow/details/format.md','plugins/jamlow/skills/jamlow/details/words.md','plugins/jamlow/skills/jamlow/details/common.md','docs/GLOSSARY.md','plugins/jamlow/skills/jamlow/schemas','internal/format/words.json')
-if(!existsSync(join(root,'web/page/node_modules')))must('npm',['ci','--no-audit','--no-fund'],join(root,'web/page'))
-must('node',['web/page/build.mjs'],root)
+if(!gather){if(!existsSync(join(root,'web/page/node_modules')))must('npm',['ci','--no-audit','--no-fund'],join(root,'web/page'));must('node',['web/page/build.mjs'],root)}
 const groups=[]
 try{for(const[name,check]of GROUPS){if(!runs(name)){groups.push({name,skipped:true,results:[]});continue}console.log(`\n${name}`);let results;try{results=await check()}catch(e){results=[fixed(name,'検査を最後まで実行する',[`Error: ${e.message}`])]}groups.push({name,results})}}
 finally{if(old){git('worktree','remove','--force',old)}}
 const read=f=>existsSync(join(out,f))?JSON.parse(readFileSync(join(out,f),'utf8')):[]
-const r=report(out,groups,[...read('same.json'),...read('app.json')],Date.now()-began)
+const ms=gather?took:Date.now()-began,r=report(out,groups,[...read('same.json'),...read('app.json')],ms)
+if(part){const at=join(out,'part');mkdirSync(at);writeFileSync(join(at,`${share[0]}.json`),JSON.stringify({ms,results:groups.flatMap(g=>g.results)}));for(const f of readdirSync(out))if(f==='same.json'||/-(before|after)\.png$/.test(f))cpSync(join(out,f),join(at,f));console.log(`\n${r.line}`);process.exit(r.ok?0:1)}
 writeFileSync(join(out,'result.html'),r.html);if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,r.summary)
 console.log(`\n${r.line}`);process.exit(r.ok?0:1)

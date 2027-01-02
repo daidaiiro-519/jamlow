@@ -1,5 +1,6 @@
-# PRで動く検査。画面以外（約2分）は、pushのたびに実行する。画面（約9分）は、修正が終わり、PRの下書きを解除した後だけ実行する。
+# PRで動く検査。画面以外（約3分）は、pushのたびに実行する。画面（約5分）は、修正が終わり、PRの下書きを解除した後だけ、3台に分けて実行する。
 # 検査の内容と、変更に応じて省略する条件は tests/run.mjs にある。結果は、実行の画面にある「画面以外.html」「画面.html」で開ける。
+# 画面の検査が一時的な原因で不合格になったときは、「Re-run failed jobs」で、不合格の1台とまとめだけをやり直せる。
 name: 検査
 on:
   pull_request:
@@ -10,36 +11,68 @@ permissions:
 concurrency:
   group: checks-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+env:
+  BASE: ${{ github.event.pull_request.base.sha }}
 jobs:
-  check:
-    name: 検査（${{ matrix.part }}）
-    strategy:
-      fail-fast: false
-      matrix:
-        part: ${{ fromJSON(github.event.pull_request.draft && '["画面以外"]' || '["画面以外","画面"]') }}
+  others:
+    name: 検査（画面以外）
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - &checkout
+        uses: actions/checkout@v7
         with: {fetch-depth: 0, ref: '${{ github.event.pull_request.head.sha || github.sha }}', persist-credentials: false}
-      - uses: actions/setup-node@v7
-        with: {node-version-file: web/page/package.json, cache: npm, cache-dependency-path: 'web/*/package-lock.json'}
-      - uses: actions/setup-go@v7
-        with: {go-version-file: go.mod}
-      - uses: actions/setup-python@v7
-        with: {python-version: '3.15'}
-      - name: フォントとブラウザの準備
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
-          pip install -q -r tests/requirements.txt
-          cd web/page && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - uses: ./.github/actions/prepare
       - name: 検査
-        run: node tests/run.mjs ${{ matrix.part == '画面' && '--only' || '--skip' }} 画面 ${BASE:+--base "$BASE"}
-        env: {BASE: '${{ github.event.pull_request.base.sha }}'}
+        run: node tests/run.mjs --skip 画面 ${BASE:+--base "$BASE"}
       - name: 結果の名前
         if: ${{ !cancelled() && hashFiles('out/checks/result.html') != '' }}
-        run: mv out/checks/result.html 'out/checks/${{ matrix.part }}.html'
+        run: mv out/checks/result.html out/checks/画面以外.html
       - name: 結果の保存
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
-        with: {path: 'out/checks/${{ matrix.part }}.html', archive: false, if-no-files-found: ignore, retention-days: 90}
+        with: {path: out/checks/画面以外.html, archive: false, if-no-files-found: ignore, retention-days: 90}
+  parts:
+    name: 画面 ${{ matrix.part }}
+    if: ${{ !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/3, 2/3, 3/3]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - name: 画面に関係する変更の確認
+        id: list
+        run: node tests/run.mjs --only 画面 --list ${BASE:+--base "$BASE"}
+      - uses: ./.github/actions/prepare
+        if: steps.list.outputs.needed == 'true'
+      - name: 検査
+        if: steps.list.outputs.needed == 'true'
+        run: node tests/run.mjs --only 画面 --part ${{ matrix.part }} ${BASE:+--base "$BASE"}
+      - name: まとめる結果の保存
+        if: ${{ !cancelled() && steps.list.outputs.needed == 'true' }}
+        uses: actions/upload-artifact@v7
+        with: {name: 'part-${{ strategy.job-index }}', path: out/checks/part, if-no-files-found: ignore, overwrite: true, retention-days: 7}
+  page:
+    name: 検査（画面）
+    needs: parts
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v7
+        with: {node-version-file: web/page/package.json}
+      - uses: actions/download-artifact@v8
+        with: {pattern: part-*, path: out/parts, merge-multiple: true}
+      - name: 結果のまとめ
+        run: node tests/run.mjs --only 画面 --gather out/parts ${BASE:+--base "$BASE"}
+      - name: 結果の名前
+        if: ${{ !cancelled() && hashFiles('out/checks/result.html') != '' }}
+        run: mv out/checks/result.html out/checks/画面.html
+      - name: 結果の保存
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: {path: out/checks/画面.html, archive: false, if-no-files-found: ignore, retention-days: 90}
