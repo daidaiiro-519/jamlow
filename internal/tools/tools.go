@@ -180,7 +180,8 @@ func given(p rules.Press, name string) bool {
 	text := map[string]string{"id": p.ID, "name": p.Name, "text": p.Text, "old": p.Old, "what": p.What}
 	switch name {
 	case "ids":
-		return len(p.IDs) > 0
+		// An empty order is an order too, as it has always been.
+		return p.IDs != nil
 	case "picks":
 		return len(p.Picks) > 0
 	}

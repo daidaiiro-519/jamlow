@@ -2,6 +2,8 @@ package page
 
 import (
 	"encoding/json"
+	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -130,6 +132,45 @@ func TestACommandDecidesNothing(t *testing.T) {
 		_, _ = p.Commanded(name, nil)
 		if p.rules.Situation("P-90", 0).Stage != rules.Choosing {
 			t.Error(name)
+		}
+	}
+}
+
+// The commands that are offered at a stage are commands that begin there.
+func TestTheCommandsOfferedFit(t *testing.T) {
+	for _, stage := range []string{"案なし", "案1つ", "案2つ", "採用済み", "実装中", "検証中", "受け入れ前", "完了"} {
+		p := at(t, stage)
+		x, n := p.rules.Situation("P-90", 0), 0
+		if w := p.rules.Words["P-90"]; w != nil {
+			n = len(w.Answers)
+		}
+		next := commandsAt(x.Stage, n)
+		if len(next) == 0 {
+			t.Error(stage, "offers nothing")
+		}
+		for _, c := range next {
+			if fits, say := p.fits(strings.TrimPrefix(c, "/"), "P-90", x); !fits {
+				t.Errorf("%s offers %s, which does not begin: %s", stage, c, say)
+			}
+		}
+	}
+}
+
+// Every operation that the rules know is one that the tool takes.
+func TestEveryPressOfTheRulesIsDescribed(t *testing.T) {
+	b, err := os.ReadFile("../rules/call.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body, _ := strings.Cut(string(b), "switch p.Do {")
+	body, _, _ = strings.Cut(body, "この操作はありません")
+	known := regexp.MustCompile(`case "(\w+)":`).FindAllStringSubmatch(body, -1)
+	if len(known) < 10 {
+		t.Fatal(known)
+	}
+	for _, m := range known {
+		if _, values, _ := tools.Missing(rules.Press{Do: m[1]}); slices.Contains(values, "do") {
+			t.Error(m[1], "is not in tools.json")
 		}
 	}
 }

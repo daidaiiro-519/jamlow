@@ -189,6 +189,7 @@ func TestWhatIsRefusedTellsWhatToDoNext(t *testing.T) {
 		{"propose", `{"item":{"title":"a","kind":"product","trouble":"t"}}`, []string{"rank", "次の操作："}},
 		{"store", `{"docs":[{"op":"set","path":"wishes/W-01","data":{"text":"x"}}]}`, []string{"refused", "next", "format.md"}},
 		{"store", `{"docs":[{"path":"wishes/W-01"}]}`, []string{"op", "次の操作：", "docs.json"}},
+		{"press", `{"press":{"do":{"a":1}}}`, []string{"値の形式が違います：press.do は、object ではなく string です。", "次の操作：値を直して"}},
 		{"list", `{"command":"sing"}`, []string{"/dig", "次の操作："}},
 		{"import", `{"files":[]}`, []string{"events", "次の操作："}},
 		{"save", `{"files":[]}`, []string{"events", "次の操作："}},

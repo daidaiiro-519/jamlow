@@ -276,6 +276,7 @@ func again(b []byte, now time.Time) string {
 		// The names of many works must not take the place of what the first need.
 		if len(at) == atOnce {
 			more++
+			roles, kinds = join(roles, w.Roles), join(kinds, w.Kinds)
 			continue
 		}
 		at = append(at, id+"（"+w.Steps[w.Step]+"）")

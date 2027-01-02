@@ -143,6 +143,12 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	if n := len([]rune(s)); n >= 10000 || !strings.Contains(s, "ほかにも作業中のアイテムが25件") || !strings.Contains(s, "steps of live") {
 		t.Error(n, s)
 	}
+	// Those that are only counted still get the documents of who does them.
+	write(`{"op":"set","path":"doing/Z-99","data":{"steps":["実装"],"step":0,"roles":["flow"]}}`)
+	if s = told("compact", 0); strings.Contains(s, "Z-99") || !strings.Contains(s, "steps of flow") && !strings.Contains(s, "flow.md") {
+		t.Error(s)
+	}
+	write(`{"op":"delete","path":"doing/Z-99"}`)
 	for n := range 30 {
 		write(fmt.Sprintf(`{"op":"delete","path":"doing/Q-%02d"}`, n+10))
 	}
@@ -262,8 +268,8 @@ func TestASummarisedConversationKeepsWhatWasAdopted(t *testing.T) {
 	}
 	args := []string{"--files"}
 	for name, text := range map[string]string{
-		"items":   `{"id":"P-90","version":1,"data":{"title":"本の検索","kind":"product","trouble":"t","rank":"r","at":1,"scope":{"change":["検索の欄"],"keep":["本の並び順"]}}}`,
-		"plans":   `{"id":"P-90","version":1,"data":{"ask":"本の検索","trouble":"t","accept":[{"name":"題名で探せる","given":"本がある","do":"題名を入れる","see":"その本だけが出る"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}`,
+		"items":   `{"id":"P-90","version":1,"data":{"title":"本の検索","kind":"product","trouble":"t","rank":"r","at":1,"scope":{"change":["検索の欄"],"keep":["本の並び順"]},"took":[{"id":"P-91","accept":[0]}]}}` + "\n" + `{"id":"P-91","version":1,"data":{"title":"著者の検索","kind":"product","trouble":"t","rank":"r","at":1}}`,
+		"plans":   `{"id":"P-90","version":1,"data":{"ask":"本の検索","trouble":"t","accept":[{"name":"題名で探せる","given":"本がある","do":"題名を入れる","see":"その本だけが出る"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}` + "\n" + `{"id":"P-91","version":1,"data":{"ask":"著者の検索","trouble":"t","accept":[{"name":"著者で探せる","given":"本がある","do":"著者を入れる","see":"その人の本が出る"}],"answers":[{"name":"一覧","out":"o","said":"s","picture":"<p>"}]}}`,
 		"answers": `{"id":"P-90","version":1,"data":{"answer":"一覧","at":1,"state":"working","log":[]}}`,
 		"runs":    "", "mixes": "", "order": "", "goals": "", "wishes": "", "events": "", "doing": "", "product": "", "remarks": "",
 	} {
@@ -282,7 +288,7 @@ func TestASummarisedConversationKeepsWhatWasAdopted(t *testing.T) {
 		return again([]byte(`{"hook_event_name":"SessionStart","session_id":"s","source":"compact"}`), start)
 	}
 	s := write(`"flow"`)
-	for _, want := range []string{"変更する範囲：検索の欄", "変更しない範囲：本の並び順", "条件1「題名で探せる」", "その本だけが出る"} {
+	for _, want := range []string{"変更する範囲：検索の欄", "変更しない範囲：本の並び順", "条件1「題名で探せる」", "その本だけが出る", "条件2「著者で探せる」"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("%q is lost: %s", want, s)
 		}

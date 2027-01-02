@@ -281,7 +281,7 @@ func (r Reading) Adopted(id string) string {
 	}
 	p := &Page{data: backup.Data{}, versions: map[string]any{}}
 	files := []File{}
-	for _, c := range []string{"items", "plans"} {
+	for _, c := range []string{"items", "plans", "answers"} {
 		for _, s := range m.Files[c] {
 			if stateOfFile(s.Path) != s.State {
 				return ""
@@ -289,7 +289,7 @@ func (r Reading) Adopted(id string) string {
 			files = append(files, File{c, s.Path})
 		}
 	}
-	if p.load(files) != nil || p.data["items"][id] == nil || p.data["plans"][id] == nil {
+	if p.load(files) != nil || p.ready() != nil || p.data["items"][id] == nil || p.data["plans"][id] == nil {
 		return ""
 	}
 	l := []string{}
@@ -304,8 +304,9 @@ func (r Reading) Adopted(id string) string {
 			l = append(l, x[1]+"："+strings.Join(names, "、"))
 		}
 	}
-	for n, c := range array(p.data["plans"][id], "accept") {
-		l = append(l, fmt.Sprintf("条件%d「%s」 前提：%s／操作：%s／結果：%s", n+1, field(c, "name"), field(c, "given"), field(c, "do"), field(c, "see")))
+	// Those of the items it took in count as its own.
+	for n, c := range p.rules.Conditions(id) {
+		l = append(l, fmt.Sprintf("条件%d「%s」 前提：%s／操作：%s／結果：%s", n+1, c.Name, c.Given, c.Do, c.See))
 	}
 	return strings.Join(l, "\n")
 }
