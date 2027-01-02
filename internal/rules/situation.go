@@ -434,20 +434,15 @@ func (s *State) Works(now int64) []Working {
 		if held[w.ID] || w.Done || w.Off > 0 {
 			continue
 		}
-		kind, d := product, current(s.Doing[w.ID], w.At)
+		kind := product
 		if w.Of == harness {
 			kind = harness
 		}
-		n := Working{ID: w.ID, Kind: kind, Title: w.title()}
-		switch {
-		case d != nil && w.At > 0 && d.Step >= 0 && d.Step < len(d.Steps):
-			// Without the time of the wish, nothing tells whether the work is of a session long gone.
-			n.Situation = s.at(w.ID, "", d, 0, now)
-		case s.unsorted(w):
-			n.Situation, d = must(Situation{Act: Holding, Task: "要望の確認", For: "これから要望を確認", Begin: true, Since: w.At}), nil
-		default:
+		x, d, on := s.handling(w, now)
+		if !on {
 			continue
 		}
+		n := Working{Situation: x, ID: w.ID, Kind: kind, Title: w.title()}
 		// Who takes a wish is told by its step alone.
 		if n.Who = dig; d != nil {
 			n.Who = d.Takers(OnWish)[d.Step]
@@ -475,6 +470,19 @@ func (s *State) ordered() []*Entry {
 	}
 	slices.SortStableFunc(l, func(a, b *Entry) int { return place(a.ID) - place(b.ID) })
 	return l
+}
+
+// handling is what goes on with a wish by itself, with the work where it was
+// begun. on tells whether anything does.
+func (s *State) handling(w *Wish, now int64) (x Situation, d *Work, on bool) {
+	// Without the time of the wish, nothing tells whether the work is of a session long gone.
+	if d = current(s.Doing[w.ID], w.At); d != nil && w.At > 0 && d.Step >= 0 && d.Step < len(d.Steps) {
+		return s.at(w.ID, "", d, 0, now), d, true
+	}
+	if s.unsorted(w) {
+		return must(Situation{Act: Holding, Task: "要望の確認", For: "これから要望を確認", Begin: true, Since: w.At}), nil, true
+	}
+	return Situation{}, nil, false
 }
 
 // unsorted tells that nothing came of a wish yet, neither an item nor an answer.

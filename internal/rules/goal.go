@@ -151,41 +151,14 @@ func (g Goal) declined(t int64) Goal {
 	return g.with(Goal{"next": nil, "lack": nil, "passed": append(list(g, "passed"), was)})
 }
 
-// progress tells which conditions are met. An item that was withdrawn or
-// replaced no longer counts. A condition without items is met only when a
-// survey found it good with nothing left.
-func (s *State) progress(g Goal) Progress {
-	p := Progress{Met: []bool{}, Ripe: len(conds(g)) > 0 && g.next() == nil && !isSet(g, "done") && !isSet(g, "lack")}
-	for _, c := range conds(g) {
-		o, _ := c.(map[string]any)
-		met, some := true, false
-		for _, i := range list(o, "items") {
-			id, _ := i.(string)
-			e, st := s.find(id), s.Sent[id]
-			if e == nil && s.Words[id] == nil || e != nil && e.Merged != nil || st != nil && st.State == "void" {
-				continue
-			}
-			some = true
-			met = met && st != nil && st.State == "done" && s.plan(id, st.Answer) != nil
-		}
-		if !some {
-			now, _ := o["now"].(map[string]any)
-			met = str(now, "level") == "good" && len(list(now, "left")) == 0
-		}
-		p.Met = append(p.Met, met)
-		p.Ripe = p.Ripe && met
-	}
-	return p
-}
-
-// Aim is the aggregate of a goal: the goal as it is stored, its draft, and which
-// of its conditions are met. Whatever has to agree among these is decided here
+// Aim is the aggregate of a goal: the goal as it is stored, its draft, and how
+// far each of its conditions has got (reach.go). Whatever has to agree among these is decided here
 // and nowhere else. What always holds: a goal becomes achieved only when every
 // one of its conditions is met, and only by the person.
 type Aim struct {
-	of   string
-	goal Goal
-	met  []bool
+	of    string
+	goal  Goal
+	conds []Reach
 }
 
 func (s *State) aim(of string) *Aim {
@@ -193,7 +166,7 @@ func (s *State) aim(of string) *Aim {
 	if g == nil {
 		return nil
 	}
-	return &Aim{of, g, s.progress(g).Met}
+	return &Aim{of, g, s.reaches(conds(g))}
 }
 
 func (a *Aim) title() string {
@@ -203,12 +176,17 @@ func (a *Aim) title() string {
 	return "作り方のゴール"
 }
 
-// left are the names of the conditions that are not met yet.
+// left are the conditions that are not met yet, with what each of them lacks.
 func (a *Aim) left() (l []string) {
-	for n, c := range conds(a.goal) {
-		if n >= len(a.met) || !a.met[n] {
-			l = append(l, name(c))
+	for n, r := range a.conds {
+		if r.Met() {
+			continue
 		}
+		say := name(conds(a.goal)[n])
+		if len(r.Left) > 0 {
+			say += "（残り" + fmt.Sprint(len(r.Left)) + "件：" + strings.Join(r.names(), "、") + "）"
+		}
+		l = append(l, say)
 	}
 	return l
 }

@@ -1,7 +1,3 @@
-<script module lang="ts">
- // A wish is over when it is finished, needs nothing, or its item was withdrawn.
- export const wishOver=(w:{state:string})=>['完了','対応なし','取り下げ','取り込み済み','無効'].includes(w.state)
-</script>
 <script lang="ts">
  // One line per result, a picture and a short name. The person's own words wait behind the press.
  // Wishes that became the same item share a line, which leads straight to that item; its story there holds every word of them.
@@ -10,7 +6,7 @@
  import {named,reasonOf} from './doing'
  import {triage} from './act.svelte'
  import {app} from './state.svelte'
- import {saidOf,SHOWN,type Shaped} from './shape'
+ import {saidOf,type Shaped} from './shape'
  type Row={w:Shaped;n:number}
  let {list,go,all=$bindable(false)}:{list:Shaped[];go:(id:string)=>void;all?:boolean}=$props()
  let shown=$state<string[]>([]), whole=$state<string[]>([]), original=$state<string[]>([])
@@ -21,13 +17,13 @@
  const rows=(ws:Shaped[])=>ws.reduce<Row[]>((a,w)=>{const same=w.items.length===1&&!w.name?a.find(r=>r.w.items.length===1&&!r.w.name&&r.w.items[0].id===w.items[0].id):undefined;if(same)same.n++;else a.push({w,n:1});return a},[])
  const stateIn=(id:string)=>{const i=app.v.list.find(x=>x.id===id);return i?named(i.is):'取り込み済み'}
  const wishes=(rs:Row[])=>rs.reduce((n,r)=>n+r.n,0)
- let done=$derived(rows(list.filter(w=>w.state==='完了'))), none=$derived(rows(list.filter(w=>w.state!=='完了'&&wishOver(w)))), open=$derived(rows(list.filter(w=>!wishOver(w))).sort((a,b)=>+b.w.yours-+a.w.yours))
+ let done=$derived(rows(list.filter(w=>w.is.kind==='met'))), none=$derived(rows(list.filter(w=>w.is.over&&w.is.kind!=='met'))), open=$derived(rows(list.filter(w=>!w.is.over)).sort((a,b)=>+!!b.w.is.yours-+!!a.w.is.yours))
 </script>
-{#snippet face({w,n}:Row,tell:boolean,open?:boolean,onclick?:()=>void)}<Ticket title={w.title} who={wishOver(w)?undefined:w.state===SHOWN?'live':'dig'} you={tell&&w.yours} over={w.state==='完了'||!wishOver(w)?'':w.state==='対応なし'?'無効':w.state} line={[w.issue&&'送信元：GitHub',w.target&&w.target!==w.title&&`対象：${w.target}`,tell&&why(w.id),n>1&&`要望${n}件`].filter(Boolean).join('　')} tag={tell?w.state:''} bad={tell&&w.yours} {open} {onclick}/>{/snippet}
+{#snippet face({w,n}:Row,tell:boolean,open?:boolean,onclick?:()=>void)}<Ticket title={w.title} who={w.is.over?undefined:'dig'} you={tell&&w.is.yours} over={!w.is.over||w.is.kind==='met'?'':w.is.kind==='declined'?'無効':w.is.state} line={[w.issue&&'送信元：GitHub',w.target&&w.target!==w.title&&`対象：${w.target}`,tell&&why(w.id),n>1&&`要望${n}件`].filter(Boolean).join('　')} tag={tell?w.is.state:''} bad={tell&&w.is.yours} {open} {onclick}/>{/snippet}
 {#snippet row(r:Row,tell:boolean)}{@const w=r.w}{#if w.items.length===1}{@render face(r,tell,undefined,()=>go(w.items[0].id))}{:else}{@const on=shown.includes(w.id)}<div class="wish">{@render face(r,tell,on,()=>shown=on?shown.filter(i=>i!==w.id):[...shown,w.id])}{#if on}<div class="op">
  <div class="said"><q class:whole={whole.includes(w.id)}>{words(w)}</q>{#if (words(w).length>60||words(w).split('\n').length>3)&&!whole.includes(w.id)}<button class="quiet" onclick={()=>whole=[...whole,w.id]}>全文を表示</button>{/if}<small>{when(w.at)}</small>{#if w.issue&&/^https:\/\/github\.com\//.test(w.issue.url)}<a href={w.issue.url} target="_blank" rel="noopener">GitHubで表示</a>{/if}</div>
  {#if w.issue?.ja}<button class="quiet org" onclick={()=>original=original.includes(w.id)?original.filter(i=>i!==w.id):[...original,w.id]}>{original.includes(w.id)?'日本語訳を表示':`原文${w.issue.lang?`（${w.issue.lang}）`:''}を表示`}</button>{/if}
- {#if w.state==='判断待ち'}<div class="act"><button class="go" data-hold={!!app.sending||undefined} onclick={e=>triage(w.id,'add',e)}>バックログに追加</button><button class="quiet" data-hold={!!app.sending||undefined} onclick={e=>triage(w.id,'decline',e)}>対応しない</button><small>押すと、判断の結果をGitHubで返信</small></div>{/if}
+ {#if w.is.kind==='undecided'}<div class="act"><button class="go" data-hold={!!app.sending||undefined} onclick={e=>triage(w.id,'add',e)}>バックログに追加</button><button class="quiet" data-hold={!!app.sending||undefined} onclick={e=>triage(w.id,'decline',e)}>対応しない</button><small>押すと、判断の結果をGitHubで返信</small></div>{/if}
  {#if w.note&&w.name}<p>{w.note}</p>{/if}
  {#each w.items as i (i.id)}<div class="in"><ItemTicket id={i.id} title={i.title} state={stateIn(i.id)} onclick={()=>go(i.id)}/></div>{/each}
 </div>{/if}</div>{/if}{/snippet}

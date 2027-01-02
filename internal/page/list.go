@@ -52,6 +52,8 @@ type Listed struct {
 	Stopped []Stopped `json:"stopped,omitempty" jsonschema:"work that no longer moves: name each item and why it stopped in the last reply, also when the request is about something else; continue one yourself only where asked is true"`
 	// Going are the works that were begun, for a conversation that takes one up.
 	Going []Going `json:"going,omitempty" jsonschema:"work that was begun: to go on with one in a new conversation, or after this one was summarised, read its files first and go on from the step named, without begin"`
+	// Remains are what the goals still lack although every item for them is finished.
+	Remains []rules.Remain `json:"remains,omitempty" jsonschema:"what still keeps a goal from being judged although all its items are finished: after the work that was asked for, settle each as page.md describes"`
 	// Faults is what is wrong with the form of the data that was read.
 	Faults []string `json:"faults,omitempty" jsonschema:"what is wrong with the form of the data that was read: correct it with store"`
 	// Broken is what does not hold in the data, because something was written past the checks.
@@ -264,6 +266,7 @@ func (p *Page) Listed(ids ...string) Listed {
 	l.Principles, l.Propose = p.principles()
 	l.Review = p.review()
 	l.Going = p.going()
+	l.Remains = p.rules.Remains()
 	l.Unplaced = p.unplaced()
 	if d := p.data["product"]["icon"]; d != nil && field(d, "why") == "" {
 		asked, _ := number(d, "asked")

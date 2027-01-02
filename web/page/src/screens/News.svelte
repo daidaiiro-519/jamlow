@@ -1,6 +1,5 @@
 <script lang="ts">
  import {untrack} from 'svelte'
- import {shape} from '../shape'
  import {named} from '../doing'
  import {added} from '../goal'
  import Top from '../Top.svelte'
@@ -32,7 +31,7 @@
   {#each app.v.drafted as d (d.kind)}{@render one(d.kind==='harness'?'tune':'jam',d.news,d.ripe?'ゴールを達成できましたか？':d.sort==='add'?added(d.goal!).map(c=>c.name).join('、'):d.goal!.next!.text,d.goal!.next?.at,()=>{app.kind=d.kind;go('goal')},true)}{/each}
   {#each app.v.offered as m (m.id)}{@render one('mix','提案',`「${m.name}」の${m.items.length}件をまとめて検討`,m.at,()=>go(m.id),true)}{/each}
   {#each app.v.arrived as e (e.id)}{@const x=app.v.item(e.id)!.is}{@render one(whoOf(e.id),x.act==='you'?named(x):'案の作成完了',app.words[e.id].ask,e.madeAt,()=>go(e.id),x.act==='you')}{/each}
-  {#each app.v.met1 as m (m.id)}{@const to=app.v.itemOf(m)}<div class="one fresh">{@render oneBody(m.done?undefined:'live',shape(m,[],{}).state,m.note??m.said,m.doneAt,()=>{if(to)go(to);else if(!read.includes(m.id))read=[...read,m.id]},!m.done)}{#if read.includes(m.id)}<div class="because"><small>要望</small><p>{m.said}</p></div>{/if}</div>{/each}
+  {#each app.v.met1 as m (m.id)}{@const to=app.v.itemOf(m)}<div class="one fresh">{@render oneBody(undefined,app.v.shaped.find(w=>w.id===m.id)!.is.state,m.note??m.said,m.doneAt,()=>{if(to)go(to);else if(!read.includes(m.id))read=[...read,m.id]})}{#if read.includes(m.id)}<div class="because"><small>要望</small><p>{m.said}</p></div>{/if}</div>{/each}
   {#each app.v.sorted as i (i.id)}{@const f=faceOf(i.id,named(i.is))}{@render one(f.who,'整理済み',i.title,i.e?.at,()=>go(i.id),false,f.over)}{/each}
   {#each app.v.back.filter(i=>app.fresh.includes(i.id)) as i (i.id)}{@render past2(i,true)}{/each}
   {#if !app.v.back.length&&!app.v.sorted.length&&!app.v.answered.length&&!app.v.arrived.length&&!app.v.drafted.length&&!app.v.met1.length&&!app.v.offered.length&&!app.newer&&!app.v.own.proposed&&!app.v.own.set.length}<p>まだありません。</p>{/if}

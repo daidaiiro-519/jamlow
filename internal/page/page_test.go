@@ -373,3 +373,19 @@ const now0 = int64(1798800000000)
 func stateOf(all []Write) []Write {
 	return slices.DeleteFunc(slices.Clone(all), func(w Write) bool { return strings.HasPrefix(w.Path, "events/") || w.Collection == "events" })
 }
+
+// A goal whose items are all finished stays unjudged while something is left: list names it, so that it gets settled.
+func TestWhatIsLeftOfAGoalIsListed(t *testing.T) {
+	goal := `{"id":"product","version":1,"data":{"text":"届く","why":"見落とす","at":1798000000000,"log":[],"conds":[{"name":"通知が届く","items":["P-90"],"now":{"short":"通知","icon":"M1 1h9","level":"part","at":1798000000000,"have":[],"left":[%s]}}]}}`
+	done := `{"id":"P-90","version":3,"data":{"answer":"一覧","at":1798000000000,"state":"done","step":3,"note":"","doneAt":1798000000000,"log":[]}}`
+	with := func(left string) Listed {
+		return read(t, map[string]string{"items": strings.Replace(item, `"at":1`, `"at":1798000000000`, 1), "plans": plan, "answers": done, "goals": fmt.Sprintf(goal, left)}).Listed()
+	}
+	l := with(`{"text":"実際の端末で確認"}`)
+	if len(l.Faults) > 0 || len(l.Remains) != 1 || l.Remains[0].Cond != "通知が届く" || l.Remains[0].Left[0] != "実際の端末で確認" {
+		t.Errorf("%+v %v", l.Remains, l.Faults)
+	}
+	if l := with(""); l.Remains != nil {
+		t.Errorf("%+v", l.Remains)
+	}
+}
