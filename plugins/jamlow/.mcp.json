@@ -397,7 +397,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "ids of unfinished items whose result this one needs before its work can begin; leave it out where both only change the same place, since they go on side by side"
+                    "description": "ids of unfinished items whose result this one uses. Its work begins without waiting, what was decided there arrives in passed, and it is accepted after them. Leave it out where both only change the same place"
                   },
                   "until": {
                     "type": "string",
@@ -653,7 +653,7 @@
         },
         {
           "name": "work",
-          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them, and decide by the principles returned with them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet.",
+          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, never for another item whose result is used (uses, usedBy, passed: page.md tells how the works hand over to each other), finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them, and decide by the principles returned with them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -722,11 +722,35 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "with wait: ids of the items that have to be finished first"
+                    "description": "with wait: ids of the items that have to be finished first. Never for an item whose result this one uses, unless that one has stopped and nothing else is left to do: then the person is asked whether to go on"
                   },
                   "minutes": {
                     "type": "integer",
                     "description": "1 to 60, where no word can come for a while: with wait, when to look again at what is not for the person to do (a check on GitHub, another merge); with begin, next or beat, how long an operation of more than 5 minutes takes (another conversation, a long test), with some to spare. Update again when the time has come"
+                  },
+                  "queue": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "with begin, only where no other conversation can be started: ids of the adopted items that this conversation does afterwards, in this order. The page shows them as next, not as stopped"
+                  },
+                  "again": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "once a change came in passed: ids of the conditions it touches, which are then verified again, or none alone where it touches none. Before that the item cannot be handed over"
+                  },
+                  "page": {
+                    "type": "boolean",
+                    "description": "leave out"
                   },
                   "talk": {
                     "type": [
@@ -786,6 +810,38 @@
                           "required": [
                             "kind",
                             "id"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "pass": {
+                          "type": [
+                            "null",
+                            "object"
+                          ],
+                          "properties": {
+                            "to": {
+                              "type": [
+                                "null",
+                                "array"
+                              ],
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "ids of the unfinished items whose work gets it"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "description": "use (a part is decided or made: it can be used from now on), change (what was handed over before is another one now), ask (a question; go on with other parts meanwhile) or reply"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "needed with use and change, at most 200 letters: what exactly it is, and where it is found (branch, document, name in the code). With ask and reply what the line has no room for"
+                            }
+                          },
+                          "description": "hands the line over to the work on other items, where it arrives once as passed: as soon as a part is decided that another one uses, and whenever it changes. Needs no data",
+                          "required": [
+                            "to",
+                            "kind"
                           ],
                           "additionalProperties": false
                         },
