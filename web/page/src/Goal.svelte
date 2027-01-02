@@ -3,7 +3,7 @@
  import GoalHead from './GoalHead.svelte'
  import DoingView from './Doing.svelte'
  import {named} from './doing'
- import type {Work} from './rules'
+ import type {Work,Reach} from './rules'
  import type {Look as Shown} from './shape'
  import Now from './Now.svelte'
  import Conds from './Conds.svelte'
@@ -14,10 +14,10 @@
  import {added,removed,sortOf,history,facing,goalName,type Goal,type Cond,type Of} from './goal'
  import type {Press} from './goal'
  type Look=Shown&{id:string}
- let {work,now,of='product',goal,items,met,rank,judge,ready,sending,problem,go,consult,press,stateOf}:{rank:(id:string)=>number;work?:Work;now:number;of?:Of;stateOf:(id:string)=>string;judge:boolean;goal:Goal;items:(c:Cond)=>Look[];met:boolean[];ready:boolean;sending:boolean;problem:string;go:(id:string)=>void;consult:()=>void;press:(what:Press,e:Event)=>void}=$props()
+ let {work,now,of='product',goal,reach,look,met,rank,judge,ready,sending,problem,go,consult,press,stateOf}:{rank:(id:string)=>number;work?:Work;now:number;of?:Of;stateOf:(id:string)=>string;judge:boolean;goal:Goal;reach:Reach[];look:(id:string)=>Look;met:boolean[];ready:boolean;sending:boolean;problem:string;go:(id:string)=>void;consult:()=>void;press:(what:Press,e:Event)=>void}=$props()
  const day=(t:number)=>new Date(t).toLocaleDateString('ja-JP',{year:'numeric',month:'numeric',day:'numeric'})
- let steps=$derived(goal.conds.map(c=>{const its=items(c);return{name:c.name,count:its.length?`${its.filter(i=>i.done).length}/${its.length}件 完了`:'アイテム なし'}}))
- let left=$derived([...new Map(goal.conds.flatMap(items).filter(i=>!i.done).map(i=>[i.id,i])).values()])
+ let steps=$derived(goal.conds.map((c,n)=>{const r=reach[n];return{name:c.name,count:r?.of?`${r.done}/${r.of}件 完了`:'アイテム なし'}}))
+ let left=$derived([...new Set(reach.flatMap(r=>r.left.flatMap(l=>l.item??[])))].map(look))
  let surveyed=$derived(facing(goal).some(c=>c.now))
  let sort=$derived(sortOf(goal)), past=$derived(history(goal)), won=$derived((goal.log??[]).filter(l=>l.done).toReversed().map(l=>({goal:{...l,why:''} as Goal,met:l.conds.map(()=>true)})))
  // The review of the goal is offered by the character under the conditions, unless a card or the work under way already speaks there.
@@ -31,12 +31,12 @@
 <!-- The next goal is drawn the way it will look once adopted; the words it comes from and the achieved goal wait folded below. -->
 {:else}{@const next=goal.next!}{@const conds=next.conds??[]}<section class="next"><GoalHead goal={{text:next.text,why:'',at:next.at,conds}} met={conds.map(()=>false)} steps={conds.map(c=>({name:c.name,count:''}))} label={goal.text?'次のゴール案':`${goalName(of)}案`} bare={surveyed}/></section>{/if}
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-{#if surveyed&&!after}<Conds conds={facing(goal)} {items} met={sort==='fresh'?facing(goal).map(c=>!items(c).length&&c.now?.level==='good'&&!c.now.left.length):met} draft={sort==='fresh'} ask={talk?{label:reviewName,go:consult}:undefined} apart={app.wide} {rank} {go}/>{/if}
+{#if surveyed&&!after}<Conds conds={facing(goal)} {reach} {look} draft={sort==='fresh'} ask={talk?{label:reviewName,go:consult}:undefined} apart={app.wide} {rank} {go}/>{/if}
 <!-- Claude speaks in one place, and only one thing is asked at a time: a draft first, then whether the goal is achieved. -->
 {#snippet card(title:string,inside:any,asks=false)}<section class="draft"><Dino s={asks?3:0}/><div class="says"><b>{title}</b>{@render inside()}</div></section>{/snippet}
 {#snippet back(name:string)}<button class="undo" data-hold={sending||undefined} onclick={e=>press('undo',e)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>{name}</button>{/snippet}
 {#snippet undo()}{#if ready}<div class="foot">{@render back('達成の判断を取り消す')}</div>{/if}{/snippet}
-{#snippet reached(g:Goal,all:boolean[],foot?:any)}{@const told=g.conds.some(c=>c.now)}<div class="reached"><GoalHead goal={g} met={all} steps={g.conds.map(c=>({name:c.name,count:''}))} bare={told} label={`${day(g.done!)}に達成`}/>{#if told}<Now conds={g.conds} past {stateOf} {go}/>{/if}{@render foot?.()}</div>{/snippet}
+{#snippet reached(g:Goal,all:boolean[],foot?:any)}{@const told=g.conds.some(c=>c.now)}<div class="reached"><GoalHead goal={g} met={all} steps={g.conds.map(c=>({name:c.name,count:''}))} bare={told} label={`${day(g.done!)}に達成`}/>{#if told}<Now conds={g.conds} {stateOf} {go}/>{/if}{@render foot?.()}</div>{/snippet}
 {#snippet source()}{#if goal.next?.said?.length}<details class="said"><summary>元にした会話（{goal.next.said.length}件）</summary>{#each goal.next.said as s}<blockquote>{s.text}<small>{day(s.at)}の会話</small></blockquote>{/each}</details>{/if}{/snippet}
 {#snippet more()}{#if added(goal).length>1}{#each added(goal) as c}<p>{c.name}</p>{/each}{/if}{#if goal.next!.why}<p>{goal.next!.why}</p>{/if}{@render source()}{/snippet}
 {#snippet change()}{#if goal.next!.why}<p>{goal.next!.why}</p>{/if}{#each added(goal) as c}<p><i>追加</i>{c.name}</p>{/each}{#each removed(goal) as c}<p><i>削除</i>{c.name}</p>{/each}{@render source()}{/snippet}

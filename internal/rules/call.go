@@ -99,6 +99,8 @@ type Facts struct {
 	Goals      map[string]Progress            `json:"goals"`
 	// Held names the wishes that hold up an item.
 	Held map[string][]string `json:"held"`
+	// Wishes tells what became of every wish.
+	Wishes map[string]Outcome `json:"wishes"`
 	// Estimates tells what the work on an item is expected to use, where similar finished items tell it.
 	Estimates map[string]Estimated `json:"estimates"`
 	// Usual compares the finished works with each other.
@@ -129,16 +131,9 @@ type MixFacts struct {
 	Merged  bool `json:"merged"`
 }
 
-// Progress is how far a goal has got. Once it is ripe the person is asked
-// whether it is achieved; nothing but their press makes it so.
-type Progress struct {
-	Met  []bool `json:"met"`
-	Ripe bool   `json:"ripe"`
-}
-
 // Facts are those at a moment: what goes on depends on the time.
 func (s *State) Facts(now int64) Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Situation{}, s.Works(now), 0, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}}
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Outcome{}, map[string]Estimated{}, Usual{}, map[string]Situation{}, s.Works(now), 0, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}}
 	f.Turns = next(f.Works)
 	f.Usual.Amount, f.Usual.Works = s.Loads()
 	f.Usual.Time = s.Checking(0)
@@ -183,6 +178,9 @@ func (s *State) Facts(now int64) Facts {
 				f.Conditions[e.ID] = append(f.Conditions[e.ID], c.Place)
 			}
 		}
+	}
+	for _, w := range s.Wishes {
+		f.Wishes[w.ID] = s.outcome(w, f.Items, now)
 	}
 	for id := range s.Runs {
 		if l := s.Left(id); len(l) > 0 {

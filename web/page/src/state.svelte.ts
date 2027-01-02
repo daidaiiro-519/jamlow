@@ -6,7 +6,6 @@ import {factsAt,questionOf} from './rules'
 import type {StatusName} from './statuses'
 import type {Doing} from './doing'
 import {goalName,type Goal,type Of} from './goal'
-import {wishOver} from './Wishes.svelte'
 import type {Asked,Me} from './person'
 import {weekOf} from './measure'
 import {phone,type Device,type Seen} from './device'
@@ -164,7 +163,7 @@ export class App{
  kindOfItem=$derived(Object.fromEntries(this.v.list.map(i=>[i.id,i.kind])))
  mine=$derived(this.v.shaped.filter(w=>(w.items.length?w.items.map(i=>this.kindOfItem[i.id]):['product']).includes(this.kind)))
  hist=$derived(this.v.history.filter(a=>this.kindOfItem[a.id]===this.kind))
- wants=$derived(this.mine.filter(w=>!wishOver(w)).length)
+ wants=$derived(this.mine.filter(w=>!w.is.over).length)
  tabs=$derived((['案の作成','採用','実装','受け入れ','完了'] as StatusName[]).map(name=>({name,n:name==='完了'?this.v.done.length:(this.v.lead&&stageOf(this.v.lead)===name?1:0)+this.v.groups.filter(g=>g.name===name).reduce((n,g)=>n+g.items.length+g.mixes.reduce((m,x)=>m+x.items.length,0),0)})))
  tab=$derived(this.tabs1[this.kind]??(['受け入れ','実装','採用','案の作成'].find(n=>this.tabs.find(s=>s.name===n)!.n>(this.v.lead&&stageOf(this.v.lead)===n?1:0))??'完了'))
  fromList=$state('')
@@ -179,8 +178,8 @@ export class App{
  reviews=$derived(this.kind==='harness'&&(this.v.done.length>0||this.v.spent.heavy.length>0||!!this.playback))
  // The improvements Claude found in the data of the work, which wait for the person, in the order of the backlog.
  improving=$derived(this.v.mine.filter(i=>i.kind==='harness'&&i.stage==='choose'&&i.e?.improve))
- overWishes=$derived(this.mine.filter(wishOver))
- openWishes=$derived(this.mine.filter(w=>!wishOver(w)))
+ overWishes=$derived(this.mine.filter(w=>w.is.over))
+ openWishes=$derived(this.mine.filter(w=>!w.is.over))
  pastN=$derived(({'要望':this.overWishes.length,'採用':this.hist.length,'差し戻し':this.hist.filter(a=>a.back.length).length,'統合・取り下げ':this.v.over.length} as {[k:string]:number})[this.pastNow])
  fromMix=$state('')
  mixed=$derived(this.v.mixes.find(m=>m.id===this.open))
