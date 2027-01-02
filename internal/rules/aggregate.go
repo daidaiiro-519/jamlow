@@ -490,7 +490,7 @@ func (i *Item) step(what, words string, t int64) Command {
 		return no("このアイテムは、「受け入れ」の段階ではありません。")
 	}
 	if what == "accept" && i.held {
-		return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れできます。まだ見直していない要望：" + i.holds)
+		return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れできます。まだ見直していない要望：" + i.holds + "。")
 	}
 	if (what == "redo" || what == "refuse" || what == "why") && say == "" {
 		return Command{Refused: "内容を入力してください。"}
@@ -780,7 +780,7 @@ func (s *State) work(o Operation) Command {
 		case i.state() != "working" && i.state() != "stopped":
 			return no("「" + i.title + "」は「実装」の段階ではないため、受け入れを依頼できません。")
 		case i.held:
-			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れを依頼できます。まだ見直していない要望：" + i.holds)
+			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れを依頼できます。まだ見直していない要望：" + i.holds + "。")
 		}
 		if b := s.start(o.ID); b != nil && !b.Ready() {
 			return no(s.workable(o.ID, []string{"検証"}))
