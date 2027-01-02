@@ -153,6 +153,9 @@ func (p *Page) unchecked(plan backup.Doc) (l []string) {
 	if s := p.undesigned(plan); s != "" {
 		l = append(l, s)
 	}
+	if s := unglanced(plan); s != "" {
+		l = append(l, s)
+	}
 	rest := []string{}
 	for _, k := range p.known() {
 		if !slices.ContainsFunc(array(c, "uses"), func(u backup.Doc) bool { return field(u, "id") == k.ID }) {
@@ -216,5 +219,5 @@ func stale(before, now backup.Doc) (l []string) {
 	if slices.Equal(pictures(before), pictures(now)) {
 		return nil
 	}
-	return l
+	return append(l, outdated(before, now)...)
 }

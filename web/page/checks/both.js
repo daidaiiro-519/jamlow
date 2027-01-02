@@ -35,7 +35,7 @@ const work=async(want,x,result)=>{const r=ask('work','--work',file('work',x),...
  const shown=(await p.locator('.doing li.cur').first().innerText().catch(()=>'')).trim();if(shown!==want)console.log('FAIL both work',want,shown)};
 try{await p.goto('http://localhost:8329/');await p.waitForSelector('.ask,.nextbar');await p.click('button[data-id]:has-text("両方で操作するアイテム")');await w();
 await p.locator('.deck .go').last().click();await w(200);await p.locator('.sheet .go').last().click();store(press({do:'adopt',id:'P-91',name:'案A'}));await same('採用');
-await work('設計',{do:'begin',id:'P-91'});await work('実装',{do:'next',id:'P-91'});await work('検証',{do:'next',id:'P-91'});await work('',{do:'finish',id:'P-91'},{list:[{accept:0,label:'操作',act:'開く',want:'c',got:'c',at:1800000000000,by:'確認'}]});
+await work('設計',{do:'begin',id:'P-91'});await work('実装',{do:'next',id:'P-91'});await work('検証',{do:'next',id:'P-91'});await work('',{do:'finish',id:'P-91'},{list:[{accept:0,label:'操作',act:'開く',want:'c',got:'c',at:1800000000000,by:'確認',view:{alt:'開いた結果',draw:{rows:[{name:'画面',mark:'ok',state:'c'}]}},points:[{text:'画面にcが表示される',line:0}],blind:{got:'画面にcが表示される',at:1800000000000,edge:1800000000000}}]});
 await claudeBoth({state:'check',step:2,doneAt:6,note:''});
 await p.click('button:has-text("確認を始める")');await w(250);await p.click('.walk .acts .sub');await w(200);await p.fill('.walk textarea','文字が小さい');await p.click('.walk .acts .sub');store(press({do:'step',id:'P-91',what:'refuse',text:'条件1「表示する」を満たしていない。\n要望：文字が小さい'}));await same('差し戻し');
 await claudeBoth({state:'check',step:2,doneAt:7,note:'',miss:''});

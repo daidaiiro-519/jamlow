@@ -49,7 +49,7 @@
  {#if app.replied&&!app.wished&&!app.ended&&['choose','check'].includes(it.stage)}<p class="reason"><small>要望への対応</small>{app.replied.note}</p>{/if}
  {#if app.ended}<div class="list end"><div class="ended"><p><StatusIcon name={stateOf(it)}/>{app.v.endOf(it).note}</p><Undo id={app.open}/></div></div>{/if}
  {#if above}<div class="early">{@render working()}</div>{/if}
- {#if !app.ended}{#key app.open}<Changed shots={app.shots[app.open]} diff={app.inside?.diff} c={w.change} s={it.e?.scope}/>{/key}{/if}
+ {#if !app.ended}{#key app.open}<Changed shots={app.shots[app.open]} diff={app.inside?.diff} c={w.change} s={it.e?.scope} blind={w.checked?.blind}/>{/key}{/if}
  {#snippet plans()}
  {#if w.aim?.say&&!app.inside}<p class="aim"><b>目的{w.aim.from?.length?'':'（推測）'}</b>{w.aim.say}</p>{/if}
  {#if !app.single}

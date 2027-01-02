@@ -99,7 +99,7 @@ func TestAProductKeepsItsPrefix(t *testing.T) {
 }
 
 func TestTheFirstItemOfANewProduct(t *testing.T) {
-	whole := `{"accept":[{"name":"n","given":"g","do":"d","see":"s"}],"answers":[{"name":"a","out":"o","said":"s","picture":"<p>a</p>"}],"aim":{"none":"最初の画面"}}`
+	whole := `{"accept":[{"name":"n","given":"g","do":"d","see":"s"}],"answers":[{"name":"a","out":"o","said":"s","picture":"<p>a</p>"}],"aim":{"none":"最初の画面"},"checked":{"blind":[{"none":"文言だけの変更"}]}}`
 	var plan backup.Doc
 	if err := json.Unmarshal([]byte(whole), &plan); err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestTheFirstItemOfANewProduct(t *testing.T) {
 }
 
 func TestWhatClaudeWritesIsCheckedBeforeItIsStored(t *testing.T) {
-	const run = `{"accept":0,"label":"操作","act":"開く","want":"表示される","got":"表示される","at":1811811600000,"by":"確認"}`
+	const run = `{"accept":0,"label":"操作","act":"開く","want":"表示される","got":"表示される","at":1811811600000,"by":"確認","blind":{"none":"文言だけの変更"}}`
 	p := read(t, map[string]string{"items": item, "plans": plan, "answers": `{"id":"P-90","version":9,"data":{"answer":"一覧","at":1811811600000,"state":"working","step":1,"log":[]}}`})
 	doc := func(s string) (d backup.Doc) {
 		if err := json.Unmarshal([]byte(s), &d); err != nil {

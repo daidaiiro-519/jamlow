@@ -1,8 +1,9 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Text,Ms,Ref,Figure,Row} from './format'
+import type {Draw,Blind} from './format-change'
 
 /**
- * 実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）
+ * 実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）。画面のない結果は draw で描く。検証結果では、文字だけの panes は受け入れ待ちに進めない
  */
 export type View = {
   /**
@@ -50,6 +51,10 @@ export type View = {
     }[]
     title: unknown
   }[]
+  /**
+   * 値から描く絵
+   */
+  draw?: Draw
 } & View1
 export type View1 =
   | {
@@ -90,6 +95,12 @@ export type View1 =
         title: unknown
       }[]
     }
+  | {
+      /**
+       * 値から描く絵
+       */
+      draw: Draw
+    }
 export type Point = {
   /**
    * 確認できたこと。その場所で確認できた事実。期待する結果の文を、そのまま繰り返さない
@@ -103,7 +114,7 @@ export type Point = {
    */
   at?: [number, number]
   /**
-   * 印を付ける行。文字の結果での行。0から数える
+   * 印を付ける行。draw の行か、文字の結果での行。0から数える
    */
   line?: number
   /**
@@ -123,7 +134,7 @@ export type Point1 =
     }
   | {
       /**
-       * 印を付ける行。文字の結果での行。0から数える
+       * 印を付ける行。draw の行か、文字の結果での行。0から数える
        */
       line: number
     }
@@ -378,6 +389,10 @@ export interface Ready {
    * 学びと指摘の使い方
    */
   uses?: Use[]
+  /**
+   * 絵だけを見た照合。「変更点」と、すべての案の絵を1件ずつ。照合できないか、しないときは、理由の1件だけ
+   */
+  blind?: Blind[]
 }
 /**
  * scripts/screen.mjs の --beside が、見た目の差が0件のときに表示した値をそのまま書く。絵を直したら、もう一度比べて書き直す
@@ -555,6 +570,10 @@ export interface Run {
    * 絵で確認できること。期待する結果を満たしたことが、絵（view）のどこに表示されているか。絵の中の印と、その説明になる。絵があるときは必ず書く
    */
   points?: Point[]
+  /**
+   * 絵だけを見た照合
+   */
+  blind?: Blind
 }
 export interface Said {
   /**
