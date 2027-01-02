@@ -67,7 +67,8 @@ func (s *State) echoes(d *Due, t int64) *Echoes {
 			}
 		}
 		for _, m := range s.History(e.ID) {
-			if m.Kind == SentBack || m.Kind == Reopened {
+			// A result sent back belongs to what was made since, not to what was delivered.
+			if m.Kind == Reopened {
 				add(m.At, first(m.Reason, m.Name))
 			}
 		}

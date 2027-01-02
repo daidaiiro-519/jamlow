@@ -102,7 +102,7 @@ func TestADayWithManyEchoesStaysShort(t *testing.T) {
 	}
 }
 
-// What was accepted longer than a week ago is left alone, and a 差し戻し counts too.
+// What was accepted longer than a week ago is left alone.
 func TestHowLongSomebodyListens(t *testing.T) {
 	s := library()
 	acceptedOn(s, "P-01", hour(1, 10))
@@ -140,6 +140,32 @@ func TestAnEchoIsNotLost(t *testing.T) {
 	s.Playback = &Playback{At: hour(1, 16), Until: hour(1, 0)}
 	if x := s.Due(hour(2, 9), jst).Echoes; len(x.List) != 0 {
 		t.Errorf("told already: %+v", x)
+	}
+}
+
+// What was made again and sent back was not delivered yet.
+func TestAResultSentBackIsNoEcho(t *testing.T) {
+	s, why := library(), "文字が小さい"
+	acceptedOn(s, "P-01", hour(1, 15), Past{At: hour(1, 10), Said: "受け入れ"}, Past{At: hour(1, 12), Said: "差し戻し", Reason: &why})
+	if x := s.Due(hour(2, 9), jst).Echoes; len(x.List) != 1 || len(x.List[0].Said) != 0 {
+		t.Errorf("%+v", x)
+	}
+}
+
+// The first refusal already tells how many Live can name beside what came back.
+func TestLiveLeavesRoomForWhatCameBack(t *testing.T) {
+	s := library()
+	acceptedOn(s, "P-01", hour(1, 10))
+	r := words("P-01")
+	for k := range r.Say {
+		if r.Say[k].Who == live {
+			for len(r.Say[k].Data) < 6 {
+				r.Say[k].Data = append(r.Say[k].Data, r.Say[k].Data[0])
+			}
+		}
+	}
+	if c := s.Work(Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst, Playback: &r}); !strings.Contains(c.Refused, "1〜5件") {
+		t.Error(c.Refused)
 	}
 }
 

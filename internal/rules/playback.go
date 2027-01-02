@@ -457,8 +457,13 @@ func (s *State) replay(r Replay, t int64, zone int) (*Playback, string) {
 		if slices.Contains(spoke, x.Who) {
 			return nil, "振り返りの感想（say）は、1体に1つです：" + x.Who + "。"
 		}
-		if len(x.Data) == 0 || len(x.Data) > rests {
-			return nil, "根拠のデータがない会話と感想は、保存できません。data に、" + proofs + "のどれかを1〜6件指定してください：「" + x.Say + "」"
+		// What came back takes its part of what the word of Live can rest on.
+		room := rests
+		if x.Who == live {
+			room -= len(d.Echoes.List)
+		}
+		if len(x.Data) == 0 || len(x.Data) > room {
+			return nil, fmt.Sprintf("根拠のデータがない会話と感想は、保存できません。data に、%sのどれかを1〜%d件指定してください：「%s」", proofs, room, x.Say)
 		}
 		refs := []Ref{}
 		for _, f := range x.Data {
@@ -478,11 +483,6 @@ func (s *State) replay(r Replay, t int64, zone int) (*Playback, string) {
 			refs = append(refs, f)
 			if x.Kind == "bad" {
 				named[f.Kind+f.ID] = true
-			}
-		}
-		if x.Who == live {
-			if n := len(d.Echoes.List); len(refs)+n > rests {
-				return nil, fmt.Sprintf("リブの感想には、届けた後の反応が%d件付きます。data は%d件以内にしてください。", n, rests-n)
 			}
 		}
 		x.Data = refs
