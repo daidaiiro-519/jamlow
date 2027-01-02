@@ -5,7 +5,7 @@ bad=set('選ぶ 順番待ち 決定済み 依頼していない 返事 受領 �
 for t in re.findall(r"not:'([^']+)'",open(D+'terms.ts').read()): bad|=set(t.split('、'))
 ok=['意思決定','「決定」が、使わない用語に','「決定」を「採用」に変更','選択欄','すぐに反映']
 # マージ is the word for a pull request. For items it is 取り込み.
-ok+=['マージ中','マージの依頼','「マージ」','>マージ<','修正をマージ']
+ok+=['マージ中','マージの依頼','「マージ」','>マージ<','修正をマージ','受け入れ後のマージ',"join()==='マージ'"]
 # A picture on the device is chosen; only a plan is adopted.
 ok+=['写真を選ぶ']
 # A screen of a product, as in writing.md: its own words stay as they are.

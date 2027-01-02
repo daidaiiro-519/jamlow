@@ -40,7 +40,7 @@ var takes = []struct {
 	{mix, []string{"比較"}},
 	{flow, []string{"設計", "実装", "修正"}},
 	{jam, []string{"案"}},
-	{flow, []string{"変更"}},
+	{flow, []string{"変更", Merging}},
 }
 
 // Takers are who takes each step, and the session on the page shows the same
@@ -64,7 +64,8 @@ func (w Work) Takers(on string) []string {
 // it, where somebody else took the step before, and everyone whose stage was
 // left out, so that a small change misses none of them.
 func (w Work) Arrives(on string) []string {
-	if w.Step < 0 || w.Step >= len(w.Steps) {
+	// Nobody designs or verifies anything any more while it is only merged.
+	if w.Step < 0 || w.Step >= len(w.Steps) || merges(w.Steps) {
 		return nil
 	}
 	who, l := w.Takers(on), []string{}

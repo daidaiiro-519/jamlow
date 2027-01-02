@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,6 +23,9 @@ func TestAWorkWithoutAWordIsToldOnce(t *testing.T) {
 	write := func(minutes int, ops string) {
 		op(minutes, "mcp__claude-artifacts__db_write", `{"slug":"x","ops":[`+ops+`]}`)
 	}
+	beat := func(minutes int) string {
+		return fmt.Sprint(start.Add(time.Duration(minutes) * time.Minute).UnixMilli())
+	}
 	is := func(what string, got, want bool) {
 		t.Helper()
 		if got != want {
@@ -35,17 +39,27 @@ func TestAWorkWithoutAWordIsToldOnce(t *testing.T) {
 		t.Error(s)
 	}
 	is("a second time", other(69), false)
-	write(70, `{"op":"update","path":"doing/P-90","data":{"beat":1}}`)
+	write(70, `{"op":"update","path":"doing/P-90","data":{"beat":`+beat(70)+`}}`)
 	is("updated", other(77), false)
 	is("silent again", other(78), true)
 	write(80, `{"op":"set","path":"doing/P-90","data":{"wait":{"text":"公開先を選択する","at":1}}}`)
 	is("the person has to act", other(100), false)
-	write(100, `{"op":"merge","path":"doing/P-90","data":{"wait":null}}`)
+	write(100, `{"op":"merge","path":"doing/P-90","data":{"wait":null,"beat":`+beat(100)+`}}`)
 	is("the person has acted", other(108), true)
 	write(108, `{"op":"set","path":"doing/P-90","data":{"steps":["実装"],"step":0}}`)
 	is("a subagent isn't told", remind([]byte(`{"hook_event_name":"PostToolUse","session_id":"s","agent_id":"a","tool_name":"Bash"}`), start.Add(120*time.Minute)) != "", false)
 	write(121, `{"op":"delete","path":"doing/P-90"}`)
 	is("over", other(200), false)
+	// The old document written again is no word.
+	is("an old time", op(130, "mcp__claude-artifacts__db_write", `{"ops":[{"op":"set","path":"doing/P-92","data":{"steps":["実装"],"step":0,"beat":`+beat(121)+`}}]}`) != "", true)
+	// A time for the next word holds until then.
+	write(131, `{"op":"set","path":"doing/P-92","data":{"steps":["実装"],"step":0,"beat":`+beat(131)+`,"until":`+beat(160)+`}}`)
+	is("announced", other(167), false)
+	is("announced, but nothing came", other(168), true)
+	write(170, `{"op":"set","path":"doing/P-92","data":{"steps":["実装"],"step":0,"beat":`+beat(170)+`,"wait":{"text":"GitHubの検査","at":1,"until":`+beat(190)+`}}}`)
+	is("waits for something else", other(197), false)
+	is("and nobody looked", other(198), true)
+	write(199, `{"op":"delete","path":"doing/P-92"}`)
 	// The other ways to write: from a file, and with the other tool.
 	file := filepath.Join(t.TempDir(), "d.json")
 	if err := os.WriteFile(file, []byte(`{"steps":["実装"],"step":0,"wait":{"text":"選択する","at":1}}`), 0o600); err != nil {
@@ -88,7 +102,7 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	}
 	write(`{"op":"set","path":"doing/P-90","data":{"steps":["設計","実装","検証"],"step":1,"roles":["tune","flow"]}}`)
 	write(`{"op":"merge","path":"doing/P-90","data":{"step":2,"roles":["tune","live"]}}`)
-	write(`{"op":"update","path":"doing/P-90","data":{"beat":1}}`)
+	write(`{"op":"update","path":"doing/P-90","data":{"beat":1811811600000}}`)
 	s := told("compact", time.Hour)
 	if !strings.Contains(s, "P-90（検証）") || !strings.Contains(s, "steps of live") || strings.Contains(s, "steps of flow") || !strings.Contains(s, "steps of tune") {
 		t.Error(s)
@@ -107,4 +121,50 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	if s := told("compact", 0); s != "" {
 		t.Error("over:", s)
 	}
+}
+
+// What nobody could see from the page is asked for before it happens.
+func TestAWorkThatWillBeSilentIsAskedForItsTime(t *testing.T) {
+	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LocalAppData"} {
+		t.Setenv(k, t.TempDir())
+	}
+	start := time.UnixMilli(1811811600000)
+	at := func(minutes int) time.Time { return start.Add(time.Duration(minutes) * time.Minute) }
+	write := func(minutes int, more string) {
+		remind([]byte(fmt.Sprintf(`{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"mcp__claude-artifacts__db_write","tool_input":{"ops":[{"op":"set","path":"doing/P-90","data":{"steps":["検証"],"step":0,"beat":%d%s}}]}}`, at(minutes).UnixMilli(), more)), at(minutes))
+	}
+	stop := func(minutes int, more string) bool {
+		return ends([]byte(`{"hook_event_name":"Stop","session_id":"s"`+more+`}`), at(minutes)) != ""
+	}
+	run := func(minutes int, tool, input string) bool {
+		return ahead([]byte(`{"hook_event_name":"PreToolUse","session_id":"s","tool_name":"`+tool+`","tool_input":`+input+`}`), at(minutes)) != ""
+	}
+	is := func(what string, got, want bool) {
+		t.Helper()
+		if got != want {
+			t.Errorf("%s: %v", what, got)
+		}
+	}
+	is("no work", stop(0, "") || run(0, "Agent", `{}`), false)
+	write(0, "")
+	is("the reply goes on because of a hook", stop(1, `,"stop_hook_active":true`), false)
+	is("the reply ends", stop(1, ""), true)
+	is("and ends again", stop(2, ""), false)
+	is("a short command", run(2, "Bash", `{"timeout":300000}`), false)
+	is("a command behind", run(2, "Bash", `{"timeout":600000,"run_in_background":true}`), false)
+	is("another tool", run(2, "Read", `{}`), false)
+	is("a long command", run(2, "Bash", `{"timeout":600000}`), true)
+	is("another that began with it", run(2, "Agent", `{}`), true)
+	is("once more", run(3, "Bash", `{"timeout":600000}`), false)
+	write(3, "")
+	is("asked anew after a write", stop(4, "") && run(4, "Agent", `{}`), true)
+	write(5, fmt.Sprintf(`,"until":%d`, at(20).UnixMilli()))
+	is("with a time", stop(6, "") || run(6, "Agent", `{}`), false)
+	is("the time has passed", stop(21, ""), true)
+	write(22, fmt.Sprintf(`,"wait":{"text":"GitHubの検査","at":1,"until":%d}`, at(40).UnixMilli()))
+	is("waits for something else", stop(23, ""), false)
+	write(24, `,"wait":{"text":"サインインする","at":1}`)
+	is("waits for the person", stop(25, "") || run(25, "Agent", `{}`), false)
+	write(26, "")
+	is("left alone for a day", stop(26+24*60, ""), false)
 }

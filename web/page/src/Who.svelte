@@ -10,4 +10,4 @@
  const work=$derived(app.works.find(w=>w.id===id)), m=$derived<Member|undefined>(who??(id==='product'?'jam':id==='harness'?'tune':work?.who))
  const item=$derived(app.v.list.find(i=>i.id===id)), sign=$derived(over||(item&&stateOf(item)!=='完了'?stateOf(item):''))
 </script>
-{#if m}{@html fig(m,you||work&&(work.state==='play'||work.state==='you')?'hold':'watch')}{:else if sign}<StatusIcon name={sign}/>{:else}<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--main)"/><path d="M7 12.500l3.500 3.500 6.500-7" fill="none" stroke="var(--white)" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>{/if}
+{#if m}{@html fig(m,you||work&&(work.state==='play'||work.state==='hold'||work.state==='you')?'hold':'watch')}{:else if sign}<StatusIcon name={sign}/>{:else}<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--main)"/><path d="M7 12.500l3.500 3.500 6.500-7" fill="none" stroke="var(--white)" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>{/if}

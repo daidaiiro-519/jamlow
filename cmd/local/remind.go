@@ -19,11 +19,24 @@ import (
 // before the page says that nothing moves (rules.Quiet).
 const soon = 8 * time.Minute
 
+// long is how long an operation takes before Claude has to announce it: nothing
+// can be written while it runs.
+const long = 5 * time.Minute
+
+// together is how close operations begin that one answer of Claude started: to
+// try again after one was held back takes longer.
+const together = time.Second
+
 // going is a work that this conversation has written to the page.
 type going struct {
 	Beat int64 `json:"beat"`
-	// Told says that Claude was reminded since then: once is enough.
-	Told bool `json:"told,omitempty"`
+	// Until is when the next word is announced for.
+	Until int64 `json:"until,omitempty"`
+	// Told says that Claude was reminded since the last write, Held when a long
+	// operation was held back, and Ended that the end of a reply was: once is enough.
+	Told  bool  `json:"told,omitempty"`
+	Held  int64 `json:"held,omitempty"`
+	Ended bool  `json:"ended,omitempty"`
 	// Waits says that only the person can go on.
 	Waits bool `json:"waits,omitempty"`
 	// Steps and Step are where it is, and Roles whose documents it goes on with.
@@ -60,7 +73,7 @@ func remind(b []byte, now time.Time) string {
 	late := []string{}
 	if e.Agent == "" {
 		for _, id := range slices.Sorted(maps.Keys(all)) {
-			if w := all[id]; !w.Told && !w.Waits && now.UnixMilli()-w.Beat >= soon.Milliseconds() {
+			if w := all[id]; !w.Told && !w.Waits && now.UnixMilli()-max(w.Beat, w.Until) >= soon.Milliseconds() {
 				late, w.Told = append(late, id), true
 				all[id] = w
 			}
@@ -73,6 +86,104 @@ func remind(b []byte, now time.Time) string {
 		return ""
 	}
 	return fmt.Sprintf("Jamlow：%s の作業の状況を、%d分間更新していません。次の操作の前に doing/<ID> を読み、段階が進んでいれば work の next、同じ段階が続いていれば work の beat で更新してください。その間に起きたことがあれば、talk（根拠のデータがある、6体の会話）で伝えます。doing/<ID> がなければ、画面で作業が終わっているので、更新は不要です。", strings.Join(late, "、"), int(soon.Minutes()))
+}
+
+// open are the works of the conversation that the page shows at work, without a
+// time for the next word.
+func open(all map[string]going, now time.Time) []string {
+	l := []string{}
+	for _, id := range slices.Sorted(maps.Keys(all)) {
+		if w := all[id]; !w.Waits && w.Until <= now.UnixMilli() && now.UnixMilli()-w.Beat < day.Milliseconds() {
+			l = append(l, id)
+		}
+	}
+	return l
+}
+
+// starts tells of an operation that is about to run, whether that is what the
+// event is, and whether it may take long.
+func starts(b []byte) (session string, is, slow bool) {
+	var e struct {
+		Event   string `json:"hook_event_name"`
+		Session string `json:"session_id"`
+		Agent   string `json:"agent_id"`
+		Tool    string `json:"tool_name"`
+		Input   struct {
+			Timeout float64 `json:"timeout"`
+			Behind  bool    `json:"run_in_background"`
+		} `json:"tool_input"`
+	}
+	if json.Unmarshal(b, &e) != nil || e.Event != "PreToolUse" {
+		return "", false, false
+	}
+	slow = e.Tool == "Agent" || e.Tool == "Task" || e.Tool == "Bash" && e.Input.Timeout > float64(long.Milliseconds())
+	return e.Session, true, slow && e.Agent == "" && !e.Input.Behind
+}
+
+// ahead holds back an operation that takes long, once, until the page has a time
+// for the next word: while it runs, nothing can be written.
+func ahead(b []byte, now time.Time) string {
+	id, _, slow := starts(b)
+	if !slow || !session.MatchString(id) {
+		return ""
+	}
+	l := once(id, now, func(w *going) bool {
+		// Operations started together are held back together: any that ran would
+		// keep the rest from being written.
+		if w.Held > 0 && now.UnixMilli()-w.Held >= together.Milliseconds() {
+			return false
+		}
+		if w.Held == 0 {
+			w.Held = now.UnixMilli()
+		}
+		return true
+	})
+	if len(l) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("Jamlow：%s の作業中です。この操作が%d分以上かかるときは、終わるまで画面を更新できないので、先に work の beat に minutes（終わるまでの分数に余裕を足す。1〜60）を付けて保存してから、同じ操作をもう一度実行してください。短く終わるときは、そのままもう一度実行してください。", strings.Join(l, "、"), int(long.Minutes()))
+}
+
+// ends asks once, where a reply ends while a work is still shown at work, for
+// what it waits for: nothing else tells the person why nothing moves.
+func ends(b []byte, now time.Time) string {
+	var e struct {
+		Event   string `json:"hook_event_name"`
+		Session string `json:"session_id"`
+		Agent   string `json:"agent_id"`
+		Again   bool   `json:"stop_hook_active"`
+	}
+	if json.Unmarshal(b, &e) != nil || e.Event != "Stop" || e.Agent != "" || e.Again || !session.MatchString(e.Session) {
+		return ""
+	}
+	l := once(e.Session, now, func(w *going) bool {
+		was := w.Ended
+		w.Ended = true
+		return !was
+	})
+	if len(l) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("Jamlow：%s は、画面で作業中のままです。doing/<ID> を読み、次のどれかを work で保存してから、応答を終えてください。人の操作を待つ：wait に text。GitHubの検査やほかの作業を待つ：wait に text（待つ物の名前）と minutes（状況を確認するまでの分数、1〜60）。別の会話などで作業が続く：beat に minutes。minutes を付けたら、その時刻に自分を再開する予定を入れ、終わっていなければ minutes を付けて更新します。作業が終わっていれば finish か end。直せない失敗か未検証が残って進められないときは、保存した結果を変えずに、そのまま終えてください。doing/<ID> がなければ、更新は不要です。", strings.Join(l, "、"))
+}
+
+// once names the open works that were not asked about since their last write,
+// and keeps that they are now.
+func once(session string, now time.Time, ask func(*going) bool) (l []string) {
+	path, all := works(session)
+	if path == "" {
+		return nil
+	}
+	for _, id := range open(all, now) {
+		w := all[id]
+		if ask(&w) {
+			l, all[id] = append(l, id), w
+		}
+	}
+	if len(l) > 0 {
+		keep(path, all, now)
+	}
+	return l
 }
 
 // works are those the conversation has written, and the file that keeps them.
@@ -164,6 +275,14 @@ func note(v any, all map[string]going, now int64) {
 				_ = json.Unmarshal(b, &data)
 			}
 			w := going{Beat: now, Waits: op != "set" && all[id].Waits}
+			if had, is := all[id]; is && op != "set" {
+				// What the write leaves out stays on the page as it was.
+				w.Beat, w.Until = had.Beat, had.Until
+			}
+			// An old document written again is no word: its time tells.
+			if n, is := data["beat"].(float64); is {
+				w.Beat = min(int64(n), now)
+			}
 			if op != "set" {
 				w.Steps, w.Step, w.Roles, w.Given = all[id].Steps, all[id].Step, all[id].Roles, all[id].Given
 			}
@@ -184,7 +303,12 @@ func note(v any, all map[string]going, now int64) {
 			}
 			if v, there := data["wait"]; there {
 				wait, _ := v.(map[string]any)
-				w.Waits = wait["text"] != nil
+				until, _ := wait["until"].(float64)
+				w.Waits, w.Until = wait["text"] != nil && until == 0, int64(until)
+			}
+			if v, there := data["until"]; there {
+				until, _ := v.(float64)
+				w.Until = int64(until)
 			}
 			all[id] = w
 		}

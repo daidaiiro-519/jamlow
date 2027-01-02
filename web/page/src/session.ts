@@ -1,14 +1,14 @@
 // The session: the work going on now and who of the six takes it. It is worked out from the items, the wishes and what Claude says of its stage (doing.ts); nothing of it is stored.
 import type {Item,Kind} from './query'
 import type {Shaped} from './shape'
-import {ago,toldTo,unbegun,askedOf,late,lineOf,stopOf,waitOf,asksOf,wishWork,itemWork,draftWork,goalWorkName,type Doing} from './doing'
+import {ago,withAsked,unbegun,standOf,lineOf,stopOf,waitOf,wishWork,itemWork,draftWork,goalWorkName,type Doing,type Going} from './doing'
 import {goalName,sortOf,usable,type Goal} from './goal'
 import {takersOf} from './rules'
 export type Member='dig'|'jam'|'mix'|'flow'|'live'|'tune'
 /** `watch` stands without the instrument and looks at the one who speaks. */
 export type Look='play'|'hold'|'watch'|'rest'|'sad'
-/** play 作業中, you あなたの操作待ち, stop 更新なし, wait 開始前: nobody takes it yet. */
-export type State='play'|'you'|'stop'|'wait'
+/** play 作業中, hold 待機中: it waits for something else than the person, you あなたの操作待ち, stop 更新なし, wait 開始前: nobody takes it yet. */
+export type State='play'|'hold'|'you'|'stop'|'wait'
 /** What the person has to do. */
 export type Turn='採用'|'受け入れ'|'操作'|'達成の判断'
 /** `task` is the step in one word, `line` the same with what is known of it. `turn` and `to` stand where the person has to act: what kind it is, and the screen it is done on. `asked` tells whether a stopped work was asked to go on, and is absent where nobody can ask; `begin` that it never began. */
@@ -28,20 +28,20 @@ export const does:Record<Turn,string>={採用:'案を確認',受け入れ:'結�
 const takes=(d:Doing,on:Parameters<typeof takersOf>[1])=>takersOf(d.steps,on)[d.step] as Member
 type Goals={[k in Kind]?:Goal}
 type From={list:Item[];shaped:Shaped[];goals:Goals;doing:{[id:string]:Doing};leftOf:(id:string)=>string[];testing:string[];heldBy:(id:string)=>{id:string;at:number}[];planned:(id:string)=>boolean;ripe:Kind[]}
-/** Every work that is not finished, the newest first within each state. */
+/** Every work that is not finished, and what was accepted until it is merged, the newest first within each state. */
 export function worksOf({list,shaped,goals,doing,leftOf,testing,heldBy,planned,ripe}:From,now:number):Work[]{
  const out:Work[]=[],step=(d:Doing)=>d.steps[d.step]
- const told=(d:Doing,to:string,i?:Item)=>(i?asksOf(i,d):d.wait)?{state:'you' as State,task:step(d),line:d.wait!.text,at:d.wait!.at,turn:'操作' as Turn,to}:{state:(late(d,now)?'stop':'play') as State,task:step(d),line:lineOf(d,now),at:d.beat}
+ const told=(d:Going,to:string)=>{const x=standOf(d,now);return x.state==='you'?{state:x.state as State,task:step(d),line:d.wait!.text,at:x.since,turn:'操作' as Turn,to}:{state:x.state as State,task:step(d),line:lineOf(d,now),at:x.since}}
  const held=new Set<string>(),begun=(id:string)=>testing.includes(id)?'検証':'実装'
  for(const i of list){
-  if(!['wait','choose','making','check','decided'].includes(i.stage))continue
+  const own=itemWork(i,doing);if(!['wait','choose','making','check','decided'].includes(i.stage)&&!own)continue
   const add=(who:Member,w:Omit<Work,'id'|'who'|'title'|'kind'>)=>out.push({id:i.id,title:i.title,kind:i.kind,...w,who:i.kind==='harness'?'tune':who})
-  const wishes=heldBy(i.id),wish=toldTo(i,wishes.map(w=>doing[w.id]).find(Boolean)),d=itemWork(i,doing)??wish;for(const w of wishes)held.add(w.id)
+  const wishes=heldBy(i.id),wish=withAsked(i,wishes.map(w=>doing[w.id]).find(Boolean)),d=own??wish;for(const w of wishes)held.add(w.id)
   const who:Member=d?takes(d,d===wish?'wish':i.stage==='wait'?'plan':'build'):i.stage==='wait'?'jam':testing.includes(i.id)?'live':'flow',asks=waitOf(i,doing,wishes),stop=stopOf(i,doing,now)
   if(asks)add(who,{state:'you',task:d?step(d):begun(i.id),line:asks.text,at:asks.at,turn:'操作',to:i.id})
   else if(i.stage==='choose')add('mix',{state:'you',task:'案の採用',line:'案を比較し、採用する案を判断',at:i.at,turn:'採用',to:i.id})
   else if(i.stage==='check')add('live',{state:'you',task:'結果の受け入れ',line:'結果を確認し、受け入れるか、差し戻すかを判断',at:i.at,turn:'受け入れ',to:i.id})
-  else if(d)add(who,{...told(d,i.id,i),asked:askedOf(i,d.beat,now)})
+  else if(d)add(who,{...told(d,i.id),asked:!!standOf(d,now).asked})
   else if(wishes.length)add('dig',{state:'wait',task:'要望の確認',line:'要望の確認は未開始',at:i.at})
   else if(i.stage==='wait')add(planned(i.id)?'mix':'jam',{state:'wait',task:planned(i.id)?'案の比較':'案の作成',line:planned(i.id)?'案の比較は未開始':'案の作成は未開始',at:i.at})
   else if(stop)add(who,{state:'stop',begin:i.stage==='decided',asked:stop.asked,task:begun(i.id),line:i.stage==='decided'?unbegun(stop.at,now):`${begun(i.id)}・${ago({steps:[],step:0,at:stop.at,beat:stop.at},now)}`,at:stop.at})

@@ -98,6 +98,7 @@ func TestEveryOperationLeavesOneEvent(t *testing.T) {
 		{step{"設計を開始", "begin", "P-01"}, adopted, work(rules.Operation{Do: "begin", ID: "P-01"})},
 		{step{"実装を開始", "next", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, work(rules.Operation{Do: "next", ID: "P-01"})},
 		{step{"操作を依頼：画面で確認する", "wait", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, work(rules.Operation{Do: "wait", ID: "P-01", Text: "画面で確認する"})},
+		{step{"GitHubの検査待ち", "wait", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, work(rules.Operation{Do: "wait", ID: "P-01", Text: "GitHubの検査", Minutes: 15})},
 		{step{"受け入れ待ちに変更", "finish", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, func(l *shelf) string { return l.verify("P-01", l.result("P-01")) }},
 		{step{"検証結果を保存", "store", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, func(l *shelf) string { return l.store("set", "runs/P-01", `{"list":[`+l.result("P-01")+`]}`) }},
 		{step{"条件「予約の通知の条件2」の検証に失敗", "store", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, func(l *shelf) string {
@@ -149,6 +150,22 @@ func TestEveryOperationLeavesOneEvent(t *testing.T) {
 				t.Fatal(b)
 			}
 		})
+	}
+}
+
+// The time of the next word is no operation of its own, no more than the word itself.
+func TestALongOperationLeavesNoEvent(t *testing.T) {
+	l := newShelf(t)
+	l.fine(l.press(adopting("P-01")))
+	l.fine(l.work("begin", "P-01"))
+	had := len(l.events())
+	r, err := l.page().Work(rules.Operation{Do: "beat", ID: "P-01", Minutes: 20}, nil, l.at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.fine(l.takes(r))
+	if now := len(l.events()); now != had || l.data["doing"]["P-01"]["until"] == nil {
+		t.Fatal(had, now, l.data["doing"]["P-01"])
 	}
 }
 

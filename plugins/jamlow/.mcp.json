@@ -683,7 +683,7 @@
                 "properties": {
                   "do": {
                     "type": "string",
-                    "description": "begin (steps), next (the next of the steps), beat (the same step goes on, or the person has done what was waited for), wait (text), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"
+                    "description": "begin (steps), next (the next of the steps), beat (the same step goes on, or what was waited for is done), wait (text, and minutes where it is not for the person), finish (an adopted item, once every condition is checked), end (a plan, a wish or a draft that is done)"
                   },
                   "id": {
                     "type": "string",
@@ -697,11 +697,15 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "for begin: 2 to 4 names of at most 6 letters; left out, the usual ones"
+                    "description": "for begin: 2 to 4 names of at most 6 letters; left out, the usual ones. Only マージ for an accepted item whose change is not merged yet"
                   },
                   "text": {
                     "type": "string",
-                    "description": "for wait: what the person has to do and where, in one sentence"
+                    "description": "for wait: what the person has to do and where, in one sentence. With minutes: the name of what is waited for, such as GitHubの検査"
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "description": "1 to 60, where no word can come for a while: with wait, when to look again at what is not for the person to do (a check on GitHub, another merge); with begin, next or beat, how long an operation of more than 5 minutes takes (another conversation, a long test), with some to spare. Update again when the time has come"
                   },
                   "talk": {
                     "type": [

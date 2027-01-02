@@ -138,7 +138,7 @@ func sum(b []byte) string {
 // what the six say and feel, what was used, and the time of the work.
 var loose = map[string][]string{
 	"items": {"seen", "lines", "felt", "given", "usage"}, "answers": {"seen"}, "wishes": {"seen"}, "mixes": {"seen"}, "product": {"seen"},
-	"doing": {"beat", "at", "lines", "felt", "given", "roles"},
+	"doing": {"beat", "until", "at", "lines", "felt", "given", "roles"},
 }
 
 // covered tells whether an operation on this document leaves an event. What the
@@ -799,6 +799,9 @@ func (x Event) name() string {
 	case "beat":
 		return "作業を再開"
 	case "wait":
+		if x.Step != "" {
+			return x.Step + "待ち"
+		}
 		return "操作を依頼：" + x.Said
 	case "finish":
 		return "受け入れ待ちに変更"
@@ -918,11 +921,17 @@ func (p Press) event(s *State, writes []Write) Event {
 // event tells of an operation of Claude's.
 func (o Operation) event(writes []Write) Event {
 	x := Event{At: o.T, Kind: o.Do, By: Claude, Of: o.ID}
-	if o.Do == "wait" {
+	if o.Do == "wait" && o.Minutes == 0 {
 		x.Said = trim(o.Text)
 	}
 	for _, w := range writes {
-		if now, is := w.Data.(Work); is && o.Do != "wait" && now.Step < len(now.Steps) {
+		now, is := w.Data.(Work)
+		switch {
+		case !is:
+		// It is asked nothing of the person: the history tells what the work waits for.
+		case now.Wait != nil && now.Wait.Until > 0:
+			x.Step = now.Wait.Text
+		case o.Do != "wait" && now.Step < len(now.Steps):
 			x.Step = now.Steps[now.Step]
 		}
 	}

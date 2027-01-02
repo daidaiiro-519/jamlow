@@ -3,7 +3,7 @@ import {app} from './state.svelte'
 import {ask,go,openFrom,talkTo} from './go.svelte'
 import {accept,goOn,pressGoal,resume} from './act.svelte'
 import {step1} from './check.svelte'
-import {stopOf} from './doing'
+import {asksOf,stopOf} from './doing'
 import {sortOf} from './goal'
 import {does,signOf,type Work} from './session'
 type Act=(e:Event)=>void
@@ -21,7 +21,7 @@ function ofGoal():Next|null{
  if(g.next)return sort==='fresh'?{small:'採用待ち',text:g.text?'次のゴール案':'ゴール案',main:sends('採用する',()=>ask('goal')),also:{name:'相談する',go:()=>talkTo(app.kind)}}
   :{small:'採用待ち',text:sort==='add'?'達成条件の追加案':'ゴールの変更案',main:sends(sort==='add'?'追加する':'変更案を採用',()=>ask('goal')),also:sends(sort==='add'?'追加しない':'変更しない',e=>pressGoal('decline',e))}
  if(app.v.ripe)return{small:'達成の判断待ち',text:'ゴールを達成できましたか？',main:sends('達成した',e=>pressGoal('done',e)),also:sends('まだ足りない',e=>pressGoal('lack',e))}
- return d?.wait?{small:'操作待ち',text:d.wait.text,main:{name:'会話で伝える',go:()=>talkTo(app.kind)}}:null}
+ const ask1=asksOf(d);return ask1?{small:'操作待ち',text:ask1.text,main:{name:'会話で伝える',go:()=>talkTo(app.kind)}}:null}
 function ofItem():Next|null{
  const i=app.it!,w=app.v.waits(i),s=stopOf(i,app.doing,app.clock),over=i.e?.usage?.over
  if(app.ended)return null

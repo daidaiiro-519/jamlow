@@ -1,6 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
 import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
-import type {Goal,Structure,Scenes,Mix,Shown,Events,Choice,Aim,Made} from './format-goal'
+import type {Goal,Structure,Scenes,Mix,Shown,Doing,Events,Choice,Aim,Made} from './format-goal'
 
 export type Text = string
 /**
@@ -1004,53 +1004,6 @@ export interface Review {
    * 振り返った日時
    */
   at: Ms
-}
-export interface Doing {
-  /**
-   * 段階の名前
-   */
-  steps: string[]
-  /**
-   * 今の段階の番号（0から）
-   */
-  step: number
-  /**
-   * 作業を始めた日時
-   */
-  at: Ms
-  /**
-   * 最後に更新した日時。10分を過ぎると、画面に「更新がありません」と表示される
-   */
-  beat: Ms
-  /**
-   * 人の操作待ち。人の操作を待つ間だけ書く。操作が済んだら削除する
-   */
-  wait?: {
-    /**
-     * 必要な操作。人が、どこで、何をするかを1文で書く
-     */
-    text: string
-    /**
-     * 待ち始めた日時
-     */
-    at: Ms
-  }
-  /**
-   * 6体の会話。作業で起きたことの会話。work の talk が書く
-   */
-  lines?: Line[]
-  /**
-   * 今の段階の担当。会話が要約された後に、文書を読み直す担当。work が書く
-   */
-  roles?: ('dig' | 'jam' | 'mix' | 'flow' | 'live' | 'tune')[]
-  /**
-   * 担当の感想。以前の版の、段階の終わりの感想。今は lines に書く
-   */
-  felt?: Felt[]
-  /**
-   * 引き継いだ内容。前の振り返りの「次に変えること」。work が書く
-   */
-  given?: Given
 }
 export type * from './format-goal'
 export type * from './format-run'
