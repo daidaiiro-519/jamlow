@@ -106,7 +106,7 @@ const six=JSON.parse(readFileSync(join(root,'internal/format/members.json'),'utf
 const between=(file,mark,text)=>{const f=join(skill,'details',file),s=readFileSync(f,'utf8'),a=`<!-- jamlow:${mark} internal/format/members.json から作成。直接編集しない -->`,i=s.indexOf(a),j=s.indexOf('<!-- /jamlow:members -->',i);if(i<0||j<i)throw Error(`details/${file} has no place for ${mark}`);writeFileSync(f,s.slice(0,i+a.length)+`\n\n${text}\n\n`+s.slice(j))}
 for(const m of six)between(m.id+'.md','members',[`- 仕事：${m.job}`,`- 好きな物：${m.loves}`,`- 譲れないこと：${m.keeps}`,`- 最初の問い：「${m.asks}」`,`- 考え方のくせ：${m.thinks}`,`- 苦手：${m.weak}。${named6(m.friend)}が${m.helps}`,'','この人格は、考える向きと、ステージでの話し方だけに使う。`work` の返事に `memories`（前に自分が話したこと）があれば、同じ失敗を繰り返さないために使う。事実、数、合格の基準、採用と受け入れの判断は変えず、失敗も隠さない。人への返信は、せりふ口調にせず、普通の文で書く。'].join('\n'))
 between('jam.md','members:asks',`| 名前 | 最初の問い | 考え方のくせ |\n|---|---|---|\n${six.map(m=>`| ${m.name} | ${m.asks} | ${m.thinks} |`).join('\n')}`)
-between('page.md','members:talk',`| 名前 | 担当 | 話し方 | 例 |\n|---|---|---|---|\n${six.map(m=>`| \`${m.id}\` ${m.name} | ${m.part} | ${m.is} | ${m.example} |`).join('\n')}`)
+between('page.md','members:talk',`| 名前 | 担当 | 話し方 | 好きな物 | 例 |\n|---|---|---|---|---|\n${six.map(m=>`| \`${m.id}\` ${m.name} | ${m.part} | ${m.is} | ${m.loves} | ${m.example} |`).join('\n')}`)
 console.log(`${types.split('\n').length} lines of types, ${parts.length} tables, ${outputs.length} schemas`)
 // What stands in front of every 完成イメージ: the tokens, the look and the parts (src/picture), in one file for the page and for Claude.
 const kit=await rolldown({input:join(root,'web/page/src/picture/main.ts')}),made=await kit.generate({format:'iife',minify:true});await kit.close()

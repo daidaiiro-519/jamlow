@@ -121,3 +121,59 @@ func TestHowLongSomebodyListens(t *testing.T) {
 		t.Errorf("%+v", d.Echoes)
 	}
 }
+
+// None of these may be told as if nothing had come back.
+func TestAnEchoIsNotLost(t *testing.T) {
+	// It came before the item was accepted a second time.
+	s := library()
+	acceptedOn(s, "P-01", hour(1, 15), Past{At: hour(1, 10), Said: "受け入れ"})
+	s.Wishes = append(s.Wishes, &Wish{ID: "W-02", Of: "P-01", Said: "返却日が小さい", At: hour(1, 11)})
+	if x := s.Due(hour(2, 9), jst).Echoes; len(x.List) != 1 || len(x.List[0].Said) != 1 {
+		t.Errorf("fixed since: %+v", x)
+	}
+	// Nobody worked for more than a week.
+	s.Playback = &Playback{At: hour(1, 9), Until: hour(1, 0)}
+	if x := s.Due(hour(12, 9), jst).Echoes; len(x.List) != 1 || len(x.List[0].Said) != 1 {
+		t.Errorf("after a break: %+v", x)
+	}
+	// It was told the day before, with the item not looked back at yet.
+	s.Playback = &Playback{At: hour(1, 16), Until: hour(1, 0)}
+	if x := s.Due(hour(2, 9), jst).Echoes; len(x.List) != 0 {
+		t.Errorf("told already: %+v", x)
+	}
+}
+
+// What the rules add themselves never refuses a look back.
+func TestTheEchoesTakeWhatTheWordsLeave(t *testing.T) {
+	x := &Echoes{Rest: 2}
+	for _, id := range []string{"P-01", "P-02", "P-03"} {
+		x.List = append(x.List, Echo{ID: id, Title: strings.Repeat("長い題名", 9), Said: []string{strings.Repeat("長い感想", 9)}})
+	}
+	if few, many := lettersOf(x.refs(90)), lettersOf(x.refs(600)); few > 90 || many <= few {
+		t.Errorf("%d, %d", few, many)
+	}
+}
+
+func TestTuneComesWithTheLookBackOfTheDay(t *testing.T) {
+	s := library()
+	acceptedOn(s, "P-01", hour(1, 10))
+	first := Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst}
+	if c := s.Work(first); !slices.Equal(c.Roles, []string{"tune", "flow"}) {
+		t.Errorf("due: %v", c.Roles)
+	}
+	r := words("P-01")
+	r.Next.Who = tune
+	first.Playback = &r
+	c := s.Work(first)
+	if !slices.Equal(c.Roles, []string{"tune", "flow"}) || c.Handed == "" {
+		t.Errorf("with it: %v %q", c.Roles, c.Handed)
+	}
+	put(s, c)
+	if c := s.Work(Operation{Do: "begin", ID: "P-09", T: hour(2, 10), Zone: jst}); !slices.Equal(c.Roles, []string{"flow"}) || c.Handed == "" {
+		t.Errorf("after it: %v %q", c.Roles, c.Handed)
+	}
+	// What is built already can try nothing any more.
+	if c := s.Work(Operation{Do: "begin", ID: "P-01", T: hour(2, 11), Zone: jst, Steps: []string{"マージ"}}); c.Refused != "" || c.Handed != "" {
+		t.Errorf("only the merge is left: %s %q", c.Refused, c.Handed)
+	}
+}

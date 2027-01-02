@@ -481,11 +481,9 @@ func (s *State) replay(r Replay, t int64, zone int) (*Playback, string) {
 			}
 		}
 		if x.Who == live {
-			after := d.Echoes.refs()
-			if len(refs)+len(after) > rests {
-				return nil, fmt.Sprintf("リブの感想には、届けた後の反応が%d件付きます。data は%d件以内にしてください。", len(after), rests-len(after))
+			if n := len(d.Echoes.List); len(refs)+n > rests {
+				return nil, fmt.Sprintf("リブの感想には、届けた後の反応が%d件付きます。data は%d件以内にしてください。", n, rests-n)
 			}
-			refs, letters = append(refs, after...), letters+lettersOf(after)
 		}
 		x.Data = refs
 		spoke, letters = append(spoke, x.Who), letters+utf8.RuneCountInString(x.Say)
@@ -572,6 +570,9 @@ func (s *State) replay(r Replay, t int64, zone int) (*Playback, string) {
 	}
 	if letters > daily {
 		return nil, fmt.Sprintf("振り返りの文章は、合計%d文字以内です（今は%d文字）。", daily, letters)
+	}
+	if k := slices.IndexFunc(p.Say, func(x Said) bool { return x.Who == live }); k >= 0 {
+		p.Say[k].Data = append(p.Say[k].Data, d.Echoes.refs(daily-letters)...)
 	}
 	return p, ""
 }
@@ -663,9 +664,10 @@ func (s *State) Proven() (l []Proven) {
 // hand gives the change to a work where its member takes the stage that begins,
 // once for each work. A work that had begun before gets it too, where such a
 // stage of it is still to come: its first begin of the day may be a second one.
+// Tune has every work from its begin on, but nothing can be tried where only the merge is left.
 func (s *State) hand(id string, w *Work, p *Playback, begins bool) string {
 	n := p.trial()
-	if n == nil || w.Given != nil && w.Given.ID == n.ID {
+	if n == nil || w.Merges() || w.Given != nil && w.Given.ID == n.ID {
 		return ""
 	}
 	on, _ := s.On(id)

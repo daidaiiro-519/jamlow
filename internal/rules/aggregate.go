@@ -561,7 +561,7 @@ type Operation struct {
 	// Kinds and Used are what the common principles say to the members who take a step.
 	Kinds func(members []string) []string `json:"-"`
 	Used  []string                        `json:"-"`
-	// Looks tells that it is time to look back at the works since the last time.
+	// Looks tells that it is time to look at what the last works used.
 	Looks bool  `json:"-"`
 	T     int64 `json:"t,omitempty" jsonschema:"leave out"`
 	Zone  int   `json:"zone,omitempty" jsonschema:"leave out"`
@@ -625,7 +625,9 @@ func (s *State) work(o Operation) Command {
 		if now != nil && now.Wait != nil && now.Wait.Begin && now.At >= now.Wait.At {
 			w.At = o.T
 		}
-		w.Roles = s.roles(o.ID, w, Work.Reads, true, o.Looks)
+		// Tune looks back once a day, and at what was used whenever that is due.
+		looks := o.Looks || o.Playback != nil || s.Due(o.T, o.Zone) != nil
+		w.Roles = s.roles(o.ID, w, Work.Reads, true, looks)
 		w.guide(o)
 		back := s.Playback
 		if o.Playback != nil {
@@ -645,7 +647,7 @@ func (s *State) work(o Operation) Command {
 			all = append(all, update("answers/"+o.ID, Doc{"state": "working", "note": ""}))
 		}
 		c := done("の作業を開始します："+steps[0], all...)
-		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, true, o.Looks), handed
+		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, true, looks), handed
 		if d := s.Due(o.T, o.Zone); o.Playback == nil && d != nil {
 			c.Text += fmt.Sprintf("（%sに受け入れた%d件の振り返りが、まだです。list の playback と playback.md に従い、この begin に playback を付けて、もう一度実行してください）", d.Day, len(d.Items))
 		} else if o.Playback != nil && back.Next != nil {

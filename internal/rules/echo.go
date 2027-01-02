@@ -37,34 +37,41 @@ type Echoes struct {
 	Loose []string `json:"loose,omitempty" jsonschema:"wishes that came meanwhile and name no item: where one is about something delivered, tell it as it is, without naming an item"`
 }
 
-// echoes are what came back since the last look back about what was delivered
-// within a week, and which of the items looked back at now have nothing yet.
+// echoes are what came back since the last look back, within a week after an
+// acceptance, and which of the items looked back at now have nothing yet. What
+// was told before is not told again, nor as if nothing had come.
 func (s *State) echoes(d *Due, t int64) *Echoes {
-	since, x := int64(0), &Echoes{}
+	since, x := t-heard, &Echoes{}
 	if s.Playback != nil {
 		since = s.Playback.At
 	}
 	for _, e := range s.Entries {
 		at := s.delivered(e)
-		if at == 0 || at < t-heard || at > t {
+		if len(at) == 0 {
 			continue
 		}
-		o := Echo{ID: e.ID, Title: s.title(e.ID)}
-		add := func(when int64, said string) {
+		o, any := Echo{ID: e.ID, Title: s.title(e.ID)}, false
+		add := func(when int64, said string) bool {
+			if when > t || !slices.ContainsFunc(at, func(a int64) bool { return when > a && when <= a+heard }) {
+				return false
+			}
+			if any = true; when <= since {
+				return false
+			}
 			o.at, o.Said = max(o.at, when), append(o.Said, cut(said, looks))
+			return true
 		}
 		for _, w := range s.Wishes {
-			if w.Of == e.ID && w.Off == 0 && w.At > max(at, since) {
+			if w.Of == e.ID && w.Off == 0 && add(w.At, first(w.Said, w.Name)) {
 				o.Wishes = append(o.Wishes, w.ID)
-				add(w.At, first(w.Said, w.Name))
 			}
 		}
 		for _, m := range s.History(e.ID) {
-			if (m.Kind == SentBack || m.Kind == Reopened) && m.At > max(at, since) {
+			if m.Kind == SentBack || m.Kind == Reopened {
 				add(m.At, first(m.Reason, m.Name))
 			}
 		}
-		if len(o.Said) > 0 || slices.Contains(d.Items, e.ID) {
+		if len(o.Said) > 0 || !any && slices.Contains(d.Items, e.ID) {
 			x.List = append(x.List, o)
 		}
 	}
@@ -80,30 +87,40 @@ func (s *State) echoes(d *Due, t int64) *Echoes {
 	return x
 }
 
-// delivered is when the person accepted an item last, also where it was taken
-// up again since; 0 where it never was.
-func (s *State) delivered(e *Entry) int64 {
+// delivered is each time the person accepted an item, also where it was taken
+// up again since. An older version kept only the last time.
+func (s *State) delivered(e *Entry) (l []int64) {
 	if e.Merged != nil {
-		return 0
+		return nil
 	}
-	for _, m := range slices.Backward(s.History(e.ID)) {
+	for _, m := range s.History(e.ID) {
 		if m.Kind == Accepted {
-			return m.At
+			l = append(l, m.At)
 		}
 	}
-	if st := s.Sent[e.ID]; st != nil && st.State == "done" {
-		return st.DoneAt
+	if st := s.Sent[e.ID]; len(l) == 0 && st != nil && st.State == "done" {
+		l = append(l, st.DoneAt)
 	}
-	return 0
+	return l
 }
 
 // refs are what the word of Live rests on besides, so that no item without an
-// echo can be left out or told as a success.
-func (x *Echoes) refs() (l []Ref) {
+// echo can be left out or told as a success. They take what the words of the six
+// leave of the letters: a name is shortened sooner than a look back refused.
+func (x *Echoes) refs(room int) (l []Ref) {
+	for most := 16; most >= 4; most -= 2 {
+		if l = x.within(most); lettersOf(l) <= room {
+			break
+		}
+	}
+	return l
+}
+
+func (x *Echoes) within(most int) (l []Ref) {
 	for n, o := range x.List {
-		label := "届けた後：" + cut(o.Title, 16) + "（" + Unheard + "）"
+		label := "届けた後：" + cut(o.Title, most) + "（" + Unheard + "）"
 		if len(o.Said) > 0 {
-			label = fmt.Sprintf("届けた後：%s（反応%d件「%s」）", cut(o.Title, 16), len(o.Said), cut(strings.TrimSpace(o.Said[len(o.Said)-1]), 16))
+			label = fmt.Sprintf("届けた後：%s（反応%d件「%s」）", cut(o.Title, most), len(o.Said), cut(strings.TrimSpace(o.Said[len(o.Said)-1]), most))
 		}
 		if n == len(x.List)-1 && x.Rest > 0 {
 			label += fmt.Sprintf("。ほか%d件", x.Rest)

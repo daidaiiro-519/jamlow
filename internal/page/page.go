@@ -343,8 +343,15 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 				before = d.Kinds
 			}
 			r.Principles = commons(o.Kinds(c.Roles), before)
+			// A look back that comes with this begin is remembered already.
+			after := *p.rules
+			for _, w := range c.Writes {
+				if b, is := w.Data.(*rules.Playback); is {
+					after.Playback = b
+				}
+			}
 			for _, m := range c.Roles {
-				if l := p.rules.Memories(m); len(l) > 0 {
+				if l := after.Memories(m); len(l) > 0 {
 					if r.Memories == nil {
 						r.Memories = map[string][]rules.Memory{}
 					}

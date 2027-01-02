@@ -35,6 +35,20 @@ func TestWhoeverTakesAStageGetsItsMemories(t *testing.T) {
 	}
 }
 
+// What is said in the look back of this very begin is remembered in it.
+func TestTheLookBackOfTheDayIsRememberedAtOnce(t *testing.T) {
+	d := spentBy(1, "", "")
+	d["items"] += one("P-90", "次の機能", "")
+	on, l := []rules.Ref{{Kind: "adopt", ID: "P-10"}}, []rules.Said{}
+	for _, m := range []string{"dig", "jam", "mix", "flow", "live", "tune"} {
+		l = append(l, rules.Said{Who: m, Kind: "good", Say: m + "の今日の感想", Data: on})
+	}
+	r, err := with(t, d, "").Work(rules.Operation{Do: "begin", ID: "P-90", Playback: &rules.Replay{Say: l, Next: &rules.Change{Who: "flow", Say: "1回で決める", Measure: "tokens"}}}, nil, t0+86400000)
+	if err != nil || r.Refused != "" || len(r.Memories["dig"]) == 0 || r.Memories["dig"][0].Say != "digの今日の感想" {
+		t.Errorf("%v %v %s", r.Memories, err, r.Refused)
+	}
+}
+
 // The six are told once, in members.json: their documents, the questions for a
 // plan and the way they talk are made from it. Whoever changes it there and
 // makes the documents again changes all of them.
@@ -52,7 +66,7 @@ func TestTheDocumentsTellTheSixFromTheirOneDefinition(t *testing.T) {
 		return string(b)
 	}
 	for _, m := range six {
-		for name, want := range map[string][]string{m["id"]: {m["job"], m["loves"], m["keeps"], m["asks"], m["thinks"], m["weak"], m["helps"]}, "jam": {m["asks"], m["thinks"]}, "page": {m["part"], m["is"], m["example"]}} {
+		for name, want := range map[string][]string{m["id"]: {m["job"], m["loves"], m["keeps"], m["asks"], m["thinks"], m["weak"], m["helps"]}, "jam": {m["asks"], m["thinks"]}, "page": {m["part"], m["is"], m["loves"], m["example"]}} {
 			for _, w := range want {
 				if w == "" || !strings.Contains(read(name), w) {
 					t.Errorf("%s.md does not say %q of %s", name, w, m["id"])
