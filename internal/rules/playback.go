@@ -17,6 +17,8 @@ const (
 	looks = 60
 	// daily is how much all of the look back may say.
 	daily = 600
+	// rests is how many data one word may rest on.
+	rests = 6
 	// trials is in how many works the change is tried before it is judged.
 	trials = 3
 	day    = int64(24 * 60 * 60000)
@@ -145,6 +147,8 @@ type Due struct {
 	// Measures are those with something to make smaller.
 	Measures []Measure `json:"measures,omitempty" jsonschema:"for next.measure"`
 	Past     []string  `json:"past,omitempty" jsonschema:"tried or taken back before: don't hand these over again"`
+	// Echoes are what came back about what was delivered, which Live tells.
+	Echoes   *Echoes `json:"echoes,omitempty" jsonschema:"what came back after the acceptance: Live tells in its word whether the aim was reached. What it rests on is added to that word by itself"`
 	from, to int64
 	zone     int
 }
@@ -378,10 +382,10 @@ func (s *State) Due(t int64, zone int) *Due {
 		id string
 		at int64
 	}
-	l, way := []done{}, false
+	l := []done{}
 	for _, e := range s.Entries {
 		if st := s.Sent[e.ID]; st != nil && st.State == "done" && e.Merged == nil && st.DoneAt >= d.from && st.DoneAt < d.to {
-			l, way = append(l, done{e.ID, st.DoneAt}), way || e.Kind == "harness"
+			l = append(l, done{e.ID, st.DoneAt})
 		}
 	}
 	if len(l) == 0 {
@@ -395,10 +399,7 @@ func (s *State) Due(t int64, zone int) *Due {
 	if d.Day = date(l[0].at); date(l[len(l)-1].at) != d.Day {
 		d.Day += "〜" + date(l[len(l)-1].at)
 	}
-	if d.Must = slices.Clone(turns); way {
-		d.Must = append(d.Must, tune)
-	}
-	d.Trial = s.Playback.trial()
+	d.Must, d.Trial = slices.Clone(six), s.Playback.trial()
 	for _, x := range l {
 		d.Items = append(d.Items, x.id)
 		e := s.find(x.id)
@@ -427,6 +428,7 @@ func (s *State) Due(t int64, zone int) *Due {
 			d.Measures = append(d.Measures, m)
 		}
 	}
+	d.Echoes = s.echoes(d, t)
 	if s.Playback != nil {
 		for _, n := range s.Playback.Past {
 			d.Past = append(d.Past, n.Say)
@@ -455,7 +457,7 @@ func (s *State) replay(r Replay, t int64, zone int) (*Playback, string) {
 		if slices.Contains(spoke, x.Who) {
 			return nil, "振り返りの感想（say）は、1体に1つです：" + x.Who + "。"
 		}
-		if len(x.Data) == 0 || len(x.Data) > 6 {
+		if len(x.Data) == 0 || len(x.Data) > rests {
 			return nil, "根拠のデータがない会話と感想は、保存できません。data に、" + proofs + "のどれかを1〜6件指定してください：「" + x.Say + "」"
 		}
 		refs := []Ref{}
@@ -477,6 +479,13 @@ func (s *State) replay(r Replay, t int64, zone int) (*Playback, string) {
 			if x.Kind == "bad" {
 				named[f.Kind+f.ID] = true
 			}
+		}
+		if x.Who == live {
+			after := d.Echoes.refs()
+			if len(refs)+len(after) > rests {
+				return nil, fmt.Sprintf("リブの感想には、届けた後の反応が%d件付きます。data は%d件以内にしてください。", len(after), rests-len(after))
+			}
+			refs, letters = append(refs, after...), letters+lettersOf(after)
 		}
 		x.Data = refs
 		spoke, letters = append(spoke, x.Who), letters+utf8.RuneCountInString(x.Say)
@@ -659,8 +668,8 @@ func (s *State) hand(id string, w *Work, p *Playback, begins bool) string {
 	if n == nil || w.Given != nil && w.Given.ID == n.ID {
 		return ""
 	}
-	on, way := s.On(id)
-	if n.Who != w.Takers(on)[w.Step] && !(n.Who == tune && way && begins) {
+	on, _ := s.On(id)
+	if n.Who != w.Takers(on)[w.Step] && !(n.Who == tune && begins) {
 		return ""
 	}
 	w.Given = &Given{n.ID, n.Say}

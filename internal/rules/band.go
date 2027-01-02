@@ -6,8 +6,9 @@ import (
 )
 
 // The six who take turns in a work, in the order of its stages. Each has a
-// document of its own in the skill, details/<member>.md. Tune joins in every
-// stage of an item about the way of working.
+// document of its own in the skill, details/<member>.md. Tune looks back at
+// every work once it is time to, and joins in every stage of an item about the
+// way of working. Who they are is written once, in internal/format/members.json.
 const (
 	dig  = "dig"
 	jam  = "jam"
@@ -118,12 +119,13 @@ func (w Work) Reads(on string) []string {
 	return l
 }
 
-// roles puts Tune first where the work is about the way of working: Tune joins
-// in at the start and stays, so its document comes once.
-func (s *State) roles(id string, w Work, arrives func(Work, string) []string, joins bool) []string {
+// roles puts Tune first where the work is about the way of working, or where
+// it is time to look back: Tune joins in at the start and stays, so its
+// document comes once.
+func (s *State) roles(id string, w Work, arrives func(Work, string) []string, joins, looks bool) []string {
 	on, way := s.On(id)
 	l := arrives(w, on)
-	if way && joins {
+	if (way || looks) && joins {
 		l = append([]string{tune}, l...)
 	}
 	return l
@@ -135,7 +137,7 @@ func (s *State) Roles(id string) []string {
 	if w == nil {
 		return nil
 	}
-	return s.roles(id, *w, Work.Reads, true)
+	return s.roles(id, *w, Work.Reads, true, slices.Contains(w.Roles, tune))
 }
 
 // On is what a work is about, and whether that is the way of working.

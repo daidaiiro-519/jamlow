@@ -69,3 +69,23 @@ func TestTuneJoinsInWhereTheWayOfWorkingChanges(t *testing.T) {
 		t.Errorf("the same step brought %v again", c.Roles)
 	}
 }
+
+// Once it is time to look back, the document of Tune comes with any work, and
+// that of a product keeps it in a new conversation.
+func TestTuneLooksBackAtEveryKindOfWork(t *testing.T) {
+	s := &State{Entries: []*Entry{{ID: "P-01", Kind: "product"}, {ID: "H-01", Kind: "harness"}}, Words: map[string]*Words{}, Doing: map[string]*Work{}}
+	for _, id := range []string{"P-01", "H-01"} {
+		c := s.Work(Operation{Do: "begin", ID: id, T: 1, Looks: true})
+		if c.Refused != "" || !slices.Equal(c.Roles, []string{"tune", "dig"}) {
+			t.Errorf("%s: %v %s", id, c.Roles, c.Refused)
+		}
+	}
+	s.Doing["P-01"] = &Work{Steps: []string{"要望の確認", "案の作成", "案の比較"}, At: 1, Beat: 1, Roles: []string{"tune", "dig"}}
+	c := s.Work(Operation{Do: "next", ID: "P-01", T: 2})
+	if w := c.Writes[0].Data.(Work); !slices.Equal(c.Roles, []string{"jam"}) || !slices.Equal(w.Roles, []string{"tune", "jam"}) {
+		t.Errorf("next: %v, kept %v", c.Roles, w.Roles)
+	}
+	if got := s.Roles("P-01"); !slices.Equal(got, []string{"tune", "dig"}) {
+		t.Errorf("taken up in a new conversation: %v", got)
+	}
+}
