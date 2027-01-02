@@ -2,7 +2,7 @@
  // What a press could not keep, and the way on: once more, the rest, or back to where it was. A dialog shows it in the place of its own buttons (`inside`, with how it is closed); elsewhere the page shows it at its lower edge, together with what Claude has not been told yet.
  import {onMount} from 'svelte'
  import Dino from './Dino.svelte'
- import {again,partsOf,sendAgain,takeBack} from './act.svelte'
+ import {again,giveUp,partsOf,sendAgain,takeBack} from './act.svelte'
  import {app} from './state.svelte'
  let {inside}:{inside?:()=>void}=$props()
  const s=$derived(app.stuck),parts=$derived(s?.stage==='part'?partsOf(s.o):[]),lost=$derived(parts.filter(p=>!p.kept).length)
@@ -14,7 +14,7 @@
  <div class="card" class:ok={s.stage==='back'} role="alert"><Dino s={s.stage==='back'?4:2} still/><div><b>{s.stage==='back'?'元に戻しました':s.stage==='part'?`${lost}件を保存できませんでした`:'保存できませんでした'}</b>{s.why??(s.stage==='back'?'Claudeには送信していません。':s.stage==='part'?'残りを保存するまで、Claudeは作業を始めません。':'変更した内容はありません。通信を確認してください。')}</div></div>
  {#if s.stage==='part'}<ul>{#each parts as p (p.name)}<li>{p.name}<i class:done={p.kept}>{p.kept?'保存済み':'未保存'}</i></li>{/each}</ul>{:else if s.stage==='unsaved'}{@render way(false)}{/if}
  {#if s.stage==='part'}<div class="two"><button class="re" data-hold={hold} onclick={takeBack}>元に戻す</button><button class="go" data-hold={hold} onclick={again}>残りを保存</button></div>
- {:else if s.stage==='unsaved'}<div class="two"><button class="re" data-hold={hold} onclick={()=>{drop();inside?.()}}>キャンセル</button><button class="go" data-hold={hold} onclick={again}>もう一度保存</button></div>
+ {:else if s.stage==='unsaved'}<div class="two"><button class="re" data-hold={hold} onclick={async ev=>{if(await giveUp(ev))inside?.()}}>キャンセル</button><button class="go" data-hold={hold} onclick={again}>もう一度保存</button></div>
  {:else if !inside}<div class="two"><button class="re" onclick={drop}>閉じる</button></div>{/if}</div>
 {:else if !inside&&app.unsent&&!app.shows}<div class="unkept edge">
  <div class="card" role="alert"><Dino s={2} still/><div><b>Claudeに未送信</b>{app.unsent.why}</div></div>{@render way(true)}

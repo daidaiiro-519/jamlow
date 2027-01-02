@@ -34,7 +34,7 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 	say, writes := "「"+text(w.Ask)+"」に「"+p.Name+"」を採用します。", s.item(id).adopt(p, reason, t)
 	for _, o := range olds {
 		say += "\n過去の採用「" + s.said(o) + "」は無効にします。"
-		writes = append(writes, s.item(o).replaced(id, s.title(id), t)...)
+		writes = append(writes, s.item(o).replaced(id)...)
 	}
 	took, names := []Taken{}, []string{}
 	if e != nil {
@@ -197,13 +197,13 @@ func (s *State) Restore(id string, t int64) Command {
 	if was == "" {
 		was = "done"
 	}
-	writes := []Write{update("answers/"+id, Doc{"state": was, "by": nil, "log": s.item(id).logged(t, "採用を有効に戻す", "")})}
+	writes := []Write{update("answers/"+id, Doc{"state": was, "by": nil})}
 	if !s.stands(st.By) {
 		return Command{Text: "「" + s.title(id) + "」の採用を有効に戻します。", Writes: writes}
 	}
 	if s.Sent[st.By] != nil {
 		by := s.item(st.By)
-		writes = append(writes, by.decided(update("answers/"+st.By, Doc{"state": "open", "log": by.logged(t, "採用待ちに戻す", "")}))...)
+		writes = append(writes, by.decided(update("answers/"+st.By, Doc{"state": "open"}))...)
 	}
 	return Command{Text: "「" + s.title(id) + "」の採用を有効に戻します。「" + s.title(st.By) + "」は採用待ちに戻します。", Writes: writes}
 }

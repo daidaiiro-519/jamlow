@@ -1,4 +1,4 @@
-import type {Update,Remark,Security,Principles,Scenes,Playback} from './format'
+import type {Update,Remark,Security,Principles,Scenes,Playback,Events} from './format'
 import {tick,untrack} from 'svelte'
 import {doingOk,type Doing} from './doing'
 import {usable,goalName,type Goal,type Of} from './goal'
@@ -11,7 +11,7 @@ import {canSend,stored,watch,keepDevice,type Status,type Wish,type Entry,type Or
 import {stands,whole,LISTS,TABS,REVIEW,app} from './state.svelte'
 import {go} from './go.svelte'
 import {linked} from './link'
-import {respond} from './act.svelte'
+import {respond,resumeHalf} from './act.svelte'
 
 // What another device or a thread changed is taken in without moving what is being looked at.
 let begun=false
@@ -28,6 +28,7 @@ export function listen(){
  watch<Words>('plans',all=>elsewhere(()=>app.words=Object.fromEntries(Object.entries(all).filter(([,w])=>whole(w)).map(([id,w])=>[id,{...w,shows:w.shows??'',art:w.art??1,answers:w.answers.map(a=>({...a,say:a.say??a.said}))}]))))
  canSend().then(v=>app.ready=v);
  watch<Status>('answers',all=>elsewhere(()=>app.sent={...app.sent,...all}))
+ watch<Events>('events',all=>elsewhere(()=>{app.events=all;resumeHalf()}))
  watch<Wish>('wishes',all=>elsewhere(()=>app.wishes=Object.entries(all).map(([id,w])=>({...w,id})).sort((a,b)=>b.at-a.at)))
  watch<Entry>('items',all=>elsewhere(()=>app.entries=Object.entries(all).map(([id,e])=>({...e,id}))))
  watch<Structure>('product',all=>{const u=all.update as unknown as Update|undefined;app.update=u?.version&&Array.isArray(u.list)?u:undefined;app.security=(all.security as unknown as Security|undefined)?.asked?all.security as unknown as Security:undefined;app.asked=(all.icon as unknown as Asked|undefined)?.asked?all.icon as unknown as Asked:undefined;app.scenes=all.scenes as unknown as Scenes|undefined;{const p=all.products as unknown as typeof app.products;app.products=p?.name&&p.others?.length?p:undefined};app.principles=all.principles as unknown as Principles|undefined;app.playback=(all.playback as unknown as Playback|undefined)?.say?.length?all.playback as unknown as Playback:undefined;app.structures={product:drawn(all.structure)?all.structure:undefined,harness:drawn(all.harness)?all.harness:undefined}})

@@ -4,7 +4,7 @@ import {tick} from 'svelte'
 import {type Press} from './goal'
 import {describeDevice} from './device'
 import {answer} from './reply'
-import {begin,finish,moved,back,keep as store,type Operation} from './operate'
+import {begin,finish,moved,back,halves,keepWhole,ofEvents,type Operation} from './operate'
 import {readable} from './readable'
 import {hold,canSend,stores,raw,say,keepSaid,keepSurely,type Status,type Wish,type Entry,type Order,type Said,type Mix} from './send'
 import {saving,type Saving} from './saving'
@@ -12,11 +12,12 @@ import {calm,app} from './state.svelte'
 import {go,inView} from './go.svelte'
 
 // One press: the command says what is written and what Claude is told. The use case (operate.ts) keeps it first and tells Claude after; this file follows it on the screen.
-export const base=():Known1=>({words:app.words,runs:app.runs,goals:app.goals,sent:$state.snapshot(app.sent) as {[id:string]:Status},entries:$state.snapshot(app.entries) as Entry[],order:$state.snapshot(app.order) as Order,mixes:$state.snapshot(app.mixes) as Mix[],wishes:$state.snapshot(app.wishes) as Wish[],doing:app.doing,update:app.update,security:app.security,principles:app.principles,playback:app.playback})
-const nameOf=(path:string)=>path.startsWith('goals/')?'ゴール':path==='order/now'?'優先順位':path==='product/principles'?'原則':path==='product/playback'?'プレイバック':path.startsWith('product/')?'プロダクトの設定':`「${app.v.titleOf(path.split('/')[1])}」`
+export const base=():Known1=>({words:app.words,runs:app.runs,goals:app.goals,sent:$state.snapshot(app.sent) as {[id:string]:Status},entries:$state.snapshot(app.entries) as Entry[],order:$state.snapshot(app.order) as Order,mixes:$state.snapshot(app.mixes) as Mix[],wishes:$state.snapshot(app.wishes) as Wish[],doing:app.doing,update:app.update,security:app.security,principles:app.principles,playback:app.playback,events:app.events})
+const nameOf=(path:string)=>ofEvents(path)?'これまでの流れ':path.startsWith('goals/')?'ゴール':path==='order/now'?'優先順位':path==='product/principles'?'原則':path==='product/playback'?'プレイバック':path.startsWith('product/')?'プロダクトの設定':`「${app.v.titleOf(path.split('/')[1])}」`
 const ELSEWHERE='は、ほかの画面かスレッドで更新されています。'
 /** What a press writes, by what the person knows it as, and whether all of it is kept. */
-export const partsOf=(o:Operation)=>[...new Set(o.writes.map(w=>nameOf(w.path)))].map(name=>({name:name.replace(/^「(.*)」$/,'$1'),kept:!o.left.some(w=>nameOf(w.path)===name)}))
+/** Its event goes with them, and is told only where nothing else is left. */
+export const partsOf=(o:Operation)=>{const own=o.left.every(w=>ofEvents(w.path)),l=o.writes.filter(w=>own||!ofEvents(w.path));return[...new Set(l.map(w=>nameOf(w.path)))].map(name=>({name:name.replace(/^「(.*)」$/,'$1'),kept:!o.left.some(w=>nameOf(w.path)===name)}))}
 /** Runs a press. `then` is what the screen does once it is kept, also where that takes a second try. True once it is kept. */
 export async function perform(what:string,c:Command|Refused,el:Element,then=()=>{}):Promise<boolean>{
   if(app.halfway){app.sending='';return false}
@@ -24,8 +25,8 @@ export async function perform(what:string,c:Command|Refused,el:Element,then=()=>
   if(refused(c)){app.sending='';app.problem=c.refused;return false}
   app.sending=what;app.problem=''
   // What the press was decided on. The screen may take in newer things while the documents are read.
-  const s=base(),seen=Object.fromEntries(c.writes.map(w=>[w.path,onScreen(s,w.path)])),o=await begin(c.text,c.writes)
-  if(!o){app.stuck={stage:'unsaved',what,o:{text:c.text,writes:c.writes,left:c.writes,was:{}},then,seen};app.sending='';return false}
+  const s=base(),seen=Object.fromEntries(c.writes.map(w=>[w.path,onScreen(s,w.path)])),o=await begin(c)
+  if(!o){app.stuck={stage:'unsaved',what,o:{c,text:c.text,writes:c.writes,left:c.writes,was:{}},then,seen};app.sending='';return false}
   // Another device, a thread or the app on a PC may have changed a document since it was shown. What it wrote must not be lost: the screen takes it in, and the person presses again.
   // How far the work is changes all the time and is only ended here, so it is no news.
   if(await outdated(o,seen))return false
@@ -34,7 +35,7 @@ export async function perform(what:string,c:Command|Refused,el:Element,then=()=>
 const shown=(path:string,d:any)=>d&&readable(...path.split('/') as [string,string],d)
 /** Whether somebody has changed what the press was decided on. Then the screen takes it in instead. */
 async function outdated(o:Operation,seen:{[path:string]:any}):Promise<boolean>{
-  const news=await stores()?Object.keys(o.was).filter(p=>!p.startsWith('doing/')&&!alike(shown(p,o.was[p]),seen[p])):[]
+  const news=await stores()?Object.keys(seen).filter(p=>!p.startsWith('doing/')&&!alike(shown(p,o.was[p]),seen[p])):[]
   if(news.length){adopt(news.map(p=>({path:p,data:shown(p,o.was[p])})));app.sending=''}
   return news.length>0
  }
@@ -45,7 +46,7 @@ async function follow(what:string,all:Operation,el:Element,then:()=>void):Promis
   const o=await finish(all)
   if(o.left.length){
    // What was kept so far is not shown as done: the screen stays as it was until the rest is kept or taken back.
-   const part=o.left.length<o.writes.length;if(!part)hold(false)
+   const part=o.writes.slice(0,o.writes.length-o.left.length).some(w=>!ofEvents(w.path));if(!part)hold(false)
    app.stuck={stage:part?'part':'unsaved',what,o,then};app.sending='';return false}
   const why=await say(o.text,el)
   if(!why)await shows?.done()
@@ -59,7 +60,7 @@ export async function again(ev:Event){
   const s=app.stuck,el=ev.currentTarget as Element;if(app.sending||!s||s.stage==='back')return
   app.sending=s.what
   // Nothing could be read the last time.
-  const o=s.seen?await begin(s.o.text,s.o.writes):s.o
+  const o=s.seen?await begin(s.o.c):s.o
   if(!o){app.stuck={...s};app.sending='';return}
   if(s.seen&&await outdated(o,s.seen))return
   const news=await stores()?await moved(o):[]
@@ -68,12 +69,35 @@ export async function again(ev:Event){
   await follow(s.what,o,el,s.then)
  }
 /** 元に戻す. */
-export async function takeBack(){
-  const s=app.stuck;if(app.sending||s?.stage!=='part')return
+export async function takeBack(ev:Event){
+  const s=app.stuck,el=ev.currentTarget as Element;if(app.sending||s?.stage!=='part')return
   app.sending=s.what;const r=await back(s.o)
+  // All of it has arrived meanwhile, and what happened stays: it goes on as if it had been kept at once.
+  if(r.done){await follow(s.what,{...s.o,left:[]},el,s.then);return}
   if(r.ok){hold(false);app.stuck={...s,stage:'back',why:r.kept.length?r.kept.map(nameOf).join('、')+ELSEWHERE+'その内容は変更していません。':undefined}}
   else app.stuck={...s,why:'元に戻せませんでした。通信を確認して、もう一度押してください。'}
   app.sending=''
+ }
+/** キャンセル, where nothing was kept. The note of it may still have arrived: then it is taken away, so that nobody finishes what the person gave up. */
+export async function giveUp(ev:Event):Promise<boolean>{
+  const s=app.stuck,el=ev.currentTarget as Element;if(app.sending||s?.stage!=='unsaved')return false
+  if(s.seen||s.o.left.length===s.o.writes.length&&!ofEvents(s.o.writes[0].path)){app.stuck=undefined;return true}
+  app.sending=s.what;const r=await back(s.o)
+  if(r.done){await follow(s.what,{...s.o,left:[]},el,s.then);return true}
+  app.sending='';app.stuck=r.ok?undefined:{...s,why:'キャンセルできませんでした。通信を確認して、もう一度押してください。'}
+  return r.ok
+ }
+/** What a press left halfway, on a page that is gone or on another device, is finished by whoever has the page open. Claude is told only once the person says so. */
+const HALF=30000,trying=new Set<string>()
+export function resumeHalf(){
+  for(const [of,d] of Object.entries(app.events)){const p=d.pending;if(!p||trying.has(of))continue
+   trying.add(of);setTimeout(async()=>{
+    // The press on this screen has its own buttons for it.
+    const own=app.sending||app.stuck,text=own?undefined:await halves(of)
+    trying.delete(of)
+    if(text){app.unsent={why:'前の操作の残りを、保存しました。',texts:[...app.unsent?.texts??[],text]};app.ready=await canSend()}
+    else if(app.events[of]?.pending)setTimeout(resumeHalf,HALF)
+   },Math.max(0,p.event.at+HALF-Date.now()))}
  }
 /** もう一度送信. */
 export async function sendAgain(ev:Event){
@@ -82,7 +106,7 @@ export async function sendAgain(ev:Event){
   if(!why)await shows?.done()
   app.unsent=why?{...u,why}:undefined;app.sending='';app.ready=await canSend()
  }
-export const take=(n:Known1)=>{app.sent=n.sent;app.entries=n.entries;app.order=n.order;app.goals=n.goals;app.mixes=n.mixes??[];app.wishes=n.wishes??[];app.doing=n.doing??{};app.update=n.update;app.security=n.security;app.principles=n.principles;app.playback=n.playback}
+export const take=(n:Known1)=>{app.sent=n.sent;app.entries=n.entries;app.order=n.order;app.goals=n.goals;app.mixes=n.mixes??[];app.wishes=n.wishes??[];app.doing=n.doing??{};app.update=n.update;app.security=n.security;app.principles=n.principles;app.playback=n.playback;app.events=n.events??{}}
 const toTop=()=>scrollTo({top:0,behavior:calm()?'auto':'smooth'})
 // The part that was pressed is the only one that says 保存中; the others keep their look and wait (`data-hold`).
 let pressed:Element|null=null
@@ -131,7 +155,7 @@ export async function respond(s:Said):Promise<boolean>{
   if(!app.said.find(b=>b.id===id)?.reply){const save='fail' in r?r:{...r,replyAt:Date.now()};app.said=app.said.map(b=>b.id===id?{...b,...save}:b);await keepSurely(id,save)}
   const {[id]:_,...o}=app.live;app.live=o
   // The first reply that arrives is the proof that this decision works.
-  if(!('fail' in r))for(const x of app.v.testing){const c=finishWork(base(),x,Date.now());if(!refused(c)&&await store(c.writes))take(after(base(),c.writes))}
+  if(!('fail' in r))for(const x of app.v.testing){const c=finishWork(base(),x,Date.now());const l=refused(c)?undefined:await keepWhole(c);if(l)take(after(base(),l))}
   return true
  }
 export function edit(){app.draft=app.v.queue.map(i=>i.id);app.touched=[...(app.order.moved??[])];app.problem=''}
