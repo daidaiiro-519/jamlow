@@ -100,17 +100,39 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	if s := told("compact", 0); s != "" {
 		t.Error("no work:", s)
 	}
-	write(`{"op":"set","path":"doing/P-90","data":{"steps":["設計","実装","検証"],"step":1,"roles":["tune","flow"]}}`)
-	write(`{"op":"merge","path":"doing/P-90","data":{"step":2,"roles":["tune","live"]}}`)
+	write(`{"op":"set","path":"doing/P-90","data":{"steps":["設計","実装","検証"],"step":1,"roles":["tune","flow"],"kinds":["common","design"],"used":["守る条件は、データを変える所で守る"]}}`)
+	write(`{"op":"merge","path":"doing/P-90","data":{"step":2,"roles":["tune","live"],"kinds":["common","checking"]}}`)
 	write(`{"op":"update","path":"doing/P-90","data":{"beat":1811811600000}}`)
 	s := told("compact", time.Hour)
 	if !strings.Contains(s, "P-90（検証）") || !strings.Contains(s, "steps of live") || strings.Contains(s, "steps of flow") || !strings.Contains(s, "steps of tune") {
 		t.Error(s)
 	}
+	for _, want := range []string{"common.md\nAIとの共創の原則", "guide/checking.md\n検証の原則", "採用した案で使った原則：守る条件は"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("%q is lost: %s", want, s)
+		}
+	}
+	if strings.Contains(s, "guide/design.md\n") {
+		t.Error("the principles of the step before:", s)
+	}
 	for name, s := range map[string]string{"a new conversation": told("startup", 0), "the next day": told("compact", 25*time.Hour)} {
 		if s != "" {
 			t.Errorf("%s: %s", name, s)
 		}
+	}
+	// Claude Code cuts what is longer than 10,000 characters: what does not fit is named.
+	for _, m := range []string{"jam", "mix"} {
+		if err := os.WriteFile(filepath.Join(details, m+".md"), []byte("steps of "+m+strings.Repeat("案", 4000)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"op":"set","path":"doing/P-90","data":{"steps":["案の作成","案の比較"],"step":1,"roles":["jam","mix"],"kinds":["common","thinking","design","security","checking","look"]}}`)
+	s = told("compact", 0)
+	if n := len([]rune(s)); n >= 10000 || !strings.Contains(s, "steps of mix") {
+		t.Error(n, s[:200])
+	}
+	if at := strings.Index(s, "次のファイルも読む："); at < 0 || !strings.Contains(s[at:], "design.md") || strings.Contains(s[at:], "mix.md") {
+		t.Error("what did not fit is not named:", s[len(s)-600:])
 	}
 	// A work that an earlier version began doesn't say whose documents it needs.
 	write(`{"op":"set","path":"doing/P-90","data":{"steps":["検証"],"step":0}}`)

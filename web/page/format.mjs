@@ -2,7 +2,7 @@
 // the types of the page (src/format.ts, src/format-goal.ts, src/format-run.ts, src/format-change.ts), what it reads each document by (src/format-forms.ts) and the description for the skill (details/format.md, and details/tokens.md from tokens.json), and the schemas of what the skill writes (schemas/data). The app checks with the definition itself.
 // Run by plugins/build.mjs. Never change these files by hand: the check of a PR makes them again and compares.
 import {compile} from 'json-schema-to-typescript'
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {rolldown} from 'rolldown'
 import {css as tokens} from './src/tokens.ts'
@@ -21,11 +21,11 @@ const main=reach(['Plan','Item','Wish','Taken','Doing']),home=new Map()
 for(const n of reach(['Run','Remark','Principles','Security','Update','Device']))if(!main.has(n))home.set(n,'format-run')
 for(const n of reach(['Goal','Structure','Survey','Mix','Scenes','Shown']))if(!main.has(n)&&!home.has(n))home.set(n,'format-goal')
 // Small parts of their own, which only keep the first file short.
-for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','Ready','Looked','Use','View','View1','Improve','Proof'])home.set(n,'format-run')
+for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','View','View1','Improve','Proof'])home.set(n,'format-run')
 // What a plan is for and how it is made, read only through the plan.
 for(const n of['Choice','Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
 // The pictures of a change without a screen.
-for(const n of['Change','Contrast','Side','Amount','Member','Build','Block','Blind','Draw','Drawn','Drawn1'])home.set(n,'format-change')
+for(const n of['Change','Contrast','Side','Amount','Member','Build','Block','Blind','Draw','Drawn','Drawn1','Ready','Looked','Use'])home.set(n,'format-change')
 // What an operation leaves.
 for(const n of['Events','Event','Related','Changed','Altered','Pending'])home.set(n,'format-goal')
 // How a work goes on, which the first file has no room for.
@@ -84,10 +84,23 @@ const T=JSON.parse(readFileSync(join(root,'internal/format/tokens.json'),'utf8')
 writeFileSync(join(skill,'details/tokens.md'),`<!-- ${NOTE.replace('format.schema.json','tokens.json')} -->\n# デザイントークン\n\nJamlowの画面と、完成イメージの中の図で使う色と文字の大きさ。ほかのプロダクトの画面の色は、[picture.md](picture.md) の「プロダクトの画面」に従う。完成イメージの中では、\`var(--main)\` のように名前で使う。値を直接書くと、\`store\` と \`propose\` が \`look\` に、最も近いトークンを返す。\n\n${Object.entries(group).map(([g,l])=>`## ${g}\n\n| 用途 | 名前 | 値 |\n|---|---|---|\n${l.map(t=>`| ${t.name} | \`--${t.key}\` | \`${t.value}\` |`).join('\n')}`).join('\n\n')}\n\n## 文字の大きさ\n\n| 用途 | 名前 | 値 |\n|---|---|---|\n${T.sizes.map(t=>`| ${t.name} | \`--${t.key}\` | ${t.value}px |`).join('\n')}\n`)
 writeFileSync(join(skill,'details/words.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/terms.ts')} -->\n# 用語集\n\n1つの意味に、1つの用語を使う。人が書いた言葉は変えない。\n\n${terms.map(g=>`## ${g.title}\n\n| 用語 | 意味 | 使わない用語 |\n|---|---|---|\n${g.list.map(t=>`| ${t.word} | ${cell(t.means)} | ${t.not??''} |`).join('\n')}`).join('\n\n')}\n`)
 // The same terms for whoever works in the repository, with those of the design.
-writeFileSync(join(root,'docs/GLOSSARY.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/terms.ts')} -->\n# Jamlow ｜ 用語集\n\n[第10原則](PRINCIPLES.md)に基づく、Jamlowの用語と定義。会話、画面、文書、コードでこの用語を使う。画面の用語集と同じ定義から作成する。書き方の基準は [DESIGN.md](DESIGN.md#言葉) にある。\n\n${[...terms,{title:'設計の用語',list:design}].map(g=>`## ${g.title}\n\n| 用語 | 定義 | 使わない用語 |\n|---|---|---|\n${g.list.map(t=>`| ${t.word} | ${cell(t.means)} | ${t.not??'—'} |`).join('\n')}`).join('\n\n')}\n`)
+writeFileSync(join(root,'docs/GLOSSARY.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/terms.ts')} -->\n# Jamlow ｜ 用語集\n\n[共通の原則](../plugins/jamlow/skills/jamlow/details/common.md)の10に基づく、Jamlowの用語と定義。会話、画面、文書、コードでこの用語を使う。画面の用語集と同じ定義から作成する。書き方の基準は [DESIGN.md](DESIGN.md#言葉) にある。\n\n${[...terms,{title:'設計の用語',list:design}].map(g=>`## ${g.title}\n\n| 用語 | 定義 | 使わない用語 |\n|---|---|---|\n${g.list.map(t=>`| ${t.word} | ${cell(t.means)} | ${t.not??'—'} |`).join('\n')}`).join('\n\n')}\n`)
 // The principles every product has in common, so that Claude does not propose one of them for a product.
 const groups=['purpose','together','improve','focus'].map(f=>JSON.parse(readFileSync(join(root,`web/page/src/principles/${f}.json`),'utf8')))
-writeFileSync(join(skill,'details/common.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/principles')} -->\n# 共通の原則\n\nどのプロダクトにも当てはまる原則。画面の「原則」の「共通」に表示する。\n\n${groups.flatMap(g=>g.list).sort((a,b)=>a.no-b.no).map(p=>`${p.no}. ${p.title}：${p.text.join('')}`).join('\n')}\n`)
+// What holds for every product beyond those 15 (internal/guide/guide.json): a document for each kind of principle, and one with the situations of each principle, so that only what fits is read.
+const G=JSON.parse(readFileSync(join(root,'internal/guide/guide.json'),'utf8')),FROM=NOTE.replace('internal/format/format.schema.json','internal/guide/guide.json'),guide=join(skill,'details/guide')
+rmSync(guide,{recursive:true,force:true});mkdirSync(guide,{recursive:true})
+const cases=(file,title,l,more)=>writeFileSync(join(guide,file),`<!-- ${FROM} -->\n# ${title}｜場面の例\n\n当てはまる場面だけを使う。どの場面にも当てはまらなければ、原則から判断する。\n\n${l.map(c=>`## ${c.name}（${c.stage}）\n\n- 確かめること：${c.ask}\n- 方法：${c.how}\n- 使わない場面：${c.skip}\n- よくある失敗：${c.fail}\n- 例：${c.example}`).join('\n\n')}${more?`\n\n## ${more.name}\n\n${more.text}`:''}\n`)
+const listed=l=>l.map(c=>c.name).join('／')
+for(const k of G.kinds){k.principles.forEach((p,n)=>cases(`${k.id}-${n+1}.md`,p.name,p.cases,p.more))
+ writeFileSync(join(guide,k.id+'.md'),`<!-- ${FROM} -->\n# ${k.name}の原則\n\n${k.about}を決めるときの、どのプロダクトにも当てはまる原則。\n\n${k.principles.map((p,n)=>`## ${p.name}\n\n- 実現したいこと：${p.aim}\n- 大事にすること：${p.first}\n- してはいけないこと：${p.never}\n- 場面の例（[${k.id}-${n+1}.md](${k.id}-${n+1}.md)）：${listed(p.cases)}`).join('\n\n')}${k.choose?`\n\n## 設計の選び方\n\n${k.choose.text}\n\n| 確かめること | 当てはまるときの設計 |\n|---|---|\n${k.choose.rows.map(r=>`| ${r.ask} | ${r.design} |`).join('\n')}`:''}\n`)}
+const all=groups.flatMap(g=>g.list).sort((a,b)=>a.no-b.no);if(all.length!==G.common.length||all.some((p,n)=>p.no!==G.common[n].no||p.title!==G.common[n].title))throw Error('internal/guide/guide.json names other common principles than web/page/src/principles')
+for(const c of G.common)if(c.cases.length)cases(`common-${c.no}.md`,c.title,c.cases)
+writeFileSync(join(skill,'details/common.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/principles と internal/guide/guide.json')} -->\n# 共通の原則\n\nどのプロダクトにも当てはまる原則。画面の「原則」の「共通」に表示する。\n\n${all.map((p,n)=>{const c=G.common[n];return`${p.no}. ${p.title}：${p.text.join('')}${c.cases.length?`場面の例（[common-${p.no}.md](guide/common-${p.no}.md)）：${listed(c.cases)}`:''}`}).join('\n')}\n\n## 使い方\n\n- 段階に関係する種類の原則も使う。当てはまる場面があれば、その例だけを読む。\n- プロダクトの原則と食い違えば、プロダクトの原則を優先し、食い違う所を返信で伝える。ただし、個人の情報、鍵、権限の守りを弱めることになるときは、人に確認する。\n- 「単純に作る」と、守りや検証が食い違うときは、失敗したときの損が大きい所だけ、省かずに行う。\n\n## 種類ごとの原則\n\n${G.kinds.map(k=>`- [${k.name}](guide/${k.id}.md)：${k.principles.map(p=>p.name).join('／')}`).join('\n')}\n`)
+// People read all of them in the README of the plugin.
+const readme=join(root,'plugins/jamlow/README.md'),readable=readFileSync(readme,'utf8'),open='<!-- jamlow:guide internal/guide/guide.json から作成。直接編集しない -->',shut='<!-- /jamlow:guide -->',start=readable.indexOf(open),stop=readable.indexOf(shut)
+if(start<0||stop<start)throw Error('plugins/jamlow/README.md has no place for the principles')
+writeFileSync(readme,readable.slice(0,start+open.length)+`\n\n| 種類 | 原則 | 場面の例 |\n|---|---|---|\n| [AIとの共創](skills/jamlow/details/common.md) | ${all.map(p=>`${p.no}. ${p.title}`).join('<br>')} | ${G.common.flatMap(c=>c.cases).length}件 |\n${G.kinds.map(k=>`| [${k.name}](skills/jamlow/details/guide/${k.id}.md) | ${k.principles.map(p=>p.name).join('<br>')} | ${k.principles.flatMap(p=>p.cases).length}件 |`).join('\n')}\n\n`+readable.slice(stop))
 console.log(`${types.split('\n').length} lines of types, ${parts.length} tables, ${outputs.length} schemas`)
 // What stands in front of every 完成イメージ: the tokens, the look and the parts (src/picture), in one file for the page and for Claude.
 const kit=await rolldown({input:join(root,'web/page/src/picture/main.ts')}),made=await kit.generate({format:'iife',minify:true});await kit.close()

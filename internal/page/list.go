@@ -224,7 +224,7 @@ type Returned struct {
 	Feedback string `json:"feedback"`
 }
 
-// Going is a work, the step it is at and the documents of those who take it.
+// Going is a work, the step it is at and the documents it rests on.
 type Going struct {
 	ID    string   `json:"id"`
 	Step  string   `json:"step"`
@@ -232,6 +232,7 @@ type Going struct {
 	// Given is the change that the work got from the last look back.
 	Given string   `json:"given,omitempty" jsonschema:"what the last look back handed to this work: do it"`
 	Roles []string `json:"-"`
+	Kinds []string `json:"-"`
 }
 
 // going are the works that were begun and not ended.
@@ -245,7 +246,7 @@ func (p *Page) going() (l []Going) {
 	slices.Sort(begun)
 	for _, id := range begun {
 		if w := p.rules.Doing[id]; w != nil && w.Step >= 0 && w.Step < len(w.Steps) {
-			g := Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id)}
+			g := Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id), Kinds: w.Kinds}
 			if w.Given != nil {
 				g.Given = w.Given.Say
 			}

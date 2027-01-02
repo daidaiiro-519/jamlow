@@ -1,7 +1,7 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Ready,Run,View} from './format-run'
+import type {Remark,Said,Update,Security,Principles,Playback,Me,Device,Usage,Improve,Line,Felt,Given,Run,View} from './format-run'
 import type {Goal,Structure,Scenes,Mix,Shown,Doing,Events,Choice,Aim,Made} from './format-goal'
-import type {Change,Contrast,Build} from './format-change'
+import type {Change,Ready,Contrast,Build} from './format-change'
 
 export type Text = string
 /**
@@ -654,6 +654,20 @@ export interface Row {
    */
   note?: Text
 }
+export interface Kept {
+  /**
+   * 画面の原則の番号。文書だけにある原則では書かない
+   */
+  id?: string
+  /**
+   * 番号のない原則。共通の原則の名前を、そのまま書く。または、リポジトリの文書だけにある原則の名前を、意味を変えずに短く書く
+   */
+  name?: string
+  /**
+   * この変更での対応を、事実で書く。関係しない原則は「対象外：」と理由を書く
+   */
+  how: string
+}
 export interface Answer {
   /**
    * 採用した案の名前
@@ -875,7 +889,7 @@ export interface Inside {
    */
   diff?: Diff
   /**
-   * 原則の確認。有効な原則ごとの対応。すべての原則を1件ずつ書く
+   * 原則の確認。有効なプロダクトの原則と、案で使った共通の原則への対応。すべての原則を1件ずつ書く
    */
   principles?: Kept[]
   /**
@@ -948,20 +962,6 @@ export interface Stop {
    * この段階で表示される画面。screens の画面の名前。画面のないプロダクトでは書かない
    */
   screen?: string
-}
-export interface Kept {
-  /**
-   * 画面の原則の番号。文書だけにある原則では書かない
-   */
-  id?: string
-  /**
-   * 文書だけの原則。リポジトリの文書だけにある原則の名前。長ければ、意味を変えずに短くする
-   */
-  name?: string
-  /**
-   * この変更での対応を、事実で書く。関係しない原則は「対象外：」と理由を書く
-   */
-  how: string
 }
 export interface Checked {
   /**

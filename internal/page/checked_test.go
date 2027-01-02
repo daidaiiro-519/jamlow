@@ -39,7 +39,7 @@ func document(t *testing.T, s string) (d backup.Doc) {
 
 const looked = `"looked":{"screens":["予約"],"with":["ホーム"],"at":1811811600000,"view":{"alt":"並べた画像","shot":"beside","size":[696,900]}}`
 const aim = `"say":"予約した本が、すぐに分かる","from":["W-01"],"scenes":[{"name":"予約が1件のとき","tried":"開くと1件表示された"}]`
-const uses = `"blind":[{"none":"文言だけの変更"}],"uses":[{"id":"N-01","how":"ホームと並べた"},{"id":"R-01","how":"文字を16pxにした"}]`
+const uses = `"blind":[{"none":"文言だけの変更"}],"uses":[{"id":"N-01","how":"ホームと並べた"},{"id":"R-01","how":"文字を16pxにした"}],"principles":[{"name":"物ではなく、目的から考える","how":"予約の有無が見える案にした"}]`
 
 func checkedPlan(c string) string {
 	return plan + "\n" + strings.Replace(strings.NewReplacer("P-90", "P-95", "検索", "予約").Replace(plan), `"ask"`, `"aim":{`+aim+`},"checked":{`+c+`},"ask"`, 1)

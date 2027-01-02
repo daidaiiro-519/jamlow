@@ -307,6 +307,7 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 		}
 		if c == "answers" && field(then["answers"][id], "state") == "check" && field(p.data["answers"][id], "state") != "check" {
 			bad = append(bad, kept(id, then)...)
+			bad = append(bad, p.unapplied(id, then)...)
 			if p.data["product"] != nil {
 				bad = append(bad, p.undrawnRuns(id, then)...)
 			}

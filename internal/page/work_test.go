@@ -12,7 +12,7 @@ import (
 // One operation for each step is enough: the status and the work are written together.
 func TestTheWorkIsWrittenWithTheStatus(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
-	const runs = `{"list":[{"accept":0,"label":"操作","act":"開く","want":"表示される","got":"表示される","at":1811811600000,"by":"確認","blind":{"none":"文言だけの変更"}}]}`
+	const runs = `{"list":[{"accept":0,"label":"操作","act":"開く","want":"表示される","got":"表示される","at":1811811600000,"by":"確認","blind":{"none":"文言だけの変更"}}],"inside":{"parts":["page"],"how":[{"name":"検索"}],"tech":[],"made":[{"name":"検索の画面"}],"principles":[{"name":"物ではなく、目的から考える","how":"検索の結果が見える"}]}}`
 	data := map[string]string{"items": item, "plans": plan, "answers": adopted("P-90", "working", "")}
 	data["answers"] = strings.Replace(data["answers"], `"step":1`, `"step":0`, 1)
 	do := func(o rules.Operation, result string) (Result, string) {
@@ -53,6 +53,7 @@ func TestTheWorkIsWrittenWithTheStatus(t *testing.T) {
 		{"finish", "", "実装", "", "検証結果がない条件"},
 		{"finish", `{"list":[]}`, "実装", "", "1件以上"},
 		{"finish", strings.Replace(runs, `"got":"表示される",`, "", 1), "実装", "", "実際の結果"},
+		{"finish", strings.Replace(runs, `"物ではなく、`, `"`, 1), "実装", "", "使った共通の原則の名前"},
 		{"finish", runs, "受け入れ", "runs/P-90 answers/P-90 doing/P-90 items/P-90", ""},
 		{"begin", "", "受け入れ", "", "「受け入れ」の段階は、「作業中」にできません"},
 	} {
