@@ -53,6 +53,19 @@ type Words struct {
 	Trouble *string     `json:"trouble"`
 	Answers []Plan      `json:"answers"`
 	Accept  []Condition `json:"accept"`
+	// Aim is only what of it says something about items that were delivered before.
+	Aim *struct {
+		Before []Before `json:"before"`
+	} `json:"aim,omitempty"`
+}
+
+// Before is an item that was delivered before, and what its aim still lacked:
+// that is why this one is made. Without Lacks it lacked nothing. From are the
+// wishes that showed it.
+type Before struct {
+	Item  string   `json:"item"`
+	Lacks string   `json:"lacks,omitempty"`
+	From  []string `json:"from,omitempty"`
 }
 
 // Plan is one way to do an item.
@@ -250,6 +263,9 @@ func (s *State) find(id string) *Entry {
 	}
 	return nil
 }
+
+// Title is the name of an item as the person reads it.
+func (s *State) Title(id string) string { return s.title(id) }
 
 func (s *State) title(id string) string {
 	if w := s.Words[id]; w != nil && w.Ask != nil {

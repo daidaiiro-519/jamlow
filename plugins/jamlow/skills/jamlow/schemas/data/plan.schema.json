@@ -601,6 +601,47 @@
       ]
      },
      "title": "整理しない理由"
+    },
+    "before": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+       "lacks": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "description": "その目的に対して、届けた物で足りなかったこと。今回の要望から分かることを1文で書く。なければ書かない。画面に「足りない所はない」と表示される",
+        "examples": [
+         "窓口では、履歴をすぐに説明できない"
+        ],
+        "not": {
+         "description": "何が足りなかったかが分からない",
+         "enum": [
+          "足りない所がある"
+         ]
+        },
+        "title": "足りなかったこと"
+       }
+      }
+     },
+     "description": "work の past で選んだうち、受け入れ済みのアイテムの1件ずつ。今回の要望が、その目的に足りなかったからかを書く。足りない間は「採用」の段階に進めない。画面の目的の中に表示される",
+     "examples": [
+      [
+       {
+        "item": "P-01",
+        "lacks": "窓口では、履歴をすぐに説明できない",
+        "from": [
+         "W-02"
+        ]
+       }
+      ]
+     ],
+     "title": "前に届けた物"
     }
    },
    "examples": [

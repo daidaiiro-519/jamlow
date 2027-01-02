@@ -21,7 +21,7 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 	case s.state(id) == "void" || s.state(id) == "redo":
 		return no("このアイテムは、案を採用できる状態ではありません。")
 	case len(s.waiting(id)) > 0:
-		return no("「" + s.title(id) + "」は、要望の対応中です。対応後に採用できます。")
+		return no("「" + s.title(id) + "」は、要望の対応中です。対応後に採用できます。まだ見直していない要望：" + s.Waiting(id))
 	}
 	if left := append(s.Uncompared(id), s.outdated(id)...); len(left) > 0 {
 		return no("「" + s.title(left[0]) + "」との重複を照合していません。")

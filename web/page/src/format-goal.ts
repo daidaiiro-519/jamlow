@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Ref,Row,Ms,Indexes} from './format'
+import type {Text,Before,Row,Ms,Ref,Indexes} from './format'
 import type {Line,Felt,Given,Got} from './format-run'
 
 /**
@@ -90,7 +90,7 @@ export interface Datum {
   apart?: string
 }
 /**
- * say と scenes を書く。文言や見た目だけの変更と、原因が分かっている不具合の修正では、none だけを書く
+ * say と scenes を書く。文言や見た目だけの変更と、原因が分かっている不具合の修正では、none を書き、say と scenes は書かない
  */
 export interface Aim {
   /**
@@ -102,7 +102,7 @@ export interface Aim {
    *
    * Items: 要望のID
    */
-  from?: Ref[]
+  from?: string[]
   /**
    * 人がこの目的で使う場面。案は、すべての場面で目的を満たす
    */
@@ -111,6 +111,16 @@ export interface Aim {
    * 整理しない理由。使い方が変わらない変更だけに書く（例：文言だけの変更）
    */
   none?: string
+  /**
+   * 前に届けた物。work の past で選んだうち、受け入れ済みのアイテムの1件ずつ。今回の要望が、その目的に足りなかったからかを書く。足りない間は「採用」の段階に進めない。画面の目的の中に表示される
+   */
+  before?: Before[]
+  /**
+   * 目的が同じ要望。案の後に届き、目的の文に戻って確かめても、目的が変わらなかった要望のID。目的が変わった要望は、say を書き直して from に加える
+   *
+   * Items: 要望のID
+   */
+  same?: string[]
 }
 export interface Moment {
   /**
@@ -851,6 +861,10 @@ export interface Doing {
    * 続けるかを確認したアイテム。結果を使うアイテムの作業が止まり、人に1回確認したもの。work が書く
    */
   asked?: Ref[]
+  /**
+   * 案の元になるアイテム。案の作成の段階で、同じ画面か機能のアイテムとして選んだ物。work が書く
+   */
+  past?: Ref[]
 }
 /**
  * 1つの対象に起きたイベント

@@ -1,6 +1,9 @@
 package rules
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // Outcome is what became of a wish, as one value. It is made by outcome alone;
 // home, the list of wishes and Claude's tools read it. A wish without an item
@@ -96,6 +99,15 @@ func (s *State) waiting(id string) []*Wish {
 		}
 	}
 	return l
+}
+
+// Waiting are the wishes that hold up an item, in the words of the person.
+func (s *State) Waiting(id string) string {
+	l := []string{}
+	for _, w := range s.waiting(id) {
+		l = append(l, "「"+cut(strings.TrimSpace(w.Said), 40)+"」（"+w.ID+"）")
+	}
+	return strings.Join(l, "、")
 }
 
 // TakeBack withdraws every wish that holds up an item, which then stands where

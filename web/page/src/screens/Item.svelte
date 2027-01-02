@@ -25,6 +25,8 @@
  import Steps from '../Steps.svelte'
  let {it,w}:{it:NonNullable<typeof app.it>;w:NonNullable<typeof app.w>}=$props()
  const work=$derived(app.work)
+ // What was delivered before and still lacked something comes first.
+ const before=$derived([...w.aim?.before??[]].sort((a,b)=>+!a.lacks-+!b.lacks))
  // What is asked of the person, and why the work stands still, comes first; the button for it stands at the bottom.
  let early=$derived(work?.turn==='操作'||work?.act==='stop'||work?.act==='hold'&&!!work.asked)
  let own=$derived(app.fixed&&!app.single)
@@ -46,7 +48,7 @@
  {#if above}<div class="early">{@render working()}</div>{/if}
  {#if !app.ended}{#key app.open}<Changed shots={app.shots[app.open]} diff={app.inside?.diff} c={w.change} s={it.e?.scope} blind={w.checked?.blind}/>{/key}{/if}
  {#snippet plans()}
- {#if w.aim?.say&&!app.inside}<p class="aim"><b>目的{w.aim.from?.length?'':'（推測）'}</b>{w.aim.say}</p>{/if}
+ {#if w.aim?.say&&!app.inside}<p class="aim"><b>目的{w.aim.from?.length?'':'（推測）'}</b>{w.aim.say}{#each before as b}<span class="ago">{#if b.lacks}<b>前に届けた「{app.v.titleOf(b.item)}」で足りなかったこと</b>{b.lacks}{:else}<b>前に届けた「{app.v.titleOf(b.item)}」</b>足りない所はない{/if}</span>{/each}</p>{/if}
  {#if !app.single}
  {#key app.open}{#if app.inside}<details class="flow"><summary><Art kind={10}/><span>採用時の完成イメージ<small>{it.a?.name??''}</small></span></summary><Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/></details>{:else}<Picture w={w} {seeing} start={app.fixed?it.a?.name:w.pick?.name} current={app.fixed&&!app.ended?it.a?.name:''} pick={app.fixed||app.ended?'':w.pick?.name}/>{/if}{/key}
  {/if}
@@ -84,7 +86,7 @@
  </div>
 
 <style common>
- .aim{margin:12px 0 10px;padding:9px 13px;border-radius:14px;background:var(--cream);font-size:var(--size-text);line-height:1.5}.aim b{display:block;font-size:var(--size-small);color:var(--main)}
+ .aim{margin:12px 0 10px;padding:9px 13px;border-radius:14px;background:var(--cream);font-size:var(--size-text);line-height:1.5}.aim b{display:block;font-size:var(--size-small);color:var(--main)}.ago{display:block;margin-top:10px;padding-top:8px;border-top:2px solid var(--wire)}
  .list.end{margin:12px 0}.ended :global(.undo){flex:none}.ended p{flex:1;display:flex;align-items:center;margin:0;padding:12px 0 12px 14px;font-size:var(--size-text);line-height:1.55;color:var(--ink)}
  .ended p :global(svg){width:22px;height:22px;margin-right:9px;color:var(--main)}.flow{margin-top:18px;border:1px solid var(--line);border-radius:18px;background:var(--white);padding:0 14px}.flow[open]{padding-bottom:14px}
  .flow summary{display:flex;align-items:center;gap:11px;min-height:60px}.flow summary :global(svg){width:24px;height:24px}.flow summary span{flex:1;font-size:var(--size-body);font-weight:700;line-height:1.45}

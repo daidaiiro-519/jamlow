@@ -275,6 +275,9 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 				}
 			}
 		}
+		for _, why := range p.aimed(c, id, then) {
+			bad = append(bad, w.Path+"："+why)
+		}
 		// A picture that shows another range than the text would mislead.
 		if plan := then["plans"][id]; (c == "plans" || c == "items") && object(plan, "change") != nil && object(then["items"][id], "scope") != nil {
 			for _, n := range unpictured(object(then["items"][id], "scope"), plan) {
