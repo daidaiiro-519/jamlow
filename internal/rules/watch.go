@@ -174,6 +174,8 @@ func (s *State) sights(o Operation, w *Work) (l []Watched, said Conversation, te
 		// How long the stage took is known here, and not left to who did the work.
 		y.OK, y.Why, y.Done = &x.OK, talk[0].Say, o.T
 		y.Got = fmt.Sprintf("%s。「%s」の開始から%d分", got, y.Stage, max(0, o.T-y.At)/60000)
+		// The cause is looked for in the stage where it was seen, not where it was handed over.
+		y.Stage = w.Steps[min(max(w.Step, 0), len(w.Steps)-1)]
 		said, text = append(said, talk...), text+fmt.Sprintf("\n確かめた結果：「%s」%s（%s）", y.Say, word, y.Got)
 	}
 	return l, said, text, ""

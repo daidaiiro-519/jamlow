@@ -77,7 +77,7 @@ func TestAChangeIsLookedAtInTheNextRealWorkOnce(t *testing.T) {
 	c = work(s, "A", "finish", 67000)
 	done(t, s, c)
 	s.keep(t, c)
-	if l := s.find("A").Watched; len(l) != 1 || *l[0].OK || l[0].Of() != "H" || l[0].Done != 64000 {
+	if l := s.find("A").Watched; len(l) != 1 || *l[0].OK || l[0].Of() != "H" || l[0].Stage != "実装" || l[0].Done != 64000 {
 		t.Errorf("%+v", l)
 	}
 	if c := work(s, "B", "begin", 68000); len(c.Watch) != 0 {
