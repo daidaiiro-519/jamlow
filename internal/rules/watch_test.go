@@ -30,7 +30,7 @@ func approved(t *testing.T, s *State) {
 }
 
 func saw(s *State, do string, ok bool, at int64) Command {
-	return s.Work(Operation{Do: do, ID: "A", T: at, Watched: []Sight{{"H-1", ok, "2回目で通りました", Ref{Kind: OfCheck, Label: "go test：1回目に1件不合格"}}}})
+	return s.Work(Operation{Do: do, ID: "A", T: at, Watched: []Sight{{"H-1", ok, "2回目で通りました", &Ref{Kind: OfCheck, Label: "go test：1回目に1件不合格"}}}})
 }
 
 func TestAChangeIsLookedAtInTheNextRealWorkOnce(t *testing.T) {
@@ -134,5 +134,49 @@ func TestTuneTellsItWithTheEndOfTheWork(t *testing.T) {
 	proves(s, "A", 6000, 0)
 	if c = work(s, "A", "finish", 7000); !strings.Contains(c.Refused, "架空の題材を使わない") {
 		t.Errorf("%+v", c)
+	}
+}
+
+func TestAChangeMadeAgainIsLookedAtAgain(t *testing.T) {
+	s := reworked(t)
+	approved(t, s)
+	done(t, s, work(s, "A", "begin", 4000))
+	s.Sent["H"].DoneAt = 5000
+	s.find("H").Watch = []Watch{{"flow", "変更を2回に分ける"}}
+	c := work(s, "B", "begin", 6000)
+	if len(c.Watch) != 1 || c.Watch[0].Say != "変更を2回に分ける" {
+		t.Fatalf("%+v", c)
+	}
+	// A work that still held the one before gets it in its place.
+	delete(s.Doing, "B")
+	c = work(s, "A", "next", 7000)
+	if len(c.Watch) != 1 || c.Watch[0].Say != "変更を2回に分ける" {
+		t.Errorf("%+v", c)
+	}
+}
+
+func TestWhatCouldNotBeProvenCanBeTold(t *testing.T) {
+	s := reworked(t)
+	approved(t, s)
+	done(t, s, work(s, "A", "begin", 4000))
+	no := func(say string) Command {
+		return s.Work(Operation{Do: "beat", ID: "A", T: 5000, Watched: []Sight{{ID: "H-1", Say: say}}})
+	}
+	if c := no(""); c.Refused == "" {
+		t.Error("it has to be said what happened")
+	}
+	c := no("試す場面がなかった")
+	if w := c.Writes[0].Data.(Work); c.Refused != "" || !strings.Contains(c.Text, "できなかった（根拠の記録なし。") || len(w.Lines) != 0 || w.Watched[0].Why != "試す場面がなかった" {
+		t.Errorf("%+v", c)
+	}
+}
+
+func TestAnAnswerIsKeptOnce(t *testing.T) {
+	yes, l := true, []Watched{}
+	for n := range recalls + 5 {
+		l = once(l, []Watched{{ID: "H-1", At: int64(n), OK: &yes}, {ID: "H-1", At: int64(n), OK: &yes}, {ID: "H-2", At: int64(n)}})
+	}
+	if len(l) != recalls || l[0].At != 5 {
+		t.Errorf("%d %+v", len(l), l[0])
 	}
 }

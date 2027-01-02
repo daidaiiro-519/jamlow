@@ -41,7 +41,7 @@ type Sight struct {
 	ID   string `json:"id" jsonschema:"of watch, as it was returned"`
 	OK   bool   `json:"ok" jsonschema:"whether it was so. What cannot be proven by the work is false"`
 	Say  string `json:"say" jsonschema:"at most 30 letters: what became of it, said on the stage by who takes it"`
-	Data Ref    `json:"data" jsonschema:"what in this work proves it, as in talk"`
+	Data *Ref   `json:"data,omitempty" jsonschema:"what in this work proves it, as in talk. Left out only where ok is false and nothing was there to prove it"`
 }
 
 // watch checks what the next works are to look at.
@@ -61,24 +61,24 @@ func watch(l []Watch) ([]Watch, string) {
 }
 
 // watching adds to a work what its stage has to look at: what came with an
-// accepted change, and what no other work has got.
+// accepted change, and what no other work has got since. A change that was made
+// again after it was sent back is looked at again.
 func (s *State) watching(id string, w *Work, begins bool) {
 	if w.Merges() {
 		return
 	}
-	taken := map[string]bool{}
-	for _, x := range w.Watched {
-		taken[x.ID] = true
-	}
-	for _, e := range s.Entries {
-		for _, x := range e.Watched {
-			taken[x.ID] = true
+	taken := map[string]int64{}
+	note := func(l []Watched) {
+		for _, x := range l {
+			taken[x.ID] = max(taken[x.ID], x.At)
 		}
+	}
+	note(w.Watched)
+	for _, e := range s.Entries {
+		note(e.Watched)
 	}
 	for _, d := range s.Doing {
-		for _, x := range d.Watched {
-			taken[x.ID] = true
-		}
+		note(d.Watched)
 	}
 	on, _ := s.On(id)
 	who, room := w.Takers(on)[w.Step], watches
@@ -88,10 +88,12 @@ func (s *State) watching(id string, w *Work, begins bool) {
 		}
 		for n, x := range e.Watch {
 			key := fmt.Sprintf("%s-%d", e.ID, n+1)
-			if taken[key] || room == 0 || x.Who != who && !(x.Who == tune && begins) {
+			if at := taken[key]; at > 0 && at >= s.Sent[e.ID].DoneAt || room == 0 || x.Who != who && !(x.Who == tune && begins) {
 				continue
 			}
-			w.Watched, room = append(slices.Clone(w.Watched), Watched{ID: key, Say: x.Say, Stage: w.Steps[w.Step], At: w.Beat}), room-1
+			// What it still holds of the change before it was sent back is out of date.
+			left := slices.DeleteFunc(slices.Clone(w.Watched), func(y Watched) bool { return y.ID == key && y.OK == nil })
+			w.Watched, room = append(left, Watched{ID: key, Say: x.Say, Stage: w.Steps[w.Step], At: w.Beat}), room-1
 		}
 	}
 }
@@ -165,18 +167,42 @@ func (s *State) sights(o Operation, w *Work) (l []Watched, said Conversation, te
 		if !x.OK {
 			kind, word = "bad", "できなかった"
 		}
-		on, _ := s.On(o.ID)
-		talk, why := s.spoken(o.ID, []Line{{Who: w.Takers(on)[min(max(w.Step, 0), len(w.Steps)-1)], Say: x.Say, Kind: kind, Data: &x.Data}}, o.T+int64(len(said)))
-		if why != "" {
-			return nil, nil, "", why
+		got, talk := "根拠の記録なし", Conversation(nil)
+		if x.Data != nil || x.OK {
+			if x.Data == nil {
+				x.Data = &Ref{}
+			}
+			on, _ := s.On(o.ID)
+			var why string
+			if talk, why = s.spoken(o.ID, []Line{{Who: w.Takers(on)[min(max(w.Step, 0), len(w.Steps)-1)], Say: x.Say, Kind: kind, Data: x.Data}}, o.T+int64(len(said))); why != "" {
+				return nil, nil, "", why
+			}
+			got, _ = s.label(*talk[0].Data, !x.OK)
+			x.Say = talk[0].Say
+		} else if x.Say = trim(x.Say); x.Say == "" || utf8.RuneCountInString(x.Say) > letters {
+			// Nothing proves it, so that nobody says it on the stage either.
+			return nil, nil, "", fmt.Sprintf("%s の結果（say）を、1〜%d文字で指定してください。", x.ID, letters)
 		}
-		got, _ := s.label(*talk[0].Data, !x.OK)
 		// How long the stage took is known here, and not left to who did the work.
-		y.OK, y.Why, y.Done = &x.OK, talk[0].Say, o.T
+		y.OK, y.Why, y.Done = &x.OK, x.Say, o.T
 		y.Got = fmt.Sprintf("%s。「%s」の開始から%d分", got, y.Stage, max(0, o.T-y.At)/60000)
 		// The cause is looked for in the stage where it was seen, not where it was handed over.
 		y.Stage = w.Steps[min(max(w.Step, 0), len(w.Steps)-1)]
 		said, text = append(said, talk...), text+fmt.Sprintf("\n確かめた結果：「%s」%s（%s）", y.Say, word, y.Got)
 	}
 	return l, said, text, ""
+}
+
+// recalls is how many answers an item keeps.
+const recalls = 100
+
+// once adds answers to those the item had, each once.
+func once(had, more []Watched) []Watched {
+	l := slices.Clone(had)
+	for _, x := range more {
+		if x.OK != nil && !slices.ContainsFunc(l, func(y Watched) bool { return y.ID == x.ID && y.At == x.At }) {
+			l = append(l, x)
+		}
+	}
+	return l[max(0, len(l)-recalls):]
 }

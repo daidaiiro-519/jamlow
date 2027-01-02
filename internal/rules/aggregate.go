@@ -133,8 +133,8 @@ func (i *Item) told(more Conversation) []Write {
 		seen = i.work.Watched
 	}
 	// What nobody answered goes to another work.
-	if seen = slices.DeleteFunc(slices.Clone(seen), func(x Watched) bool { return x.OK == nil }); len(seen) > 0 {
-		d["watched"] = slices.Concat(i.entry.Watched, seen)
+	if slices.ContainsFunc(seen, func(x Watched) bool { return x.OK != nil }) {
+		d["watched"] = once(i.entry.Watched, seen)
 	}
 	if l = l.and(more); len(l) > 0 && !slices.Equal(l, i.entry.Lines) {
 		d["lines"] = l
