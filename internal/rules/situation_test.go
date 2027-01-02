@@ -237,6 +237,31 @@ func TestWhatContradictsIsNotStored(t *testing.T) {
 	}
 }
 
+// Two that wait for each other would wait for ever, and no time makes them stop.
+func TestNoneWaitsForItself(t *testing.T) {
+	s, n := load(t, waitingFor), load(t, waitingFor)
+	for _, x := range []*State{s, n} {
+		done(t, x, work(x, "D", "begin", 50))
+	}
+	s.find("B").After, n.find("B").After = []string{"D"}, []string{"D"}
+	s.find("C").After, n.find("C").After = []string{"B"}, []string{"B"}
+	for on, bad := range map[string]bool{"A": false, "B": true, "C": true} {
+		n.Doing["D"].Wait = &Wait{Text: "検証", At: 55, After: []string{on}}
+		if l := strings.Join(s.Broken(n, []string{"doing/D"}), "\n"); strings.Contains(l, "お互いに待つと") != bad {
+			t.Errorf("%s: %q", on, l)
+		}
+	}
+}
+
+// A result without a check for every condition goes back to the verification, which nobody has begun.
+func TestAResultThatLacksACheck(t *testing.T) {
+	s := load(t, waitingFor)
+	delete(s.Runs, "A")
+	if got := stands(s, "A", 11); got != "実装・待機中：これから検証" {
+		t.Error(got)
+	}
+}
+
 // What fits no stage is refused whoever asks for it, the person too: a screen can be an old one.
 func TestAPressThatFitsNoStage(t *testing.T) {
 	s := compared(load(t, two))

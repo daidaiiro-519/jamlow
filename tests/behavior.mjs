@@ -279,7 +279,7 @@ function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支�
   write(join(project,'.jamlow/page.json'),JSON.stringify({page:PAGE}));mkdirSync(join(project,'.git'))
   const save=()=>store(docs,at)
   const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],a[0]==='propose'?'--item':'--press',f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
-  if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan:{aim:{none:'目的は確認済み'},...plan}})
+  if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan:{aim:{none:'目的は確認済み'},checked:{blind:[{undone:'評価用の架空のデータ'}]},...plan}})
   const id=Object.keys(docs).find(p=>p.startsWith('items/'))?.slice(6);if(item)Object.assign(docs['items/'+id],item)
   if(state==='adopted'||state==='started')app('press',{do:'adopt',id,name:plan.pick.name})
   if(state==='started')docs['answers/'+id]={...docs['answers/'+id],step:1,note:'検索の関数を実装しています'}

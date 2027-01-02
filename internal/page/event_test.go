@@ -439,6 +439,34 @@ func TestWhatTheEventLeavesOutIsFinishedToo(t *testing.T) {
 	}
 }
 
+// The work that an adoption makes comes with it, but never back after the item went on without it.
+func TestAnEndedWorkDoesNotComeBack(t *testing.T) {
+	was := map[string]rules.Doc{"answers/P-01": {"answer": "一覧", "state": "open", "at": 1.0}}
+	writes := []rules.Write{
+		{Op: "set", Path: "answers/P-01", Data: rules.Doc{"answer": "一覧", "state": "working", "at": 5.0}},
+		{Op: "set", Path: "doing/P-01", Data: rules.Doc{"steps": []string{"実装"}, "step": 0, "at": 5.0, "beat": 5.0}},
+	}
+	kept, err := rules.Kept(rules.Event{At: 5, Kind: "adopt", By: "person", Of: "P-01"}, "", writes, was, true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var note struct{ Pending rules.Pending }
+	b, _ := json.Marshal(kept[0].Data)
+	if err := json.Unmarshal(b, &note); err != nil {
+		t.Fatal(err)
+	}
+	for state, want := range map[string]bool{"working": true, "check": false, "done": false} {
+		now := map[string]rules.Doc{"answers/P-01": {"answer": "一覧", "state": state, "at": 5.0}}
+		if state == "done" {
+			now["answers/P-01"]["doneAt"] = 9.0
+		}
+		got := slices.ContainsFunc(rules.Unfinished("P-01", note.Pending, now), func(w rules.Write) bool { return w.Path == "doing/P-01" })
+		if got != want {
+			t.Errorf("%s: %v", state, got)
+		}
+	}
+}
+
 // What an older version stored gets the work it told only by a number, once.
 func TestTheWorkOfAnOlderVersionIsMovedOnce(t *testing.T) {
 	said := func(id, more string) string {

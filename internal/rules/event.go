@@ -567,7 +567,13 @@ func Unfinished(of string, p Pending, now map[string]Doc) []Write {
 		switch kind, _, _ := strings.Cut(w.Path, "/"); kind {
 		case "doing":
 			// What somebody began since stays.
-			if old := now[w.Path]; w.Op == "delete" && old != nil || w.Op != "delete" && !later(old, w) {
+			switch old := now[w.Path]; {
+			case old == nil:
+				// Without the document it was never written, or it has ended since.
+				if w.Op != "delete" && p.Event.stillHolds(strings.TrimPrefix(w.Path, kind+"/"), now) {
+					l = append(l, w)
+				}
+			case w.Op == "delete" || !later(old, w):
 				l = append(l, w)
 			}
 			continue
@@ -590,6 +596,18 @@ func Unfinished(of string, p Pending, now map[string]Doc) []Write {
 		}
 	}
 	return append(l, update("events/"+of, Doc{"list": map[string]Event{p.ID: p.Event}, "pending": nil}))
+}
+
+// stillHolds tells that nobody changed the status of an item since this event
+// changed it, or was about to.
+func (x Event) stillHolds(id string, now map[string]Doc) bool {
+	path := "answers/" + id
+	n := slices.IndexFunc(x.Changes, func(c Changed) bool { return c.Path == path })
+	if n < 0 {
+		return false
+	}
+	is := MarkOf(path, now[path])
+	return is == x.Changes[n].From || is == x.Changes[n].To
 }
 
 // later tells that a work began after the one of this write.

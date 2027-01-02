@@ -88,6 +88,9 @@ func (s *State) unfit(next *State, id string, w *Work) string {
 			if x == id || next.find(x) == nil {
 				return "待つアイテム「" + x + "」が正しくありません。"
 			}
+			if next.waitsFor(x, id, nil) {
+				return "「" + next.title(x) + "」が、このアイテムの完了を待っています。お互いに待つと、どちらも進みません。"
+			}
 		}
 		if i := next.item(id); w.Wait.Begin {
 			if i.entry == nil || i.state() != "working" {
@@ -100,6 +103,23 @@ func (s *State) unfit(next *State, id string, w *Work) string {
 		}
 	}
 	return next.workable(id, w.Steps)
+}
+
+// waitsFor tells whether an item goes on only after another one is finished, on whatever way.
+func (s *State) waitsFor(id, other string, seen []string) bool {
+	if id == other {
+		return true
+	}
+	if slices.Contains(seen, id) {
+		return false
+	}
+	on, i := []string{}, s.item(id)
+	if w := i.going(); w != nil && w.Wait != nil {
+		on = w.Wait.After
+	} else if b := s.start(id); b != nil {
+		on = b.On
+	}
+	return slices.ContainsFunc(on, func(x string) bool { return s.waitsFor(x, other, append(seen, id)) })
 }
 
 func (s *State) wish(id string) *Wish {
