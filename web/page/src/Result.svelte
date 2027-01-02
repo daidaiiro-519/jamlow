@@ -1,6 +1,7 @@
 <script lang="ts">
  // What a check without a screen came to: what was really seen, the result itself, and what has not been checked.
  import Run from './Run.svelte'
+ import Untold from './Untold.svelte'
  import View,{pin} from './View.svelte'
  import {matches,type Run as RunOf} from './send'
  let {run,how='',see='',framed=false,shots}:{run?:RunOf;how?:string;see?:string;framed?:boolean;shots?:{[name:string]:string}}=$props()
@@ -10,6 +11,7 @@
 </script>
 <div class="result" class:framed>
  {#if run?.view}<View v={run.view} {shots} pins={run.points}/>{/if}
+ {#if run?.blind}<Untold list={[run.blind]}/>{/if}
  {#if !run&&!how}<p class="rest"><b>未検証</b>この条件は、まだ検証していません</p>
  {:else if ok&&run?.rows}<table><thead><tr><th>内容</th><th>表示</th><th>調査結果</th></tr></thead><tbody>{#each run.rows as r}<tr><th>{r.name}</th><td>{r.shown}</td><td class:ng={r.shown!==r.real}>{r.real} {r.shown===r.real?'✓':'✕'}</td></tr>{/each}</tbody></table>
  {:else if ok&&run?.points}<ol class="seen" aria-label="絵で確認できること">{#each run.points as p,i}<li><u aria-hidden="true">{pin(i)}</u><span>{p.text}</span></li>{/each}</ol>

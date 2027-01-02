@@ -80,6 +80,7 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 | 同じく、検証 | [details/live.md](details/live.md) |
 | 同じく、作り方のアイテムの、すべての段階 | [details/tune.md](details/tune.md) |
 | 案と受け入れ条件の文章ができて、人に示す前（使い方が変わる変更のとき） | [details/check.md](details/check.md) |
+| 案か検証結果の絵ができて、人に示す前 | [details/blind.md](details/blind.md) |
 | Jamlowを導入するとき、導入を途中から再開するとき | [details/setup.md](details/setup.md) |
 | 使用中の技術の脆弱性を検査するとき、その修正をマージするとき | [details/security.md](details/security.md) |
 | GitHubで届いたほかの人の要望を、追加するとき、返信するとき | [details/requests.md](details/requests.md) |
@@ -92,7 +93,7 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 | 画面か完成イメージを変更した後、人に見せる前 | [details/screen.md](details/screen.md) |
 | `list` が `principles`（プロダクトの原則）か `propose`（原則の追加案の対象）を返したとき | [details/principles.md](details/principles.md) |
 | 原則の追加案を考えるとき | [details/common.md](details/common.md) |
-| `list` が `playback`（6体の振り返り）か `proven` を返したとき、`work` が `handed` を返したとき | [details/playback.md](details/playback.md) |
+| `list` が `playback`（6体の振り返り）か `proven` を返したとき、`work` が `handed` を返したとき、段階の終わりの感想を書くとき | [details/playback.md](details/playback.md) |
 | `list` が `review`（作業のデータ）を返したとき、改善案を実装するとき | [details/usage.md](details/usage.md) |
 | プロダクトかハーネスの構成、使用中の技術を保存するとき | [details/structure.md](details/structure.md) |
 | どの用語を使うかを調べるとき | [details/words.md](details/words.md) |

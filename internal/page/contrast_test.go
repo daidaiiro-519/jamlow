@@ -45,7 +45,7 @@ func TestAnExpectedNumberGivesWayToTheMeasuredOne(t *testing.T) {
 		t.Error(got)
 	}
 	// The whole way: the item cannot be given to the person before the number is measured.
-	run := `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"label":"操作","act":"開く","want":"c","got":"c","at":1,"by":"確認"}],"inside":{"parts":["検索"],"how":[],"tech":[],"made":[],"keeps":[{"name":"画面","note":"比べた"}],"diff":{"was":{"says":"遅い","flow":[]},"now":{"says":"速い","flow":[]}%s}}}}` + "\n"
+	run := `{"id":"P-90","version":1,"data":{"list":[{"accept":0,"label":"操作","act":"開く","want":"c","got":"c","at":1,"by":"確認","blind":{"none":"文言だけの変更"}}],"inside":{"parts":["検索"],"how":[],"tech":[],"made":[],"keeps":[{"name":"画面","note":"比べた"}],"diff":{"was":{"says":"遅い","flow":[]},"now":{"says":"速い","flow":[]}%s}}}}` + "\n"
 	for more, refused := range map[string]bool{"": true, `,"scenes":[` + real + `]`: false} {
 		d := map[string]string{"items": one("P-90", "検索", `,"scope":{"change":["検索"],"keep":["画面"]}`), "plans": planned("P-90"), "answers": adopted("P-90", "working", ""), "runs": strings.Replace(run, "%s", more, 1)}
 		p := read(t, d)
