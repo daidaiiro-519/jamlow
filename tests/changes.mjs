@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {parseArgs} from 'node:util'
-import {BUILT,committed,stale} from '../plugins/built.mjs'
+import {WHOLE,committed,stale} from '../plugins/built.mjs'
 import {changes,pending} from '../web/page/changes.mjs'
 const SOURCE=/^(internal|cmd)\/(?!.*_test\.go$)|^go\.(mod|sum)$|^web\/page\/(?!checks\/|.*\.md$)/,READ=/^plugins\/jamlow\/(?!README\.md$|skills\/jamlow\/evals\/)/
 /** What is wrong with the repository at `root`. `from` is the commit that the branch started at. */
@@ -15,7 +15,7 @@ export function wrong(root,from,branch=''){
  if(list[0]?.version!==version)bad.push(`CHANGELOG.md の先頭の版（${list[0]?.version??'なし'}）が、プラグインの版（${version}）と違う`)
  if(from){const own=git('diff','--name-only','-z',from,'HEAD').split('\0').filter(Boolean),hand=committed(root,from)
   if(hand.length)bad.push(...hand.map(f=>`${f} は、マージの後に自動で作成するので、PRでは変更しない`),`「node plugins/build.mjs --undo」で元に戻してコミットする`)
-  const read=own.filter(f=>READ.test(f)&&!BUILT.includes(f)||f==='plugins/jamlow/.mcp.json'&&!hand.includes(f)),needed=read.length||hand.length||differ.length&&own.some(f=>SOURCE.test(f)),has=own.some(f=>/^changes\/(?!README\.md$)/.test(f)&&notes.files.includes(f))
+  const read=own.filter(f=>READ.test(f)&&!WHOLE.includes(f)&&!hand.includes(f)),needed=read.length||hand.length||differ.length&&own.some(f=>SOURCE.test(f)),has=own.some(f=>/^changes\/(?!README\.md$)/.test(f)&&notes.files.includes(f))
   if(needed&&!has)bad.push(`プラグインの内容が変わるのに、変更内容のファイルがない。${add}`)}
  else if(differ.length&&!notes.files.length)bad.push(...differ.map(f=>`${f} が、ソースから作成したファイルと異なる。${add}`))
  return{bad,count:notes.list.length,versions:list.length}

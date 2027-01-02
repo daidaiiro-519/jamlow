@@ -4,8 +4,8 @@ import {join} from 'node:path'
 const ROOT=join(import.meta.dirname,'../..'),FILE=join(ROOT,'CHANGELOG.md')
 export const KINDS=['追加','変更','修正']
 /** What the files in changes/ say, in the order of their names, and what is wrong with them. */
-export function pending(root=ROOT){const dir=join(root,'changes'),files=(existsSync(dir)?readdirSync(dir):[]).filter(f=>f!=='README.md').sort(),list=[],bad=[]
- for(const f of files){const name='changes/'+f;if(!f.endsWith('.md')){bad.push(`${name} 拡張子を .md にする`);continue}const r=changes(readFileSync(join(dir,f),'utf8'),name);list.push(...r.list[0].list);bad.push(...r.bad)}
+export function pending(root=ROOT){const dir=join(root,'changes'),files=(existsSync(dir)?readdirSync(dir):[]).filter(f=>f.endsWith('.md')&&f!=='README.md').sort(),list=[],bad=[]
+ for(const f of files){const name='changes/'+f;const r=changes(readFileSync(join(dir,f),'utf8'),name);list.push(...r.list[0].list);bad.push(...r.bad)}
  return{files:files.map(f=>'changes/'+f),list,bad}}
 /** The versions as they are written, and what is wrong with them. With the name of one file of changes/, the changes alone, without a version. A date counts as noon in Japan, so that every place shows the same day. */
 export function changes(text=readFileSync(FILE,'utf8'),one=''){

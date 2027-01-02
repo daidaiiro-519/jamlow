@@ -11,7 +11,8 @@ import {changes} from '../web/page/changes.mjs';
 import {undo} from './built.mjs';
 const root=join(import.meta.dirname,'..'),plugin=join(root,'plugins/jamlow'),app=join(plugin,'skills/jamlow/scripts');
 const shell=process.platform==='win32';
-if(process.argv.includes('--undo')){const l=undo(root,execFileSync('git',['merge-base','origin/main','HEAD'],{cwd:root,encoding:'utf8'}).trim());console.log(l.length?`元に戻したファイル：${l.join('、')}`:'変更されたファイルはない');process.exit()}
+if(process.argv.includes('--undo')){let from;try{from=execFileSync('git',['merge-base','origin/main','HEAD'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch{console.log('理由：mainから分かれた所が分からない。「git fetch origin main」の後に、もう一度実行する');process.exit(1)}
+ const l=undo(root,from);console.log(l.length?`元に戻したファイル：${l.join('、')}`:'変更されたファイルはない');process.exit()}
 if(!existsSync(join(root,'web/page/node_modules')))execFileSync('npm',['ci','--no-audit','--no-fund'],{cwd:join(root,'web/page'),stdio:'inherit',shell});
 execFileSync(process.execPath,[join(root,'web/page/format.mjs')],{stdio:'inherit'});
 // 導入と更新で、リポジトリを使わずに作成できるように、画面をプラグインに入れる。画面には、コミットの番号の代わりにプラグインの版を表示する。

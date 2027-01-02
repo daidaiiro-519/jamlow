@@ -40,7 +40,10 @@ jobs:
           started=$(git rev-parse HEAD)
           git add -A
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "$VERSION を作成"
-          git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$GITHUB_REF_NAME" && exit
-          # 作成の間に別のPRがマージされたときは、そのマージの実行が、まとめて作成する。
-          [ "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" != "$started" ] && echo "::notice::作成の間に $GITHUB_REF_NAME が進んだので、次の実行で作成する"
+          url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          git push "$url" "HEAD:$GITHUB_REF_NAME" && exit
+          # 作成の間に別のPRがマージされたときは、そのマージの実行が、まとめて作成する。ほかの理由で保存できなければ、不合格にする。
+          now=$(git ls-remote --exit-code "$url" "refs/heads/$GITHUB_REF_NAME")
+          if [ "${now%%[[:space:]]*}" = "$started" ]; then echo "::error::$GITHUB_REF_NAME に保存できない"; exit 1; fi
+          echo "::notice::作成の間に $GITHUB_REF_NAME が進んだので、次の実行で作成する"
         env: {VERSION: '${{ steps.make.outputs.version }}', TOKEN: '${{ github.token }}'}
