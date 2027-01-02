@@ -14,5 +14,5 @@ test('正解の例を保存でき、基準をすべて満たすと、合格で�
 test('アプリが保存を拒否する値を、使用できる値と一緒に伝える',async()=>{const[why,...more]=await told(idea('時間'),{item:'items/'});assert.match(why,/^保存できない：.*単位：使用できる値は、/);assert.equal(more.length,0)})
 test('正解の例でも満たせない基準の名前を伝える',async()=>assert.deepEqual(await told(idea(),{item:'items/',time:'"unit":"秒"'}),['正解の例でも満たせない基準：time']))
 test('基準を変更した依頼と新しい依頼にだけ、正解の例を求める',()=>{
- const cases={kept:{watch:{a:'x'}},changed:{watch:{a:'y'}},added:{store:'z'},spoken:{},shown:{watch:{a:'x'}}},now=" 'kept':{1}\n 'changed':{2}\n 'added':{3}\n 'spoken':{4}\n 'shown':{5}",before=" 'kept':{1}\n 'changed':{1}"
- assert.deepEqual(lacking(cases,Object.keys(cases),before,now,{shown:[]}),['changed','added'],'変更のない依頼、保存の基準がない依頼、例がある依頼には求めない')})
+ const cases={kept:{watch:{a:'x'}},changed:{watch:{a:'y'}},added:{store:'z'},spoken:{},shown:{watch:{a:'x'}}},work="const WORKS={\n 'changed':{0}\n}\nconst CASES={\n",now=work+" 'kept':{1}\n 'changed':{2}\n 'added':{3}\n 'spoken':{4}\n 'shown':{5}",before=work+" 'kept':{1}\n 'changed':{1}"
+ assert.deepEqual(lacking(cases,Object.keys(cases),before,now,{shown:[]}),['changed','added'],'変更のない依頼、保存の基準がない依頼、例がある依頼には求めない。ほかの一覧の同じ名前とは比べない')})

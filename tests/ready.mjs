@@ -18,14 +18,17 @@ export const RIGHT={
 /** What `watch` and `store` of a case look for, which is what a stored right answer has to satisfy. */
 const looks=c=>[...Object.entries(c.watch??{}),...[c.store??[]].flat().map((p,i)=>[i?`stored-${i+1}`:'stored',p])]
 /** The line of a case in the source, where its criteria are written. */
-const line=(source,id)=>source.split('\n').find(l=>l.trimStart().startsWith(`'${id}':`))?.trim()
+const line=(source,id)=>source.slice(source.indexOf('\nconst CASES=')).split('\n').find(l=>l.trimStart().startsWith(`'${id}':`))?.trim()
 /** The requests that need a right answer and have none: those whose criteria are not the ones of before. */
 export const lacking=(cases,ids,before,now,right=RIGHT)=>ids.filter(id=>!right[id]&&looks(cases[id]).length&&line(now,id)!==line(before,id))
 
 /** The database of the evaluation (tests/pagedata.mjs), called as Claude calls it. */
 function database(data,project){
  const p=spawn(process.execPath,[join(import.meta.dirname,'pagedata.mjs'),data],{env:{PATH:process.env.PATH,CLAUDE_PROJECT_DIR:project,SIDE:'正解の例'},cwd:project,stdio:['pipe','pipe','inherit']}),waits=new Map();let n=0
- createInterface({input:p.stdout}).on('line',l=>{const m=JSON.parse(l),[done,failed]=waits.get(m.id),text=m.result.content[0].text;if(m.result.isError)failed(Error(text));else done(JSON.parse(text))})
+ // A question without an answer would wait for ever.
+ const gone=()=>{for(const[,failed]of waits.values())failed(Error('評価用のデータベースが終了した'));waits.clear()}
+ p.on('error',gone).on('close',gone);p.stdin.on('error',gone)
+ createInterface({input:p.stdout}).on('line',l=>{const m=JSON.parse(l),[done,failed]=waits.get(m.id),text=m.result.content[0].text;waits.delete(m.id);if(m.result.isError)failed(Error(text));else done(JSON.parse(text))})
  return{call:(name,args)=>new Promise((...to)=>{waits.set(++n,to);p.stdin.write(JSON.stringify({jsonrpc:'2.0',id:n,method:'tools/call',params:{name,arguments:args}})+'\n')}),end:()=>p.kill()}}
 const KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','events','product','doing','remarks'],GIVEN={propose:'--item',store:'--docs',press:'--press',work:'--work'}
 
