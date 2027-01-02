@@ -1,3 +1,4 @@
+console.log('FAIL 試行：わざと不合格にする');process.exit(1);
 // An achieved goal: the way leads to the flag, the character stands right beside it, and the button below keeps its distance. flag.js [BUILD]
 const{chromium}=require('playwright');const fs=require('fs');const R=process.argv[2]||require('./at').OUT,src=fs.readFileSync(__dirname+'/zero.js','utf8'),K=require('./at').DATA;
 const D0={};for(const c of fs.readdirSync(K))D0[c]=Object.fromEntries(fs.readdirSync(K+c).map(f=>[f.slice(0,-5),JSON.parse(fs.readFileSync(K+c+'/'+f))]));

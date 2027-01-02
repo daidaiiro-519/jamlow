@@ -46,6 +46,8 @@ jobs:
       - name: 画面に関係する変更の確認
         id: list
         run: node tests/run.mjs --only 画面 --list ${BASE:+--base "$BASE"}
+      - name: 試行：配信元への接続を止める
+        run: for h in azure.archive.ubuntu.com archive.ubuntu.com security.ubuntu.com ports.ubuntu.com mirrors.edge.kernel.org cdn.playwright.dev playwright.download.prss.microsoft.com; do echo "127.0.0.1 $h" | sudo tee -a /etc/hosts; done; if curl -sSm 5 http://azure.archive.ubuntu.com/; then exit 1; fi
       - uses: ./.github/actions/prepare
         if: steps.list.outputs.needed == 'true'
       - name: 検査
