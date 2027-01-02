@@ -37,8 +37,9 @@ func (p *Page) products() (string, []Sibling) {
 	return field(doc, "name"), l
 }
 
-// Publish is a file to publish to the widget.
+// Publish is a file to publish to the page or to the widget.
 type Publish struct {
+	To   string `json:"to,omitempty" jsonschema:"the link of the artifact"`
 	As   string `json:"as"`
 	Path string `json:"path" jsonschema:"absolute path of the file"`
 }
@@ -163,7 +164,7 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []Publish{{"data.json", filepath.Join(dir, "data.json")}}
+	out := []Publish{{As: "data.json", Path: filepath.Join(dir, "data.json")}}
 	if err = os.WriteFile(out[0].Path, body, 0o644); err != nil {
 		return nil, err
 	}
@@ -186,7 +187,7 @@ func Together(part, live, code string, stop bool) ([]Publish, error) {
 			return nil, err
 		}
 	}
-	out = append(out, Publish{"widget.js", filepath.Join(dir, "widget.js")})
+	out = append(out, Publish{As: "widget.js", Path: filepath.Join(dir, "widget.js")})
 	return out, os.WriteFile(out[1].Path, bytes.Replace(js, []byte(named), []byte("const PRODUCTS = "+string(list)+";"), 1), 0o644)
 }
 

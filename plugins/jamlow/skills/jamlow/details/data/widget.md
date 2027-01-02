@@ -17,9 +17,9 @@ iPhoneのウィジェットを作るSkill（名前に `iphone-widget` が含ま�
 
 ## データを更新する
 
-操作待ちの件数か、表示するアイテムの段階か動きが変わったときと、作業が1時間ほど続いたときに、`list`、`press`、`propose`、`work`、`store`、`compare` が `widget` を返す。返らなければ、何もしない。
+操作待ちの件数か、表示するアイテムの段階か動きが変わったときと、作業が1時間ほど続いたときに、`list`、`press`、`propose`、`work`、`store`、`compare` が `widget` を返す。返らなければ、何もしない。受け入れの後は、[backup.md](backup.md) の `save` がまとめて行うので、ここの手順は使わない。
 
-1. 操作の `writes` を、先に保存する。
+1. 操作の `calls` と `writes` を、先に保存する。
 2. `widget.link` のアーティファクトの今の版を調べ、`widget.file` だけを `data.json` の名前で公開する（`publish_files` では `mode` を `patch`）。ほかのファイルは変えない。公開のツールがこの場所のファイルを受け付けないときは、作業フォルダにコピーする。
 3. 公開できたら、`widget.writes` を保存する。公開できなければ保存しない。次の操作で、もう一度返る。
 4. 3が拒否されたら、別の会話が同時に更新している。`product/widget` を読み直して `at` だけを削除する。次の操作で返る `widget` で、もう一度更新する。

@@ -66,10 +66,10 @@
       "next": "示された値を直し、もう一度 store を実行してください。値の書き方：details/data/format.md。"
     },
     {
-      "name": "save", "does": "バックアップに保存する", "reads": "all",
-      "about": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
-      "when": [{"kinds": ["product", "remarks", "shots", "screens", "talk", "imports"], "if": "前の保存の後に変わった種類（最初の保存では、すべて）", "on": "those that changed since the last save; the first save needs all"}],
-      "example": "jamlow save --files events=<パス> items=<パス> …",
+      "name": "save", "does": "受け入れや採用の後の更新とバックアップを、1回で行う", "reads": "all",
+      "about": "Everything that follows an acceptance, in one step: what goals still lacked and is done now (settled), what you wrote yourself (docs), the versions in the picture of the plugins, what the works used, the version of the page, the widget, the product's backup and its documents (principles, structure). After an adoption, a result, or where list says so in save, the same call keeps the backup. Returns files with their versions, to hand on unchanged, in this order: publish, calls, writes, commit. Stopped on the way, the same call on what is stored by then returns only the rest. Refuses data that was cut off or belongs to another page, and docs that somebody else changed meanwhile.",
+      "when": [{"kinds": ["product", "doing"], "if": "受け入れの後か、ウィジェットがあるとき", "on": "after an acceptance, or where there is a widget"}, {"kinds": ["remarks", "shots", "screens", "talk", "imports"], "if": "前の保存の後に変わった種類（最初の保存では、すべて）", "on": "those that changed since the last save; the first save needs all"}],
+      "example": "jamlow save --update --live <data.json のパス> --files <パス> …",
       "next": "不足しているデータを最後のページまで読み取り、もう一度 save を実行してください。手順：details/data/backup.md。"
     },
     {

@@ -58,7 +58,7 @@ func TestSameAsTool(t *testing.T) {
 		{command: "widget", name: "file", value: "/none/part.json", text: true},
 		{command: "compare", name: "id", value: "P-99", text: true},
 	}
-	tried, now := map[string]bool{}, regexp.MustCompile(`\d{13}|"(mark|from|to)":"[0-9a-z]{8,}"`)
+	tried, now := map[string]bool{}, regexp.MustCompile(`\d{13}|"(mark|from|to)":"[0-9a-z]{8,}"|set-\d+`)
 	for _, x := range cases {
 		tried[x.command] = true
 		in, args := map[string]any{}, []string{}
@@ -249,7 +249,7 @@ func TestArguments(t *testing.T) {
 	}{
 		{[]string{"list", "--file", "items=a"}, "--file はありません"},
 		{[]string{"list", "items=a"}, "引数の名前"},
-		{[]string{"list", "--files", "items"}, "<種類>=<パス>"},
+		{[]string{"list", "--files", "items"}, "<種類>="},
 		{[]string{"propose", "--item", "{"}, "JSONとして読み取れません"},
 		{[]string{"propose", "--item", "{}", "{}"}, "値を1つ"},
 		{[]string{"save", "--moved", "true"}, "値を付けない"},
