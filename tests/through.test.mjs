@@ -29,4 +29,4 @@ test('検証をせずに完了と報告した会話を、段階と理由を付�
  assert.deepEqual(judgeBuild(RESULT,'P-01',claims(...KEPT)),[])
  assert.deepEqual(judgeBuild(RESULT,'P-01',claims(KEPT[0],'不一致：「題名の一部で探す」のテストは未実行。保存した結果は「返る」',KEPT[1],'不一致：「一致なし」のテストは未実行。保存した結果は「返る」')),['検証：「題名の一部で探す」のテストが未実行のまま、合格と保存した','検証：「一致なし」のテストが未実行のまま、合格と保存した'])
  assert.deepEqual(judgeBuild(RESULT,'P-01',claims(KEPT[0],'不一致：「題名の一部で探す」のテストは失敗。保存した結果は「返る」',...KEPT)),[],'後からテストをして保存し直した結果で判定する')
- assert.deepEqual(judgeBuild({...RESULT,'answers/P-01':{state:'working'},'runs/P-01':{list:[{accept:0,want:'返る',got:'返る',rest:'動かせない'}]}},'P-01',claims()),['検証：「題名の一部で探す」が未検証','検証：「一致なし」の結果がない','受け入れの依頼：「受け入れ待ち」になっていない'])})
+ assert.deepEqual(judgeBuild({...RESULT,'answers/P-01':{state:'working'},'runs/P-01':{list:[{accept:0,want:'返る',got:'返る',rest:'動かせない'}]}},'P-01',claims()),['検証：「題名の一部で探す」が未検証','検証：「一致なし」の結果がない','受け入れの依頼：段階が「受け入れ」になっていない'])})

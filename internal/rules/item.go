@@ -26,6 +26,10 @@ func (s *State) Adopt(id, name, reason string, olds, folds []string, t int64) Co
 	if left := append(s.Uncompared(id), s.outdated(id)...); len(left) > 0 {
 		return no("「" + s.title(left[0]) + "」との重複を照合していません。")
 	}
+	// Another plan can take its place at every stage, and the making begins again. The same one is in force already.
+	if at := s.item(id).Stage(); s.stands(id) && s.Sent[id].Answer == p.Name {
+		return no("この案は採用済みで、「" + stages[at] + "」の段階です。")
+	}
 	for _, x := range s.Clash(id, p.Name) {
 		if !slices.Contains(olds, x) {
 			return no("過去の採用「" + s.title(x) + "」と矛盾しています。")

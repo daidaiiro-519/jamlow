@@ -237,6 +237,16 @@ func TestWhatContradictsIsNotStored(t *testing.T) {
 	}
 }
 
+// What fits no stage is refused whoever asks for it, the person too: a screen can be an old one.
+func TestAPressThatFitsNoStage(t *testing.T) {
+	s := compared(load(t, two))
+	refused(t, s.Resume("B", "実装", now), "再開する作業がありません")
+	done(t, s, s.Adopt("B", "一覧", "", nil, nil, now))
+	refused(t, s.Adopt("B", "一覧", "", nil, nil, now+1), "採用済みで、「実装」の段階です")
+	s.Sent["B"].State = "done"
+	refused(t, s.Adopt("B", "一覧", "", nil, nil, now+1), "採用済みで、「完了」の段階です")
+}
+
 // A plan that was compared says why it is made again, and no time makes it stop.
 func TestAPlanToCompareAgainSaysWhy(t *testing.T) {
 	s := compared(load(t, two))
