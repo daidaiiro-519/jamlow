@@ -11,7 +11,7 @@ const waitingFor = `{"words":{
  "B":{"ask":"要望の受付","answers":[{"name":"案","said":"受け付ける"}],"accept":[{"name":"届く"}]},
  "C":{"ask":"使い方の説明","answers":[{"name":"案","said":"説明する"}],"accept":[{"name":"読める"}]},
  "D":{"ask":"色の変更","answers":[{"name":"案","said":"変える"}],"accept":[{"name":"青い"}]}},
-"sent":{"A":{"answer":"案","at":10,"state":"check","step":2},"B":{"answer":"案","at":20,"state":"working","step":0},"C":{"answer":"案","at":30,"state":"working","step":0},"D":{"answer":"案","at":40,"state":"working","step":0}},
+"sent":{"A":{"answer":"案","at":10,"state":"check"},"B":{"answer":"案","at":20,"state":"working"},"C":{"answer":"案","at":30,"state":"working"},"D":{"answer":"案","at":40,"state":"working"}},
 "runs":{"A":{"list":[{"accept":0,"want":"出る","got":"出る"}]}},"order":{"ids":["C","B"]},"goals":{},"entries":[
  {"id":"A","at":1},{"id":"B","at":1,"after":["A"]},{"id":"C","at":1,"after":["A"]},{"id":"D","at":1}]}`
 
@@ -20,7 +20,7 @@ var accepted = Press{Do: "step", ID: "A", What: "accept", T: 60}
 
 func began(t *testing.T, s *State, id string, on int, ask string, at int64) {
 	t.Helper()
-	b := s.Facts().Starts[id]
+	b := s.Facts(now).Starts[id]
 	if len(b.On) != on || !strings.Contains(b.Ask, ask) || (ask == "") != (b.Ask == "") || b.At != at {
 		t.Errorf("%s: %+v", id, b)
 	}
@@ -30,7 +30,7 @@ func TestAnAcceptanceLetsTheWorkBeginThatWaitedForIt(t *testing.T) {
 	s := load(t, waitingFor)
 	began(t, s, "B", 1, "", 20)
 	began(t, s, "D", 0, "", 40)
-	if l := s.Facts().Starts["B"].Line; l != "「公開」の完了後に開始" {
+	if l := s.Facts(now).Starts["B"].Line; l != "「公開」の完了後に開始" {
 		t.Error(l)
 	}
 	refused(t, work(s, "B", "begin", 50), "「公開」の完了後に開始")
@@ -43,9 +43,9 @@ func TestAnAcceptanceLetsTheWorkBeginThatWaitedForIt(t *testing.T) {
 	began(t, s, "B", 0, "", 60)
 	done(t, s, work(s, "B", "begin", 70))
 	done(t, s, work(s, "C", "begin", 70))
-	status(t, s, "B", "実装中")
-	status(t, s, "C", "実装中")
-	if _, is := s.Facts().Starts["B"]; is {
+	status(t, s, "B", "実装")
+	status(t, s, "C", "実装")
+	if _, is := s.Facts(now).Starts["B"]; is {
 		t.Error("it has begun")
 	}
 }
@@ -78,7 +78,7 @@ func TestWhatIsNeverCompletedAsksThePerson(t *testing.T) {
 
 	// Taken in by another item, it is completed with that one.
 	s.find("A").Merged = &Merged{Into: "D", Kind: "in", At: 80}
-	if b := s.Facts().Starts["C"]; b.Line != "「色の変更」の完了後に開始" {
+	if b := s.Facts(now).Starts["C"]; b.Line != "「色の変更」の完了後に開始" {
 		t.Errorf("%+v", b)
 	}
 	s.Sent["D"].State, s.Sent["D"].DoneAt = "done", 95

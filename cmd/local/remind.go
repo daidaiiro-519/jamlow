@@ -164,7 +164,7 @@ func ends(b []byte, now time.Time) string {
 	if len(l) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("Jamlow：%s は、画面で作業中のままです。doing/<ID> を読み、次のどれかを work で保存してから、応答を終えてください。人の操作を待つ：wait に text。GitHubの検査やほかの作業を待つ：wait に text（待つ物の名前）と minutes（状況を確認するまでの分数、1〜60）。別の会話などで作業が続く：beat に minutes。minutes を付けたら、その時刻に自分を再開する予定を入れ、終わっていなければ minutes を付けて更新します。作業が終わっていれば finish か end。直せない失敗か未検証が残って進められないときは、保存した結果を変えずに、そのまま終えてください。doing/<ID> がなければ、更新は不要です。", strings.Join(l, "、"))
+	return fmt.Sprintf("Jamlow：%s は、画面で作業中のままです。doing/<ID> を読み、次のどれかを work で保存してから、応答を終えてください。人の操作を待つ：wait に text。GitHubの検査やほかの作業を待つ：wait に text（待つ物の名前）と minutes（状況を確認するまでの分数、1〜60）。ほかのアイテムの完了を待つ：wait に text（完了後に行うこと）と、after（ID）か count（件数）。別の会話などで作業が続く：beat に minutes。minutes を付けたら、その時刻に自分を再開する予定を入れ、終わっていなければ minutes を付けて更新します。作業が終わっていれば finish か end。直せない失敗か未検証が残って進められないときは、保存した結果を変えずに、そのまま終えてください。doing/<ID> がなければ、更新は不要です。", strings.Join(l, "、"))
 }
 
 // once names the open works that were not asked about since their last write,
@@ -303,6 +303,11 @@ func note(v any, all map[string]going, now int64) {
 			}
 			if v, there := data["wait"]; there {
 				wait, _ := v.(map[string]any)
+				if wait["begin"] == true {
+					// Adopted, and nobody has begun it: it is no work of this conversation.
+					delete(all, id)
+					return
+				}
 				until, _ := wait["until"].(float64)
 				w.Waits, w.Until = wait["text"] != nil && until == 0, int64(until)
 			}

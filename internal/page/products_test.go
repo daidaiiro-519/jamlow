@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/daidaiiro-519/jamlow/internal/format"
-	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
 const books, arts = "https://claude.ai/artifact/library", "https://claude.ai/artifact/museum"
@@ -51,7 +50,7 @@ func together(t *testing.T, part, live string, stop bool) (shownAll, string) {
 // What one conversation publishes leaves the other products as they are.
 func TestTheOtherProductsStay(t *testing.T) {
 	other := `"others":[{"name":"図書館","page":"` + books + `"}]`
-	first := `{"at":"2027-06-01T01:00:00Z","page":"` + books + `","wait":1,"you":[{"id":"P-1","title":"検索","status":"採用待ち","who":"mix"}],"play":[]}`
+	first := `{"at":"2027-06-01T01:00:00Z","page":"` + books + `","wait":1,"you":[{"id":"P-1","title":"検索","status":"採用・操作待ち","who":"mix"}],"play":[]}`
 	// The second product joins: its name can be chosen, and the first stays first.
 	d, js := together(t, `{"name":"美術館","at":"2027-06-02T01:00:00Z","page":"`+arts+`","wait":0,"you":[],"play":[],`+other+`}`, first, false)
 	if len(d.Products) != 2 || d.Products[0].Name != "図書館" || d.Products[0].Wait != 1 || d.Products[1].Name != "美術館" || d.Products[1].Others != nil || d.At != "2027-06-02T01:00:00Z" {
@@ -183,8 +182,8 @@ func TestManyProductsFit(t *testing.T) {
 	for i := range 12 {
 		f := feed{Name: strings.Repeat("長", 19) + string(rune('a'+i)), Page: arts, Wait: 30}
 		for range shown {
-			f.You = append(f.You, rules.Moving{ID: "P-10", Title: strings.Repeat("長", told), Status: "受け入れ待ち", Who: "live"})
-			f.Play = append(f.Play, rules.Moving{ID: "P-10", Title: strings.Repeat("長", told), Status: "実装中", Who: "flow"})
+			f.You = append(f.You, tile{ID: "P-10", Title: strings.Repeat("長", told), Status: "受け入れ・操作待ち", Who: "live"})
+			f.Play = append(f.Play, tile{ID: "P-10", Title: strings.Repeat("長", told), Status: "実装・作業中", Who: "flow"})
 		}
 		all = append(all, f)
 	}

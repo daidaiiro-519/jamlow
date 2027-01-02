@@ -372,7 +372,7 @@ func (p *Page) Compared(id string, with []string, t int64) (Result, error) {
 	}
 	open := ""
 	if st := p.rules.Sent[id]; st != nil && st.State == "redo" && len(all) == 0 {
-		open = "新しい案の依頼が残っています。案を作成したら、work の begin と end で「採用待ち」に戻してください。"
+		open = "新しい案の依頼が残っています。案を作成したら、work の begin と end で「採用」の段階に戻してください。"
 	}
 	if len(kept) > 0 && len(left) == 0 {
 		all = append(all, Write{Op: "update", Path: "items/" + id, Data: kept})

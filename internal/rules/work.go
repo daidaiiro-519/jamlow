@@ -147,8 +147,11 @@ func (s *State) Resume(id, stage string, t int64) Command {
 	if !merging && !s.open(id) && !(s.state(id) == "check" && s.item(id).Stage() != Checking) {
 		return no("このアイテムは、作業中ではありません。")
 	}
+	if !merging && s.item(id).Stage() == Choosing {
+		return no("「" + s.title(id) + "」は、採用する案の判断を待っているため、再開する作業がありません。")
+	}
 	say := "「" + s.title(id) + "」の作業を再開してください。"
-	d := Doc{"asked": t, "stage": "開始前"}
+	d := Doc{"asked": t, "stage": "実装の開始"}
 	if b := s.start(id); b != nil {
 		// Whoever lets it begin does not wait for anything any more, and it had not stopped.
 		if !b.Ready() {

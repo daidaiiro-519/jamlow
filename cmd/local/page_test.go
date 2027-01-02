@@ -128,7 +128,7 @@ func TestHookStartsWithTheLastSave(t *testing.T) {
 	put(".jamlow/backup.json", `{"folder":".jamlow/data"}`)
 	put(".jamlow/data/items/P-01.json", `{"title":"本の検索","kind":"product","trouble":"本が見つからない。","rank":"毎日使うため","at":1767225600000}`)
 	put(".jamlow/data/product/principles.json", `{"list":[{"id":"PR-01","name":"文字は14px以上にする","short":"文字","text":"本文も注記も14px以上にする。","at":1767000000001,"added":1767000000002}]}`)
-	for _, want := range []string{"続きを始める", "P-01 本の検索（案の作成待ち）", "PR-01 文字は14px以上にする", "additionalContext"} {
+	for _, want := range []string{"続きを始める", "P-01 本の検索（案の作成）", "PR-01 文字は14px以上にする", "additionalContext"} {
 		if s := say("Skill", "jamlow:jamlow"); !strings.Contains(s, want) {
 			t.Errorf("%s is missing: %s", want, s)
 		}

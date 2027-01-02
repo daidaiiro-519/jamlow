@@ -84,7 +84,7 @@ func (p *Page) undrawnRuns(id string, then backup.Data) (bad []string) {
 		return nil // The faults of the form are told elsewhere.
 	}
 	runs := array(then["runs"][id], "list")
-	for n, at := range s.Facts().Proof[id] {
+	for n, at := range s.Facts(0).Proof[id] {
 		if at < 0 || at >= len(runs) {
 			continue
 		}

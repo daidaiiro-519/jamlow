@@ -7,8 +7,9 @@
  import {go,openFrom,openSide} from '../go.svelte'
  import {app} from '../state.svelte'
  import {resume} from '../act.svelte'
- import {count,does,members,sessionName,type Member,type Work} from '../session'
- import {BREAK,eventsOf,firstOf,markOf,roundOf,stateOf,ticketsOf,type Ticket} from '../stage'
+ import {count,does,lineOf,members,sessionName,type Member,type Work} from '../session'
+ import {acts} from '../statuses'
+ import {BREAK,eventsOf,firstOf,returned,roundOf,signOf,ticketsOf,type Ticket} from '../stage'
  import Myself from '../Myself.svelte'
  import Stage from '../Stage.svelte'
  import Made from '../Ticket.svelte'
@@ -21,27 +22,28 @@
  // The order of the turns stays while works move on, so that none is passed over.
  const order=$derived(round.map(t=>t.id).sort()),next=()=>{at=order[(order.indexOf(chosen?.id??'')+1)%order.length]}
  // Every sign that takes its turn is there, so that the longest name sets the height and nothing below moves.
- const sign=$derived(chosen?(turns?round:[chosen]).map(t=>({id:t.id,title:t.title,says:stateOf(t,eventsOf(t.id,from),app.clock)})):[{id:'',title:'休憩中',says:'進行中の作業はありません'}])
- const alert=$derived(([['操作待ち',count(app.works,'you')],['更新なし',count(app.works,'stop')]] as [string,number][]).find(x=>x[1])),soft=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto' as const:'smooth' as const
+ const sign=$derived(chosen?(turns?round:[chosen]).map(t=>({id:t.id,title:t.title,says:signOf(t,app.clock)})):[{id:'',title:'休憩中',says:'進行中の作業はありません'}])
+ const alert=$derived(acts.slice(0,2).map(a=>[a.name,count(app.works,a.act)] as const).find(x=>x[1])),soft=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto' as const:'smooth' as const
  const jump=()=>{who='';void tick().then(()=>document.querySelector('.group1')?.scrollIntoView({behavior:soft(),block:'start'}))}
  const show=(id:string)=>{held=id;scrollTo({top:0,behavior:soft()})}
  const of=(m:Member)=>app.works.filter(w=>w.who===m)
  const shown=$derived(who?of(who):app.works),on=(w:Ticket)=>tickets.some(t=>t.id===w.id)
  // What takes its turn on the stage always has its ticket in sight.
- const idle=$derived(shown.filter(w=>w.state==='wait').sort((a,b)=>+on(b)-+on(a))),some=$derived(all||who?idle:idle.slice(0,Math.max(3,idle.filter(on).length)))
- const done=$derived(who?[]:tickets.filter(t=>t.state==='done'))
- const lineOf=(w:Ticket)=>{const t=tickets.find(t=>t.id===w.id);return t?.state==='done'?'完了':w.turn?w.line:`${members[w.who].name}・${t&&markOf(t,eventsOf(t.id,from))==='差し戻し'?'差し戻し・':''}${w.line}`}
+ // Of those that only wait to be begun, the first few stand for the rest.
+ const holds=$derived(shown.filter(w=>w.act==='hold').sort((a,b)=>+!!a.begin-+!!b.begin||+on(b)-+on(a))),some=$derived(all||who?holds:holds.slice(0,Math.max(3,holds.filter(w=>!w.begin||on(w)).length)))
+ const done=$derived(who?[]:tickets.filter(t=>t.act==='done'))
+ const line=(w:Ticket)=>{const t=tickets.find(t=>t.id===w.id);return w.act==='done'?w.status:lineOf(w as Work,app.clock,t&&returned(t,eventsOf(t.id,from))?'差し戻し':'')}
  // A goal and a wish have no screen of their own under their id: the goal's screen, and the home with the wishes.
  const open=(w:Ticket)=>{app.kind=w.kind;if(w.to==='goal')openFrom('goal');else if(w.to)openFrom(w.to);else go('')}
  playing()
 </script>
-{#snippet group(name:string,l:Ticket[],n=l.length,you=false)}{#if n}<h2 class="group1" class:you>{name} {n}件</h2><div class="tickets">{#each l as w (w.id)}<Made id={w.id} title={w.title} work={w.state==='done'?undefined:w as Work} line={lineOf(w)} late={w.state==='stop'} on={chosen?.id===w.id} onclick={on(w)?()=>show(w.id):undefined}>{#if w.turn}<button class="act" onclick={()=>open(w)}>{does[w.turn]}</button>{:else if w.asked}<small class="act" role="status">{w.begin?'開始':'再開'}を依頼済み</small>{:else if w.asked===false&&w.state==='stop'}<button class="act" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>resume(w.task,e,w.id)}>{w.begin?'開始':'再開'}を依頼</button>{/if}</Made>{/each}</div>{/if}{/snippet}
+{#snippet group(name:string,l:Ticket[],n=l.length,you=false)}{#if n}<h2 class="group1" class:you>{name} {n}件</h2><div class="tickets">{#each l as w (w.id)}<Made id={w.id} title={w.title} work={w.act==='done'?undefined:w as Work} line={line(w)} late={w.act==='stop'} on={chosen?.id===w.id} onclick={on(w)?()=>show(w.id):undefined}>{#if w.turn}<button class="act" onclick={()=>open(w)}>{does[w.turn]}</button>{:else if w.act==='stop'&&w.asked}<small class="act" role="status">{w.begin?'開始':'再開'}を依頼済み</small>{:else if w.act==='stop'}<button class="act" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>resume(w.begin?'':w.task,e,w.id)}>{w.begin?'開始':'再開'}を依頼</button>{/if}</Made>{/each}</div>{/if}{/snippet}
 <Tabs at="session"/>
 <div class="head1"><h1 class="session">{sessionName()}の<wbr>セッション</h1>{#if alert}<button class="waits" onclick={jump}>{alert[0]} {alert[1]}件</button>{/if}</div>
 <div class="live1"><Stage work={chosen} {events} {sign} next={turns?next:undefined} {who} press={m=>who=who===m?'':m} bind:self/></div>
 {#if self}<Myself close={()=>self=false}/>{/if}
 {#if who}{@const p=members[who]}<div class="person">{@html thing(who)}<div><b>{p.name}</b><p>{p.is}<br>{p.role}：{p.means}<br>担当：{p.part}（{p.plays}）<br>行き詰まったとき：{p.stuck}</p></div></div>{/if}
-{#if shown.length||done.length}{@render group('あなたの操作待ち',shown.filter(w=>w.state==='you'),undefined,true)}{@render group('更新なし',shown.filter(w=>w.state==='stop'),undefined,true)}{@render group('作業中',shown.filter(w=>w.state==='play'))}{@render group('待機中',shown.filter(w=>w.state==='hold'))}{@render group('開始前',some,idle.length)}{#if some.length<idle.length}<button class="quiet more1" onclick={()=>all=true}>開始前をすべて表示（{idle.length}件）</button>{/if}{@render group('完了',done)}
+{#if shown.length||done.length}{#each acts as a,n (a.act)}{@const l=shown.filter(w=>w.act===a.act)}{@render group(a.name,a.act==='hold'?some:l,l.length,n<2)}{/each}{#if some.length<holds.length}<button class="quiet more1" onclick={()=>all=true}>待機中をすべて表示（{holds.length}件）</button>{/if}{@render group('完了',done)}
 {:else}<p class="none1">{who?'担当する作業はありません':'作業はありません'}</p>{/if}
 {#if app.problem}<p class="problem" role="alert">{app.problem}</p>{/if}
 {#if who}<button class="quiet more1" onclick={()=>who=''}>全員の作業を表示</button>{/if}

@@ -3,6 +3,7 @@ package page
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -124,7 +125,7 @@ func (p *Page) spent(id string, then backup.Data) (backup.Doc, string) {
 		with = len(l)
 	}
 	if n, _ := state.Estimate(id); n > 0 && used/int64(with+1) > n && field(now, "why") == "" {
-		return nil, fmt.Sprintf("items/%s：実績（約%s）が見込み（約%s）を超えている。超えた理由を usage.why に書いてから、受け入れ待ちにする", id, tokens(used/int64(with+1)), tokens(n))
+		return nil, fmt.Sprintf("items/%s：実績（約%s）が見込み（約%s）を超えている。超えた理由を usage.why に書いてから、受け入れを依頼する", id, tokens(used/int64(with+1)), tokens(n))
 	}
 	if now != nil && len(add) == 0 {
 		return nil, ""
@@ -295,69 +296,25 @@ type Stopped struct {
 	Asked   bool   `json:"asked,omitempty" jsonschema:"the person pressed 再開を依頼 and nobody went on yet"`
 }
 
-// wished is the wish about an item that is being worked on.
-func (p *Page) wished(id string) string {
-	for _, w := range p.rules.Wishes {
-		if w.Of == id && !w.Done && w.Off == 0 && w.Answered == 0 && p.data["doing"][w.ID] != nil {
-			return w.ID
-		}
-	}
-	return ""
-}
-
-// Stopped are the works that wait for the person, and those without a word for
-// longer than rules.Quiet. It is asked with the time, since only that tells.
+// Stopped are the works that wait for the person to do something, and those
+// without a word for longer than rules.Quiet, as the screens show them.
 func (p *Page) Stopped(now int64) (l []Stopped) {
 	if p.data["doing"] == nil {
 		return nil
 	}
-	facts := p.rules.Facts()
-	for _, e := range p.rules.Entries {
-		st, d := p.rules.Sent[e.ID], p.data["doing"][e.ID]
-		status := facts.Items[e.ID].Status
-		start, waiting := facts.Starts[e.ID]
-		if waiting && (len(start.On) > 0 || start.Ask == "" && len(facts.Held[e.ID]) > 0 && p.wished(e.ID) == "") {
+	for _, w := range p.rules.Works(now) {
+		if w.Act != rules.Silent && w.Turn != rules.ToAct && !w.Asked {
 			continue
 		}
-		// What was accepted can still be on its way into the product.
-		on := p.rules.Doing[e.ID]
-		merging := status == "完了" && on.Merges() && st != nil && on.At >= st.DoneAt-60000
-		if status != "実装中" && !merging && !waiting && (status != "案の作成待ち" || d == nil && p.wished(e.ID) == "") {
-			continue
+		e, last := p.data["items"][w.ID], w.Since
+		if d := p.rules.Doing[cmp.Or(w.Wish, w.ID)]; d != nil && !w.Begin {
+			last = d.Due()
 		}
-		s := Stopped{ID: e.ID, Title: field(p.data["items"][e.ID], "title")}
-		if w := p.wished(e.ID); d == nil && w != "" {
-			s.ID, d = w, p.data["doing"][w]
+		asked, _ := number(e, "asked")
+		s := Stopped{ID: cmp.Or(w.Wish, w.ID), Title: w.Title, Stage: w.Task, Minutes: max(0, now-last) / 60000, Asked: asked > last}
+		if w.Act == rules.Yours {
+			s.Wait, s.Minutes, s.Asked = w.For, max(0, now-w.Since)/60000, false
 		}
-		asked, _ := number(p.data["items"][e.ID], "asked")
-		last, waits := int64(0), false
-		if st != nil {
-			last = st.At
-		}
-		if w := p.rules.Doing[s.ID]; d != nil && w != nil && w.At >= last-60000 {
-			last = w.Due()
-			if w.Step >= 0 && w.Step < len(w.Steps) {
-				s.Stage = w.Steps[w.Step]
-			}
-			// Once the person says that it is done, the work waits for Claude again.
-			if is := w.Stands(now, asked); is.State == rules.Yours {
-				s.Wait, waits, last = w.Wait.Text, true, is.Since
-			}
-		} else if field(p.data["answers"][e.ID], "note") != "" {
-			continue
-		} else if waiting {
-			s.Stage, last = "開始前", start.At
-			if start.Ask != "" {
-				s.Wait, waits = start.Ask, true
-			}
-		}
-		if u := e.Usage; u != nil && u.Over != nil && u.Over.OK == 0 {
-			s.Wait, waits, last = "使用量が見込みを超えるため、続行するかを画面で選択する", true, u.Over.At
-		}
-		if !waits && now-last <= rules.Quiet {
-			continue
-		}
-		s.Minutes, s.Asked = max(0, now-last)/60000, asked > last
 		l = append(l, s)
 	}
 	return l
@@ -367,7 +324,7 @@ func (p *Page) Stopped(now int64) (l []Stopped) {
 func kept(id string, then backup.Data) (bad []string) {
 	for _, k := range values(object(then["items"][id], "scope"), "keep") {
 		if !slices.ContainsFunc(array(object(then["runs"][id], "inside"), "keeps"), func(r backup.Doc) bool { return r["name"] == k && field(r, "note") != "" }) {
-			bad = append(bad, fmt.Sprintf("runs/%s：変更しない範囲の「%v」が変わっていないことを確かめ、方法と結果を inside.keeps に書いてから、受け入れ待ちにする", id, k))
+			bad = append(bad, fmt.Sprintf("runs/%s：変更しない範囲の「%v」が変わっていないことを確かめ、方法と結果を inside.keeps に書いてから、受け入れを依頼する", id, k))
 		}
 	}
 	return bad

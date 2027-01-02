@@ -1,11 +1,12 @@
 import type {Update,Remark,Security,Principles,Scenes,Playback,Shown,Data,Events} from './format'
 import {later,used} from './commit'
 import {wholeName} from './shape'
-import {view,stateOf,type Kind} from './query'
-import {draftWork,itemWork,lineOf,wishWork,type Doing} from './doing'
+import {view,stageOf,type Kind} from './query'
+import {factsAt,questionOf} from './rules'
+import type {StatusName} from './statuses'
+import type {Doing} from './doing'
 import {goalName,type Goal,type Of} from './goal'
 import {wishOver} from './Wishes.svelte'
-import {worksOf} from './session'
 import type {Asked,Me} from './person'
 import {weekOf} from './measure'
 import {phone,type Device,type Seen} from './device'
@@ -18,7 +19,6 @@ export const label=(i:any)=>i.e?.fix?'整理を修正しています。完了後
 export const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 // Which work the character shows: talking over plans, making, checking, waiting for the person, or done.
 export const workOf=(i:{id:string;stage:string}):number=>({wait:0,choose:0,making:app.v.leftOf(i.id).length||app.v.testing.includes(i.id)?2:1,check:3,done:4} as {[k:string]:number})[i.stage]??-1
-export const goes=(id:string,a:any)=>a.works?'実装中':'実装待ち'
 // Everything that is over stands in one place, one kind at a time.
 export const PAST=['要望','採用','差し戻し','統合・取り下げ']
 export const LISTS:{[k:string]:string}={session:'セッション',history:'履歴',review:'振り返り'}
@@ -31,9 +31,7 @@ export const backSide=()=>{const open=app.sides.at(-1)?.open;return open&&open!=
 // Behind each point of 振り返り stands the table it was taken from, a screen of its own.
 export const REVIEW:{[k:string]:string}={'review-playback':'プレイバック','review-week':'判断とやり直し','review-same':'同じ指摘','review-usage':'使用量','review-cause':'使用量の原因','review-next':'次の改善'}
 Object.assign(LISTS,REVIEW)
-export const tabOf=(s:string)=>['実装待ち','実装中'].includes(s)?'実装中':['受け入れ待ち','完了','案の作成待ち'].includes(s)?s:'採用待ち'
 export const clockOf=(t?:number)=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''
-export const doingOf=(i:{id:string;stage:string;st?:Status})=>itemWork(i,app.doing)
 export const whole=(w:Words)=>!!w?.ask&&!!w.trouble&&w.accept?.length>0&&w.answers?.length>0&&w.answers.every(a=>a.name&&a.out&&a.said&&a.picture)&&(w.answers.length===1||w.answers.some(a=>a.name===w.pick?.name))
 export const stands=()=>new Map(app.v.list.filter(i=>i.kind===app.kind).map(i=>[i.id,i.stage]))
 // A wide screen lies on its side and is at least 1024px wide: a tablet turned sideways, a PC. No tablet held upright reaches 1100px, so from there on the width alone decides. Every other screen is one column, as on a phone. Its look is in wide.css.
@@ -50,7 +48,7 @@ export class App{
  copied=$state('')
  sent=$state<{[id:string]:Status}>({})
  moved=$state<string[]>([])
- // Plans and conditions of an item are read from the database (`plans/<id>`), so adding an item needs no new version of this page. One that is incomplete is left as 案の作成待ち.
+ // Plans and conditions of an item are read from the database (`plans/<id>`), so adding an item needs no new version of this page. One that is incomplete stays in 案の作成.
  words=$state.raw<{[id:string]:Words}>({})
  ready=$state(false)
  sending=$state('')
@@ -118,13 +116,18 @@ export class App{
  // How the person wants to be shown in the session, and the picture they asked Claude to fetch.
  me=$state.raw<Me>()
  asked=$state.raw<Asked>()
- wishDoing=$derived(Object.fromEntries(this.wishes.flatMap(x=>{const d=wishWork(x,this.doing);return d?[[x.id,lineOf(d,this.clock)]]:[]})))
  // What happened, a document for each item.
  events=$state.raw<{[id:string]:Events}>({})
- drafting=$derived(draftWork(this.kind,this.goal,this.doing))
- v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks,events:this.events},{open:this.open,kind:this.kind,talking:this.talking,week:this.week}))
+ // What the rules say of all of it: the question changes only with the data, the answer also where the time alone makes something another one.
+ question=$derived(questionOf(this))
+ facts=$derived(factsAt(this.question,this.clock))
+ v=$derived(view({words:this.words,sent:this.sent,entries:this.entries,wishes:this.wishes,order:this.order,runs:this.runs,said:this.said,goals:this.goals,structures:this.structures,scenes:this.scenes,mixes:this.mixes,doing:this.doing,newer:this.newer,security:this.security,principles:this.principles,remarks:this.remarks,events:this.events},{open:this.open,kind:this.kind,talking:this.talking,week:this.week},this.facts))
  // The work of the session: that of both backlogs, since one character may work on either.
- works=$derived(worksOf({list:this.v.list,shaped:this.v.shaped,goals:this.goals,doing:this.doing,leftOf:this.v.leftOf,testing:this.v.testing,heldBy:this.v.heldBy,planned:id=>!!this.words[id],ripe:this.v.both.filter(b=>b.ripe).map(b=>b.kind)},this.clock))
+ works=$derived([...this.facts.works].sort((a,b)=>(b.since??0)-(a.since??0)))
+ // The work on the next draft of this goal. What only waits for the person's judgement has no steps.
+ drafting=$derived(this.goal&&!this.goal.next?this.works.find(w=>w.id===this.kind&&w.steps):undefined)
+ // The work on the item that is open.
+ work=$derived(this.works.find(w=>w.id===this.open))
  old=$derived(this.v.back.filter(i=>!this.fresh.includes(i.id)))
  allNews=$state(false)
  shown=$derived(this.draft?this.draft.map(id=>this.v.list.find(i=>i.id===id)!).filter(Boolean):[])
@@ -147,9 +150,9 @@ export class App{
  // Once decided, an item keeps the screen it was decided on; the decision, its reason and how far it has got are added above the same plans.
  fixed=$derived(!!this.it?.a&&!!this.w&&!['choose','out'].includes(this.it.stage))
  review=$derived(this.fixed)
- busy=$derived(this.it?.stage==='wait'||this.it?.stage==='making'&&!this.v.testing.includes(this.it.id))
+ busy=$derived(this.work?.act==='play')
  step=$derived(!this.it?0:this.it.stage==='done'?3:this.it.stage==='check'?2:1)
- steps=$derived(['採用',this.step>1?'実装':this.it?.stage==='making'?'実装中':this.it?.stage==='wait'?'案の作成待ち':'実装待ち',this.step===2?'受け入れ待ち':'受け入れ'])
+ steps=$derived(['採用',this.it?.stage==='wait'?'案の作成':'実装','受け入れ'])
  // How each condition turned out is only shown while the thing that was checked is still in place.
  // Once an item is built and what it changed is known, that and the real screens stand for it; the picture it was adopted on is folded, so that nothing is shown in two versions.
  inside=$derived(this.fixed&&!this.ended&&this.it?.stage!=='making'?this.runs[this.open]?.inside:undefined)
@@ -162,8 +165,8 @@ export class App{
  mine=$derived(this.v.shaped.filter(w=>(w.items.length?w.items.map(i=>this.kindOfItem[i.id]):['product']).includes(this.kind)))
  hist=$derived(this.v.history.filter(a=>this.kindOfItem[a.id]===this.kind))
  wants=$derived(this.mine.filter(w=>!wishOver(w)).length)
- tabs=$derived(['案の作成待ち','採用待ち','実装中','受け入れ待ち','完了'].map(name=>({name,n:name==='完了'?this.v.done.length:(this.v.lead&&tabOf(stateOf(this.v.lead))===name?1:0)+this.v.groups.filter(g=>tabOf(g.name)===name).reduce((n,g)=>n+g.items.length+g.mixes.reduce((m,x)=>m+x.items.length,0),0)})))
- tab=$derived(this.tabs1[this.kind]??(['受け入れ待ち','実装中','採用待ち','案の作成待ち'].find(n=>this.tabs.find(s=>s.name===n)!.n>(this.v.lead&&tabOf(stateOf(this.v.lead))===n?1:0))??'完了'))
+ tabs=$derived((['案の作成','採用','実装','受け入れ','完了'] as StatusName[]).map(name=>({name,n:name==='完了'?this.v.done.length:(this.v.lead&&stageOf(this.v.lead)===name?1:0)+this.v.groups.filter(g=>g.name===name).reduce((n,g)=>n+g.items.length+g.mixes.reduce((m,x)=>m+x.items.length,0),0)})))
+ tab=$derived(this.tabs1[this.kind]??(['受け入れ','実装','採用','案の作成'].find(n=>this.tabs.find(s=>s.name===n)!.n>(this.v.lead&&stageOf(this.v.lead)===n?1:0))??'完了'))
  fromList=$state('')
  allWishes=$state(false)
  pastOpen=$state('')

@@ -3,8 +3,10 @@ package page
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,14 +34,86 @@ type Widget struct {
 // feed is the file as the widget reads it, at most 16 KB.
 type feed struct {
 	// Name and Others are set where the person has more than one product.
-	Name   string         `json:"name,omitempty"`
-	At     string         `json:"at,omitempty"`
-	Page   string         `json:"page"`
-	Wait   int            `json:"wait"`
-	You    []rules.Moving `json:"you"`
-	Play   []rules.Moving `json:"play"`
-	Others []Sibling      `json:"others,omitempty"`
-	Off    []Sibling      `json:"off,omitempty"`
+	Name   string    `json:"name,omitempty"`
+	At     string    `json:"at,omitempty"`
+	Page   string    `json:"page"`
+	Wait   int       `json:"wait"`
+	You    []tile    `json:"you"`
+	Play   []tile    `json:"play"`
+	Others []Sibling `json:"others,omitempty"`
+	Off    []Sibling `json:"off,omitempty"`
+}
+
+// tile is one work as the widget shows it, at the time it is published.
+type tile struct {
+	ID     string       `json:"id"`
+	Title  string       `json:"title"`
+	Status string       `json:"status"`
+	Who    string       `json:"who"`
+	To     string       `json:"to,omitempty"`
+	Talk   []rules.Line `json:"talk,omitempty"`
+	// From Turns on it reads Then, if nothing new is published: the widget can't ask the rules.
+	Turns int64  `json:"turns,omitempty"`
+	Then  string `json:"then,omitempty"`
+	// due is when the rules say so. Turns is later.
+	due int64
+}
+
+// late is how long after the rules the widget says that a work has stopped.
+// Every word of a work moves that time, and publishing at every word would cost
+// the person usage. So it is published anew only once the time that the widget
+// has is too early, and never tells that a work has stopped which goes on.
+const late = int64(time.Hour / time.Millisecond)
+
+// key is how the widget's own document keeps what it shows of a work, and until when.
+func (t tile) key() string {
+	if t.Turns == 0 {
+		return t.ID + " " + t.Status
+	}
+	return fmt.Sprintf("%s %s %d", t.ID, t.Status, t.Turns)
+}
+
+// holds tells whether what the widget shows of the work is still so: in the same
+// words, for as long as the work goes on by itself, or as it will turn by itself.
+func (t tile) holds(key string) bool {
+	status, until := strings.TrimPrefix(key, t.ID+" "), int64(0)
+	if i := strings.LastIndex(status, " "); i >= 0 {
+		until, _ = strconv.ParseInt(status[i+1:], 10, 64)
+		status = status[:i]
+	}
+	if id, is := strings.CutSuffix(t.Status, rules.ActName(rules.Silent)); is && until > 0 {
+		return status == id+rules.ActName(rules.Playing) || status == id+rules.ActName(rules.Holding)
+	}
+	return status == t.Status && until >= t.due
+}
+
+// tiles are the works as the widget shows them: what waits for the person, and
+// the others, those first of which somebody has to know.
+func (p *Page) tiles(now int64) (you, play []tile) {
+	all := p.rules.Works(now)
+	for _, a := range rules.Acts {
+		for _, w := range all {
+			if w.Act != a.Act {
+				continue
+			}
+			t := tile{ID: w.ID, Title: w.Title, Status: w.Named(w.Act), Who: w.Who, Talk: p.rules.Talk(w.ID)}
+			if w.Turns > 0 && w.Act != rules.Silent {
+				t.Turns, t.Then, t.due = w.Turns+late, w.Named(rules.Silent), w.Turns
+			}
+			switch {
+			case w.To == "goal":
+				t.To = "goal-" + w.ID
+			case w.To == "":
+				t.To = "session"
+			}
+			if w.Act == rules.Yours {
+				you = append(you, t)
+			} else {
+				play = append(play, t)
+			}
+		}
+	}
+	return you, play
 }
 
 // shown is how many works of each kind the widget can turn through, and told how
@@ -51,16 +125,23 @@ const (
 )
 
 // Widget is nil where the product has no widget, where product or doing was not
-// read, and where the widget already shows the same works in the same status.
+// read, and where the widget already shows the same works where they stand.
 func (p *Page) Widget(t int64) *Widget {
 	doc := p.data["product"]["widget"]
 	if doc == nil || p.data["doing"] == nil || p.partly {
 		return nil
 	}
-	you, play := p.rules.Moving()
-	now, was := []any{}, values(doc, "shown")
-	for _, m := range append(append([]rules.Moving{}, you...), play...) {
-		now = append(now, m.ID+" "+m.Status)
+	you, play := p.tiles(t)
+	now, was, same := []any{}, values(doc, "shown"), []any{}
+	for _, m := range append(append([]tile{}, you...), play...) {
+		kept := m.key()
+		now = append(now, kept)
+		for _, w := range was {
+			if w, _ := w.(string); strings.HasPrefix(w, m.ID+" ") && m.holds(w) {
+				kept = w
+			}
+		}
+		same = append(same, kept)
 	}
 	name, others := p.products()
 	names := []string{}
@@ -72,13 +153,13 @@ func (p *Page) Widget(t int64) *Widget {
 		for _, o := range others {
 			key += "｜" + o.Name + " " + bare(o.Page)
 		}
-		now = append(now, key)
+		now, same = append(now, key), append(same, key)
 	}
-	if alike(now, was) && doc["at"] != nil {
+	if alike(same, was) && doc["at"] != nil {
 		return nil
 	}
-	short := func(l []rules.Moving) []rules.Moving {
-		out := []rules.Moving{}
+	short := func(l []tile) []tile {
+		out := []tile{}
 		for _, m := range l[:min(len(l), shown)] {
 			if r := []rune(m.Title); len(r) > told {
 				m.Title = string(r[:told]) + "…"

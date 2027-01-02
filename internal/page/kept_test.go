@@ -287,7 +287,7 @@ func TestAdoptedConditionsAreNotTakenAway(t *testing.T) {
 	l.fine(l.store("set", "plans/P-01", l.plan("P-01", func(a []any) []any { return append([]any{condition("追加した条件")}, a...) })))
 	l.refuses(l.verify("P-01", l.result("P-01", "予約の通知の条件1", "予約の通知の条件2", "予約の通知の条件3")), "：追加した条件。")
 	l.fine(l.verify("P-01", l.result("P-01")))
-	if s := l.status("P-01"); s != "受け入れ待ち" {
+	if s := l.status("P-01"); s != "受け入れ" {
 		t.Fatal(s)
 	}
 	l.fine(l.press(rules.Press{Do: "step", ID: "P-01", What: "accept"}))
@@ -324,7 +324,7 @@ func TestOnlyTheChangedConditionIsVerifiedAgain(t *testing.T) {
 	l.refuses(l.press(adopting("P-02")), "照合していません") // P-02 was compared with what P-01 said before.
 	l.compare()
 	l.fine(l.press(adopting("P-01")))
-	if st := l.page().rules.Sent["P-01"]; st.Step != 2 || l.status("P-01") != "実装中" {
+	if st := l.page().rules.Sent["P-01"]; st.Since >= st.At || l.status("P-01") != "実装" {
 		t.Fatalf("%+v", st)
 	}
 	l.refuses(l.work("finish", "P-01"), "条件があります：変えた条件。")
@@ -354,7 +354,7 @@ func TestEverythingIsVerifiedAgainAfterItWasSentBack(t *testing.T) {
 	// What went straight to the database is found at the next look.
 	l.fine(l.press(rules.Press{Do: "step", ID: "P-01", What: "refuse", Text: "届かない"}))
 	l.data["answers"]["P-01"]["state"] = "check"
-	if b := l.page().Listed().Broken; len(b) != 2 || !strings.Contains(b[0], "P-01：受け入れ待ちですが") || !strings.Contains(b[1], "「予約の通知」の採用と受け入れの記録（answers/P-01）を、操作を使わずに直接変更した跡") {
+	if b := l.page().Listed().Broken; len(b) != 2 || !strings.Contains(b[0], "P-01：「受け入れ」の段階ですが") || !strings.Contains(b[1], "「予約の通知」の採用と受け入れの記録（answers/P-01）を、操作を使わずに直接変更した跡") {
 		t.Fatal(b)
 	}
 }
@@ -364,7 +364,7 @@ func TestAResultHandedOverBeforeStays(t *testing.T) {
 	l := newShelf(t)
 	l.data["runs"]["P-01"] = stored(t, `{"list":[`+l.result("P-01")+`]}`)
 	l.data["answers"]["P-01"] = stored(t, fmt.Sprintf(`{"answer":"一覧","at":%d,"state":"check","step":2}`, l.at+500))
-	if s := l.status("P-01"); s != "受け入れ待ち" || len(l.page().rules.Unsound()) > 0 {
+	if s := l.status("P-01"); s != "受け入れ" || len(l.page().rules.Unsound()) > 0 {
 		t.Fatal(s, l.page().rules.Unsound())
 	}
 	l.at += 1000
@@ -384,12 +384,12 @@ func TestAContradictionHoldsInBothDirections(t *testing.T) {
 		p := adopting(second)
 		p.Olds = []string{first}
 		l.fine(l.press(p))
-		if a, b := l.status(first), l.status(second); a != "無効" || b != "実装待ち" {
+		if a, b := l.status(first), l.status(second); a != "無効" || b != "実装" {
 			t.Error(a, b)
 		}
 		// Only one of them comes back.
 		l.fine(l.press(rules.Press{Do: "restore", ID: first}))
-		if a, b := l.status(first), l.status(second); a != "実装待ち" || b != "採用待ち" {
+		if a, b := l.status(first), l.status(second); a != "実装" || b != "採用" {
 			t.Error(a, b)
 		}
 		l.fine(l.press(rules.Press{Do: "step", ID: first, What: "redo", Text: "別の案"}))
@@ -474,7 +474,7 @@ func TestNothingBreaksInAnyOrder(t *testing.T) {
 			if len(l.events()) == had {
 				say("イベントが増えない")
 			}
-			f := now.Facts()
+			f := now.Facts(l.at)
 			for _, x := range ids {
 				e, list := l.data["items"][x], array(l.data["runs"][x], "list")
 				for n, c := range l.accepts(x) {

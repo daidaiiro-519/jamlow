@@ -17,7 +17,7 @@ export type Wish=StoredWish&{id:string}
 // `from` in `took` are the wishes that came with it, so that they leave again when it is put back.
 
 export type Entry=Item&{id:string}
-/** Items in 採用待ち that are better decided together. Claude finds them while comparing items and keeps them in mixes/<id>; the person's press only sets `state`.
+/** Items at 採用 that are better decided together. Claude finds them while comparing items and keeps them in mixes/<id>; the person's press only sets `state`.
  *  `near`: one influences the plan of another; the items stay and are adopted in one press. `same`: duplicates; the others are taken into `into`, with the conditions in `accept` (all, where nothing is given).
  *  `marks` is what each item was about when they were found: once one has changed, the proposal waits until it has been looked at again. */
 export type Mix=StoredMix&{id:string}

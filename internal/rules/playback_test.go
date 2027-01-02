@@ -111,7 +111,7 @@ func TestADayWithoutAnAcceptanceIsNotLookedBackAt(t *testing.T) {
 	s := library()
 	acceptedOn(s, "P-01", hour(2, 8))
 	c := s.Work(Operation{Do: "begin", ID: "P-08", T: hour(2, 9), Zone: jst})
-	if c.Refused != "" || strings.Contains(c.Text, "振り返り") || len(c.Writes) != 2 {
+	if c.Refused != "" || strings.Contains(c.Text, "振り返り") || len(c.Writes) != 1 {
 		t.Errorf("%+v", c)
 	}
 	if s.Due(hour(2, 9), jst) != nil {

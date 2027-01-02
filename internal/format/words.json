@@ -2,15 +2,21 @@
  "$comment": "web/page/src/terms.ts から作成。直接変更しない。更新：node plugins/build.mjs",
  "terms": [
   {
-   "word": "案の作成待ち",
+   "word": "案の作成",
    "not": [
-    "準備中"
+    "案の作成待ち"
    ]
   },
   {
-   "word": "採用待ち",
+   "word": "実装",
    "not": [
-    "確認待ち"
+    "実装待ち"
+   ]
+  },
+  {
+   "word": "待機中",
+   "not": [
+    "開始前"
    ]
   },
   {

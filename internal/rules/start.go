@@ -21,13 +21,20 @@ type Start struct {
 // Ready tells that nothing is waited for any more.
 func (b Start) Ready() bool { return len(b.On) == 0 && b.Ask == "" }
 
-// start is nil for an item that is not adopted, or whose work has begun.
+// start is nil for an item that is not adopted, or whose work has begun. What
+// was sent back counts from then.
 func (s *State) start(id string) *Start {
-	e := s.find(id)
-	if e == nil || s.item(id).Stage() != Decided {
+	e, own := s.find(id), s.item(id)
+	if st := own.state(); e == nil || own.Stage() != Making || st != "working" && st != "stopped" || own.begun() {
 		return nil
 	}
-	b, names, gone := &Start{At: s.Sent[id].At}, "", ""
+	b, names, gone := &Start{At: max(own.status.At, own.status.Since)}, "", ""
+	if own.work != nil && own.work.Wait != nil && own.work.Wait.Begin {
+		b.At = max(b.At, own.work.Wait.At)
+	}
+	if e.Stage == Released {
+		b.At = max(b.At, e.Asked)
+	}
 	after, until := []string{}, ""
 	for _, x := range s.parts(id) {
 		after = append(after, x.After...)
@@ -45,7 +52,7 @@ func (s *State) start(id string) *Start {
 		case Finished:
 			b.At = max(b.At, i.status.DoneAt)
 		case Out, Replaced:
-			gone = "「" + i.title + "」が" + statuses[stage] + "になりました。開始する場合は、「開始する」を押してください。"
+			gone = "「" + i.title + "」が" + stages[stage] + "になりました。開始する場合は、「開始する」を押してください。"
 			if o.Merged != nil {
 				b.At = max(b.At, o.Merged.At)
 			}
@@ -101,18 +108,11 @@ func (s *State) opened(writes []Write) (l []string) {
 	if err != nil {
 		return nil
 	}
-	for _, e := range s.Entries {
+	for _, e := range s.ordered() {
 		if s.start(e.ID) != nil && !s.free(e.ID) && next.free(e.ID) {
 			l = append(l, e.ID)
 		}
 	}
-	place := func(id string) int {
-		if n := slices.Index(s.Order.IDs, id); n >= 0 {
-			return n
-		}
-		return len(s.Order.IDs)
-	}
-	slices.SortStableFunc(l, func(a, b string) int { return place(a) - place(b) })
 	return l
 }
 

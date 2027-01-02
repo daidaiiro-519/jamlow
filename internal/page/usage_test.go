@@ -81,7 +81,7 @@ func TestAMissingTotalIsLookedUpLater(t *testing.T) {
 		t.Helper()
 		r, err := p.Store(append([]Change{
 			{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)},
-			{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}},
+			{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check"}},
 		}, more...), now0)
 		if err != nil || r.Refused != "" {
 			t.Fatalf("%v %+v", err, r)
@@ -118,7 +118,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 		t.Helper()
 		r, err := p.Store(append([]Change{
 			{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]`+inside+`}`)},
-			{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}},
+			{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check"}},
 		}, more...), now0)
 		if err != nil {
 			t.Fatal(err)
@@ -163,7 +163,7 @@ func TestAnImprovementIsCountedWhenItComesIntoUse(t *testing.T) {
 	if u := p.List("H-10")[0].Usage; u == nil || u.SoFar != 3001000 {
 		t.Errorf("%+v", u)
 	}
-	r, err = p.Store([]Change{{Op: "set", Path: "runs/H-10", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/H-10", Data: backup.Doc{"state": "check", "step": 2.0}}}, now0)
+	r, err = p.Store([]Change{{Op: "set", Path: "runs/H-10", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/H-10", Data: backup.Doc{"state": "check"}}}, now0)
 	if err != nil || r.Refused != "" || len(stateOf(r.Writes)) != 2 {
 		t.Errorf("%v %+v", err, r)
 	}
@@ -183,7 +183,7 @@ func TestWorkThatNoLongerMovesIsNamed(t *testing.T) {
 	for _, s := range p.Stopped(t0 + 30*60000) {
 		got += fmt.Sprintf("%s %s %d %s %v\n", s.ID, s.Stage, s.Minutes, s.Wait, s.Asked)
 	}
-	if want := "P-90 実装 24  true\nP-92 実装 12 カードで選択してください。 false\nP-93  30  false\nP-95 実装 30 使用量が見込みを超えるため、続行するかを画面で選択する false\nP-96 実装 21  true\n"; got != want {
+	if want := "P-90 実装 24  true\nP-92 実装 12 カードで選択してください。 false\nP-93 実装 30  false\nP-94 実装 30  false\nP-95 実装 30 使用量が見込みを超えます。続行する場合は、ボタンを押してください。 false\nP-96 実装 21  true\n"; got != want {
 		t.Errorf("%s", got)
 	}
 }
@@ -229,10 +229,10 @@ func TestAdoptedWorkThatDoesNotBeginIsNamed(t *testing.T) {
 	for _, s := range p.Stopped(t0 + 30*60000) {
 		got += fmt.Sprintf("%s %s %d %s %v\n", s.ID, s.Stage, s.Minutes, s.Wait, s.Asked)
 	}
-	if want := "P-90  30  false\nP-92 開始前 30  false\nP-93 開始前 30 試す人が決まったら押してください。 false\n"; got != want {
+	if want := "P-90 検証 30  false\nP-92 実装 30  false\nP-93 実装 30 試す人が決まったら押してください。 false\n"; got != want {
 		t.Errorf("%s", got)
 	}
-	if l := p.List("P-91"); l[0].Waits != "「検索」の完了後に開始" || l[0].Status != "実装待ち" {
+	if l := p.List("P-91"); l[0].Waits != "「検索」の完了後に開始" || l[0].Status != "実装" {
 		t.Errorf("%+v", l)
 	}
 }
@@ -294,7 +294,7 @@ func TestAnItemIsHandedOverWithWhatWasReadForNothing(t *testing.T) {
 	}
 	given := func(d map[string]string) any {
 		t.Helper()
-		r, err := read(t, d).Store([]Change{{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}}}, now0)
+		r, err := read(t, d).Store([]Change{{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check"}}}, now0)
 		if err != nil || r.Refused != "" {
 			t.Fatalf("%v %+v", err, r)
 		}

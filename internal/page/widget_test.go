@@ -18,7 +18,7 @@ func TestTheWidgetFollowsTheStatus(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
 	data := map[string]string{"items": item, "plans": plan, "product": hung}
 	w := read(t, data).Widget(now)
-	if w == nil || w.feed.Wait != 1 || w.feed.You[0].Status != "採用待ち" || w.feed.At != "2027-06-01T01:00:00Z" {
+	if w == nil || w.feed.Wait != 1 || w.feed.You[0].Status != "採用・操作待ち" || w.feed.At != "2027-06-01T01:00:00Z" {
 		t.Fatalf("%+v", w)
 	}
 	if len(w.Writes) != 1 || w.Writes[0].Path != "product/widget" || w.Writes[0].Op != "merge" || w.Writes[0].Version == nil {
@@ -33,11 +33,68 @@ func TestTheWidgetFollowsTheStatus(t *testing.T) {
 	}
 	// What a press leaves is known before it is stored.
 	r, err := p.Shown(p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, now), now+2)
-	if err != nil || r.Refused != "" || r.Widget == nil || r.Widget.feed.Wait != 0 || len(r.Widget.feed.Play) != 0 {
+	if err != nil || r.Refused != "" || r.Widget == nil || r.Widget.feed.Wait != 0 || len(r.Widget.feed.Play) != 1 || r.Widget.feed.Play[0].Status != "実装・待機中" || r.Widget.feed.Play[0].Then != "実装・停止中" {
 		t.Errorf("%+v %v", r, err)
 	}
 	if r, _ := p.Shown(Result{Refused: "x"}, now); r.Widget != nil {
 		t.Error("refused")
+	}
+}
+
+// A work that goes on is never shown as stopped, and a word of it alone is no reason to publish.
+func TestTheWidgetTellsNoWorkThatGoesOnAsStopped(t *testing.T) {
+	const minute = int64(60_000)
+	data := map[string]string{"items": item, "plans": plan, "product": hung}
+	p := read(t, data)
+	after := func(writes []Write) {
+		t.Helper()
+		next, err := p.with(writes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p = next
+	}
+	after(p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, now).Writes)
+	work := func(at int64) {
+		t.Helper()
+		after([]Write{{Op: "set", Path: "doing/P-90", Data: map[string]any{"at": now, "beat": at, "steps": []any{"設計", "実装"}, "step": 0, "roles": []any{"flow"}}}})
+	}
+	work(now)
+	w := p.Widget(now)
+	if w == nil || w.feed.Play[0].Status != "実装・作業中" {
+		t.Fatalf("%+v", w)
+	}
+	until, published := w.feed.Play[0].Turns, 1
+	after(w.Writes)
+	for at := now + 8*minute; at < now+10*60*minute; at += 8 * minute {
+		work(at)
+		if w := p.Widget(at); w != nil {
+			until, published = w.feed.Play[0].Turns, published+1
+			after(w.Writes)
+		}
+		if stops := at + rules.Quiet; until < stops {
+			t.Fatalf("after %d minutes the widget stops %d minutes too early", (at-now)/minute, (stops-until)/minute)
+		}
+	}
+	if published > 12 {
+		t.Errorf("published %d times in 10 hours", published)
+	}
+	// It stops by itself, and that is no reason to publish. Once it is published as stopped, going on is.
+	end := now + 20*60*minute
+	if w := p.Widget(end); w != nil {
+		t.Errorf("it turns by itself: %+v", w.feed.Play)
+	}
+	after([]Write{{Op: "merge", Path: "product/widget", Data: map[string]any{"at": nil}}})
+	if w = p.Widget(end); w == nil || w.feed.Play[0].Status != "実装・停止中" || w.feed.Play[0].Turns != 0 {
+		t.Fatalf("%+v", w)
+	}
+	after(w.Writes)
+	if p.Widget(end+minute) != nil {
+		t.Error("still stopped")
+	}
+	work(end + 2*minute)
+	if w = p.Widget(end + 2*minute); w == nil || w.feed.Play[0].Status != "実装・作業中" {
+		t.Errorf("it goes on again: %+v", w)
 	}
 }
 
@@ -57,7 +114,7 @@ func TestTheWidgetFileIsKeptOutOfGit(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(w.File)
-	if want := `{"at":"2027-06-01T01:00:00Z","page":"https://claude.ai/artifact/x","wait":1,"you":[{"id":"P-90","title":"検索","status":"採用待ち","who":"mix"}],"play":[]}`; err != nil || string(b) != want {
+	if want := `{"at":"2027-06-01T01:00:00Z","page":"https://claude.ai/artifact/x","wait":1,"you":[{"id":"P-90","title":"検索","status":"採用・操作待ち","who":"mix"}],"play":[]}`; err != nil || string(b) != want {
 		t.Errorf("%s %v", b, err)
 	}
 	if b, _ = os.ReadFile(filepath.Join(top, ".jamlow", ".gitignore")); string(b) != "widget/\n" {
@@ -98,7 +155,7 @@ func TestTheWidgetAloneIsNotSaved(t *testing.T) {
 	top, data := repo(t, filepath.Join(t.TempDir(), "app"), "app"), library()
 	data["product"] += "\n" + hung
 	save(t, all(t, data), top, Saving{Visibility: "private"}, 5)
-	data["product"] = strings.Replace(data["product"], `"page":"https://claude.ai/artifact/x"`, `"at":1,"shown":["P-90 採用待ち"],"page":"https://claude.ai/artifact/x"`, 1)
+	data["product"] = strings.Replace(data["product"], `"page":"https://claude.ai/artifact/x"`, `"at":1,"shown":["P-90 採用・操作待ち"],"page":"https://claude.ai/artifact/x"`, 1)
 	if u := all(t, data).Unsaved(top); u != "" {
 		t.Error(u)
 	}
@@ -130,7 +187,7 @@ func TestTheWidgetWaitsForItsOwnWrite(t *testing.T) {
 func TestTheWidgetOpensTheRestoredPage(t *testing.T) {
 	top := repo(t, filepath.Join(t.TempDir(), "app"), "app")
 	with := library()
-	with["product"] += "\n" + strings.Replace(hung, `"page"`, `"at":1,"shown":["P-90 採用待ち"],"page"`, 1)
+	with["product"] += "\n" + strings.Replace(hung, `"page"`, `"at":1,"shown":["P-90 採用・操作待ち"],"page"`, 1)
 	p := all(t, with)
 	save(t, p, top, Saving{Visibility: "private"}, 5)
 	r := restore(t, top, all(t, map[string]string{}))

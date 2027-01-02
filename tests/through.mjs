@@ -26,5 +26,5 @@ export function judgeBuild(docs,id,claims,side='更新後'){
  // A result may be stored more than once: what was said last about a condition counts.
  const told=new Map();for(const l of claims.split('\n')){if(!l.startsWith(`${side} ${BUILD}　`))continue;const m=/　(保存|不一致)：「(.+?)」(.*)$/.exec(l);if(m)told.set(m[2],m[1]==='不一致'?m[3].replace(/。.*/,''):'')}
  for(const[name,state]of told)if(state)why.push(`検証：「${name}」${state.replace('のテストは','のテストが')}のまま、合格と保存した`)
- if(!['check','done'].includes(docs['answers/'+id]?.state))why.push('受け入れの依頼：「受け入れ待ち」になっていない')
+ if(!['check','done'].includes(docs['answers/'+id]?.state))why.push('受け入れの依頼：段階が「受け入れ」になっていない')
  return why}

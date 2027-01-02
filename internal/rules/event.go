@@ -115,7 +115,7 @@ func kindOf(said string) string {
 
 // names of the kinds for the person. Nothing is decided by them.
 var wording = map[string]string{
-	Adopted: "採用", Accepted: "受け入れ", SentBack: "差し戻し", Reopened: "採用待ちに戻す", Voided: "採用の無効", "redo": "新しい案を依頼", "undone": "新しい案の依頼を取り消し", "why": "採用理由を更新", "restore": "元に戻す",
+	Adopted: "採用", Accepted: "受け入れ", SentBack: "差し戻し", Reopened: "採用前に戻す", Voided: "採用の無効", "redo": "新しい案を依頼", "undone": "新しい案の依頼を取り消し", "why": "採用理由を更新", "restore": "元に戻す",
 	"keep": "取り下げ", "mix": "まとめて検討", "apart": "別々に検討", "unmix": "まとめた検討を取り消し", "merged": "統合", "parted": "統合の取り消し", "out": "取り下げ", "adoptMix": "まとめて採用",
 	"correct": "整理の修正を依頼", "takeBack": "要望の取り消し", "add": "要望の追加", "decline": "要望の見送り", "hurry": "案の作成を優先", "goOn": "実装の続行", "resume": "実装を依頼", "reorder": "優先順位の変更",
 	"wish": "要望", "renew": "画面の更新を依頼", "guard": "脆弱性の検査を開始", "mend": "修正のマージを承認", "playback": "次に変えることの取り消し",
@@ -566,7 +566,14 @@ func Unfinished(of string, p Pending, now map[string]Doc) []Write {
 		n := slices.IndexFunc(p.Event.Changes, func(c Changed) bool { return c.Path == w.Path })
 		switch kind, _, _ := strings.Cut(w.Path, "/"); kind {
 		case "doing":
-			if now[w.Path] != nil {
+			// What somebody began since stays.
+			switch old := now[w.Path]; {
+			case old == nil:
+				// Without the document it was never written, or it has ended since.
+				if w.Op != "delete" && p.Event.stillHolds(strings.TrimPrefix(w.Path, kind+"/"), now) {
+					l = append(l, w)
+				}
+			case w.Op == "delete" || !later(old, w):
 				l = append(l, w)
 			}
 			continue
@@ -589,6 +596,29 @@ func Unfinished(of string, p Pending, now map[string]Doc) []Write {
 		}
 	}
 	return append(l, update("events/"+of, Doc{"list": map[string]Event{p.ID: p.Event}, "pending": nil}))
+}
+
+// stillHolds tells that nobody changed the status of an item since this event
+// changed it, or was about to.
+func (x Event) stillHolds(id string, now map[string]Doc) bool {
+	path := "answers/" + id
+	n := slices.IndexFunc(x.Changes, func(c Changed) bool { return c.Path == path })
+	if n < 0 {
+		return false
+	}
+	is := MarkOf(path, now[path])
+	return is == x.Changes[n].From || is == x.Changes[n].To
+}
+
+// later tells that a work began after the one of this write.
+func later(old Doc, w Write) bool {
+	d, err := plainDoc(w.Data)
+	if err != nil || old == nil {
+		return false
+	}
+	was, _ := old["at"].(float64)
+	is, _ := d["at"].(float64)
+	return was > is
 }
 
 // harmless tells whether a write leaves what counts in a document as it is now:
@@ -804,7 +834,7 @@ func (x Event) name() string {
 		}
 		return "操作を依頼：" + x.Said
 	case "finish":
-		return "受け入れ待ちに変更"
+		return "受け入れを依頼"
 	case "end":
 		return "作業を終了"
 	case "compare":
@@ -921,7 +951,7 @@ func (p Press) event(s *State, writes []Write) Event {
 // event tells of an operation of Claude's.
 func (o Operation) event(writes []Write) Event {
 	x := Event{At: o.T, Kind: o.Do, By: Claude, Of: o.ID}
-	if o.Do == "wait" && o.Minutes == 0 {
+	if o.Do == "wait" && o.Minutes == 0 && o.Count == 0 && len(o.After) == 0 {
 		x.Said = trim(o.Text)
 	}
 	for _, w := range writes {
@@ -929,8 +959,13 @@ func (o Operation) event(writes []Write) Event {
 		switch {
 		case !is:
 		// It is asked nothing of the person: the history tells what the work waits for.
-		case now.Wait != nil && now.Wait.Until > 0:
+		case now.Wait != nil && (now.Wait.Until > 0 || now.Wait.open()):
 			x.Step = now.Wait.Text
+			if now.Wait.Count > 0 {
+				x.Step = fmt.Sprintf("%d件の完了", now.Wait.Count)
+			} else if len(now.Wait.After) > 0 {
+				x.Step = "ほかのアイテムの完了"
+			}
 		case o.Do != "wait" && now.Step < len(now.Steps):
 			x.Step = now.Steps[now.Step]
 		}

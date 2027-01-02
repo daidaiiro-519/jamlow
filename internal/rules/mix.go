@@ -90,7 +90,7 @@ func (s *State) unmix(m *Mix, all string, into *Entry, rest []*Entry, press Writ
 		if m.State != "mixed" {
 			return no("このアイテムは、まとめられていません。")
 		}
-		return Command{Text: all + "を、別々の採用待ちに戻します。", Writes: []Write{press}}
+		return Command{Text: all + "を、別々に検討します。", Writes: []Write{press}}
 	}
 	writes := []Write{press}
 	if into == nil {

@@ -16,19 +16,19 @@ const row=async id=>{const tabs=p.locator('.strip>button');for(let i=0;i<await t
 const write=(path,d)=>p.evaluate(([path,d])=>{const[c,id]=path.split('/');if(d)D[c]={...D[c],[id]:d};else{const{[id]:_,...r}=D[c];D[c]=r}claudeWrites('P-96',{})},[path,d]).then(()=>w());
 try{await p.goto('http://localhost:8453/#session');await w(3000);if(!await p.locator('h2.group1').count()){await p.locator('.door button, button:has-text("セッション")').first().click();await w()}
 await w(11*M);let g=await groups();const see=JSON.stringify(g);
-ok('after 11 minutes: '+see,g['待機中 2件']?.['P-91']===`リブ・GitHubの検査待ち・${clock(T+20*M)}ごろまで`&&g['待機中 2件']['P-95']===`フロウ・前のマージ待ち・${clock(T+30*M)}ごろまで`);
-ok('a long operation goes on: '+see,g['作業中 1件']?.['P-92']===`リブ・検証・${clock(T+15*M)}ごろまで`);
-ok('what really stopped: '+see,/^フロウ・ほかのマージ待ち・予定を1\d分過ぎています$/.test(g['更新なし 2件']?.['P-93'])&&/^フロウ・実装・11分間、更新がありません$/.test(g['更新なし 2件']?.['P-94']));
-ok('the person is still asked: '+see,g['あなたの操作待ち 1件']?.['P-97']==='公開先を選択してください。');
-ok('in this order: '+Object.keys(g),Object.keys(g).join()==='あなたの操作待ち 1件,更新なし 2件,作業中 1件,待機中 2件');ok('what was accepted without a merge is over',!see.includes('P-96'));await shot('session');
-await p.click('[data-work="P-91"] .choose');await w();const signs=(await p.locator('.live1').innerText()).replace(/\s+/g,' ');ok('the stage says it: '+signs,signs.includes(`GitHubの検査待ち・${clock(T+20*M)}ごろまで`));ok('nobody plays',await p.locator('.live1 [data-look="play"]').count()===0);await shot('stage');
+ok('after 11 minutes: '+see,g['待機中 2件']?.['P-91']===`リブ・実装・GitHubの検査・${clock(T+20*M)}ごろまで`&&g['待機中 2件']['P-95']===`フロウ・完了・前のマージ・${clock(T+30*M)}ごろまで`);
+ok('a long operation goes on: '+see,g['作業中 1件']?.['P-92']===`リブ・実装・検証・${clock(T+15*M)}ごろまで`);
+ok('what really stopped: '+see,/^フロウ・実装・ほかのマージ・予定を1\d分過ぎています$/.test(g['停止中 2件']?.['P-93'])&&/^フロウ・実装・11分間、更新なし$/.test(g['停止中 2件']?.['P-94']));
+ok('the person is still asked: '+see,g['操作待ち 1件']?.['P-97']==='公開先を選択してください。');
+ok('in this order: '+Object.keys(g),Object.keys(g).join()==='操作待ち 1件,停止中 2件,作業中 1件,待機中 2件');ok('what was accepted without a merge is over',!see.includes('P-96'));await shot('session');
+await p.click('[data-work="P-91"] .choose');await w();const signs=(await p.locator('.live1').innerText()).replace(/\s+/g,' ');ok('the stage says it: '+signs,signs.includes(`GitHubの検査・${clock(T+20*M)}ごろまで`));ok('nobody plays',await p.locator('.live1 [data-look="play"]').count()===0);await shot('stage');
 await w(4*M);g=await groups();ok('after 15 minutes: '+JSON.stringify(g),!!g['待機中 2件']?.['P-91']&&!!g['作業中 1件']?.['P-92']);
 for(const id of['P-93','P-94']){await p.click(`[data-work="${id}"] button.act`);await w();ok(id+' asked',(await p.locator(`[data-work="${id}"]`).innerText()).includes('再開を依頼済み'))}ok('told: '+await p.evaluate(()=>sentTexts.at(-1)),await p.evaluate(()=>sentTexts.slice(-2).join('').includes('「使い方の説明」の作業を再開してください。\n止まった段階：実装')));await shot('asked');
 // The other screens say the same.
 await p.goto('http://localhost:8453/');await w(3000);const home=await p.locator('.tabs button, .kinds button').count();if(home)await p.evaluate(()=>{});
 await write('doing/P-91',{...E.doing['P-91'],beat:T+20*M,wait:{text:'GitHubの検査',at:T,until:T+40*M}});
-const r=await row('P-91');ok('home: '+await r.innerText(),(await r.innerText()).includes(`GitHubの検査待ち・${clock(T+40*M)}ごろまで`));await r.click();await w();const card=p.locator('.doing');ok('the item: '+await card.innerText(),(await card.innerText()).includes(`GitHubの検査待ち・${clock(T+40*M)}ごろまで`)&&await p.locator('.when.late').count()===0&&!(await p.innerText('body')).includes('再開を依頼'));await shot('item');
+const r=await row('P-91');ok('home: '+await r.innerText(),(await r.innerText()).includes(`GitHubの検査・${clock(T+40*M)}ごろまで`));await r.click();await w();const card=p.locator('.doing');ok('the item: '+await card.innerText(),(await card.innerText()).includes(`GitHubの検査・${clock(T+40*M)}ごろまで`)&&await p.locator('.when.late').count()===0&&!(await p.innerText('body')).includes('再開を依頼'));await shot('item');
 // Once it is merged nothing stands for it any more.
-await p.locator('.back').first().click();await w();await p.goto('http://localhost:8453/#session');await w(1000);if(!await p.locator('h2.group1').count()){await p.locator('.door button').first().click();await w()}ok('still there',await p.locator('[data-work="P-95"]').count()===1);await write('doing/P-95');ok('merged',await p.locator('[data-work="P-95"]').count()===0);await write('doing/P-95',{...E.doing['P-95'],beat:T,wait:undefined});await w(20*M);g=await groups();ok('a merge nobody does any more: '+JSON.stringify(g),Object.entries(g).some(([k,l])=>k.startsWith('更新なし')&&l['P-95']));
+await p.locator('.back').first().click();await w();await p.goto('http://localhost:8453/#session');await w(1000);if(!await p.locator('h2.group1').count()){await p.locator('.door button').first().click();await w()}ok('still there',await p.locator('[data-work="P-95"]').count()===1);await write('doing/P-95');ok('merged',await p.locator('[data-work="P-95"]').count()===0);await write('doing/P-95',{...E.doing['P-95'],beat:T,wait:undefined});await w(20*M);g=await groups();ok('a merge nobody does any more: '+JSON.stringify(g),Object.entries(g).some(([k,l])=>k.startsWith('停止中')&&l['P-95']));
 }catch(e){bad++;await p.screenshot({path:`/tmp/waiting-${W}-fail.png`});console.log('ERR waiting',W,e.message.slice(0,300))}}));
 await b.close();console.log(bad?`${bad} bad`:'ok');process.exit(bad?1:0)})

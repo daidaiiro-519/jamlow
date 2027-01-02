@@ -25,7 +25,7 @@ const p=await b.newPage({viewport:{width:390,height:760}});p.setDefaultTimeout(1
 const w=t=>p.waitForTimeout(t??400);
 const same=async name=>{await w();const there=await p.evaluate(()=>({answers:D.answers,items:D.items,order:D.order,events:D.events,goals:D.goals,mixes:D.mixes})),status=(await p.locator('.fixed h2 i').first().innerText()).trim(),i=ask('list','--ids','P-91','--files',...files()).items[0];
  for(const c of Object.keys(there))if(c!=='events'&&flat(there[c]??{})!==flat(D[c]))console.log('FAIL both',name,c,flat(there[c]['P-91']??{}),flat(D[c]['P-91']??{}));
- if(status!==i.status)console.log('FAIL both',name,'status',status,i.status);
+ if(status!==(i.state?`${i.status}・${i.state.split('：')[0]}`:i.status))console.log('FAIL both',name,'status',status,i.status,i.state);
  const[pe,ae]=[there.events?.['P-91'],D.events?.['P-91']];if(!ae||told(pe)!==told(ae)||pe.pending||ae.pending)console.log('FAIL both',name,'events',told(pe),'/',told(ae));
  if(Object.keys(ae?.list??{}).length!==i.log.length)console.log('FAIL both',name,'history',i.log.length);
  done.push(name+'：'+i.status)};

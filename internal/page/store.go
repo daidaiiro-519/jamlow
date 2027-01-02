@@ -321,7 +321,7 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 			inside := object(then["runs"][id], "inside")
 			for _, x := range p.rules.Principles.Active() {
 				if !slices.ContainsFunc(array(inside, "principles"), func(k backup.Doc) bool { return field(k, "id") == x.ID }) {
-					bad = append(bad, fmt.Sprintf("runs/%s：inside.principles に、%s「%s」への対応を書いてから、受け入れ待ちにする", id, x.ID, x.Name))
+					bad = append(bad, fmt.Sprintf("runs/%s：inside.principles に、%s「%s」への対応を書いてから、受け入れを依頼する", id, x.ID, x.Name))
 				}
 			}
 		}

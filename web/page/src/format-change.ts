@@ -159,7 +159,7 @@ export interface Amount {
    */
   time?: boolean
   /**
-   * 見込み。まだ測っていない数のとき true。受け入れ待ちにする前に、測った数を runs の inside.diff.scenes に書く
+   * 見込み。まだ測っていない数のとき true。受け入れを依頼する前に、測った数を runs の inside.diff.scenes に書く
    */
   guess?: boolean
 }

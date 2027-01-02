@@ -3,7 +3,7 @@ import type {Text,Ms,Ref,Figure,Row} from './format'
 import type {Draw,Blind} from './format-change'
 
 /**
- * 実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）。画面のない結果は draw で描く。検証結果では、文字だけの panes は受け入れ待ちに進めない
+ * 実際の画面か、実際の結果。shotはshots/<アイテム>の画像の名前、markは注目する範囲（%）。画面のない結果は draw で描く。検証結果では、文字だけの panes は「受け入れ」に進めない
  */
 export type View = {
   /**

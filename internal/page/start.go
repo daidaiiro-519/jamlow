@@ -25,7 +25,7 @@ func brief(s string) string {
 }
 
 // moving are the items that wait for somebody: the rest is done or gone.
-var moving = []string{"案の作成待ち", "採用待ち", "実装待ち", "実装中", "受け入れ待ち"}
+var moving = []string{"案の作成", "採用", "実装", "受け入れ"}
 
 // Start is what Claude is told at the moment it takes up the skill: the last
 // save of the backlog and the principles, read from the repository. Claude

@@ -32,7 +32,7 @@
  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
  <div class="shade" onclick={()=>{if(!sending&&!app.halfway)sure=false}}></div>
  <div class="ask2" role="dialog" aria-modal="true" aria-label="まとめて採用" tabindex="-1" bind:this={sheet}><h2>{n}件をまとめて採用</h2><ul>{#each m.items as i (i.id)}<li><Art kind={i.art}/><span><small>{i.title}</small><b>{picks[i.id]}</b></span></li>{/each}</ul>
-  <p>採用すると「実装待ち」になります。受け入れは、アイテムごとに行います。</p>{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+  <p>採用すると「実装」に進みます。受け入れは、アイテムごとに行います。</p>{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
   {#if app.stuck}<Unkept inside={()=>sure=false}/>{/if}{#if !app.stuck||app.stuck.stage==='back'}<div class="two"><button class="re" data-hold={sending||undefined} onclick={()=>sure=false}>キャンセル</button><button class="go" data-hold={sending||undefined} onclick={e=>adopt(picks,e)}>採用する</button></div>{/if}</div>{/if}
 <style common>
  h1{font-size:var(--size-top);line-height:1.5;margin:12px 0 10px}
