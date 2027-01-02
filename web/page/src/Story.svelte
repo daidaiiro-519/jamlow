@@ -1,27 +1,32 @@
 <script lang="ts">
  // How an item came to be: what the person said, what Claude made of it, what was adopted and accepted, on one line from top to bottom.
  // Reading only. Putting Claude's sorting right is offered while the item has not been adopted (`ask`).
- import type {Wish,Entry,Past} from './send'
+ import type {Wish,Entry} from './send'
+ import type {Moment} from './rules'
  import {saidOf} from './shape'
- import {adoptedIn} from './plan'
  import {face} from './Parts.svelte'
  import Art from './Art.svelte'
  import StatusIcon from './StatusIcon.svelte'
  type Beside={id:string;title:string;art:number}
- let {e,id,wishes,sibs,took=[],log=[],built=0,ready,sending,ask,go}:{e?:Entry;id:string;wishes:Wish[];sibs:Beside[];took?:{title:string;what:string}[];log?:Past[];built?:number;ready:boolean;sending:boolean;ask?:(text:string,ev:Event)=>void;go:(id:string)=>void}=$props()
+ let {e,id,wishes,sibs,took=[],past=[],built=0,ready,sending,ask,go}:{e?:Entry;id:string;wishes:Wish[];sibs:Beside[];took?:{title:string;what:string}[];past?:Moment[];built?:number;ready:boolean;sending:boolean;ask?:(text:string,ev:Event)=>void;go:(id:string)=>void}=$props()
  let text=$state(''), open=$state(false)
  let from=$derived((e?.from??[]).map(f=>({...f,w:wishes.find(w=>w.id===f.wish)})).filter(f=>f.w).sort((a,b)=>a.w!.at-b.w!.at))
  let ways=$derived(e?[from.length>1&&'要望ごとに分ける',sibs.length>1&&'分割せず、1つのアイテムにする',e.added&&'Claudeの補足を削除',e.kind==='harness'?'プロダクトのバックログに移動':'作り方のバックログに移動','このアイテムを削除'].filter(Boolean) as string[]:[])
  // The words this item was taken from, marked inside the whole statement.
  const cut=(said:string,part?:string)=>{const i=part?said.indexOf(part):-1;return i<0?['','',said]:[said.slice(0,i),part!,said.slice(i+part!.length)]}
  // Everything in the order it happened: a wish that was added later stands after the sorting it was added to.
- type Step={at:number;wish?:(typeof from)[number];made?:boolean;past?:Past}
- let steps=$derived<Step[]>([...from.map(f=>({at:f.w!.at,wish:f})),...(e&&from.length?[{at:Math.max(e.at,from[0].w!.at),made:true}]:[]),...log.map(p=>({at:p.at,past:p}))].sort((a,b)=>a.at-b.at))
+ type Step={at:number;wish?:(typeof from)[number];made?:boolean;past?:Moment;claude?:Moment[]}
+ // What Claude did between two things the person did stands as one. Where the sorting or the finished work has a step of its own, it is not told twice.
+ const own=$derived(past.filter(p=>p.by==='claude'&&!(p.kind==='propose'&&from.length)&&!(built&&p.kind==='finish'&&p===past.findLast(x=>x.kind==='finish'))))
+ let shown=$state<number[]>([])
+ let steps=$derived(([...from.map(f=>({at:f.w!.at,wish:f})),...(e&&from.length?[{at:Math.max(e.at,from[0].w!.at),made:true}]:[]),...past.filter(p=>p.by==='person').map(p=>({at:p.at,past:p})),...own.map(p=>({at:p.at,claude:[p]}))] as Step[]).sort((a,b)=>a.at-b.at).reduce<Step[]>((l,x)=>{const last=l.at(-1);if(x.claude&&last?.claude)l[l.length-1]={at:x.at,claude:[...last.claude,...x.claude]};else l.push(x);return l},[]))
  let before=$derived(steps.slice(0,steps.findIndex(x=>x.made)).filter(x=>x.wish).length)
  let whole=$state<string[]>([])
  const long=(t:string)=>t.length>44||t.split('\n').length>2
  const when=(t:number)=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
- const sort=(s:string)=>s==='受け入れ'?'done':adoptedIn(s)?'adopt':'other'
+ const hour=(t:number,end:number)=>new Date(t).toLocaleString('ja-JP',{...new Date(t).toDateString()===new Date(end).toDateString()?{}:{month:'numeric',day:'numeric'},hour:'2-digit',minute:'2-digit'})
+ const sort=(k:string)=>k==='accept'?'done':k==='adopt'?'adopt':'other'
+ const VIA={page:'画面の操作',chat:'会話での依頼'}
 </script>
 {#snippet node(k:string)}<i class={k}>{#if k==='you'||k==='claude'}<svg viewBox="-13 -13 26 26" aria-hidden="true">{@render face(k==='you'?0:1)}</svg>{:else}<StatusIcon name={k==='done'?'完了':k==='adopt'?'採用待ち':'履歴'}/>{/if}</i>{/snippet}
 <ol class="story">
@@ -34,7 +39,9 @@
   {:else if ask}<div class="ways" role="group" aria-label="修正内容">{#each ways as w}<button aria-pressed={text===w} onclick={()=>text=w}>{w}</button>{/each}</div>
    <textarea bind:value={text} rows="2" maxlength="300" placeholder="修正内容を入力" aria-label="修正内容"></textarea>
    <div class="two"><button class="re" onclick={()=>{open=false;text=''}}>キャンセル</button><button class="go" data-hold={sending||undefined} disabled={!text.trim()||!ready} onclick={ev=>ask(text.trim(),ev)}>修正を依頼</button></div>{/if}</div></li>
- {:else if x.past}{@const p=x.past}{@const k=sort(p.said)}<li>{@render node(k)}<div><p class="t"><b>{k==='adopt'?'採用':p.said}</b><time>{when(p.at)}</time></p>{#if k==='adopt'}<p class="said">{p.said}</p>{/if}{#if p.reason}<p class="n"><small>{k==='adopt'||p.said.startsWith('採用理由')?'採用理由':'フィードバック'}</small>{p.reason}</p>{/if}</div></li>{/if}{/each}
+ {:else if x.claude}{@const l=x.claude}{@const key=l[0].at}{@const on=shown.includes(key)}<li class="c">{@render node('claude')}<div><p class="t"><b>Claudeの操作 {l.length}件</b><time>{when(x.at)}</time></p>
+  {#if on}{#each l as p (p.id)}<p class="n"><small>{hour(p.at,x.at)}</small>{p.name}</p>{/each}{/if}<button class="re" aria-expanded={on} onclick={()=>shown=on?shown.filter(n=>n!==key):[...shown,key]}>{on?'閉じる':'内容を表示'}</button></div></li>
+ {:else if x.past}{@const p=x.past}{@const k=sort(p.kind)}<li>{@render node(k)}<div><p class="t"><b>{p.name}</b><time>{when(p.at)}</time></p>{#if p.said}<p class="said">{p.said}</p>{/if}{#if p.reason}<p class="n"><small>{k==='adopt'||p.kind==='why'?'採用理由':'フィードバック'}</small>{p.reason}</p>{/if}{#if p.via}<p class="via">{VIA[p.via]}</p>{/if}</div></li>{/if}{/each}
  {#if built}<li>{@render node('claude')}<div><p class="t"><b>実装と検証が完了</b><time>{when(built)}</time></p></div></li>{/if}
 </ol>
 <style common>
@@ -43,7 +50,7 @@
  i{width:38px;height:38px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-size:var(--size-head);color:var(--main)}i svg{width:30px}.you{background:var(--cream)}.claude{background:var(--active)}.adopt{background:var(--white);border:2px solid var(--main)}.done{background:var(--main);color:var(--white);font-size:var(--size-title)}.other{background:var(--white);border:2px solid var(--notice);color:var(--notice)}
  .t{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;margin:0}.t b{font-size:var(--size-body);line-height:1.45;color:var(--ink)!important}time{flex:none;font-size:var(--size-small);color:var(--sub)}
  blockquote{position:relative;margin:2px 0 0;background:var(--cream);border-radius:4px 16px 16px 16px;padding:10px 14px;font-size:var(--size-body);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}mark{background:var(--sand);color:inherit;border-radius:3px}
- .said{margin:0;font-size:var(--size-body);line-height:1.65}.n{margin:8px 0 0;font-size:var(--size-body);line-height:1.65}.n small{display:block;font-size:var(--size-small);color:var(--sub)}
+ .said{margin:0;font-size:var(--size-body);line-height:1.65}.n{margin:8px 0 0;font-size:var(--size-body);line-height:1.65}.via{margin:6px 0 0;font-size:var(--size-small);color:var(--sub)}.n small{display:block;font-size:var(--size-small);color:var(--sub)}
  .sibs{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}.sibs>*{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:50px;padding:6px 11px!important;border:0!important;border-radius:0!important;background:var(--white);text-align:left;font-weight:400!important}.sibs>*+*{border-top:1px solid var(--line)!important}.sibs .me{background:var(--active)}.sibs :global(svg){width:34px;flex:none}.sibs small{font-size:var(--size-text);line-height:1.45;color:var(--ink)}.me small{font-weight:700}
  .short{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}.quiet{display:block;margin-top:8px}
  .re{font-size:var(--size-text);min-height:44px;margin-top:10px}.ways{display:grid;gap:7px;margin-top:10px}.ways button{text-align:left;font-size:var(--size-text);min-height:44px;border-radius:14px;padding:8px 14px}

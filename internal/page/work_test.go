@@ -58,7 +58,7 @@ func TestTheWorkIsWrittenWithTheStatus(t *testing.T) {
 	} {
 		r, status := do(rules.Operation{Do: x.do, ID: "P-90"}, x.result)
 		paths := []string{}
-		for _, w := range r.Writes {
+		for _, w := range stateOf(r.Writes) {
 			paths = append(paths, w.Path)
 		}
 		if status != x.status || strings.Join(paths, " ") != x.paths || x.refused == "" && r.Refused != "" || !strings.Contains(r.Refused, x.refused) {
@@ -93,7 +93,7 @@ func TestWorkThatCannotBeIsNotStored(t *testing.T) {
 		"to be done": {"working", one("doing/P-90", doing), ""},
 	} {
 		p := read(t, map[string]string{"items": item, "plans": plan, "answers": adopted("P-90", x.state, "")})
-		r, err := p.Store(x.docs)
+		r, err := p.Store(x.docs, now0)
 		if err != nil || (x.want == "") != (r.Refused == "") || !strings.Contains(r.Refused, x.want) {
 			t.Errorf("%s: %+v %v", name, r, err)
 		}
@@ -111,7 +111,7 @@ func TestAGoalIsNotStoredAsAchieved(t *testing.T) {
 		{"merge", "working", "", backup.Doc{"why": "変更"}},
 	} {
 		p := read(t, map[string]string{"items": item, "plans": plan, "answers": adopted("P-90", x.state, ""), "goals": `{"id":"product","version":1,"data":` + goal + `}`})
-		r, err := p.Store([]Change{{x.op, "goals/product", x.data}})
+		r, err := p.Store([]Change{{x.op, "goals/product", x.data}}, now0)
 		if err != nil || (x.want == "") != (r.Refused == "") || !strings.Contains(r.Refused, x.want) || r.Refused != "" && len(r.Writes) > 0 {
 			t.Errorf("%s %v: %+v %v", x.state, x.data, r, err)
 		}

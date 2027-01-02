@@ -9,8 +9,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
 // Harness is what the picture of the harness no longer says rightly.
@@ -121,7 +123,7 @@ func (p *Page) Drawn(in map[string]Plugin) *Harness {
 		}
 	}
 	if changed {
-		h.Writes = p.writes(Write{Op: "merge", Path: "product/harness", Data: backup.Doc{"areas": areas}})
+		h.Writes, _ = p.evented(rules.Event{At: time.Now().UnixMilli(), Kind: "store", By: rules.Claude}, Write{Op: "merge", Path: "product/harness", Data: backup.Doc{"areas": areas}})
 	}
 	if h.Gaps == nil && h.Writes == nil {
 		return nil

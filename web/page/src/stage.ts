@@ -2,7 +2,7 @@
 import type {Line} from './format'
 import type {Entry,Status,Wish} from './send'
 import type {Doing} from './doing'
-import {adoptedIn} from './plan'
+import type {Moment} from './rules'
 import {members,signOf,type Member,type Work} from './session'
 export type Said='要望'|'採用'|'差し戻し'|'受け入れ'
 /** One thing said. The person's own carries what they did with it; `head` is one that tells what happened, and begins a talk. */
@@ -11,15 +11,16 @@ export type Event={who:Member|'you';to?:Member;say:string;what?:Said;look?:'sad'
 export type Ticket=Omit<Work,'state'>&{state:Work['state']|'done'}
 /** How long an acceptance is shared on the stage. */
 export const RECENT=600000
-type From={wishes:Wish[];sent:{[id:string]:Status};entries:Entry[];doing:{[id:string]:Doing}}
-export function eventsOf(id:string,{wishes,sent,entries,doing}:From):Event[]{
+/** `past` is what happened to an item. */
+type From={wishes:Wish[];sent:{[id:string]:Status};entries:Entry[];doing:{[id:string]:Doing};past:(id:string)=>Moment[]}
+export function eventsOf(id:string,{wishes,sent,entries,doing,past}:From):Event[]{
  const e=entries.find(x=>x.id===id),l:Event[]=[],add=(what:Said,say:string,at:number)=>{if(say.trim())l.push({who:'you',what,say:say.trim(),at})}
  // What other people sent through GitHub is not the person's word.
  for(const w of wishes)if(!w.off&&!w.issue&&(w.id===id||w.of===id||e?.from?.some(f=>f.wish===w.id)))add('要望',w.said,w.at)
- for(const p of sent[id]?.log??[]){
-  if(p.said==='差し戻し')add('差し戻し',p.reason??'',p.at)
-  else if(p.said==='受け入れ')add('受け入れ',`「${e?.title??''}」を受け入れ`,p.at)
-  else if(adoptedIn(p.said))add('採用',`「${sent[id].answer}」を採用`,p.at)}
+ for(const p of past(id)){
+  if(p.kind==='refuse')add('差し戻し',p.reason??'',p.at)
+  else if(p.kind==='accept')add('受け入れ',`「${e?.title??''}」を受け入れ`,p.at)
+  else if(p.kind==='adopt')add('採用',`「${p.plan??sent[id]?.answer??''}」を採用`,p.at)}
  const lines:Line[]=[...(e?.lines??[]),...(doing[id]?.lines??[]),...wishes.filter(w=>w.of===id).flatMap(w=>doing[w.id]?.lines??[])]
  return[...l,...lines.map(x=>({who:x.who,to:x.to,say:x.say,look:x.look,head:!!x.data,at:x.at}))].sort((a,b)=>a.at-b.at)}
 /** Where the play begins: with the last three, and with the whole of the talk that the first of them belongs to, since an answer alone says nothing. */
@@ -35,7 +36,7 @@ export const markOf=(w:Ticket,l:Event[])=>w.state==='wait'?l.at(-1)?.what==='差
 /** The tickets: first what waits for the person, then what goes badly, then the newest. Work that has not begun has one only where it was sent back, or where the person said something a moment ago. */
 export function ticketsOf(works:Work[],from:From,now:number):Ticket[]{
  const rank=(w:Ticket)=>w.state==='you'?0:w.state==='stop'||badly(eventsOf(w.id,from))?1:2
- const done:Ticket[]=from.entries.flatMap(e=>{const s=from.sent[e.id],p=s?.log?.at(-1);return s?.state==='done'&&p?.said==='受け入れ'&&now-p.at<RECENT?[{id:e.id,who:'jam',state:'done',title:e.title,task:'完了',line:'',at:p.at,kind:e.kind} as Ticket]:[]})
+ const done:Ticket[]=from.entries.flatMap(e=>{const s=from.sent[e.id],p=from.past(e.id).findLast(p=>p.by==='person');return s?.state==='done'&&p?.kind==='accept'&&now-p.at<RECENT?[{id:e.id,who:'jam',state:'done',title:e.title,task:'完了',line:'',at:p.at,kind:e.kind} as Ticket]:[]})
  return[...works.filter(w=>{if(w.state!=='wait'&&!w.begin)return true;const x=eventsOf(w.id,from).at(-1);return!!x&&(x.what==='差し戻し'||now-x.at<RECENT)}),...done].map(w=>({w,r:rank(w)})).sort((a,b)=>a.r-b.r||b.w.at-a.w.at).map(x=>x.w)}
 /** The work on the stage at first: the one that moved last. */
 export const firstOf=(l:Ticket[])=>[...l].sort((a,b)=>+(b.state==='play'||b.state==='done')-+(a.state==='play'||a.state==='done')||b.at-a.at)[0]

@@ -1,11 +1,52 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Ref,Text,Row,Ms,Indexes} from './format'
+import type {Text,Ref,Row,Ms,Indexes} from './format'
 
 /**
  * @minItems 4
  * @maxItems 4
  */
 export type Box = [number, number, number, number]
+/**
+ * 案の1つ。採用すると何が起きるかを、文と完成イメージで示す
+ */
+export interface Choice {
+  /**
+   * 案の名前。ほかの案と異なる点を、短い名前で書く
+   */
+  name: Text
+  /**
+   * 採用後の動作。採用すると、画面や動作がどう変わるかを書く
+   */
+  out: Text
+  /**
+   * 採用を伝える文。人が採用するときに伝える文を、後で履歴だけを読んでも、何を採用したかが分かるように書く
+   */
+  said: Text
+  /**
+   * 短い説明
+   */
+  say?: string
+  /**
+   * 使えるようになる時期
+   */
+  later?: string
+  /**
+   * 動作の確認方法
+   */
+  works?: string
+  /**
+   * 理由の例
+   */
+  why?: string[]
+  /**
+   * 設計。デザインパターンを保存しているプロダクトで書く。足りない間は「採用待ち」に進めない。画面には表示しない
+   */
+  design?: Design
+  /**
+   * 操作すると結果が変わる完成イメージを、HTMLの断片で書く。assets/picture.html から作り始め、幅320pxでも崩れず、外部のファイルを読み込まない。今ある画面を変える案は、今の画面をもとに作り、依頼のない部分は変えない
+   */
+  picture: string
+}
 /**
  * patterns と、読み書きするデータがあれば data を書く。データも処理も変えない案では、none だけを書く
  */
@@ -718,4 +759,164 @@ export interface Shown {
    * PCの画面
    */
   pc?: string
+}
+/**
+ * 1つの対象に起きたイベント
+ */
+export interface Events {
+  /**
+   * イベント。IDは「日時-種類」
+   */
+  list: {
+    [k: string]: Event
+  }
+  /**
+   * 開始時の内容。イベントの保存を始めたときの、文書ごとの内容の符号
+   */
+  start?: {
+    [k: string]: string
+  }
+  /**
+   * 保存中の操作。画面で保存している途中の操作。最後まで保存すると、なくなる
+   */
+  pending?: Pending | null
+}
+/**
+ * 1回の操作
+ */
+export interface Event {
+  /**
+   * 日時
+   */
+  at: Ms
+  /**
+   * 操作の種類。判定には、表示の文ではなく、この値を使う
+   */
+  kind: string
+  /**
+   * 操作した人
+   */
+  by: 'person' | 'claude'
+  /**
+   * 操作した場所。page は画面の操作、chat は会話での依頼
+   */
+  via?: 'page' | 'chat'
+  /**
+   * 対象
+   */
+  of?: string
+  /**
+   * 案
+   */
+  plan?: string
+  /**
+   * 内容
+   */
+  said?: string
+  /**
+   * 理由
+   */
+  reason?: string
+  /**
+   * 段階
+   */
+  step?: string
+  /**
+   * 満たさなかった条件
+   */
+  failed?: string[]
+  /**
+   * 同じ操作で決まった、ほかのアイテム
+   */
+  also?: Related[]
+  /**
+   * 変更した文書
+   */
+  changes?: Changed[]
+  /**
+   * イベントの符号
+   */
+  mark?: string
+}
+/**
+ * 同じ操作で決まった、ほかのアイテム
+ */
+export interface Related {
+  /**
+   * アイテム
+   */
+  id: string
+  /**
+   * 種類
+   */
+  kind: string
+  /**
+   * 案
+   */
+  plan?: string
+  /**
+   * 内容
+   */
+  said?: string
+}
+/**
+ * 操作で変わった文書
+ */
+export interface Changed {
+  /**
+   * 文書
+   */
+  path: string
+  /**
+   * 変更前の符号
+   */
+  from?: string
+  /**
+   * 変更後の符号
+   */
+  to?: string
+  /**
+   * 変わった値
+   */
+  fields?: Altered[]
+}
+/**
+ * 変わった値。絵は、変わったことだけを残す
+ */
+export interface Altered {
+  /**
+   * 名前
+   */
+  name: string
+  /**
+   * 変更前
+   */
+  was?: string | number | boolean | null
+  /**
+   * 変更後
+   */
+  now?: string | number | boolean | null
+}
+/**
+ * 画面で保存している途中の操作
+ */
+export interface Pending {
+  /**
+   * ID
+   */
+  id: string
+  /**
+   * Claudeに送る文
+   */
+  text?: string
+  /**
+   * イベント
+   */
+  event: Event
+  /**
+   * 残りの保存
+   */
+  writes: {
+    [k: string]: never
+  }[]
 }

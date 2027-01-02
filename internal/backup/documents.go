@@ -233,6 +233,14 @@ func Said(d Data) Private {
 			add(str(l, "reason"))
 		}
 	}
+	for _, id := range sorted(d["events"]) {
+		l, _ := d["events"][id]["list"].(map[string]any)
+		for _, x := range l {
+			if x, is := x.(map[string]any); is {
+				add(str(x, "reason"))
+			}
+		}
+	}
 	for _, id := range sorted(d["remarks"]) {
 		for _, l := range docs(d["remarks"][id], "list") {
 			add(str(l, "said"))

@@ -133,7 +133,7 @@ func TestAnImprovementIsProposedAsAnItem(t *testing.T) {
 	if err != nil || r.Refused != "" {
 		t.Fatal(err, r.Refused)
 	}
-	if d, _ := r.Writes[0].Data.(backup.Doc); d["improve"] == nil || d["madeAt"] == nil || len(r.Writes) != 2 {
+	if d, _ := r.Writes[0].Data.(backup.Doc); d["improve"] == nil || d["madeAt"] == nil || len(stateOf(r.Writes)) != 2 {
 		t.Error(r.Writes)
 	}
 	if _, err := give(p, "分割", false); err == nil {
@@ -172,7 +172,7 @@ func TestAPlanShowsWhatItsRangeNames(t *testing.T) {
 		if state != "" {
 			d["answers"] = adopted("P-90", state, "")
 		}
-		r, err := read(t, d).Store([]Change{{Op: "merge", Path: "plans/P-90", Data: backup.Doc{"trouble": "困る"}}})
+		r, err := read(t, d).Store([]Change{{Op: "merge", Path: "plans/P-90", Data: backup.Doc{"trouble": "困る"}}}, now0)
 		if err != nil || strings.Contains(r.Refused, "（change）がない") != refused {
 			t.Errorf("%q: %v %+v", state, err, r)
 		}
