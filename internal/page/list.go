@@ -21,7 +21,8 @@ type Item struct {
 	ID         string      `json:"id"`
 	Kind       string      `json:"kind"`
 	Title      string      `json:"title"`
-	Status     string      `json:"status"`
+	Status     string      `json:"status" jsonschema:"the stage"`
+	State      string      `json:"state,omitempty" jsonschema:"what goes on in the stage now, and what it waits for"`
 	Trouble    string      `json:"trouble,omitempty"`
 	Adopted    string      `json:"adopted,omitempty"`
 	Plans      []string    `json:"plans,omitempty"`
@@ -233,7 +234,14 @@ type Going struct {
 
 // going are the works that were begun and not ended.
 func (p *Page) going() (l []Going) {
-	for _, id := range slices.Sorted(maps.Keys(p.rules.Doing)) {
+	begun := []string{}
+	for _, x := range p.rules.Works(0) {
+		if !x.Begin && x.Stage != rules.Choosing && x.Stage != rules.Checking {
+			begun = append(begun, cmp.Or(x.Wish, x.ID))
+		}
+	}
+	slices.Sort(begun)
+	for _, id := range begun {
 		if w := p.rules.Doing[id]; w != nil && w.Step >= 0 && w.Step < len(w.Steps) {
 			g := Going{ID: id, Step: w.Steps[w.Step], Roles: p.rules.Roles(id)}
 			if w.Given != nil {
@@ -250,6 +258,8 @@ func (p *Page) Listed(ids ...string) Listed {
 	l := Listed{Items: p.List(ids...), Faults: p.bad, Broken: append(p.rules.Unsound(), p.bypassed()...), Halfway: p.halfway()}
 	if p.unmoved() {
 		l.Move = "今までの履歴が、まだイベントに移されていません。store を move だけで実行し、返された calls を保存してください。"
+	} else if n := len(p.unstated()); n > 0 {
+		l.Move = fmt.Sprintf("実装の段階の%d件に、作業の状況がありません。store を move だけで実行し、返された calls を保存してください。", n)
 	}
 	l.Principles, l.Propose = p.principles()
 	l.Review = p.review()
@@ -291,7 +301,7 @@ func (p *Page) unplaced() (l []string) {
 			}
 		}
 	}
-	facts := p.rules.Facts()
+	facts := p.rules.Facts(0)
 	for _, e := range p.rules.Entries {
 		if field(p.data["items"][e.ID], "kind") != "harness" && !placed[e.ID] && facts.Items[e.ID].Status == "完了" {
 			l = append(l, e.ID)
@@ -385,6 +395,13 @@ type Condition struct {
 	See   string `json:"see"`
 }
 
+// Stand writes down what goes on with each of these at a moment.
+func (p *Page) Stand(l []Item, now int64) {
+	for n := range l {
+		l[n].State = p.rules.Situation(l[n].ID, now).Says()
+	}
+}
+
 // List shows every item in the order of the backlog. With ids it shows those
 // alone, with their conditions and their history.
 func (p *Page) List(ids ...string) []Item {
@@ -396,7 +413,7 @@ func (p *Page) List(ids ...string) []Item {
 	}
 	entries := slices.Clone(p.rules.Entries)
 	slices.SortStableFunc(entries, func(a, b *rules.Entry) int { return place(a.ID) - place(b.ID) })
-	facts, l := p.rules.Facts(), []Item{}
+	facts, l := p.rules.Facts(0), []Item{}
 	for _, e := range entries {
 		if len(ids) > 0 && !slices.Contains(ids, e.ID) {
 			continue

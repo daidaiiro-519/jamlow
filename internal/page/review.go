@@ -376,7 +376,7 @@ func (p *Page) improves(title string) string {
 		}
 	}
 	if waits >= waiting {
-		return "採用待ちの改善案が3件あります。採用か取り下げの後に追加してください"
+		return "採用を判断していない改善案が3件あります。採用か取り下げの後に追加してください"
 	}
 	return ""
 }

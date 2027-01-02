@@ -2,7 +2,9 @@
  // The goal's own screen. The picture on top says the goal, its conditions and how far each has got; below it stands only what is left to do.
  import GoalHead from './GoalHead.svelte'
  import DoingView from './Doing.svelte'
- import {goalWorkName,type Doing} from './doing'
+ import {named} from './doing'
+ import type {Work} from './rules'
+ import type {Look as Shown} from './shape'
  import Now from './Now.svelte'
  import Conds from './Conds.svelte'
  import ItemTicket from './ItemTicket.svelte'
@@ -11,11 +13,11 @@
  import {app} from './state.svelte'
  import {added,removed,sortOf,history,facing,goalName,type Goal,type Cond,type Of} from './goal'
  import type {Press} from './goal'
- type Look={id:string;title:string;art:number;state:string}
- let {work,now,of='product',goal,items,met,rank,judge,ready,sending,problem,go,consult,press,stateOf}:{rank:(id:string)=>number;work?:Doing;now:number;of?:Of;stateOf:(id:string)=>string;judge:boolean;goal:Goal;items:(c:Cond)=>Look[];met:boolean[];ready:boolean;sending:boolean;problem:string;go:(id:string)=>void;consult:()=>void;press:(what:Press,e:Event)=>void}=$props()
+ type Look=Shown&{id:string}
+ let {work,now,of='product',goal,items,met,rank,judge,ready,sending,problem,go,consult,press,stateOf}:{rank:(id:string)=>number;work?:Work;now:number;of?:Of;stateOf:(id:string)=>string;judge:boolean;goal:Goal;items:(c:Cond)=>Look[];met:boolean[];ready:boolean;sending:boolean;problem:string;go:(id:string)=>void;consult:()=>void;press:(what:Press,e:Event)=>void}=$props()
  const day=(t:number)=>new Date(t).toLocaleDateString('ja-JP',{year:'numeric',month:'numeric',day:'numeric'})
- let steps=$derived(goal.conds.map(c=>{const its=items(c);return{name:c.name,count:its.length?`${its.filter(i=>i.state==='完了').length}/${its.length}件 完了`:'アイテム なし'}}))
- let left=$derived([...new Map(goal.conds.flatMap(items).filter(i=>i.state!=='完了').map(i=>[i.id,i])).values()])
+ let steps=$derived(goal.conds.map(c=>{const its=items(c);return{name:c.name,count:its.length?`${its.filter(i=>i.done).length}/${its.length}件 完了`:'アイテム なし'}}))
+ let left=$derived([...new Map(goal.conds.flatMap(items).filter(i=>!i.done).map(i=>[i.id,i])).values()])
  let surveyed=$derived(facing(goal).some(c=>c.now))
  let sort=$derived(sortOf(goal)), past=$derived(history(goal)), won=$derived((goal.log??[]).filter(l=>l.done).toReversed().map(l=>({goal:{...l,why:''} as Goal,met:l.conds.map(()=>true)})))
  // The review of the goal is offered by the character under the conditions, unless a card or the work under way already speaks there.
@@ -23,7 +25,7 @@
  // While the next goal is a draft, the achieved one is still the current record; it belongs in the same list as the earlier ones.
  let after=$derived(!!work&&!!goal.done), reachedAll=$derived(sort==='fresh'&&goal.text?[{goal:{...goal,done:goal.done??goal.at,next:null} as Goal,met},...won]:won)
 </script>
-{#if after}<div class="doing1"><DoingView title={goalWorkName(true)} d={work!} {now}/></div><!-- While the next goal is made, the achieved one stays in sight, with the way back from that judgement in its own card. -->
+{#if after}<div class="doing1"><DoingView title={`${work!.title}・${named(work)}`} w={work!} {now}/></div><!-- While the next goal is made, the achieved one stays in sight, with the way back from that judgement in its own card. -->
 <section class="latest"><h2>達成したゴール</h2>{@render reached({...goal,done:goal.done??goal.at,next:null},met,undo)}</section>
 {:else if sort!=='fresh'}<header><GoalHead of={goalName(of)} {goal} {met} {steps} bare={surveyed&&sort!=='add'}/>{#if app.wide&&!goal.next&&!judge}<button class="review" onclick={consult}>{reviewName}</button>{/if}</header>
 <!-- The next goal is drawn the way it will look once adopted; the words it comes from and the achieved goal wait folded below. -->
@@ -43,7 +45,7 @@
 {:else if sort==='change'}{@render card('ゴールの変更案',change)}
 {:else if sort==='fresh'}{#if goal.next!.why||goal.next!.said?.length}<details><summary>この案の理由</summary>{#if goal.next!.said?.some(s=>s.for)}<ol class="why">{#each goal.next!.said.filter(s=>s.for) as s}<li><b>{s.for}</b><svg viewBox="-13 -13 26 26" aria-label="あなたの発言">{@render face(0)}</svg><q>{s.text}</q></li>{/each}</ol>{:else}{#if goal.next!.why}<p>{goal.next!.why}</p>{/if}{#each goal.next!.said??[] as s}<blockquote>{s.text}<small>{day(s.at)}の会話</small></blockquote>{/each}{/if}</details>{/if}
 {:else if judge}{@render card('ゴールを達成できましたか？',real,true)}
-{:else if work&&goal.lack}<div class="doing1"><DoingView title={goalWorkName(false)} d={work} {now}/></div><blockquote class="lack">{goal.lack.said}<small>{day(goal.lack.at)}に送信した、足りない点</small></blockquote>{#if ready}{@render back('送信を取り消す')}{/if}{/if}
+{:else if work&&goal.lack}<div class="doing1"><DoingView title={`${work.title}・${named(work)}`} w={work} {now}/></div><blockquote class="lack">{goal.lack.said}<small>{day(goal.lack.at)}に送信した、足りない点</small></blockquote>{#if ready}{@render back('送信を取り消す')}{/if}{/if}
 {#if left.length&&!surveyed&&!after}<h2>残りのアイテム</h2><div class="tickets">{#each left as i (i.id)}<ItemTicket id={i.id} title={i.title} state={i.state} line={i.state} onclick={()=>go(i.id)}/>{/each}</div>{/if}
 {#if !goal.next&&!judge&&!talk&&!after&&!app.wide}<button class="wide" onclick={consult}>{reviewName}</button>{/if}
 {#snippet pic(k:string,d:string)}<svg class={k} viewBox="0 0 40 36" aria-hidden="true"><rect width="40" height="36" rx="10"/><path {d}/></svg>{/snippet}

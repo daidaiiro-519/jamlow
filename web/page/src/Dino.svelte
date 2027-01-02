@@ -1,5 +1,5 @@
 <script lang="ts">
- // The character of Jamlow. What it holds and how it moves says which work is going on: 0 相談中, 1 実装中, 2 検証中, 3 受け入れ待ち, 4 完了.
+ // The character of Jamlow. What it holds and how it moves says which work is going on: 0 talking over plans, 1 building, 2 checking, 3 waiting for the person, 4 done.
  // It stands still where the device asks for less motion, and where it is one of many (`still`).
  import {fig} from './dino'
  import {moving} from './moves'

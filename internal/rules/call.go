@@ -103,8 +103,11 @@ type Facts struct {
 	Estimates map[string]Estimated `json:"estimates"`
 	// Usual compares the finished works with each other.
 	Usual Usual `json:"usual"`
-	// Items tells where every item stands.
-	Items map[string]Standing `json:"items"`
+	// Items tells where every item stands, Works what goes on or waits, items and others.
+	Items map[string]Situation `json:"items"`
+	Works []Working            `json:"works"`
+	// Turns is when any of it is another one by time alone: until then the answer holds.
+	Turns int64 `json:"turns,omitempty"`
 	// Starts tells when the work on an adopted item can begin.
 	Starts map[string]Start `json:"starts"`
 	// Proof tells for each condition of an item which of its results stands for it, -1 where none does.
@@ -113,12 +116,6 @@ type Facts struct {
 	Conditions map[string][]Place `json:"conditions"`
 	// History tells what happened to each item, the oldest first.
 	History map[string][]Moment `json:"history"`
-}
-
-// Standing is the stage of an item, and its name for the person.
-type Standing struct {
-	Stage  string `json:"stage"`
-	Status string `json:"status"`
 }
 
 // Estimated is a number of tokens, and how many finished items it comes from.
@@ -139,8 +136,10 @@ type Progress struct {
 	Ripe bool   `json:"ripe"`
 }
 
-func (s *State) Facts() Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}}
+// Facts are those at a moment: what goes on depends on the time.
+func (s *State) Facts(now int64) Facts {
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Situation{}, s.Works(now), 0, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}}
+	f.Turns = next(f.Works)
 	f.Usual.Amount, f.Usual.Works = s.Loads()
 	f.Usual.Time = s.Checking(0)
 	for _, w := range s.Wishes {
@@ -152,7 +151,7 @@ func (s *State) Facts() Facts {
 	}
 	for _, e := range s.Entries {
 		i := s.item(e.ID)
-		f.Items[e.ID] = Standing{i.Stage(), i.Status()}
+		f.Items[e.ID] = s.Situation(e.ID, now)
 		if len(i.past) > 0 {
 			f.History[e.ID] = i.past
 		}
@@ -221,8 +220,8 @@ type Draft struct {
 }
 
 // Call takes {"state":…,"press":…}, or an operation of Claude's as "work", and
-// answers with the command, or without a press with the facts. {"goal":…} asks about a goal alone, {"run":…} whether a
-// check came out as expected, {"stands":…} where a work is at a moment. Everything that crosses into another language
+// answers with the command, or without a press with the facts at "now". {"goal":…} asks about a goal alone, {"run":…} whether a
+// check came out as expected. Everything that crosses into another language
 // does so here, as JSON.
 func Call(in []byte) ([]byte, error) {
 	var q struct {
@@ -253,11 +252,7 @@ func Call(in []byte) ([]byte, error) {
 			Work
 			On string `json:"on"`
 		} `json:"takes"`
-		Stands *struct {
-			Work
-			Now   int64 `json:"now"`
-			Asked int64 `json:"asked"`
-		} `json:"stands"`
+		Now int64 `json:"now"`
 	}
 	if err := json.Unmarshal(in, &q); err != nil {
 		return nil, err
@@ -283,8 +278,6 @@ func Call(in []byte) ([]byte, error) {
 		return json.Marshal(Unfinished(q.Rest.Of, q.Rest.Pending, q.Rest.Now))
 	case q.Takes != nil:
 		return json.Marshal(q.Takes.Takers(q.Takes.On))
-	case q.Stands != nil:
-		return json.Marshal(q.Stands.Stands(q.Stands.Now, q.Stands.Asked))
 	}
-	return json.Marshal(q.State.Facts())
+	return json.Marshal(q.State.Facts(q.Now))
 }

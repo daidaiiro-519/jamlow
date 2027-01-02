@@ -1,16 +1,15 @@
 <script lang="ts">
- import {stateOf} from '../query'
+ import {stageOf} from '../query'
  import {takeBack} from '../rules'
  import DoingView from '../Doing.svelte'
  import Waiting from '../Waiting.svelte'
- import {forPerson,stopOf,itemWork,unbegun} from '../doing'
+ import {named,reasonOf} from '../doing'
  import InsideView from '../Inside.svelte'
  import Changed from '../Changed.svelte'
  import More from '../More.svelte'
  import Why from '../Why.svelte'
  import Dino from '../Dino.svelte'
  import StatusIcon from '../StatusIcon.svelte'
- import {yoursToMove} from '../statuses'
  import Result from '../Result.svelte'
  import Picture from '../Picture.svelte'
  import Accept from '../Accept.svelte'
@@ -18,36 +17,32 @@
  import Undo from '../Undo.svelte'
  import ItemStory from '../ItemStory.svelte'
  import Bar from '../Bar.svelte'
- import {doingOf,workOf,backTo,app} from '../state.svelte'
+ import {workOf,backTo,app} from '../state.svelte'
  import {goBack,go,seeing,ask} from '../go.svelte'
  import {base,perform,change,undone,keep,copy} from '../act.svelte'
  import {step1} from '../check.svelte'
  import Art from '../Art.svelte'
  import Steps from '../Steps.svelte'
  let {it,w}:{it:NonNullable<typeof app.it>;w:NonNullable<typeof app.w>}=$props()
- let waits=$derived(app.v.waits(it)), late=$derived(stopOf(it,app.doing,app.clock)), stops=$derived(!app.wished&&late), idle=$derived(late&&!late.asked?unbegun(late.at,app.clock):'')
+ const work=$derived(app.work)
  // What is asked of the person, and why the work stands still, comes first; the button for it stands at the bottom.
- let early=$derived(!!waits||!!stops||forPerson(itemWork(it,app.doing)))
+ let early=$derived(work?.turn==='操作'||work?.act==='stop'||work?.act==='hold'&&!!work.asked)
  let own=$derived(app.fixed&&!app.single)
  // Before the adoption the person looks at the finished picture first, and at the conditions after it.
  let first=$derived(it.stage==='choose'&&!app.ended)
  // What is going on stays above the picture too.
- let above=$derived(early||first&&(!!doingOf(it)||!!app.wished))
+ let above=$derived(early||first&&!!app.wished)
 </script>
- {#snippet working()}{#if doingOf(it)&&!waits}<div class="now2"><DoingView title={app.wished?'要望に対応中':it.stage==='wait'?'案を作成中':it.stage==='done'?'受け入れ後のマージ':stateOf(it)} d={doingOf(it)!} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>{/if}
-  {#if !doingOf(it)&&!waits&&(app.fixed||app.wished)&&!['check','done','void'].includes(it.stage)}<div class="stage" aria-live="polite">
-  {#if app.wished}<Dino s={workOf(it)<0?0:workOf(it)}/><p><b>要望に対応中</b>完了後に通知します<small class="wish">要望：{app.wished.said}</small>{#if app.holding.length>1}<small>ほか{app.holding.length-1}件</small>{/if}</p>
-  {:else if it.stage==='wait'}<Dino s={0}/><p><b>案の作成待ち</b>Claudeが新しい案を作成しています。完了後に通知します<small>フィードバック：{app.st?.miss}</small></p>
-  {:else if app.v.testing.includes(it.id)}<Dino s={2}/><p><b>実装中</b>{it.a!.works}返信が届くと「受け入れ待ち」になります。</p>
-  {:else if it.stage==='making'}<Dino s={workOf(it)}/><p><b>実装中</b>{app.st?.note||(app.v.leftOf(app.open).length&&`残りの検証：${app.v.leftOf(app.open).join('、')}`)||(stops?'10分以上、更新がありません':app.st?.step?'Claudeが実装しています':'Claudeに依頼しました')}{#if app.st?.miss}<small>フィードバック：{app.st.miss}</small>{/if}</p>
-  {:else}<p><b>実装待ち</b>{#if idle}{idle}{:else}{it.start?.line||it.a!.later?(it.start?.line||it.a!.later)+'。':''}実装後に検証します{/if}</p>{/if}</div>{/if}
+ {#snippet wish()}{#if app.wished}<small class="wish">要望：{app.wished.said}</small>{#if app.holding.length>1}<small>ほか{app.holding.length-1}件</small>{/if}{/if}{/snippet}
+ {#snippet working()}{#if work&&work.act!=='you'}{#if work.steps}<div class="now2"><DoingView w={work} title={app.wished?'要望への対応':undefined} now={app.clock} wish={app.wished&&{said:app.wished.said,more:app.holding.length-1}}/></div>
+  {:else}{@const left=app.v.leftOf(app.open)}<div class="stage" aria-live="polite">{#if !work.begin||app.wished||it.stage==='wait'}<Dino s={Math.max(0,workOf(it))}/>{/if}<p><b>{app.wished?'要望への対応':named(work)}</b>{reasonOf(work,app.clock)}{#if app.v.testing.includes(it.id)}<small>{it.a!.works}返信が届くと「受け入れ」に進みます。</small>{:else if app.st?.note||left.length||it.a?.later}<small>{app.st?.note||left.length&&`残りの検証：${left.join('、')}`||it.a!.later}</small>{/if}{#if app.st?.miss}<small>フィードバック：{app.st.miss}</small>{/if}{@render wish()}</p></div>{/if}{/if}
   {#if early}<Waiting {it}/>{/if}{/snippet}
  <Bar to={app.fromMix?'まとめた案':backTo(app.fromList)} back={goBack}/>
  <div>
  {#if app.fixed&&!app.ended}<ol class="steps">{#each app.steps as t,i}<li class:past={i<app.step} class:cur={i===app.step} class:idle={i===app.step&&!app.busy} class:beat={i===app.step&&app.busy}><span>{i<app.step?'✓':i+1}</span>{t}</li>{/each}</ol>{/if}
  {#if it.stage==='check'||it.stage==='done'}<div class="named"><h1>{w.ask}</h1><Dino s={workOf(it)}/></div>{:else}<h1>{w.ask}</h1>{/if}<p class="trouble">{w.trouble}</p>
  {#if app.replied&&!app.wished&&!app.ended&&['choose','check'].includes(it.stage)}<p class="reason"><small>要望への対応</small>{app.replied.note}</p>{/if}
- {#if app.ended}<div class="list end"><div class="ended"><p><StatusIcon name={stateOf(it)}/>{app.v.endOf(it).note}</p><Undo id={app.open}/></div></div>{/if}
+ {#if app.ended}<div class="list end"><div class="ended"><p><StatusIcon name={stageOf(it)}/>{app.v.endOf(it).note}</p><Undo id={app.open}/></div></div>{/if}
  {#if above}<div class="early">{@render working()}</div>{/if}
  {#if !app.ended}{#key app.open}<Changed shots={app.shots[app.open]} diff={app.inside?.diff} c={w.change} s={it.e?.scope} blind={w.checked?.blind}/>{/key}{/if}
  {#snippet plans()}
@@ -65,7 +60,7 @@
  {#if app.copied}<p class="problem">コピーした文を、プロジェクトのチャットに送信してください。</p>{/if}
  {/snippet}
  {#if first}{@render plans()}{/if}
- <section class="fixed" id="conds" class:wait={!app.fixed||app.ended}><h2><svg class="land" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62Q80 40 180 54T360 44V96H0Z" fill="var(--sand)"/><path d="M0 80Q90 66 190 76T360 70V96H0Z" fill="var(--hill)"/></svg><b>受け入れ条件<small>{w.accept.length}件</small></b><i class={it.stage==='done'?'ok':yoursToMove(stateOf(it))?'you':''}><StatusIcon name={stateOf(it)}/> {stateOf(it)}</i>{#if !app.ended&&!app.wished&&!app.fixed}<Dino s={0}/>{/if}</h2>
+ <section class="fixed" id="conds" class:wait={!app.fixed||app.ended}><h2><svg class="land" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62Q80 40 180 54T360 44V96H0Z" fill="var(--sand)"/><path d="M0 80Q90 66 190 76T360 70V96H0Z" fill="var(--hill)"/></svg><b>受け入れ条件<small>{w.accept.length}件</small></b><i class={it.stage==='done'?'ok':it.is.act==='you'?'you':''}><StatusIcon name={stageOf(it)}/> {named(it.is)}</i>{#if !app.ended&&!app.wished&&!app.fixed}<Dino s={0}/>{/if}</h2>
   {#if app.stop?.own&&app.walk!.id===app.open}{#key app.stop.i}<Result shots={app.shots[app.open]} run={app.v.runOf(app.open,app.stop.i)} how={app.stop.how} see={app.stop.see} framed/>{/key}{:else}{#key app.open}<Accept accept={w.accept}/>{/key}{/if}
   {#if !above}{@render working()}{/if}
   {#if app.wished&&['wait','making'].includes(it.stage)}<button class="wide" data-hold={!!app.sending||undefined} disabled={!app.ready} onclick={e=>perform('takeBack',takeBack(base(),app.open,Date.now()),e.currentTarget as Element)}>要望を取り消す</button>
@@ -77,7 +72,7 @@
  <!-- What follows the change: the adopted plan, where the road goes next, and how it came here. -->
  {#if own||app.fixed&&app.v.next&&it.stage!=='check'||it.e?.from?.length||app.fixed&&app.v.pastOf(app.open).length}
  <section class="after" class:only={!own}><svg class="hills" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24Q80 0 180 18T360 8V60H0Z" fill="var(--sand)"/><path d="M0 42Q90 24 190 36T360 28V60H0Z" fill="var(--hill)"/></svg>
- {#if own}<div class="plans adopted"><h2><small>採用した案</small>{it.a!.name}</h2>{#if app.ready&&app.st&&!['wait','making','void'].includes(it.stage)&&!app.writing}<button class="re" aria-haspopup="dialog" onclick={()=>app.altering=true}>変更</button>{/if}</div>
+ {#if own}<div class="plans adopted"><h2><small>採用した案</small>{it.a!.name}</h2>{#if app.ready&&app.st&&(!['wait','making','void'].includes(it.stage)||it.stage==='making'&&it.is.begin)&&!app.writing}<button class="re" aria-haspopup="dialog" onclick={()=>app.altering=true}>変更</button>{/if}</div>
   {#if app.writing}<Why bind:text={app.why} label="採用理由" hint=""/>
    <div class="two"><button class="re" onclick={()=>{app.writing=false;app.why=''}}>キャンセル</button><button class="go" data-hold={!!app.sending||undefined} disabled={!app.why.trim()||app.why.trim()===it.reason} onclick={keep}>採用理由を保存</button></div><br/>
   {:else if it.reason}<p class="reason"><small>採用理由</small>{it.reason}</p>{/if}

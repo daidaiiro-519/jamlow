@@ -10,7 +10,7 @@
  let {work,events,sign,next,who,press,self=$bindable()}:{work?:Ticket;events:Event[];sign:{id:string;title:string;says:string}[];next?:()=>void;who:Member|'';press:(m:Member)=>void;self:boolean}=$props()
  const keyOf=(x?:Event)=>x?[x.at,x.who,x.say].join():''
  // A work that stopped is silent: old lines played again would look like work.
- const heard=$derived(work?.state==='stop'?[]:events)
+ const heard=$derived(work?.act==='stop'?[]:events)
  // Where the play stands is kept by what was said, since old lines fall away while it goes on.
  const first=()=>keyOf(heard[work?startOf(heard):0])
  let key=$state(untrack(first)),run=$state(true)
@@ -22,7 +22,7 @@
  const wait=$derived(last?4500:now?.who==='you'?Math.min(4200,2600+now.say.length*40):2600+Math.max(0,(now?.say.length??0)-16)*130),more=$derived(!last||!!next&&!self)
  $effect(()=>{key;id;if(!run||!more)return;const t=setTimeout(()=>last?next?.():key=keyOf(heard[n+1]),wait);return()=>clearTimeout(t)})
  const column=(m:Member)=>ids.indexOf(m)%3,line=(m:Member)=>ids.indexOf(m)<3?0:1
- const halt=$derived(stopped(heard,n,work)),joy=$derived(!!work&&joyful(now,app.clock,work)),goes=$derived(!!work&&(!last||work.state==='play'||joy)&&!halt)
+ const halt=$derived(stopped(heard,n,work)),joy=$derived(!!work&&joyful(now,app.clock,work)),goes=$derived(!!work&&(!last||work.act==='play'||joy)&&!halt)
  const spoke=$derived.by(()=>{const s=new Set<Member>();for(const x of heard.slice(0,n+1)){if(x.what==='差し戻し')s.clear();else if(x.who!=='you')s.add(x.who)}return s})
  /** What was said just before stays beside its answer. */
  const long=(x?:Event)=>!!x&&[...x.say].length>16
@@ -31,16 +31,16 @@
  const said=(r:number)=>[before,now].filter((x):x is Event&{who:Member}=>!!x&&x.who!=='you'&&line(x.who)===r).sort((a,b)=>column(a.who)-column(b.who))
  function look(m:Member):Look{
   if(!work)return'hold'
-  if(work.state==='stop')return'watch'
+  if(work.act==='stop')return'watch'
   if(halt)return m===work.who?'sad':'hold'
   if(joy)return'play'
   if(now?.who===m)return now.look==='sad'?'sad':goes?'play':'hold'
   // Whoever works is seen to work, also while the person's own words are read.
-  if(work.who===m&&(last||work.state==='play'))return goes?'play':'hold'
+  if(work.who===m&&(last||work.act==='play'))return goes?'play':'hold'
   return now?.to===m?'hold':spoke.has(m)?goes?'play':'hold':'watch'}
  const other=(m:Member)=>!now||now.who==='you'?undefined:now.who===m?now.to:now.to===m||line(now.who)===line(m)?now.who:undefined
 </script>
-<div class="hang1">{#each sign as b (b.id)}{@const on=!work||b.id===work.id}<div class={['board1',on&&(work?.state??'rest')]} class:off={!on} aria-hidden={!on}><b>{b.title}</b><span><i></i>{b.says}</span></div>{/each}</div>
+<div class="hang1">{#each sign as b (b.id)}{@const on=!work||b.id===work.id}<div class={['board1',on&&(work?.act??'rest')]} class:off={!on} aria-hidden={!on}><b>{b.title}</b><span><i></i>{b.says}</span></div>{/each}</div>
 <div class="hall"><svg class="land" viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120Q80 84 180 108T360 90V400H0Z" fill="var(--sand)"/><path d="M0 214Q90 186 190 204T360 190V400H0Z" fill="var(--hill)"/></svg>
  {#each [0,1] as r}{@const l=said(r)}<div class="zone">{#each l as x (keyOf(x))}<p class={`talk c${column(x.who)}`} class:half={l.length>1} class:long={long(x)} class:old={x!==now} class:sad={x.look==='sad'} data-said={x.who} aria-label={`${members[x.who].name}：${x.say}`}>{x.say}</p>{/each}</div>
  <div class="six">{#each ids.slice(r*3,r*3+3) as m (m)}{@const p=members[m]}{@const o=other(m)}{@const s=look(m)}<button data-who={m} data-look={s} class:solo={now?.who===m} class:joy class:comp={s==='play'&&!joy&&now?.who!==m} class:turn={!!o&&column(o)<column(m)} aria-pressed={who===m} aria-label={`${p.name}、${p.role}、${p.part}`} onclick={()=>press(m)}><svg class="cone" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L92 100H8Z" fill="var(--mascot-yellow)" opacity=".42"/></svg><i>{@html fig(m,s)}</i><span class="plate"><svg class="en" viewBox={`0 0 ${names[m][1].w} 112`} aria-hidden="true"><path d={names[m][1].d}/></svg><svg viewBox={`0 0 ${names[m][0].w} 100`} aria-hidden="true"><path d={names[m][0].d}/></svg><small>{p.part}</small></span></button>{/each}</div>{/each}

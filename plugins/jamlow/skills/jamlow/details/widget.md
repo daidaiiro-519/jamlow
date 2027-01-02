@@ -17,7 +17,7 @@ iPhoneのウィジェットを作るSkill（名前に `iphone-widget` が含ま�
 
 ## データを更新する
 
-操作待ちの件数か、表示するアイテムのステータスが変わると、`list`、`press`、`propose`、`work`、`store`、`compare` が `widget` を返す。返らなければ、何もしない。
+操作待ちの件数か、表示するアイテムの段階か動きが変わったときと、作業が1時間ほど続いたときに、`list`、`press`、`propose`、`work`、`store`、`compare` が `widget` を返す。返らなければ、何もしない。
 
 1. 操作の `writes` を、先に保存する。
 2. `widget.link` のアーティファクトの今の版を調べ、`widget.file` だけを `data.json` の名前で公開する（`publish_files` では `mode` を `patch`）。ほかのファイルは変えない。公開のツールがこの場所のファイルを受け付けないときは、作業フォルダにコピーする。

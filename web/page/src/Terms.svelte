@@ -7,7 +7,7 @@
  import {openChanges} from './go.svelte'
 </script>
 <Top title="用語集" sub="画面と会話で使う用語" s={0} long/>
-{#each terms as g}<section><h2>{g.title}</h2>{#if g.title==='アイテムのステータス'}<ol class="flow">{#each statuses as s}<li class:you={s.who==='あなた'} data-term={s.name}><i><StatusIcon name={s.name}/></i><div class="st"><b>{s.name}</b><p>{s.means}</p></div>{#if s.who}<span>{s.who}<small>{s.next}</small></span>{/if}</li>{/each}</ol>{:else}<dl>{#each g.list as t}<div data-term={t.word}><dt>{t.word}</dt><dd>{t.means}{#if t.not}<small>使わない用語：{t.not}</small>{/if}</dd></div>{/each}</dl>{/if}</section>{/each}
+{#each terms as g}<section><h2>{g.title}</h2>{#if g.title==='アイテムの段階'}<ol class="flow">{#each statuses as s}<li class:you={s.who==='あなた'} data-term={s.name}><i><StatusIcon name={s.name}/></i><div class="st"><b>{s.name}</b><p>{s.means}</p></div>{#if s.who}<span>{s.who}<small>{s.next}</small></span>{/if}</li>{/each}</ol>{:else}<dl>{#each g.list as t}<div data-term={t.word}><dt>{t.word}</dt><dd>{t.means}{#if t.not}<small>使わない用語：{t.not}</small>{/if}</dd></div>{/each}</dl>{/if}</section>{/each}
 <section class="made"><h2>画面のバージョン</h2><button onclick={openChanges}><b>{used}</b><span>変更履歴を表示{#if !versioned}<small>コミットの番号：{commit}</small>{/if}</span><i aria-hidden="true">›</i></button></section>
 <style>
  h2{font-size:var(--size-body);color:var(--sub);margin:26px 0 4px}dl{margin:0}div{display:grid;grid-template-columns:7.2em 1fr;gap:10px;padding:11px 0;border-top:1px solid var(--line);line-height:1.6}dt{font-weight:700;color:var(--main)}dd{margin:0;font-size:var(--size-body)}

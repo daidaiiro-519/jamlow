@@ -11,10 +11,12 @@ const str = v => (typeof v === "string" ? v.trim() : ""), list = v => (Array.isA
 const t = (s, font, weight, o = {}) => Text(s, { font, weight, color: INK, lineLimit: 1, ...o });
 const talks = l => list(l).filter(x => one(x?.who) && str(x.say)).slice(-2).map(x => ({ who: x.who, to: one(x.to), say: str(x.say), look: str(x.look) }));
 // セリフがまだないアイテムでは、ステータスをそのまま話す。
-const SAY = { 採用待ち: "案が、そろいました", 受け入れ待ち: "できたよ。使ってみて！", 操作待ち: "操作を、お願い！", 達成の判断待ち: "結果、見てね", 実装中: "実装、進めてる", 案の作成中: "案を、作成中！", 要望の確認中: "要望を、確認中だ" };
+const SAY = { "採用・操作待ち": "案が、そろいました", "受け入れ・操作待ち": "できたよ。使ってみて！", 操作待ち: "操作を、お願い！", "案の作成・操作待ち": "操作を、お願い！", "実装・操作待ち": "操作を、お願い！", "実装・作業中": "実装、進めてる", "案の作成・作業中": "案を、作成中！" };
 const talked = i => { const l = talks(i.talk); return l.length || !SAY[i.line] ? l : [{ who: i.who, to: "", say: SAY[i.line], look: "" }]; };
 const works = (l, you, from) => list(l).filter(i => /^[A-Za-z]+(-?\d+)?$/.test(str(i?.id))).slice(0, 20)
-  .map(i => ({ id: i.id, to: /^[a-z-]+$/.test(str(i.to)) ? i.to : i.id, title: str(i.title), line: str(i.status), who: one(i.who) || "flow", talk: i.talk, you, ...from })).map(i => ({ ...i, talk: talked(i) }));
+  .map(i => ({ id: i.id, to: /^[a-z-]+$/.test(str(i.to)) ? i.to : i.id, title: str(i.title), line: str(i.status), turns: Number.isFinite(i.turns) ? i.turns : 0, then: str(i.then), who: one(i.who) || "flow", talk: i.talk, you, ...from }));
+// 更新がないまま予定を過ぎたアイテムは、状況の名前が変わる。変わる時刻と名前は、公開するデータに書いてある。
+const current = (l, now) => l.map(i => { const line = i.turns && i.then && now >= i.turns ? i.then : i.line; return { ...i, line, goes: !i.you && line.endsWith("作業中"), talk: talked({ ...i, line }) }; });
 const link = v => (/^https:\/\/claude\.ai\/[\w/?=&.-]+$/.test(str(v)) ? v : "");
 const product = d => {
   const at = Date.parse(d?.at ?? ""), p = { name: str(d?.name), page: link(d?.page), at: isNaN(at) ? 0 : at }, you = works(d?.you, true, p);
@@ -22,7 +24,7 @@ const product = d => {
 };
 // 選んだプロダクト。「すべてのプロダクト」は、操作待ちを全部のプロダクトからまとめる。
 const seen = ctx => {
-  const all = list(ctx.state.all), pick = chosen(ctx), none = { name: pick, page: "", at: 0, you: [], play: [], wait: 0 };
+  const all = list(ctx.state.all).map(p => ({ ...p, you: current(p.you, ctx.now), play: current(p.play, ctx.now) })), pick = chosen(ctx), none = { name: pick, page: "", at: 0, you: [], play: [], wait: 0 };
   if (pick !== EVERY) return (MANY ? all.find(p => p.name === pick) : all[0]) ?? none;
   return { ...none, at: Math.max(0, ...all.map(p => p.at)), you: all.flatMap(p => p.you), play: all.flatMap(p => p.play), wait: all.reduce((n, p) => n + p.wait, 0) };
 };
@@ -54,7 +56,7 @@ const TALL = 380 / 312, figure = (who, look, w) => Image(ART + who + "-" + look 
 const long = x => [...(x?.say ?? "")].length > 16, piled = i => i.talk.length > 1 && i.talk.some(long) && row(i.talk[0].who) === row(i.talk[1].who);
 // 様子は、画面のステージと同じルールで決める。話す2体は向き合う。
 const looks = (i, rest) => m => {
-  const now = i.talk.at(-1), goes = !i.you, mine = now?.who === m;
+  const now = i.talk.at(-1), goes = i.goes, mine = now?.who === m;
   if (rest && !mine) return "rest";
   const look = rest ? "hold" : mine ? (now.look === "sad" ? "sad" : goes || now.look === "joy" ? "play" : "hold") : i.who === m ? (goes ? "play" : "hold") : i.talk.some(x => x.who === m || x.to === m) ? "hold" : "watch";
   const other = now && (mine ? now.to : now.to === m ? now.who : "");
@@ -102,6 +104,7 @@ widget = {
       for (const m of [10, 20, 30, 40, 50, 60, 120, 180]) if (m * MIN > age && m * MIN - age < 3 * HOUR) out.add(at + m * MIN);
       for (let h = Math.max(4, Math.floor(age / HOUR) + 1); h * HOUR - age < 3 * HOUR; h++) out.add(at + h * HOUR);
     }
+    for (const { you, play } of list(ctx.state.all)) for (const { turns } of [...you, ...play]) if (turns > ctx.now && turns - ctx.now < 3 * HOUR) out.add(turns);
     return [...out].sort((a, b) => a - b).slice(0, 24).map(at => ({ at, state: {} }));
   },
   render(ctx) {
@@ -136,8 +139,9 @@ widget = {
       more ? Button({ action: "turn", style: "plain", width: 36, height: 32 }, Icon("caret-right", { font: 20, weight: "bold", color: MAIN, label: "次へ" })) : null);
     const line = (x, font) => t(x.line, font, "bold", { minScale: 0.7, color: x.you ? HOT : SUB, ...LEFT }), name = (x, font, l) => t(x.title, font, "semibold", { lineLimit: l, ...LEFT });
     const slip = (x, w, h, font) => open(x, ticket(w, h, h - 4, false, x.you ? PEACH : BLANK, HStack({ spacing: 0, width: w, height: h }, VStack({ width: h - 4, height: h }, face(x.who, h - 18)), VStack({ align: "leading", spacing: 3, padding: { leading: 12, trailing: 10 }, ...LEFT }, name(x, font, 2), every ? HStack({ spacing: 6, ...LEFT }, t(x.line, font, "bold", { color: x.you ? HOT : SUB, fixedSize: true }), t(x.name, font, "regular", { color: SUB, ...LEFT })) : line(x, font)))));
-    const tall = (x, w, h) => open(x, ticket(w, h, h - 42, true, x.you ? PEACH : BLANK, VStack({ align: "leading", spacing: 0, width: w, height: h, padding: { leading: 8, trailing: 4 } }, VStack({ height: h - 42, ...LEFT }, name(x, 13, 3)),
-      HStack({ spacing: 3, height: 42, ...LEFT }, small && !MANY ? face(x.who, 32) : null, VStack({ align: "leading", spacing: 3, ...LEFT }, line(x, 13), every || (MANY && small) ? t(x.name, 13, "regular", { color: SUB, minScale: 0.7, ...LEFT }) : small || MANY ? ago({ font: 13, color: SUB, ...LEFT }) : null)))));
+    // 段階と動きは、小さいサイズでは2行に分ける。縮めると読めないため。
+    const low = small ? 50 : 42, tall = (x, w, h) => open(x, ticket(w, h, h - low, true, x.you ? PEACH : BLANK, VStack({ align: "leading", spacing: 0, width: w, height: h, padding: { leading: 8, trailing: 4 } }, VStack({ height: h - low, ...LEFT }, name(x, 13, 3)),
+      HStack({ spacing: 3, height: low, ...LEFT }, small && !MANY ? face(x.who, 32) : null, VStack({ align: "leading", spacing: small ? 0 : 3, ...LEFT }, small ? t(x.line.replace("・", "・\n"), 13, "bold", { color: x.you ? HOT : SUB, lineLimit: 2, ...LEFT }) : line(x, 13), every || (MANY && small) ? t(x.name, 13, "regular", { color: SUB, minScale: 0.7, ...LEFT }) : small || MANY ? ago({ font: 13, color: SUB, ...LEFT }) : null)))));
     const body = H - 14 - 32 - 14;
     let show;
     if (big) {

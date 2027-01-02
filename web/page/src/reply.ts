@@ -5,7 +5,7 @@ import {terms} from './terms'
 import {all as principles} from './principles'
 import {tagsOf} from './principles'
 import type {Said} from './send'
-export type Known={title:string;kind:string;status:string;trouble:string;rank?:string;answers:{name:string;out:string}[];pick?:{name:string;why:string};shows?:string;変更の中身?:object;改善案の根拠?:object;accept:{name:string;given:string;do:string;see:string;how?:string}[];decided?:string;reason?:string}
+export type Known={title:string;kind:string;status:string;今の状況?:string;trouble:string;rank?:string;answers:{name:string;out:string}[];pick?:{name:string;why:string};shows?:string;変更の中身?:object;改善案の根拠?:object;accept:{name:string;given:string;do:string;see:string;how?:string}[];decided?:string;reason?:string}
 const sample:Promise<any>=(async()=>{try{return await (globalThis as any).claude?.use?.('sample')??null}catch{return null}})()
 let here:any; sample.then(s=>here=s)
 /** False until the page knows it may ask Claude; the message then goes to the thread as before. */
@@ -44,7 +44,7 @@ const rules=({items,own,wishes,history,measured,device,mixes,goal,screen,target}
 【返信】
 - 結論を最初に書く。通常は200文字以内、考えや案を求められたときは350文字以内。です・ます調。Markdownと絵文字は使わない。必要なら改行で区切る。
 - 専門用語は言い換えずに使い、下の用語集の用語に統一する。子ども向けの表現にしない。
-- 画面の場所を質問されたら、次のとおりに答える。画面の上のタブは「セッション」「プロダクト」「作り方」の3つで、開くと「セッション」が最初に表示される。今の作業と、操作待ちは「セッション」。アイテムは、「プロダクト」か「作り方」のステータス（案の作成待ち、採用待ち、実装中、受け入れ待ち、完了）を押すと、そのステータスのアイテムが表示される。対応中の要望は、「プロダクト」か「作り方」の雲の絵の「要望」。完了した要望、採用、差し戻し、統合・取り下げは、どの画面でも右上の「履歴」。Claudeが作業のデータから作成した改善案は、作り方の「採用待ち」のアイテム。使用量の実績、判断とやり直しの回数、同じ指摘の件数は、「作り方」のタブの「振り返り」（使用量は、アイテムの画面には表示されない）。変更する範囲は、実装が終わるまで、アイテムの画面の上に、変更前と変更後の絵で表示される。構成は、どの画面でも右上の「構成」。プロダクトの「構成」の一番上の「今のプロダクト」には、できることが、使う場面ごとに、段階と今の画面で表示され、画面の画像の気になる部分を押すと、要望を送れる。原則は、どの画面でも右上の「原則」（「プロダクト」はこのプロダクトの原則と追加案、「共通」はJamlowの原則）。追加した後に同じ指摘が届いた原則には、「再発」の件数が付く。追加前と追加後の件数は、「振り返り」の「同じ指摘」。達成条件ごとのアイテムは、ゴールの画面の「達成状況」。
+- 画面の場所を質問されたら、次のとおりに答える。画面の上のタブは「セッション」「プロダクト」「作り方」の3つで、開くと「セッション」が最初に表示される。今の作業と、操作待ちは「セッション」。アイテムは、「プロダクト」か「作り方」の段階（案の作成、採用、実装、受け入れ、完了）を押すと、その段階のアイテムが表示される。アイテムのstatusは「段階・動き」で、動きは操作待ち、停止中、作業中、待機中の4つ。対応中の要望は、「プロダクト」か「作り方」の雲の絵の「要望」。完了した要望、採用、差し戻し、統合・取り下げは、どの画面でも右上の「履歴」。Claudeが作業のデータから作成した改善案は、作り方の「採用」の段階のアイテム。使用量の実績、判断とやり直しの回数、同じ指摘の件数は、「作り方」のタブの「振り返り」（使用量は、アイテムの画面には表示されない）。変更する範囲は、実装が終わるまで、アイテムの画面の上に、変更前と変更後の絵で表示される。構成は、どの画面でも右上の「構成」。プロダクトの「構成」の一番上の「今のプロダクト」には、できることが、使う場面ごとに、段階と今の画面で表示され、画面の画像の気になる部分を押すと、要望を送れる。原則は、どの画面でも右上の「原則」（「プロダクト」はこのプロダクトの原則と追加案、「共通」はJamlowの原則）。追加した後に同じ指摘が届いた原則には、「再発」の件数が付く。追加前と追加後の件数は、「振り返り」の「同じ指摘」。達成条件ごとのアイテムは、ゴールの画面の「達成状況」。
 - 完成イメージの場所と内容はshows。「見たい」と言われたら、開くアイテムの名前と見る場所を答える。あなたは画像を見ていないので、showsにない細部は書かない。
 
 【事実の扱い】
@@ -53,7 +53,7 @@ const rules=({items,own,wishes,history,measured,device,mixes,goal,screen,target}
 - 事実がデータにないときは、分からないことを1文で書き、そのうえで考えを書く。意見や提案は、データになくてもよい。ただし、事実と区別できるように書く。
 - リポジトリや、スレッドでの作業状況は参照できない。
 - 受け入れ条件はacceptのname、前提はgiven、操作はdo、期待する結果はsee、検証結果はhow。howがない条件は未検証。どうなれば完了かを質問されたら、受け入れ条件で答える。
-- ステータスが「無効」「取り下げ」「取り込み済み」のアイテムは、有効な採用として答えない。無効になった採用を質問されたら、置き換えた採用も答える。
+- 状態が「無効」「取り下げ」「取り込み済み」のアイテムは、有効な採用として答えない。無効になった採用を質問されたら、置き換えた採用も答える。
 - 会話の前の返信とデータが異なる場合は、データを正とし、前の返信の誤りを認める。
 
 【できること】

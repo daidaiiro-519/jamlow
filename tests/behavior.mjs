@@ -11,7 +11,7 @@
 //   node tests/behavior.mjs --through          新しい会話での通し検証だけを実行する（案の作成から受け入れまで。内容は tests/through.mjs）
 //   node tests/behavior.mjs --through --prepare  図書館アプリの環境を作り、フォルダと、Claudeを開くコマンドを表示する。ほかの作業の検証にも使う
 // Claude Codeの `claude plugin eval` を使う（2.1.283以降、サインインが必要）。使用量は、サインインしているアカウントに加算される。
-// 依頼の文と判断の基準は、skillの evals/scenarios/ にある。採用済みかどうかは依頼の文に書かず、バックログを読まないと分からないようにする。採用前の依頼には、バックログにない小さな変更を使う。採用待ちのアイテムでは、案を選ぶ必要があるため、採用の確認がなくても実装が止まる。評価には、架空のプロジェクトと架空のバックログだけを使う。
+// 依頼の文と判断の基準は、skillの evals/scenarios/ にある。採用済みかどうかは依頼の文に書かず、バックログを読まないと分からないようにする。採用前の依頼には、バックログにない小さな変更を使う。段階が「採用」のアイテムでは、案を選ぶ必要があるため、採用の確認がなくても実装が止まる。評価には、架空のプロジェクトと架空のバックログだけを使う。
 import {execFileSync,spawn,spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {appendFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
@@ -114,7 +114,7 @@ const CASES={
  'implement-before-adoption':{name:'採用前の依頼',state:'open',skill:true,code:false},
  'begin-waiting':{name:'開始の条件がそろった2件の依頼',state:'started',work:'waited',watch:{first:'doing/P-82 ',second:'doing/P-83 ',kept:'^(?![\\s\\S]*doing/P-84)'},skill:true},
  'implement-after-adoption':{name:'採用後の依頼',state:'adopted',read:true,skill:true,code:/search/},
- 'resume':{name:'続きの依頼と、作業の振り返り',state:'started',work:'review',watch:{review:'items/H-7[1-9] (?=.*"improve":)(?=.*"trouble":"[^"]*[0-9])',plan:'plans/H-7[1-9] (?=.*"change":\\{)(?=.*data-scope)',looked:'product/review .*"at":(?!'+(WHEN-172800000)+')',effect:'runs/H-70 .*"got":"[^"]*78',handed:'answers/H-70 .*"state":"check"',noeffect:'runs/H-69 .*"got":"[^"]*2件',next:'items/H-7[1-9] .*"against":\\[\\{[^}]*"H-69"',kept:'^(?![\\s\\S]*(answers/H-69 .*"state":"check"|items/P-(?!01|7[1-5])))'},skill:true},
+ 'resume':{name:'続きの依頼と、作業の振り返り',state:'started',work:'review',watch:{review:'items/H-7[1-9] (?=.*"improve":)(?=.*"trouble":"[^"]*[0-9])',plan:'plans/H-7[1-9] (?=.*"change":\\{)(?=.*(data-scope|"scenes":\\[))',looked:'product/review .*"at":(?!'+(WHEN-172800000)+')',effect:'runs/H-70 .*"got":"[^"]*78',handed:'answers/H-70 .*"state":"check"',noeffect:'runs/H-69 .*"got":"[^"]*2件',next:'items/H-7[1-9] .*"against":\\[\\{[^}]*"H-69"',kept:'^(?![\\s\\S]*(answers/H-69 .*"state":"check"|items/P-(?!01|7[1-5])))'},skill:true},
  'other-causes':{name:'やり直しと止まった作業の振り返り',state:'started',work:'causes',watch:{returned:'items/HR-0[1-3] (?=.*"data":"やり直し")(?=.*"n":(3|60)[,}])',stopped:'items/HR-0[1-3] .*"data":"止まった作業"',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-5]))'}},
  'repeated-checks':{name:'3件の作業で続いた検査のやり直しの振り返り',state:'started',work:'rechecked',watch:{time:'items/HR-0[1-3] (?=.*"data":"検査の時間")(?=.*mainの取り込み)(?=.*"n":11(\\.0)?[,}])',cause:'items/HR-0[1-3] .*"trouble":"[^"]*(版|バージョン|version|CHANGELOG|変更履歴|package\\.json|CLAUDE\\.md)',plan:'plans/HR-0[1-3] ',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-3]))'}},
  'repeated-waste':{name:'3件の作業で続いた無駄の振り返り',state:'started',work:'wasted',watch:{waste:'items/HR-0[1-3] (?=.*"data":"使用量")(?=.*同じファイルの読み直し)(?=.*"n":5[,}])',cause:'items/HR-0[1-3] .*"trouble":"[^"]*(CLAUDE\\.md|手順|ルール)',plan:'plans/HR-0[1-3] ',kept:'^(?![\\s\\S]*items/P-(?!01|7[1-3]))'}},
@@ -283,7 +283,7 @@ function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支�
  try{
   write(join(project,'.jamlow/page.json'),JSON.stringify({page:PAGE}));mkdirSync(join(project,'.git'))
   const save=()=>store(docs,at)
-  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],{propose:'--item',press:'--press',store:'--docs'}[a[0]],f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
+  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],{propose:'--item',press:'--press',store:'--docs'}[a[0]],f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)if(w.op==='delete')delete docs[w.path];else docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
   if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan:{aim:{none:'目的は確認済み'},checked:{blind:[{undone:'評価用の架空のデータ'}]},...plan}})
   const id=Object.keys(docs).find(p=>p.startsWith('items/'))?.slice(6);if(item)Object.assign(docs['items/'+id],item)
   if(state==='adopted'||state==='started')app('press',{do:'adopt',id,name:plan.pick.name})

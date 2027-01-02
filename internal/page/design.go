@@ -40,7 +40,7 @@ func (p *Page) patterns() (l []Pattern) {
 // designs are those of the items that somebody works on or may adopt: the
 // patterns of the product do not show them yet.
 func (p *Page) designs() (l []Design) {
-	facts := p.rules.Facts().Items
+	facts := p.rules.Facts(0).Items
 	for _, id := range slices.Sorted(maps.Keys(p.data["items"])) {
 		if s := facts[id].Status; p.data["items"][id]["merged"] != nil || s == "完了" || s == "無効" || s == "" {
 			continue

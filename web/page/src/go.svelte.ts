@@ -1,7 +1,7 @@
-import {stateOf} from './query'
+import {stageOf} from './query'
 import {tick} from 'svelte'
 import {canSend,put,saw} from './send'
-import {tabOf,calm,REVIEW,app} from './state.svelte'
+import {calm,REVIEW,app} from './state.svelte'
 
 export function look(id:string){if(app.sent[id]&&(app.sent[id].doneAt??0)>(app.sent[id].seen??0)){app.sent={...app.sent,[id]:{...app.sent[id],seen:Date.now()}};saw(id)}}
 let listTop=0
@@ -22,4 +22,4 @@ export async function ask(name:string){app.asking=name;app.why='';app.told=false
 export const inView=()=>[...document.querySelector('#app')?.children??[]].filter(e=>!e.matches('.veil,.talk')).map(e=>(e as HTMLElement).innerText??'').join('\n').replace(/\s*\n\s*/g,'\n').slice(0,6000)
 export function talkTo(id=!app.about&&app.v.heardHere.length?app.v.targetOf(app.v.heardHere.at(-1)!):app.place){app.talkAt=id;app.talking=true}
 // What changed may stand under another status than the one shown now.
-export async function toMoved(){const ids=app.moved;app.moved=[];const i=app.v.list.find(i=>ids.includes(i.id)&&i.kind===app.kind)??app.v.list.find(i=>ids.includes(i.id));if(i&&!['void','out'].includes(i.stage)){app.kind=i.kind;app.tabs1={...app.tabs1,[app.kind]:tabOf(stateOf(i))};if(i.stage==='done')app.all=true;await tick()}const e=[...document.querySelectorAll<HTMLElement>('[data-id]')].find(e=>ids.includes(e.dataset.id!));if(!e)return scrollTo({top:0,behavior:calm()?'auto':'smooth'});e.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});e.classList.add('newly');setTimeout(()=>e.classList.remove('newly'),2600)}
+export async function toMoved(){const ids=app.moved;app.moved=[];const i=app.v.list.find(i=>ids.includes(i.id)&&i.kind===app.kind)??app.v.list.find(i=>ids.includes(i.id));if(i&&!['void','out'].includes(i.stage)){app.kind=i.kind;app.tabs1={...app.tabs1,[app.kind]:stageOf(i)};if(i.stage==='done')app.all=true;await tick()}const e=[...document.querySelectorAll<HTMLElement>('[data-id]')].find(e=>ids.includes(e.dataset.id!));if(!e)return scrollTo({top:0,behavior:calm()?'auto':'smooth'});e.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});e.classList.add('newly');setTimeout(()=>e.classList.remove('newly'),2600)}

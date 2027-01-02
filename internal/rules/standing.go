@@ -30,11 +30,35 @@ type Stands struct {
 	Since int64  `json:"since"`
 	Until int64  `json:"until,omitempty"`
 	Asked bool   `json:"asked,omitempty"`
+	// Turns is from when on it is another one, if no word comes.
+	Turns int64 `json:"turns,omitempty"`
 }
 
-// asks is what only the person can do. A wait with a time is for something else.
+// open tells that no time ends the wait, and that the person has nothing to do about it.
+func (w *Wait) open() bool { return w.Begin || len(w.After) > 0 || w.Count > 0 }
+
+// wrong tells why there is no such wait: it is for one thing, and says which.
+func (w *Wait) wrong() string {
+	n := 0
+	for _, is := range []bool{w.Until > 0, w.Begin, len(w.After) > 0, w.Count != 0} {
+		if is {
+			n++
+		}
+	}
+	switch {
+	case trim(w.Text) == "":
+		return "「" + ActName(Holding) + "」と「" + ActName(Yours) + "」には、待つ物（text）が必要です。"
+	case n > 1:
+		return "待つ物は、予定の時刻（until）、件数の完了（count）、アイテムの完了（after）、開始（begin）のどれか1つだけを指定できます。"
+	case w.Count < 0:
+		return "件数（count）は、1以上で指定してください。"
+	}
+	return ""
+}
+
+// asks is what only the person can do.
 func (w *Work) asks() *Wait {
-	if w == nil || w.Wait == nil || w.Wait.Until > 0 {
+	if w == nil || w.Wait == nil || w.Wait.Until > 0 || w.Wait.open() {
 		return nil
 	}
 	return w.Wait
@@ -54,14 +78,18 @@ func (w *Work) Due() int64 { return max(w.Beat, w.planned()) }
 // Stands tells how the work is now. asked is when the person last let it go on:
 // what it had asked of them before is done, and the silence counts from then.
 func (w *Work) Stands(now, asked int64) Stands {
-	last := w.Beat
+	last, answered := w.Beat, false
 	if ask := w.asks(); ask != nil {
 		if asked <= ask.At {
 			return Stands{State: Yours, Since: ask.At}
 		}
-		last = max(last, asked)
+		last, answered = max(last, asked), true
 	}
 	s := Stands{State: Playing, Since: last}
+	if answered {
+		// The person has done it, and nobody has gone on yet.
+		s.State, s.Asked = Holding, true
+	}
 	if w.Wait != nil && w.Wait.Until > 0 {
 		s.State = Holding
 	}
@@ -69,8 +97,12 @@ func (w *Work) Stands(now, asked int64) Stands {
 	if until := w.planned(); until > last {
 		s.Until = until
 	}
-	if due := max(last, s.Until); now-due > Quiet {
-		s.State, s.Since, s.Asked = Silent, due, asked > due && now-asked <= Quiet
+	due := max(last, s.Until)
+	if s.Turns = due + Quiet + 1; now >= s.Turns {
+		s.State, s.Since, s.Asked, s.Turns = Silent, due, asked > due && now-asked <= Quiet, 0
+		if s.Asked {
+			s.Turns = asked + Quiet + 1
+		}
 	}
 	return s
 }
@@ -91,6 +123,16 @@ func (o Operation) announced() (int64, string) {
 // waits is the wait that the operation writes down, or what is wrong with it.
 func (o Operation) waits(until int64) (*Wait, string) {
 	text := trim(o.Text)
+	if o.Count != 0 || len(o.After) > 0 {
+		w := &Wait{Text: text, At: o.T, Until: until, After: o.After, Count: o.Count, Since: o.Since}
+		if w.Count > 0 && w.Since == 0 {
+			w.Since = o.T
+		}
+		if utf8.RuneCountInString(text) > awaited {
+			return nil, "待った後に行うこと（text）は、「効果を確認」のように、1〜20文字で書いてください。"
+		}
+		return w, w.wrong()
+	}
 	if until == 0 {
 		if text == "" {
 			return nil, "必要な操作（text）を入力してください。"

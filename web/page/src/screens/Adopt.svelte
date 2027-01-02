@@ -2,16 +2,16 @@
  import Why from '../Why.svelte'
  import Unkept from '../Unkept.svelte'
  import Art from '../Art.svelte'
- import {goes,app} from '../state.svelte'
+ import {app} from '../state.svelte'
  import {decide,stay,redo,reopen,refuse} from '../act.svelte'
  let {it,w}:{it:NonNullable<typeof app.it>;w:NonNullable<typeof app.w>}=$props()
- const a=$derived(app.v.answerOf(app.open,app.asking)),act=$derived(app.asking==='new'?'新しい案を依頼':app.asking==='back'?'差し戻し':app.asking==='open'?'採用待ちに戻す':app.review?'採用する案の変更':'案の採用')
+ const a=$derived(app.v.answerOf(app.open,app.asking)),act=$derived(app.asking==='new'?'新しい案を依頼':app.asking==='back'?'差し戻し':app.asking==='open'?'採用の判断に戻す':app.review?'採用する案の変更':'案の採用')
 </script>
  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
  <div class="veil" onclick={()=>{if(!app.sending&&!app.halfway)app.asking=''}}></div>
  <div class="sheet" role="dialog" aria-modal="true" aria-label={act} tabindex="-1" bind:this={app.sheet}><h2>{app.clash.length?'過去の採用と矛盾しています':act}</h2>
-  <p>{#if a&&!app.clash.length}<b>{a.name}</b>{/if}<small>{app.asking==='back'?'「実装中」に戻り、Claudeが修正します。':app.asking==='new'?'新しい案ができるまで、採用中の案は変わりません。':app.asking==='open'?'「採用待ち」に戻ります。':app.clash.length?'有効にする採用を指定してください。もう一方は履歴に残り、元に戻せます。':`採用すると「${goes(app.open,a)}」になります。`}{#if app.review&&app.asking!=='back'}<br/>これまでに採用した案は、履歴に残ります。{/if}</small></p>
-  {#if app.folds.length&&a&&!app.review}<p class="advice"><b>重複する採用待ち{app.folds.length}件を整理</b><small>{app.folds.map(e=>e.title).join('、')}</small></p>{/if}
+  <p>{#if a&&!app.clash.length}<b>{a.name}</b>{/if}<small>{app.asking==='back'?'「実装」に戻り、Claudeが修正します。':app.asking==='new'?'新しい案ができるまで、採用中の案は変わりません。':app.asking==='open'?'「採用」に戻ります。':app.clash.length?'有効にする採用を指定してください。もう一方は履歴に残り、元に戻せます。':'採用すると「実装」に進みます。'}{#if app.review&&app.asking!=='back'}<br/>これまでに採用した案は、履歴に残ります。{/if}</small></p>
+  {#if app.folds.length&&a&&!app.review}<p class="advice"><b>採用前の重複する{app.folds.length}件を整理</b><small>{app.folds.map(e=>e.title).join('、')}</small></p>{/if}
   {#if app.clash.length}<div class="list clash">{#each [{t:'新しい案',i:it},...app.clash.map(o=>({t:'過去の採用',i:o!}))] as c}<div class="ended"><Art kind={c.i.art}/><span><small>{c.t}：{c.i.id===app.open?a!.name:c.i.a!.name}</small><b>{c.i.title}</b></span></div>{/each}</div>{/if}
   {#if app.asking==='new'||app.asking==='back'}<Why bind:text={app.why} label="フィードバック" hint={app.asking==='back'?'満たしていない受け入れ条件や、気になる点':'新しい案の作成に使用します'} place="フィードバックを入力"/>
   {/if}

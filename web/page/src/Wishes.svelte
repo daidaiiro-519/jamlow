@@ -7,22 +7,23 @@
  // Wishes that became the same item share a line, which leads straight to that item; its story there holds every word of them.
  import Ticket from './Ticket.svelte'
  import ItemTicket from './ItemTicket.svelte'
- import {yoursToMove} from './statuses'
+ import {named,reasonOf} from './doing'
  import {triage} from './act.svelte'
  import {app} from './state.svelte'
- import {saidOf,type Shaped} from './shape'
- import {stateOf} from './query'
+ import {saidOf,SHOWN,type Shaped} from './shape'
  type Row={w:Shaped;n:number}
- let {doing={},list,go,all=$bindable(false)}:{doing?:{[id:string]:string};list:Shaped[];go:(id:string)=>void;all?:boolean}=$props()
+ let {list,go,all=$bindable(false)}:{list:Shaped[];go:(id:string)=>void;all?:boolean}=$props()
  let shown=$state<string[]>([]), whole=$state<string[]>([]), original=$state<string[]>([])
+ // What goes on with a wish that became no item yet.
+ const why=(id:string)=>{const x=app.works.find(x=>x.id===id);return x&&reasonOf(x,app.clock)}
  const words=(w:Shaped)=>original.includes(w.id)?w.said:saidOf(w)
  const when=(t:number)=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
  const rows=(ws:Shaped[])=>ws.reduce<Row[]>((a,w)=>{const same=w.items.length===1&&!w.name?a.find(r=>r.w.items.length===1&&!r.w.name&&r.w.items[0].id===w.items[0].id):undefined;if(same)same.n++;else a.push({w,n:1});return a},[])
- const stateIn=(id:string)=>{const i=app.v.list.find(x=>x.id===id);return i?stateOf(i):'取り込み済み'}
+ const stateIn=(id:string)=>{const i=app.v.list.find(x=>x.id===id);return i?named(i.is):'取り込み済み'}
  const wishes=(rs:Row[])=>rs.reduce((n,r)=>n+r.n,0)
- let done=$derived(rows(list.filter(w=>w.state==='完了'))), none=$derived(rows(list.filter(w=>w.state!=='完了'&&wishOver(w)))), open=$derived(rows(list.filter(w=>!wishOver(w))).sort((a,b)=>+yoursToMove(b.w.state)-+yoursToMove(a.w.state)))
+ let done=$derived(rows(list.filter(w=>w.state==='完了'))), none=$derived(rows(list.filter(w=>w.state!=='完了'&&wishOver(w)))), open=$derived(rows(list.filter(w=>!wishOver(w))).sort((a,b)=>+b.w.yours-+a.w.yours))
 </script>
-{#snippet face({w,n}:Row,tell:boolean,open?:boolean,onclick?:()=>void)}<Ticket title={w.title} who={wishOver(w)?undefined:w.state==='受け入れ待ち'?'live':'dig'} you={tell&&yoursToMove(w.state)} over={w.state==='完了'||!wishOver(w)?'':w.state==='対応なし'?'無効':w.state} line={[w.issue&&'送信元：GitHub',w.target&&w.target!==w.title&&`対象：${w.target}`,tell&&doing[w.id],n>1&&`要望${n}件`].filter(Boolean).join('　')} tag={tell?w.state:''} bad={tell&&yoursToMove(w.state)} {open} {onclick}/>{/snippet}
+{#snippet face({w,n}:Row,tell:boolean,open?:boolean,onclick?:()=>void)}<Ticket title={w.title} who={wishOver(w)?undefined:w.state===SHOWN?'live':'dig'} you={tell&&w.yours} over={w.state==='完了'||!wishOver(w)?'':w.state==='対応なし'?'無効':w.state} line={[w.issue&&'送信元：GitHub',w.target&&w.target!==w.title&&`対象：${w.target}`,tell&&why(w.id),n>1&&`要望${n}件`].filter(Boolean).join('　')} tag={tell?w.state:''} bad={tell&&w.yours} {open} {onclick}/>{/snippet}
 {#snippet row(r:Row,tell:boolean)}{@const w=r.w}{#if w.items.length===1}{@render face(r,tell,undefined,()=>go(w.items[0].id))}{:else}{@const on=shown.includes(w.id)}<div class="wish">{@render face(r,tell,on,()=>shown=on?shown.filter(i=>i!==w.id):[...shown,w.id])}{#if on}<div class="op">
  <div class="said"><q class:whole={whole.includes(w.id)}>{words(w)}</q>{#if (words(w).length>60||words(w).split('\n').length>3)&&!whole.includes(w.id)}<button class="quiet" onclick={()=>whole=[...whole,w.id]}>全文を表示</button>{/if}<small>{when(w.at)}</small>{#if w.issue&&/^https:\/\/github\.com\//.test(w.issue.url)}<a href={w.issue.url} target="_blank" rel="noopener">GitHubで表示</a>{/if}</div>
  {#if w.issue?.ja}<button class="quiet org" onclick={()=>original=original.includes(w.id)?original.filter(i=>i!==w.id):[...original,w.id]}>{original.includes(w.id)?'日本語訳を表示':`原文${w.issue.lang?`（${w.issue.lang}）`:''}を表示`}</button>{/if}

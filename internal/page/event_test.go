@@ -77,7 +77,7 @@ func TestEveryOperationLeavesOneEvent(t *testing.T) {
 		{step{"採用", "adopt", "P-01"}, nil, press(adopting("P-01"))},
 		{step{"受け入れ", "accept", "P-01"}, built, press(is("accept"))},
 		{step{"差し戻し", "refuse", "P-01"}, built, press(is("refuse"))},
-		{step{"採用待ちに戻す", "reopen", "P-01"}, adopted, press(is("reopen"))},
+		{step{"採用前に戻す", "reopen", "P-01"}, adopted, press(is("reopen"))},
 		{step{"新しい案を依頼", "redo", "P-01"}, adopted, press(is("redo"))},
 		{step{"新しい案の依頼を取り消し", "undone", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.press(is("redo"))) }, press(is("undone"))},
 		{step{"採用理由を更新", "why", "P-01"}, adopted, press(is("why"))},
@@ -99,7 +99,7 @@ func TestEveryOperationLeavesOneEvent(t *testing.T) {
 		{step{"実装を開始", "next", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, work(rules.Operation{Do: "next", ID: "P-01"})},
 		{step{"操作を依頼：画面で確認する", "wait", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, work(rules.Operation{Do: "wait", ID: "P-01", Text: "画面で確認する"})},
 		{step{"GitHubの検査待ち", "wait", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, work(rules.Operation{Do: "wait", ID: "P-01", Text: "GitHubの検査", Minutes: 15})},
-		{step{"受け入れ待ちに変更", "finish", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, func(l *shelf) string { return l.verify("P-01", l.result("P-01")) }},
+		{step{"受け入れを依頼", "finish", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, func(l *shelf) string { return l.verify("P-01", l.result("P-01")) }},
 		{step{"検証結果を保存", "store", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, func(l *shelf) string { return l.store("set", "runs/P-01", `{"list":[`+l.result("P-01")+`]}`) }},
 		{step{"条件「予約の通知の条件2」の検証に失敗", "store", "P-01"}, func(l *shelf) { adopted(l); l.fine(l.work("begin", "P-01")) }, func(l *shelf) string {
 			return l.store("set", "runs/P-01", `{"list":[`+strings.Replace(l.result("P-01"), `"got":"予約の通知の条件2"`, `"got":"届かない"`, 1)+`]}`)
@@ -258,7 +258,7 @@ func TestAChangeWithoutAnEventIsFound(t *testing.T) {
 // A page that was used before there were events keeps its whole history: read
 // as it is, moved on its own with the first operation, or all at once.
 func TestTheHistoryOfBeforeStays(t *testing.T) {
-	log := `"log":[{"at":1790000000001,"said":"予約の通知を一覧にする","reason":"見やすい"},{"at":1790000000002,"said":"差し戻し","reason":"遅い"},{"at":1790000000003,"said":"採用理由を更新","reason":"早い"},{"at":1790000000004,"said":"採用待ちに戻す"},{"at":1790000000005,"said":"予約の通知をメールで送る","reason":""}]`
+	log := `"log":[{"at":1790000000001,"said":"予約の通知を一覧にする","reason":"見やすい"},{"at":1790000000002,"said":"差し戻し","reason":"遅い"},{"at":1790000000003,"said":"採用理由を更新","reason":"早い"},{"at":1790000000004,"said":"採用前に戻す"},{"at":1790000000005,"said":"予約の通知をメールで送る","reason":""}]`
 	begin := func() *shelf {
 		l := newShelf(t)
 		l.data["events"] = map[string]backup.Doc{}
@@ -436,5 +436,80 @@ func TestWhatTheEventLeavesOutIsFinishedToo(t *testing.T) {
 	delete(gone, "items/P-01")
 	if l := left(gone); slices.Contains(l, "items/P-01") {
 		t.Error("a document that was deleted since is written")
+	}
+}
+
+// The work that an adoption makes comes with it, but never back after the item went on without it.
+func TestAnEndedWorkDoesNotComeBack(t *testing.T) {
+	was := map[string]rules.Doc{"answers/P-01": {"answer": "一覧", "state": "open", "at": 1.0}}
+	writes := []rules.Write{
+		{Op: "set", Path: "answers/P-01", Data: rules.Doc{"answer": "一覧", "state": "working", "at": 5.0}},
+		{Op: "set", Path: "doing/P-01", Data: rules.Doc{"steps": []string{"実装"}, "step": 0, "at": 5.0, "beat": 5.0}},
+	}
+	kept, err := rules.Kept(rules.Event{At: 5, Kind: "adopt", By: "person", Of: "P-01"}, "", writes, was, true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var note struct{ Pending rules.Pending }
+	b, _ := json.Marshal(kept[0].Data)
+	if err := json.Unmarshal(b, &note); err != nil {
+		t.Fatal(err)
+	}
+	for state, want := range map[string]bool{"working": true, "check": false, "done": false} {
+		now := map[string]rules.Doc{"answers/P-01": {"answer": "一覧", "state": state, "at": 5.0}}
+		if state == "done" {
+			now["answers/P-01"]["doneAt"] = 9.0
+		}
+		got := slices.ContainsFunc(rules.Unfinished("P-01", note.Pending, now), func(w rules.Write) bool { return w.Path == "doing/P-01" })
+		if got != want {
+			t.Errorf("%s: %v", state, got)
+		}
+	}
+}
+
+// What an older version stored gets the work it told only by a number, once.
+func TestTheWorkOfAnOlderVersionIsMovedOnce(t *testing.T) {
+	said := func(id, more string) string {
+		return fmt.Sprintf(`{"id":"%s","version":2,"data":{"answer":"一覧","at":%d,"state":"working"%s}}`+"\n", id, t0, more)
+	}
+	d := map[string]string{
+		"items":   one("P-90", "検索", "") + one("P-91", "通知", "") + found("H-10", "分割", fmt.Sprintf(`,"since":%d`, t0+2)) + one("P-92", "印刷", ""),
+		"plans":   planned("P-90", "P-91", "H-10", "P-92"),
+		"answers": said("P-90", `,"step":0`) + said("P-91", `,"step":1`) + said("H-10", `,"step":1`) + said("P-92", `,"step":2`),
+		"doing":   fmt.Sprintf(`{"id":"P-92","version":1,"data":{"steps":["検証"],"step":0,"at":%d,"beat":%d}}`, t0+1, t0+1),
+		"events":  `{"id":"P-90","version":1,"data":{"list":{}}}`,
+	}
+	p := read(t, d)
+	if l := p.Listed(); !strings.Contains(l.Move, "3件に、作業の状況がありません") {
+		t.Error(l.Move)
+	}
+	m, err := p.Move(t.TempDir(), t0+5)
+	if err != nil || len(m.Calls) != 1 || len(m.Calls[0]) != 3 {
+		t.Fatalf("%+v %v", m, err)
+	}
+	writes := []Write{}
+	for _, f := range m.Calls[0] {
+		b, err := os.ReadFile(f.File)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writes = append(writes, Write{Op: "set", Path: f.Path, Data: stored(t, string(b))})
+	}
+	n, err := p.with(writes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left := n.Listed().Move; left != "" {
+		t.Error(left)
+	}
+	for id, want := range map[string]string{
+		"P-90": "実装 待機中：これから実装を開始", "P-91": "実装 作業中", "P-92": "実装 作業中", "H-10": "実装 待機中：5件の完了後に効果を確認（あと5件）",
+	} {
+		if x := n.rules.Situation(id, t0+5); x.Status+" "+x.Says() != want {
+			t.Errorf("%s: %s %s", id, x.Status, x.Says())
+		}
+	}
+	if len(n.bad) > 0 {
+		t.Error(n.bad)
 	}
 }

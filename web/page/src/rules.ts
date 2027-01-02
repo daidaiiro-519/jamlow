@@ -5,8 +5,9 @@ import packed from './rules.wasm.gz?url'
 import type {Goal,Press,Of} from './goal'
 import type {Words} from './words'
 import type {Update,Security,Principles,Doing,Playback,Events,Event as Happened,Pending} from './format'
-import type {StatusName} from './statuses'
-import type {Stage} from './query'
+import type {Act,StatusName,Ended} from './statuses'
+import type {Kind,Stage} from './query'
+import type {Member} from './session'
 import type {Status,Entry,Order,Run,Mix,Wish} from './send'
 export type Stored={words:{[id:string]:Words};sent:{[id:string]:Status};entries:Entry[];order:Order;runs:{[id:string]:{list:Run[]}};goals:{[k in Of]?:Goal};mixes?:Mix[];wishes?:Wish[];doing?:{[id:string]:Doing};update?:Update;security?:Security;principles?:Principles;playback?:Playback;events?:{[id:string]:Events}}
 /** One document. `set` replaces it, `update` changes the given fields only, `delete` takes it away. */
@@ -26,7 +27,7 @@ export const ready:Promise<void>=(async()=>{
  const wasm=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
  go.run((await WebAssembly.instantiateStreaming(new Response(wasm,{headers:{'content-type':'application/wasm'}}),go.importObject)).instance)
 })()
-const ask=(q:object)=>{const a=JSON.parse((globalThis as any).jamlowRules(JSON.stringify(q)));if(a?.error)throw new Error(a.error);return a}
+const ask0=(q:string)=>{const a=JSON.parse((globalThis as any).jamlowRules(q));if(a?.error)throw new Error(a.error);return a},ask=(q:object)=>ask0(JSON.stringify(q))
 /** Pictures and texts of a plan are of no concern to a rule, and would only make the question long. */
 const slim=(w:Words)=>({ask:w.ask,trouble:w.trouble,answers:w.answers.map(named),accept:w.accept.map(({id,name})=>({id,name}))})
 const named=({name,said}:Words['answers'][number])=>({name,said})
@@ -67,8 +68,12 @@ export const takeBack=(s:Stored,id:string,t:number)=>press(s,{do:'takeBack',id,t
 export const triage=(s:Stored,id:string,what:'add'|'decline',t:number)=>press(s,{do:'triage',id,what,t})
 export const pressGoal=(s:Stored,k:Of,what:Press,said:string,t:number)=>press(s,{do:'goal',id:k,what,text:said,t})
 
-/** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use, how much finished work usually takes, in which stage every item is, what an adopted one waits for before it begins, which result stands for each condition (-1 for none), where the conditions of an item are written that took in others, and what happened to every item, the oldest first. */
-export type Facts={uncompared:{[id:string]:string[]};left:{[id:string]:{accept:number;rest:string}[]};clash:{[id:string]:{[plan:string]:string[]}};folds:{[id:string]:string[]};mixes:{[id:string]:{mixable:boolean;merged:boolean}};goals:{[k in Of]?:{met:boolean[];ripe:boolean}};held:{[id:string]:string[]};estimates:{[id:string]:Estimate};usual:Usual;items:{[id:string]:{stage:Stage;status:StatusName}};starts:{[id:string]:Start};proof:{[id:string]:number[]};conditions:{[id:string]:{item:string;at:number}[]};history:{[id:string]:Moment[]}}
+/** What the lists need from the rules: what is not compared yet, what checks left open, which adoptions contradict a plan, what an adoption takes in, which items can be put together, how far the goals are, which wishes hold up an item, what the work on an item is expected to use, how much finished work usually takes, where every item stands, every work that is not finished, what an adopted one waits for before it begins, which result stands for each condition (-1 for none), where the conditions of an item are written that took in others, and what happened to every item, the oldest first. */
+export type Facts={uncompared:{[id:string]:string[]};left:{[id:string]:{accept:number;rest:string}[]};clash:{[id:string]:{[plan:string]:string[]}};folds:{[id:string]:string[]};mixes:{[id:string]:{mixable:boolean;merged:boolean}};goals:{[k in Of]?:{met:boolean[];ripe:boolean}};held:{[id:string]:string[]};estimates:{[id:string]:Estimate};usual:Usual;items:{[id:string]:Situation&{stage:Stage;status:StatusName|Ended}};works:Work[];turns?:number;starts:{[id:string]:Start};proof:{[id:string]:number[]};conditions:{[id:string]:{item:string;at:number}[]};history:{[id:string]:Moment[]}}
+/** Where an item, a wish or a goal stands, as one value that the rules alone make (internal/rules/situation.go). `status` is the name of its stage, `state` that of `act`; a wish and a goal have no stage, and what is finished no act. `for` is what it waits for or what is asked of the person, `turn` what kind of act that is. `begin` tells that nobody has begun yet, `checks` that it is being verified. `since` is when it got there, `until` when its next word is announced for; `asked` tells that the person has let a silent one go on. */
+export type Situation={stage?:Stage;status?:StatusName|Ended;act?:Act;state?:string;task?:string;for?:string;turn?:'採用'|'受け入れ'|'操作'|'達成の判断';begin?:boolean;checks?:boolean;since?:number;until?:number;asked?:boolean}
+/** A work that is not finished: of an item, a wish or a goal. `to` is the screen the person acts on, `wish` the one whose work it is where that is not the item's own, and `steps` are there once it was begun. */
+export type Work=Situation&{act:Act;state:string;task:string;id:string;kind:Kind;title:string;who:Member;to?:string;wish?:string;steps?:string[];step?:number}
 /** When the work on an adopted item can begin: `on` are the items whose completion it waits for, `ask` what only the person can decide, `line` either in words. With none of them it can begin since `at`. */
 export type Start={on?:string[];ask?:string;line?:string;at:number}
 /** What the work on an item is expected to use, in tokens, and how many finished items tell so. */
@@ -83,26 +88,23 @@ export type Pace={items:string[];total:number;again:number;by?:{why?:'main'|'fix
 export type Slow={name:string;took:number;usual:number;times:number}
 /** The last works together and each of them. `lasting` are the last ones where every one repeated checks. */
 export type Paces=Pace&{works:Pace[];usual?:Slow[];lasting?:Pace}
-let last='',known:Facts
+let last='',known:Facts,asked=0
 /** What an event changed is told by the names of the documents only. */
 const brief=new WeakMap<object,object>()
 const eventsOf=(all:Stored['events']={})=>Object.fromEntries(Object.entries(all).map(([id,d])=>{let b=brief.get(d);if(!b)brief.set(d,b={list:Object.fromEntries(Object.entries(d.list).map(([k,e])=>[k,{...e,mark:undefined,changes:e.changes?.map(c=>({path:c.path}))}]))});return[id,b]}))
-export function factsOf({words,sent,entries,runs,goals,mixes,wishes,events}:Pick<Stored,'words'|'sent'|'entries'|'runs'|'goals'|'mixes'|'wishes'|'events'>):Facts{
- const q=JSON.stringify({state:{words:wordsOf(words),sent:Object.fromEntries(Object.entries(sent).map(([id,{answer,at,since,state,by,step,miss,doneAt,reason,log}])=>[id,{answer,at,since,state,by,step,miss,doneAt,reason,log}])),events:eventsOf(events),entries,mixes,wishes:wishes?.filter(w=>w.of).map(({id,of,done,answered,off})=>({id,of,done,answered,off})),runs:Object.fromEntries(Object.entries(runs).map(([id,r])=>[id,{list:r.list?.map(({accept,of,at,want,got,rest})=>({accept,of,at,want,got,rest}))}])),
-  goals:Object.fromEntries(Object.entries(goals).map(([k,g])=>[k,g&&{...g,log:undefined,conds:g.conds?.map(({name,items,now})=>({name,items,now:now&&{level:now.level,left:now.left.map(l=>({text:l.text}))}})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(({name,items})=>({name,items}))}}]))}})
- if(q!==last){known=JSON.parse((globalThis as any).jamlowRules(q));last=q}
+/** The question for the facts. It changes only with the data, so that the time alone costs no more than a comparison (factsAt). */
+export function questionOf({words,sent,entries,runs,goals,mixes,wishes,events,doing,order}:Pick<Stored,'words'|'sent'|'entries'|'runs'|'goals'|'mixes'|'wishes'|'events'|'doing'|'order'>):string{
+ return JSON.stringify({order:{ids:order.ids},doing:Object.fromEntries(Object.entries(doing??{}).map(([id,{steps,step,at,beat,until,wait}])=>[id,{steps,step,at,beat,until,wait}])),words:wordsOf(words),sent:Object.fromEntries(Object.entries(sent).map(([id,{answer,at,since,state,by,miss,doneAt,reason,log}])=>[id,{answer,at,since,state,by,miss,doneAt,reason,log}])),events:eventsOf(events),entries,mixes,wishes:wishes?.filter(w=>w.of||!w.done&&!w.off).map(({id,of,done,answered,off,at,name,said,note,issue})=>({id,of,done,answered,off,at,name,said:said.trim().slice(0,80),note,issue:issue&&{what:issue.what}})),runs:Object.fromEntries(Object.entries(runs).map(([id,r])=>[id,{list:r.list?.map(({accept,of,at,want,got,rest})=>({accept,of,at,want,got,rest}))}])),
+  goals:Object.fromEntries(Object.entries(goals).map(([k,g])=>[k,g&&{...g,log:undefined,conds:g.conds?.map(({name,items,now})=>({name,items,now:now&&{at:now.at,level:now.level,left:now.left.map(l=>({text:l.text}))}})),next:g.next&&{text:g.next.text,at:g.next.at,fresh:g.next.fresh,conds:g.next.conds?.map(({name,items})=>({name,items}))}}]))})
+}
+/** The facts at a moment. The same answer holds until the data changes, or until something is another one by time alone (`turns`). */
+export function factsAt(q:string,now:number):Facts{
+ if(q!==last||now<asked||known.turns&&now>=known.turns){known=ask0(`{"now":${now},"state":${q}}`);last=q;asked=now}
  return known
 }
 /** What a goal says about itself. */
 export type Draft={usable:boolean;sort:'fresh'|'add'|'change'|'';added:string[];removed:string[]}
 const drafts=new WeakMap<object,Draft>()
 export const draftOf=(g:Goal|undefined|null):Draft=>{if(!g)return{usable:false,sort:'',added:[],removed:[]};let d=drafts.get(g);if(!d)drafts.set(g,d=ask({goal:{text:g.text,conds:g.conds?.map(c=>({name:c.name,items:c.items})),next:g.next&&{text:g.next.text,fresh:g.next.fresh,conds:g.next.conds?.map(c=>({name:c.name,items:c.items}))}}}) as Draft);return d}
-const told=new Map<string,string[]>()
-/** Who takes each step of a work, and so whose document Claude works by. `on` says what the work is about. */
-export const takersOf=(steps:string[],on:'wish'|'goal'|'plan'|'build'):string[]=>{const k=JSON.stringify([on,steps]);let l=told.get(k);if(!l)told.set(k,l=ask({takes:{steps,on}}) as string[]);return l}
-/** How a work is at `now`, and since when: `until` is the time its next word is announced for, and a silent one is `asked` where the person wants it to go on. `asked` in the question is when they last let it go on. */
-export type Stands={state:'you'|'hold'|'play'|'stop';since:number;until?:number;asked?:boolean}
-const stood=new Map<string,Stands>()
-export const standsOf=({at,beat,until,wait}:Pick<Doing,'at'|'beat'|'until'|'wait'>,now:number,asked=0):Stands=>{const q={at,beat,until,wait,now,asked},k=JSON.stringify(q);let x=stood.get(k);if(stood.size>500)stood.clear();if(!x)stood.set(k,x=ask({stands:q}) as Stands);return x}
 /** Whether what came out of a check is what was expected. */
 export const matches=({want,got}:{want:string;got:string}):boolean=>ask({run:{want,got}})

@@ -94,7 +94,7 @@ func TestEveryFaultIsNamed(t *testing.T) {
 		"items/P-90 統合先に、取り込みの内容がない":        func(d Data) { d["items"]["P-90"]["merged"] = Doc{"into": "P-91", "kind": "in"} },
 		"order/now アイテムがない：P-99":            func(d Data) { d["order"]["now"]["ids"] = []any{"P-99"} },
 		"goals/product アイテムがない：P-99":        func(d Data) { docs(d["goals"]["product"], "conds")[0]["items"] = []any{"P-99"} },
-		"answers/P-90 未検証が残っているのに、受け入れ待ち：1件": func(d Data) {
+		"answers/P-90 未検証が残っているのに、受け入れを依頼済み：1件": func(d Data) {
 			d["answers"]["P-90"] = Doc{"answer": "即時", "state": "check"}
 			d["runs"]["P-90"] = Doc{"list": []any{Doc{"accept": 0, "want": "a", "got": "a"}, Doc{"accept": 0, "want": "a", "got": "a", "rest": "iPhone"}}}
 		},
@@ -200,9 +200,9 @@ func TestProposalsMayWaitTogether(t *testing.T) {
 	for list, want := range map[string]string{
 		p("PR-01", `,"added":2,"group":"見た目"`) + "," + p("PR-02", "") + "," + p("PR-03", ""): "",
 		p("PR-01", `,"group":"操作"`): "分類がない：操作",
-		p("PR-01", `,"added":2`) + "," + p("PR-02", `,"with":"PR-01"`) + "," + p("PR-03", ""): "",
+		p("PR-01", `,"added":2`) + "," + p("PR-02", `,"with":"PR-01"`) + "," + p("PR-03", ""):                "",
 		p("PR-01", `,"added":2`) + "," + p("PR-02", `,"with":"PR-01"`) + "," + p("PR-03", `,"with":"PR-01"`): "同じ原則の変更案が、2件ある：PR-01",
-		p("PR-01", `,"added":2,"from":"R-01"`) + "," + p("PR-02", `,"from":"R-02","also":["R-01"]`): "同じ指摘から作成した原則がある",
+		p("PR-01", `,"added":2,"from":"R-01"`) + "," + p("PR-02", `,"from":"R-02","also":["R-01"]`):          "同じ指摘から作成した原則がある",
 	} {
 		var doc Doc
 		if err := json.Unmarshal([]byte(`{"groups":[{"name":"見た目","means":"そろう"}],"list":[`+list+`]}`), &doc); err != nil {

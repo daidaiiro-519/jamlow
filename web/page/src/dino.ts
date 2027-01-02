@@ -1,5 +1,5 @@
 // The character in its states: drawn by code, one still picture for each.
-// The dinosaur as parts that can move. fig(state, props): 0 相談中, 1 実装中, 2 検証中, 3 受け入れ待ち, 4 完了. props=0 keeps the headphones and drops the other things it holds.
+// The dinosaur as parts that can move. fig(state, props): 0 talking over plans, 1 building, 2 checking, 3 waiting for the person, 4 done. props=0 keeps the headphones and drops the other things it holds.
 const D='var(--mascot)',DK='var(--main)',CR='var(--cream)',Y='var(--mascot-yellow)',O='var(--mascot-orange)',I='var(--mascot-ink)',W='var(--white)',BL='var(--cheek)'
 const line=(d:any,c:any,w:any)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
 const P=(d:any,c:any)=>`<path d="${d}" fill="${c}"/>`,dot=(x:any,y:any,r:any,c:any,k='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${k}/>`,el=(x:any,y:any,a:any,b:any,c:any)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}"/>`

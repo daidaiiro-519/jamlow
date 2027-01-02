@@ -179,9 +179,9 @@ func (p *Page) halfway() (l []Halfway) {
 	return l
 }
 
-// Moving brings the history of before into events, and notes what every document
-// holds now: from then on, a change without an operation is found.
-type Moving struct {
+// Moved brings what an older version stored into the form of now: the history
+// of before as events, and the work of what was adopted.
+type Moved struct {
 	Text  string        `json:"text"`
 	Calls [][]FileWrite `json:"calls,omitempty" jsonschema:"send each list as the files of one db_write_files, one call at a time"`
 }
@@ -189,24 +189,68 @@ type Moving struct {
 // unmoved tells whether the page was used before there were events.
 func (p *Page) unmoved() bool { return len(p.data["events"]) == 0 && len(p.data["items"]) > 0 }
 
-// Move makes the documents of events of a page that has none yet. Documents
-// that are there are left alone: it can be repeated.
-func (p *Page) Move(top string, t int64) (Moving, error) {
+// unstated are the works of the adopted items that have none: an older version
+// told from a number in the answer whether the work had begun.
+func (p *Page) unstated() map[string]rules.Work {
+	l := map[string]rules.Work{}
+	if p.data["doing"] == nil {
+		return l
+	}
+	for _, e := range p.rules.Entries {
+		x, was := p.rules.Situation(e.ID, 0), p.rules.Doing[e.ID]
+		if x.Stage != rules.Making || !x.Begin || x.Checks || was != nil && was.Wait != nil && was.Wait.Begin {
+			continue
+		}
+		st := p.rules.Sent[e.ID]
+		step, _ := number(p.data["answers"][e.ID], "step")
+		w := rules.Work{Steps: []string{"設計", "実装", "検証"}, Step: int(min(max(step, 0), 2)), At: st.At, Beat: max(st.At, st.Since, st.DoneAt)}
+		switch {
+		case e.Improve != nil && e.Improve.Since > 0:
+			w.Step, w.Wait = 2, &rules.Wait{Text: "効果を確認", At: e.Improve.Since, Count: after, Since: e.Improve.Since}
+		case step < 1:
+			w.Step, w.Wait = 0, &rules.Wait{Text: "実装の開始", At: w.Beat, Begin: true}
+		}
+		l[e.ID] = w
+	}
+	return l
+}
+
+// Move makes the documents of events of a page that has none yet, and the works
+// that are missing. Documents that are there are left alone: it can be repeated.
+func (p *Page) Move(top string, t int64) (Moved, error) {
 	out, err := files(filepath.Join(top, ".jamlow", "events"))
 	if err != nil {
-		return Moving{}, err
+		return Moved{}, err
 	}
-	all, n, err := rules.Begun(p.documents(), t)
-	if err != nil {
-		return Moving{}, err
+	all, n := map[string]rules.Doc{}, 0
+	if p.unmoved() {
+		if all, n, err = rules.Begun(p.documents(), t); err != nil {
+			return Moved{}, err
+		}
 	}
 	for _, path := range slices.Sorted(maps.Keys(all)) {
 		if p.data["events"][strings.TrimPrefix(path, "events/")] != nil {
 			continue
 		}
 		if err := out.add(path, all[path]); err != nil {
-			return Moving{}, err
+			return Moved{}, err
 		}
 	}
-	return Moving{fmt.Sprintf("今までの履歴%d件を、イベントに移します。calls を順に保存してください。", n), out.calls}, nil
+	text := ""
+	if p.unmoved() {
+		text = fmt.Sprintf("今までの履歴%d件を、イベントに移します。", n)
+	}
+	left := p.unstated()
+	for _, id := range slices.Sorted(maps.Keys(left)) {
+		if err := out.add("doing/"+id, left[id]); err != nil {
+			return Moved{}, err
+		}
+	}
+	if len(left) > 0 {
+		text += fmt.Sprintf("実装の段階の%d件に、作業の状況を加えます。", len(left))
+	}
+	if text == "" {
+		return Moved{Text: "移すデータはありません。"}, nil
+	}
+	return Moved{text + "calls を順に保存してください。", out.calls}, nil
 }
