@@ -15,5 +15,6 @@ else
   echo 'フォントをダウンロード'
   sudo rm -f /var/cache/apt/archives/*.deb
   download timeout 120 || download timeout 120 || download env
-  mkdir -p "$saved" && cp /var/cache/apt/archives/*.deb "$saved"
+  # 実行環境に最初から入っていれば、ダウンロードした物はない。
+  mkdir -p "$saved" && if compgen -G '/var/cache/apt/archives/*.deb' >/dev/null; then cp /var/cache/apt/archives/*.deb "$saved"; fi
 fi

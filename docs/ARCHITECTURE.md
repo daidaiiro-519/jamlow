@@ -104,7 +104,7 @@ flowchart LR
 | 検査と管理 | Node.js | 26 | ビルドと検査の実行 |
 | 検査と管理 | Python | 3.15 | 用語の検査 |
 | 検査と管理 | JSON Schema |  | データ形式の検査 |
-| 検査と管理 | GitHub Actions |  | PRごとの検査 |
+| 検査と管理 | GitHub Actions |  | PRごとの検査と、マージの後の版の作成 |
 | 検査と管理 | Dependabot |  | 新しい版の確認 |
 | 検査と管理 | govulncheck |  | Goの脆弱性の検査 |
 | 検査と管理 | npm audit |  | npmの脆弱性の検査 |
@@ -120,7 +120,7 @@ flowchart LR
 | [コンポーネント指向](https://github.com/daidaiiro-519/jamlow/tree/main/web/page/src) | 画面を部品に分けて組み立てる | 部品：web/page/srcの.svelte |
 | [データ駆動](https://github.com/daidaiiro-519/jamlow/blob/main/internal/format/format.schema.json) | アイテムや構成を、コードを変更せずに追加する | データ形式：形式を検査してから保存<br>文書の作成：documents.go。原則、構成、デザインパターンの文書 |
 | [オブザーバー](https://github.com/daidaiiro-519/jamlow/blob/main/web/page/src/send.ts) | データの変更を検知し、画面を自動で更新する | 画面のすべてのデータ |
-| [状態遷移](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/aggregate.go) | アイテムを、決まったステータスの順に進める | ステータス：案の作成待ちから完了まで<br>判定：集約が、保存されたデータから求める |
+| [状態遷移](https://github.com/daidaiiro-519/jamlow/blob/main/internal/rules/aggregate.go) | アイテムを、決まったステータスの順に進める | ステータス：案の作成待ちから完了まで<br>判定：集約が、保存されたデータから求める<br>作業の状況：standing.go。作業中、待機中、操作待ち、更新なし |
 | 楽観的ロック | 同時に更新したときの上書きを防ぐ | Claudeの保存。読んだ版を指定<br>画面のやり直し：その間に変わっていたら、上書きしない |
 | Human-in-the-loop | 採用、受け入れ、ほかの人の要望への対応は、人が判断するまで進めない | 採用、受け入れ、ほかの人の要望の判断 |
 | Human-on-the-loop | 実装はAIが自律して進め、人は状況を見て介入する | 条件がそろった作業の開始、実装、検証<br>介入：採用の変更、要望の追加 |
