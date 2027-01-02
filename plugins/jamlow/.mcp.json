@@ -735,7 +735,7 @@
                       "properties": {
                         "who": {
                           "type": "string",
-                          "description": "who says it: dig (要望の確認), jam (案の作成), mix (案の比較), flow (実装), live (検証) or tune (作り方)"
+                          "description": "who says it: dig (要望の確認), jam (案の作成), mix (案の比較), flow (実装), live (検証) or tune (振り返り)"
                         },
                         "to": {
                           "type": "string",
