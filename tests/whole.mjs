@@ -1,7 +1,8 @@
 // 新しいプロジェクトでの導入から、ゴールとアイテムの採用、実装、受け入れ、達成の判断までを、通して検査する。
 // 画面とPC用アプリは、プラグインに入れるファイルを使う。Claudeが書くデータは、skillの手順（setup.md と page.md）と同じ形式にする。
 //   node tests/whole.mjs [PC用アプリ]
-import {execFileSync,spawn} from 'node:child_process'
+import answer from '../web/page/checks/answer.js'
+import {spawn} from 'node:child_process'
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {createRequire} from 'node:module'
@@ -15,7 +16,7 @@ let step='準備'
 const must=(ok,said)=>{if(!ok)throw Error(said)}
 const writeTemp=text=>{const f=join(home,'input.json');writeFileSync(f,text);return f}
 const env={...process.env,HOME:home,USERPROFILE:home,CLAUDE_PROJECT_DIR:project}
-const jamlow=(...a)=>JSON.parse(execFileSync(app,a,{cwd:project,env,encoding:'utf8',stdio:['ignore','pipe','pipe']}))
+const jamlow=(...a)=>answer(app,a,{cwd:project,env})
 /** One call of a tool, as Claude Code makes it through the plugin's MCP server. */
 const tool=(name,args)=>{const ask=(id,method,params)=>JSON.stringify({jsonrpc:'2.0',...(id?{id}:{}),method,params}),sent=[ask(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'whole',version:'1'}}),ask(0,'notifications/initialized'),ask(2,'tools/call',{name,arguments:args})]
  return new Promise((done,failed)=>{const p=spawn(app,['mcp'],{cwd:project,env,stdio:['pipe','pipe','inherit']}),stop=setTimeout(()=>{p.kill();failed(Error('MCPサーバーが応答しない'))},10000)
@@ -52,10 +53,10 @@ try{
  await sees('最初のアイテムまで')
 
  step='ゴールの採用' // setup.md に書いてある形式のまま保存する
- const form=JSON.parse(/```json\s*(\{"text":"","why"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup.md'),'utf8'))[1])
+ const form=JSON.parse(/```json\s*(\{"text":"","why"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup/setup.md'),'utf8'))[1])
  // Claudeが書くデータは、store の確認を通してから保存する
  const checked=async(path,data)=>{const f=writeTemp(JSON.stringify([{op:'set',path,data}])),p=join(home,'product');writeFileSync(p,'');const r=jamlow('store','--docs',f,'--files',...await files(),`product=${p}`);must(!r.refused,`setup.md の形式が拒否された：${r.refused}`);await store(r.writes)}
- const page1=JSON.parse(/```json\s*(\{"version"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup.md'),'utf8'))[1]);await checked('product/page',{...page1,at:Date.now()})
+ const page1=JSON.parse(/```json\s*(\{"version"[^\n]*\})\s*```/.exec(readFileSync(join(root,'plugins/jamlow/skills/jamlow/details/setup/setup.md'),'utf8'))[1]);await checked('product/page',{...page1,at:Date.now()})
  await checked('goals/product',{...form,at:Date.now(),next:{...form.next,text:GOAL,at:Date.now(),conds:[{name:'支出を入力できる',items:[]}]}})
  await sees(GOAL);await page.click('button.goal');await press('採用する');await press('採用する','.sheet');await page.waitForTimeout(300)
  must((await read('goals/product')).data.text===GOAL,'採用したゴールが保存されない');await page.click('.back')
@@ -82,7 +83,7 @@ try{
  must((await read('goals/product')).data.done,'達成の判断が保存されない')
 
  must((await page.evaluate(()=>sent)).length>=4,'採用、受け入れ、達成の連絡が、Claudeに送信されない')
- step='画面の更新' // page.md の「画面の更新」。前の版の画面だけに、新しい版の画面を案内する
+ step='画面の更新' // page-cases.md の「画面の更新」。前の版の画面だけに、新しい版の画面を案内する
  const {version}=JSON.parse(readFileSync(join(root,'plugins/jamlow/.claude-plugin/plugin.json'),'utf8')),newer=async()=>{const l=await page.evaluate(()=>dump()),f=join(home,'product');writeFileSync(f,l.filter(d=>d.c==='product').map(({id,data,version})=>JSON.stringify({id,data,version})).join('\n'));return jamlow('list','--files',...await files(),`product=${f}`)}
  must(html.includes(version),'画面に、プラグインの版が含まれない')
  await change('product/page',{version:'0.0.1',at:Date.now()});const old=await newer();must(old.update?.from==='0.0.1'&&old.update.to===version&&readFileSync(old.update.file).equals(html),'新しい版の画面を案内しない')

@@ -1,4 +1,4 @@
-// アイテムの絵だけを、人に見える形で画像にし、部品と背景の境界（コントラスト比3未満）と、二重の枠を検査する。画像は、内容を知らない別の会話に見せる。使い方は details/blind.md。
+// アイテムの絵だけを、人に見える形で画像にし、部品と背景の境界（コントラスト比3未満）と、二重の枠を検査する。画像は、内容を知らない別の会話に見せる。使い方は details/pictures/blind.md。
 //   node pictures.mjs --id P-12 --into 画像 items=一覧 plans=一覧 runs=一覧 shots=一覧
 //   --of plans（案の絵だけ）か --of runs（検証結果の絵だけ）を選べる。一覧は、道具に渡す files と同じファイル。保存の前のデータは、後ろに plans=案.json のように重ねる（1件だけのJSONでもよい）
 // 終了コード：0 直す所なし、1 直す所あり、2 検査できない
@@ -72,5 +72,5 @@ try{
    await li.locator('summary').first().click()}await p.close()}
 }catch(e){await browser.close();stop(`未検証：絵を画像にできない：${e.message.split('\n')[0]}`)}
 const at=Date.now();for(const d of done){console.log(`${d.name}：直す所${d.bad.length}件${d.f?`　${d.f}`:''}${d.bad.length?'':`　"edge":${at}`}`);for(const b of d.bad)console.log(`  ${b}`)}
-console.log(done.some(d=>d.bad.length)?'次に行うこと：直して、もう一度実行する':'次に行うこと：画像だけを別の会話に見せ、details/blind.mdに従って照合する')
+console.log(done.some(d=>d.bad.length)?'次に行うこと：直して、もう一度実行する':'次に行うこと：画像だけを別の会話に見せ、details/pictures/blind.mdに従って照合する')
 await browser.close();server.close();process.exit(done.some(d=>d.bad.length)?1:0)

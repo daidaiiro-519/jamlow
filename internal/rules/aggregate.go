@@ -298,8 +298,19 @@ func (i *Item) unproven() string {
 	if l := i.missing(); len(l) > 0 {
 		return "検証結果がない条件があります：" + strings.Join(l, "、") + "。"
 	}
-	if len(i.left()) > 0 {
-		return "検証が終わっていない条件があります。"
+	if left := i.left(); len(left) > 0 {
+		l := []string{}
+		for _, r := range left {
+			if r.Accept < 0 || r.Accept >= len(i.conditions) {
+				continue
+			}
+			why := "want と got が違う文なので、失敗と判定"
+			if r.Rest != "" {
+				why = "rest に未検証の内容がある"
+			}
+			l = append(l, i.conditions[r.Accept]+"（"+why+"）")
+		}
+		return "検証が終わっていない条件があります：" + strings.Join(l, "、") + "。合格した条件は、want と got を同じ文にし、rest を書きません。"
 	}
 	return ""
 }

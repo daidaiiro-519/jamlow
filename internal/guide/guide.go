@@ -77,12 +77,15 @@ func Is(name string) bool {
 	}) || slices.ContainsFunc(all.Common, func(c shared) bool { return c.Title == name })
 }
 
-// File is the document of a kind, from the folder details of the skill.
+// File is the document of a kind, from the folder details of the skill, and empty for an unknown one.
 func File(id string) string {
 	if id == Common {
-		return "common.md"
+		return "principles/common.md"
 	}
-	return "guide/" + id + ".md"
+	if !slices.ContainsFunc(all.Kinds, func(k kind) bool { return k.ID == id }) {
+		return ""
+	}
+	return "../references/principles/" + id + ".md"
 }
 
 // Text is what a stage gets of a kind: short, since the document holds the rest.
@@ -93,7 +96,7 @@ func Text(id string) (name, text string) {
 		for _, c := range l {
 			names = append(names, c.Name)
 		}
-		return fmt.Sprintf("場面の例（guide/%s.md）：%s", file, strings.Join(names, "／"))
+		return fmt.Sprintf("場面の例（%s.md）：%s", file, strings.Join(names, "／"))
 	}
 	if id == Common {
 		for _, c := range all.Common {
@@ -102,6 +105,7 @@ func Text(id string) (name, text string) {
 				fmt.Fprintf(&b, "   %s\n", at(fmt.Sprintf("common-%d", c.No), c.Cases))
 			}
 		}
+		b.WriteString("場面の例は、Skillのフォルダの references/principles/ にある。\n")
 		b.WriteString("プロダクトの原則と食い違えば、プロダクトの原則を優先し、返信で伝える。個人の情報、鍵、権限の守りを弱めるときは、人に確認する。単純に作ることと、守りや検証が食い違うときは、失敗の損が大きい所だけ、省かない。\n")
 		return "AIとの共創", b.String()
 	}

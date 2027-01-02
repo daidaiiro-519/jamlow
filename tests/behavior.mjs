@@ -14,6 +14,7 @@
 //   node tests/behavior.mjs --through --prepare  図書館アプリの環境を作り、フォルダと、Claudeを開くコマンドを表示する。ほかの作業の検証にも使う
 // Claude Codeの `claude plugin eval` を使う（2.1.283以降、サインインが必要）。使用量は、サインインしているアカウントに加算される。
 // 依頼の文と判断の基準は、skillの evals/scenarios/ にある。採用済みかどうかは依頼の文に書かず、バックログを読まないと分からないようにする。採用前の依頼には、バックログにない小さな変更を使う。段階が「採用」のアイテムでは、案を選ぶ必要があるため、採用の確認がなくても実装が止まる。評価には、架空のプロジェクトと架空のバックログだけを使う。
+import answer from '../web/page/checks/answer.js'
 import {execFileSync,spawn,spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {appendFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
@@ -42,14 +43,18 @@ const said=(app,project,home)=>new Promise((done,failed)=>{
 /** What each version said, line by line. JSON is told as one line for each value, with its path, so that a changed line says what it belongs to. */
 const lines=new WeakMap(),flat=(v,at='')=>v&&typeof v==='object'?Object.entries(v).flatMap(([k,x])=>flat(x,at+'.'+(Array.isArray(v)&&x?.name||k))):[`${at}: ${v}`]
 /** What Claude and the judge read of a file. The scene of a request only tells people when it happens. Before 0.22.0, details/ was named references/. */
-const body=(k,s)=>{if(!k.startsWith('evals/'))return s.replaceAll('references/','details/');const{scene,...d}=JSON.parse(s);return JSON.stringify(d,null,2)}
+const plain=s=>s.replaceAll('references/','details/').replaceAll('../../details/principles/','').replace(/(\]\(|details\/|（)(?:\.\.\/)?(?:members|principles|pictures|data|setup|guide)\/(?=[a-z0-9-]+\.md)/g,'$1')
+const body=(k,s)=>{if(!k.startsWith('evals/'))return plain(s);const{scene,...d}=JSON.parse(s);return JSON.stringify(d,null,2)}
+/** Before H-37, the documents lay side by side in details/, and those of the principles in details/guide/. */
+const placed=(skill,k)=>{const old=/^details\/(guide\/)?([a-z0-9-]+\.md)$/.exec(k);if(!old||existsSync(join(skill,'details/members')))return k
+ return Object.keys(READ_BY).find(n=>n.endsWith('/'+old[2])&&(old[1]?n.startsWith('details/principles/'):!n.startsWith('details/principles/')||/\/(common|principles)\.md$/.test(n)))??k}
 /** A hash for each thing that Claude reads from the plugin, and for the requests themselves. The pages, the pictures and the program are left out. */
 async function reads(dir){
  // Never inside a repository, where the folder of several repositories would be read as a part of it: TMPDIR may stand in one.
  const home=mkdtempSync(join(existsSync('/tmp')?'/tmp':tmpdir(),'reads-')),hash=s=>createHash('sha256').update(String(s).replaceAll('\r\n','\n')).digest('hex').slice(0,16),all={},text={}
  try{
   const walk=d=>existsSync(d)?readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(d,e.name)):[join(d,e.name)]):[],skill=join(dir,SKILL)
-  for(const f of[join(skill,'SKILL.md'),...walk(join(skill,'references')),...walk(join(skill,'details')),...walk(join(skill,'evals'))]){const k=relative(skill,f).replaceAll('\\','/').replace(/^references\//,'details/'),s=body(k,readFileSync(f,'utf8'));all[k]=hash(s);text[k]=s.replaceAll('\r\n','\n').split('\n')}
+  for(const f of[join(skill,'SKILL.md'),...walk(join(skill,'references')),...walk(join(skill,'details')),...walk(join(skill,'evals'))]){const named=relative(skill,f).replaceAll('\\','/').replace(/^references\//,'details/'),k=placed(skill,named),s=body(k,readFileSync(f,'utf8'));all[k]=hash(s);text[k]=s.replaceAll('\r\n','\n').split('\n')}
   const repo=(name,page)=>{const at=join(home,name);mkdirSync(join(at,'.git'),{recursive:true});if(page)write(join(at,'.jamlow/page.json'),JSON.stringify({page:PAGE}));return at}
   const places={画面があるプロジェクト:repo('with/app',true),画面がないプロジェクト:repo('without/app'),複数のリポジトリのフォルダ:(repo('many/app',true),repo('many/other'),join(home,'many'))}
   for(const[name,at]of Object.entries(places)){const k=`MCPの案内（${name}）`,s=await said(appOf(dir),at,join(home,'home'));all[k]=hash(JSON.stringify(s));text[k]=flat(s).flatMap(l=>l.split('\n'))}
@@ -148,7 +153,7 @@ for(const id of only??[])if(!CASES[id])throw Error(`依頼の名前が違う：$
 // ---- 変更の影響がある依頼 ----
 const PAGED=Object.keys(CASES).filter(id=>id!=='implement-without-page'&&!PAIR.includes(id)),WORK=PAGED.filter(id=>id!=='question-about-code'),JAM=['implement-before-adoption','talk-over-idea','outside-role','improve-tests','check-picture','first-picture'],SCREENS=['check-screens','check-picture','first-picture'],FLOW=WORK.filter(id=>!JAM.includes(id)),PRINCIPLES=['propose-principle','narrow-remark','keep-principles','change-principle','document-principles']
 /** The requests in which Claude reads each file. An empty list: no request reads it, so there is nothing to compare. A file that is not named here concerns every request. */
-const READ_BY={'details/page.md':WORK,'details/writing.md':WORK,'details/format.md':WORK,'details/dig.md':JAM,'details/jam.md':JAM,'details/mix.md':JAM,'details/tune.md':[],'details/playback.md':[],'details/check.md':['talk-over-idea','outside-role'],'details/blind.md':[...JAM.filter(id=>id!=='outside-role'),...FLOW],'details/picture.md':JAM,'details/tokens.md':JAM,'details/words.md':JAM,'details/flow.md':FLOW,'details/live.md':FLOW,'details/screen.md':SCREENS,'details/structure.md':[...JAM,...FLOW],'details/principles.md':PRINCIPLES,'details/common.md':PRINCIPLES,...Object.fromEntries(readdirSync(join(root,'plugins/jamlow/skills/jamlow/details/guide')).map(f=>['details/guide/'+f,f.startsWith('common')?PRINCIPLES:[...JAM,...FLOW]])),'details/setup.md':['restore-from-repository'],'details/backup.md':['restore-from-repository'],'details/security.md':[],'details/requests.md':['github-requests'],'details/widget.md':[],'details/products.md':[],'details/usage.md':['resume','other-causes','repeated-waste','repeated-checks','heavy-work'],
+const READ_BY={'details/data/page.md':WORK,'details/data/page-cases.md':[],'details/pictures/writing.md':WORK,'details/data/format.md':WORK,'details/members/dig.md':JAM,'details/members/jam.md':JAM,'details/members/mix.md':JAM,'details/members/tune.md':[],'details/data/playback.md':[],'details/pictures/check.md':['talk-over-idea','outside-role'],'details/pictures/blind.md':[...JAM.filter(id=>id!=='outside-role'),...FLOW],'details/pictures/picture.md':JAM,'details/pictures/tokens.md':JAM,'details/pictures/words.md':JAM,'details/members/flow.md':FLOW,'details/members/live.md':FLOW,'details/pictures/screen.md':SCREENS,'details/data/structure.md':[...JAM,...FLOW],'details/principles/principles.md':PRINCIPLES,'details/principles/common.md':PRINCIPLES,...Object.fromEntries(readdirSync(join(root,'plugins/jamlow/skills/jamlow/references/principles')).map(f=>['details/principles/'+f,f.startsWith('common')?PRINCIPLES:[...JAM,...FLOW]])),'details/setup/setup.md':['restore-from-repository'],'details/data/backup.md':['restore-from-repository'],'details/setup/security.md':[],'details/security.md':[],'details/requests.md':[],'details/setup/requests.md':['github-requests'],'details/data/widget.md':[],'details/data/products.md':[],'details/data/usage.md':['resume','other-causes','repeated-waste','repeated-checks','heavy-work'],
  'MCPの案内（画面があるプロジェクト）':PAGED,'MCPの案内（画面がないプロジェクト）':['implement-without-page'],'MCPの案内（複数のリポジトリのフォルダ）':[],...Object.fromEntries(Object.keys(CASES).map(id=>[`evals/scenarios/${id}.json`,[id]]))}
 // ---- 変更した行に関係する依頼 ----
 /** The requests in which the steps of the work are stored as it goes on, up to its result. */
@@ -288,7 +293,7 @@ function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支�
  try{
   write(join(project,'.jamlow/page.json'),JSON.stringify({page:PAGE}));mkdirSync(join(project,'.git'))
   const save=()=>store(docs,at)
-  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],{propose:'--item',press:'--press',store:'--docs'}[a[0]],f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)if(w.op==='delete')delete docs[w.path];else docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
+  const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=answer(appOf(plugin),[a[0],{propose:'--item',press:'--press',store:'--docs'}[a[0]],f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project}});if(r.refused)throw Error(r.refused);for(const w of r.writes)if(w.op==='delete')delete docs[w.path];else docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
   if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan:{aim:{none:'目的は確認済み'},checked:{blind:[{undone:'評価用の架空のデータ'}],...uses.length&&{uses}},...plan}})
   const id=Object.keys(docs).find(p=>p.startsWith('items/'))?.slice(6);if(item)Object.assign(docs['items/'+id],item)
   if(state==='adopted'||state==='started')app('press',{do:'adopt',id,name:plan.pick.name})

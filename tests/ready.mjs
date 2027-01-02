@@ -1,7 +1,8 @@
 // 動作の評価の前に、Claudeを使わずに、依頼が合格できる状態かを確かめる。正解の例を、評価と同じデータから、プラグインのアプリと評価用のデータベースに保存し、評価と同じ基準で判定する。
 // アプリが保存を拒否する値や、正解でも満たせない基準は、何回評価しても合格できない。評価を始める前に、ここで見つける。
 // 使い方は tests/behavior.mjs（--list と評価の前に自動で実行する。--ready で、正解の例がある依頼をすべて確かめる）。
-import {execFileSync,spawn} from 'node:child_process'
+import answer from '../web/page/checks/answer.js'
+import {spawn} from 'node:child_process'
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {tmpdir} from 'node:os'
@@ -41,7 +42,7 @@ export async function ready({id,cases,app,dir,page,right=RIGHT[id]}){
   for(const[command,given]of right){
    const files=[];for(const k of KINDS)files.push(`${k}=${(await db.call('db_list',{slug:page,collection:k,as_file:true})).file}`)
    const f=join(home,'given.json');writeFileSync(f,JSON.stringify(given));if(command==='store')passed.push(JSON.stringify({docs:given}))
-   let r;try{r=JSON.parse(execFileSync(app,[command,GIVEN[command],f,'--files',...files],{cwd:project,env:{...process.env,HOME:home,USERPROFILE:home,CLAUDE_PROJECT_DIR:project},encoding:'utf8',stdio:['ignore','pipe','pipe']}))}catch(e){r={refused:String(e.stderr||e.stdout||e.message)}}
+   let r;try{r=answer(app,[command,GIVEN[command],f,'--files',...files],{cwd:project,env:{...process.env,HOME:home,USERPROFILE:home,CLAUDE_PROJECT_DIR:project}})}catch(e){r={refused:String(e.stderr||e.stdout||e.message)}}
    if(r.refused)return[`保存できない：${r.refused.trim().split('\n').filter(l=>l!=='保存を中止しました。').join('、')}`]
    try{await db.call('db_write',{slug:page,ops:r.writes})}catch(e){return[`保存できない：${e.message}`]}}
   const kept=readFileSync(saved,'utf8')

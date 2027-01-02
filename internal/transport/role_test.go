@@ -11,7 +11,7 @@ import (
 // Each of the six has a document that says what it does, when it is done and
 // what it hands on, and every link in it leads to a file.
 func TestTheDocumentsOfTheSix(t *testing.T) {
-	dir := "../../plugins/jamlow/skills/jamlow/details"
+	dir := "../../plugins/jamlow/skills/jamlow/details/members"
 	link := regexp.MustCompile(`\]\(([^)#]+)\)`)
 	for _, m := range []string{"dig", "jam", "mix", "flow", "live", "tune"} {
 		if filepath.Base(Role(m)) != m+".md" {

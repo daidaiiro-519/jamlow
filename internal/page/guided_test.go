@@ -21,7 +21,7 @@ const byDesign = `,"principles":[{"name":"守る条件は、データを変え�
 
 func kindsOf(l []Common) (with, without string) {
 	for _, x := range l {
-		id := strings.TrimSuffix(strings.TrimPrefix(x.File, "guide/"), ".md")
+		id := strings.TrimSuffix(x.File[strings.LastIndex(x.File, "/")+1:], ".md")
 		if x.Text == "" {
 			without += id + " "
 		} else {

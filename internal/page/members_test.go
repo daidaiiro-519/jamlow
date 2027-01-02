@@ -59,7 +59,7 @@ func TestTheDocumentsTellTheSixFromTheirOneDefinition(t *testing.T) {
 		t.Fatal(err, len(six))
 	}
 	read := func(name string) string {
-		b, err := os.ReadFile("../../plugins/jamlow/skills/jamlow/details/" + name + ".md")
+		b, err := os.ReadFile("../../plugins/jamlow/skills/jamlow/details/" + map[bool]string{true: "data/", false: "members/"}[name == "page"] + name + ".md")
 		if err != nil {
 			t.Fatal(err)
 		}
