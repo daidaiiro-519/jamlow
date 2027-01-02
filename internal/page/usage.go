@@ -94,7 +94,8 @@ func (p *Page) spent(id string, then backup.Data) (backup.Doc, string) {
 			add["used"], add["reread"] = used, reread
 		}
 	}
-	if w, noted := wasted(id, p.began(id)); noted && !p.inUse(id) {
+	w, repeats, noted := wasted(id, p.began(id))
+	if noted && !p.inUse(id) {
 		// Where the first round of a work was noted, the second one adds to it.
 		if _, stages := number(p.data["doing"][id], "at"); stages {
 			if i := slices.IndexFunc(p.rules.Entries, func(e *rules.Entry) bool { return e.ID == id && e.Usage != nil && e.Usage.Waste != nil }); i >= 0 {
@@ -102,6 +103,9 @@ func (p *Page) spent(id string, then backup.Data) (backup.Doc, string) {
 			}
 		}
 		add["waste"] = map[string]any{"read": w.Read, "check": w.Check, "retry": w.Retry, "long": w.Long}
+	}
+	if _, stages := number(p.data["doing"][id], "at"); stages && !p.inUse(id) {
+		add["time"] = plainly(backup.Doc{"time": p.timed(id, repeats)})["time"]
 	}
 	// The notes of the conversation tell more than its log: the plan too, and the total in the cloud.
 	own := p.tallied(id)
@@ -186,11 +190,47 @@ func worked(id string, since int64) (files []string) {
 	return files
 }
 
-// wasted is what the conversations about an item read for nothing since then.
-func wasted(id string, since int64) (rules.Waste, bool) {
+// timed is how long the checks of a work took, up to now: those of the rounds
+// before, and what Claude has read on GitHub for this one.
+func (p *Page) timed(id string, repeats rules.Repeats) (t rules.Time) {
+	if i := slices.IndexFunc(p.rules.Entries, func(e *rules.Entry) bool { return e.ID == id && e.Usage != nil && e.Usage.Time != nil }); i >= 0 {
+		t = *p.rules.Entries[i].Usage.Time
+	}
+	for _, pull := range p.pulls {
+		t = t.Read(pull, p.began(id))
+	}
+	if t.Local != nil {
+		repeats.N, repeats.Took = repeats.N+t.Local.N, repeats.Took+t.Local.Took
+	}
+	if t.Local = nil; repeats.Took > 0 {
+		t.Local = &repeats
+	}
+	return t
+}
+
+// Timed takes in what scripts/checks.mjs read on GitHub, for the work that is
+// handed over next. The app itself never reaches the network.
+func (p *Page) Timed(file string) error {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	in := struct {
+		Pulls [][]rules.Commit `json:"pulls"`
+	}{}
+	if err := json.Unmarshal(b, &in); err != nil {
+		return fmt.Errorf("checks は、scripts/checks.mjs が作成したファイルを指定してください: %w", err)
+	}
+	p.pulls = in.Pulls
+	return nil
+}
+
+// wasted is what the conversations about an item read for nothing since then,
+// and the checks that they repeated without a change.
+func wasted(id string, since int64) (rules.Waste, rules.Repeats, bool) {
 	here := os.Getenv("CLAUDE_CODE_SESSION_ID")
 	if since == 0 || here == "" {
-		return rules.Waste{}, false
+		return rules.Waste{}, rules.Repeats{}, false
 	}
 	sessions := []string{here}
 	for _, f := range worked(id, since) {

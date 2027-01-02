@@ -18,7 +18,8 @@ flowchart LR
 | データの形式 | すべてのデータの名前と書き方の、ただ1つの定義 | `internal/format/` | JSON Schema |
 | アプリ | データを読み、変更の内容を決めて返す | `cmd/local/`、`internal/page/`、`internal/transport/` | Go、MCP |
 | skill | 6体のマスコットの担当ごとの、Claudeの手順。段階を始めると、`work` が担当の文書を返す。担当は業務ルール（`band.go`）が決め、セッションの画面も同じものを使う | `plugins/jamlow/skills/jamlow/` | Agent Skills |
-| 操作ログ | 操作ごとに、出力の量、種類、失敗の有無を保存する。アイテムの段階の始まりと、会話全体の合計の数値も保存し、無駄な使用量と、段階ごとの応答の回数を集計する | `plugins/jamlow/hooks/`、`cmd/local/hook.go`、`internal/waste/` | Claude Codeのhook、Go |
+| 操作ログ | 操作ごとに、出力の量、種類、失敗の有無を保存する。アイテムの段階の始まりと、会話全体の合計の数値も保存し、無駄な使用量、変更のない検査の繰り返しの時間、段階ごとの応答の回数を集計する | `plugins/jamlow/hooks/`、`cmd/local/hook.go`、`internal/waste/` | Claude Codeのhook、Go |
+| 検査の時間 | 受け入れを依頼する前に、PRの検査の実行結果をClaudeが1回読み取る。やり直しの理由、3件続いたやり直し、いつもの2倍以上の検査は、業務ルールの1か所で判定し、画面と `list` は結果を読む | `plugins/jamlow/skills/jamlow/scripts/checks.mjs`、`internal/rules/checking.go` | Node.js、GitHub CLI、Go |
 | バックアップ | データをリポジトリに保存し、原則と構成の文書を作成する。画面がなくなったら、保存したデータから復元する | `internal/backup/`、`internal/page/save.go`、`cmd/backup/` | Go、Git |
 | 以前の版のデータの読み取り | 以前の版でPCに保存したデータを、画面に統合するために読み取る。変更はしない | `internal/sqlite/` | Go、SQLite |
 

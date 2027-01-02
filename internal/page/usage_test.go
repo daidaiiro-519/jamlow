@@ -138,7 +138,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	}
 	// Without a log nothing is guessed: the item says that nothing was measured.
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
-	if r = give(kept); r.Refused != "" || len(stateOf(r.Writes)) != 3 {
+	if r = give(kept); r.Refused != "" || len(stateOf(r.Writes)) != 4 || fmt.Sprint(r.Writes[3].Data) != "map[usage:map[time:map[]]]" {
 		t.Errorf("%+v", r)
 	}
 	// What Claude read elsewhere is kept as it is.

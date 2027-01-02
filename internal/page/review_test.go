@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/rules"
 )
 
 // spentBy is a backlog with n finished items that used tokens, the first two of them together.
@@ -268,5 +269,41 @@ func TestAWorkThatUsedFarMoreThanUsualIsLookedAtOnce(t *testing.T) {
 		if r := read(t, d).Listed().Review; r != nil {
 			t.Errorf("%s: %+v", name, r)
 		}
+	}
+}
+
+func TestChecksRepeatedInThreeWorksAreLookedAt(t *testing.T) {
+	// Every work ran the check twice, or only once.
+	with := func(n, runs int, product string) *Review {
+		d := spentBy(n, product, "")
+		l := []string{}
+		for i := range runs {
+			why := ""
+			if i > 0 {
+				why = `,"why":"main"`
+			}
+			l = append(l, fmt.Sprintf(`{"name":"画面","round":%d,"at":%d,"took":600%s}`, i+1, t0+int64(i)*1e6, why))
+		}
+		d["items"] = strings.ReplaceAll(d["items"], `"usage":{`, `"usage":{"time":{"checks":[`+strings.Join(l, ",")+`]},`)
+		return read(t, d).Listed().Review
+	}
+	page := `{"id":"page","version":1,"data":{"version":"0.1.0","at":1}}`
+	// The first two items were done in one work.
+	r := with(4, 2, page)
+	if r == nil || r.Repeats == nil || r.Repeats.Again != 1800 || r.Repeats.By[1] != (rules.Spell{Why: "main", Took: 1800}) || r.Works[0].Time.Again != 600 || r.Room != 3 {
+		t.Fatalf("%+v", r)
+	}
+	if r = with(4, 1, page); r != nil {
+		t.Errorf("without a repeat: %+v", r)
+	}
+	if r = with(3, 2, page); r != nil {
+		t.Errorf("two works: %+v", r)
+	}
+	if r = with(6, 2, reviewed(t0+5)); r != nil {
+		t.Errorf("looked at already: %+v", r)
+	}
+	// What always takes long is told at every look.
+	if r = with(6, 1, page); r == nil || r.Repeats != nil || len(r.Checks) != 1 || r.Checks[0].Took != 600 {
+		t.Errorf("%+v", r)
 	}
 }

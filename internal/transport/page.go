@@ -232,10 +232,19 @@ func Page(project Project) (*mcp.Server, error) {
 		files
 		Work   rules.Operation `json:"work"`
 		Result map[string]any  `json:"result,omitempty" jsonschema:"for finish: the whole document runs/<id>; left out where it is stored already"`
+		Checks string          `json:"checks,omitempty" jsonschema:"for finish: absolute path of the file that scripts/checks.mjs wrote, how long the checks on GitHub took; left out where they can't be read"`
 	}) (*mcp.CallToolResult, page.Result, error) {
 		p, err := read(in.Files, "doing", "product")
 		if err != nil {
 			return nil, page.Result{}, err
+		}
+		if in.Checks != "" {
+			if in.Work.Do != "finish" {
+				return nil, page.Result{}, errors.New("checks は、finish のときだけ指定してください")
+			}
+			if err := p.Timed(in.Checks); err != nil {
+				return nil, page.Result{}, err
+			}
 		}
 		r, err := p.Told(func() (page.Result, error) { return p.Work(in.Work, in.Result, now()) })
 		for _, m := range r.Roles {

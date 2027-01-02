@@ -33,8 +33,9 @@ type Page struct {
 	versions map[string]any
 	folder   bool // Read from folders, which hold the documents without their versions.
 	rules    *rules.State
-	bad      []string // What is wrong with the form of the documents that were read.
-	partly   bool     // The rules can't read all of them, so that nothing may be decided.
+	bad      []string         // What is wrong with the form of the documents that were read.
+	partly   bool             // The rules can't read all of them, so that nothing may be decided.
+	pulls    [][]rules.Commit // What ran on GitHub for the work that is handed over.
 }
 
 // Write is one document for the database. Version is the one it was decided

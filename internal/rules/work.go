@@ -21,10 +21,12 @@ type Usage struct {
 	// Reread is the part of Used that only read the same conversation again.
 	Reread int64 `json:"reread,omitempty"`
 	// Waste is about what of Used was read for nothing. It is absent where nothing was noted.
-	Waste *Waste   `json:"waste,omitempty"`
-	With  []string `json:"with,omitempty"`
-	Why   string   `json:"why,omitempty"`
-	Over  *Excess  `json:"over,omitempty"`
+	Waste *Waste `json:"waste,omitempty"`
+	// Time is how long the checks took.
+	Time *Time    `json:"time,omitempty"`
+	With []string `json:"with,omitempty"`
+	Why  string   `json:"why,omitempty"`
+	Over *Excess  `json:"over,omitempty"`
 	// Talks are the conversations that worked on it, with how often Claude was asked in each.
 	Talks []Talk `json:"talks,omitempty"`
 	// Needed is why it had to use far more than other work, where nothing is to be improved.

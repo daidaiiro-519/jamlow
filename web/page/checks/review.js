@@ -10,7 +10,14 @@ const NOTED=harness.filter(i=>D0.answers[i]?.state==='done').concat(Object.keys(
 // Seven works, the newest one 2.6 times the usual: what there was more of, an improvement made from it, checks on GitHub, and one that only its requests tell.
 const MANY=Object.keys(D0.items).filter(i=>D0.answers[i]?.state==='done').slice(0,7),talk=(plan,build,after,more)=>({id:'aaaaaaaaaaaa',plan,build,after,...more});
 const heavy=(D,more={})=>{D.product={};for(const i in D.items)delete D.items[i].usage;MANY.forEach((i,n)=>{D.answers[i]={...D.answers[i],doneAt:NOW-(n+1)*DAY};D.items[i].usage={used:20000000,waste:{read:100000,check:0,retry:0,long:0},talks:[talk(20,70,10)]}});D.items[MANY[0]].usage={used:45810000,talks:[talk(70,120,10,{checks:6190000,runs:3,used:45810000})],...more};D.items[MANY[1]].usage={talks:[talk(40,150,20)]}};
+// How long the checks of these works took: once for each round, in minutes.
+const timed=(D,of)=>{heavy(D);MANY.forEach((i,n)=>D.items[i].usage={used:20000000,time:of(n)})},ran=(...l)=>({checks:l.flatMap(([took,why],r)=>[{name:'画面の検査',round:r+1,at:NOW-9*DAY+r*36e5,took:took*60,...why&&{why}},{name:'型の検査',round:r+1,at:NOW-9*DAY+r*36e5,took:180,...why&&{why}}])});
 const CASES={
+ // The last three repeated checks, and one of these took 23 minutes instead of 10.
+ time(D){timed(D,n=>n===0?ran([10],[23,'main']):n===1?ran([10],[10,'main'],[10,'fix']):n===2?{...ran([10],[10,'again']),local:{n:2,took:240}}:ran([10]))},
+ once(D){timed(D,()=>ran([10]))},
+ // Nobody could read what ran on GitHub.
+ untold(D){timed(D,n=>n?{}:{local:{n:1,took:180}})},
  heavy(D){heavy(D);D.items['H-91']={...idea(1),improve:{...idea(1).improve,of:MANY[0]}};D.plans['H-91']=plan(1);D.order.now.ids=['H-91',...D.order.now.ids]},
  // Most of it went to checks on GitHub, and what the conversation took isn't known.
  checks(D){heavy(D);D.items[MANY[0]].usage={talks:[talk(20,90,10,{checks:43000000,runs:11})]}},
@@ -28,7 +35,7 @@ const CASES={
 const HOURS={'5分':['5分前に更新'],'59分':['59分間、更新がありません'],'65分':['1時間、更新がありません'],'130分':['2時間、更新がありません']};
 (async()=>{const s=require('http').createServer((q,s)=>{if(q.url!=='/'){s.statusCode=404;return s.end()}s.setHeader('content-type','text/html');s.end(fs.readFileSync(at.OUT+'/index.html'))}).listen(0);await new Promise(d=>s.on('listening',d));const url=`http://localhost:${s.address().port}/`,b=await chromium.launch();
 const start=async(W,edit)=>{const D=copy(D0);edit(D);const p=await b.newPage({viewport:{width:W,height:700},reducedMotion:'reduce'});p.setDefaultTimeout(10000);p.on('pageerror',e=>console.log('ERR review',W,e.message));await p.clock.setFixedTime(NOW);await p.addInitScript('('+stub(D)+')(false)');await p.goto(url);await p.waitForSelector('.book');return p};
-await Promise.all([320,390,1180].flatMap(W=>Object.entries(CASES).map(async([kind,edit])=>{const ok=(t,v,x='')=>{if(!v)console.log('FAIL review',W,kind,t,x)},p=await start(W,edit),flat=async q=>(await p.locator(q).first().innerText()).replace(/\s+/g,' ');
+await Promise.all([320,390,1180].flatMap(W=>Object.entries(CASES).filter(([k])=>W===390||k!=='once'&&k!=='untold').map(async([kind,edit])=>{const ok=(t,v,x='')=>{if(!v)console.log('FAIL review',W,kind,t,x)},p=await start(W,edit),flat=async q=>(await p.locator(q).first().innerText()).replace(/\s+/g,' ');
 const look=async n=>{ok(n+': fits',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const u=await p.evaluate(at.lined);ok(n+': every button has a frame',!u.length,u.join());await p.screenshot({path:`/tmp/review-${W}-${kind}-${n}.png`,fullPage:true})},point=n=>p.locator(`.points .point:has(strong:text-is("${n}"))`),tag=n=>point(n).evaluate(e=>e.tagName);
 try{ok('not on the home of the product',!await p.locator('.point').count());await p.click('.kinds button:nth-child(3)');
 if(kind==='alone'){await p.waitForSelector('.point');await look('home');await p.click('.point');ok('found without an item of 作り方',(await flat('.points .point[data-look=usage]')).startsWith('使用量 いつもより多い作業 2件'));return}
@@ -46,6 +53,13 @@ else if(kind==='heavy'||kind==='needed'){const name=(await flat('.points .point[
  await p.click('.back');ok('back to the works',await p.locator('h1').innerText()==='使用量');if(kind==='needed'){await p.locator('.odd button').nth(1).click();const r=await flat('.behind');ok('only requests are known',r.startsWith('応答の回数 210回 いつもの2.1倍')&&r.includes('1回あたり 未計測 いつも：約20万')&&!r.includes('GitHub')&&r.includes('次の作業の後に'),r);await look('requests');await p.click('.back')}await p.click('.back');if(kind==='heavy'){await p.click('.back');await p.locator('.point').scrollIntoViewIfNeeded();await p.click('.point')}}
 else if(kind==='both'){await point('使用量').click();const o=await flat('.odd');ok('both causes',o.includes('5.8倍 原因：応答の回数がいつもの2.9倍、GitHubでの検証が約3,936万トークン'),o);await look('使用量');await p.locator('.odd button').first().click();await look('cause');const c=await flat('.behind');ok('both of them open',c.startsWith('使用量 約11,536万トークン いつもの5.8倍')&&c.includes('原因：応答の回数 応答の回数 2.9倍 285回')&&c.includes('原因：GitHubでの検証 9回の合計 約3,936万 トークン数。いつも：0'),c);await p.click('.back');await p.click('.back')}
 else if(kind==='checks'){await point('使用量').click();const o=await flat('.odd');ok('the checks stand out',o.includes('2.1倍 原因：GitHubでの検証が約4,300万トークン')&&(await flat('.behind')).includes('約4,300万トークン以上（いつもの2.1倍）'),o);await p.locator('.odd button').first().click();await look('cause');const c=await flat('.behind');ok('the checks as the cause',c.startsWith('使用量 約4,300万トークン以上 いつもの2.1倍')&&c.includes('原因：GitHubでの検証 11回の合計 約4,300万')&&c.includes('会話での作業 応答の回数 1.2倍 120回')&&c.includes('1回あたり 未計測'),c);await p.click('.back');await p.click('.back')}
+else if(kind==='time'||kind==='once'||kind==='untold'){await point('使用量').click();await look('使用量');const c=await flat('.time'),t=await flat('.behind');
+ if(kind==='time'){ok('the time by reason, the first runs on top',c.startsWith('検査の時間（直近7件の作業） 約2時間7分 うちやり直しは約57分 1回目の検査 約1時間10分 やり直し：mainの取り込み 約33分 やり直し：修正の後 約10分 やり直し：同じコミットの再実行 約10分 やり直し：変更のない検査の繰り返し 約4分'),c);
+  ok('what came back, and what was slow',c.includes('3件の作業で続いた無駄 検査のやり直し：約57分 最も長い理由：mainの取り込み')&&c.endsWith('いつもの2倍以上の検査 画面の検査：約23分 いつもは約10分'),c);
+  ok('the time of each work',t.includes('検査の時間は約33分（うちやり直しは約23分）')&&t.includes('検査の時間は約10分（やり直しはありません）'),t)}
+ else if(kind==='once')ok('nothing repeated',c==='検査の時間（直近7件の作業） 約1時間10分 やり直しはありません 1回目の検査 約1時間10分',c);
+ else ok('not measured',c==='検査の時間（直近7件の作業） 約3分 うちやり直しは約3分 やり直し：変更のない検査の繰り返し 約3分 GitHubの検査は未計測'&&t.includes('検査の時間は約3分（うちやり直しは約3分）。GitHubの検査は未計測')&&t.split('GitHubの検査は未計測').length===7,c);
+ await p.click('.back')}
 else if(kind==='waste'){ok('waste on the card',all.includes('使用量 無駄は約2% 同じファイルの読み直しが最も多い'),all);await point('使用量').click();await look('使用量');const t=await flat('.card');
  // 120 of the 5,000 noted, without the 1,000 that nobody noted.
  ok('waste by kind',t.includes('無駄な使用量 約2% 約120万トークン 同じファイルの読み直し 約70万 変更のない検査の繰り返し 約40万 長すぎる出力の読み込み 約10万 失敗した操作のやり直し なし'),t);

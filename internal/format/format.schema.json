@@ -4396,6 +4396,85 @@
       }
      }
     },
+    "time": {
+     "type": "object",
+     "additionalProperties": false,
+     "x-name": "検査の時間",
+     "description": "時間とやり直しの実績。storeとworkが、checks.mjsの読み取り結果と操作ログから計算して加えるので、自分では書かない",
+     "properties": {
+      "checks": {
+       "type": "array",
+       "maxItems": 300,
+       "x-name": "GitHubでの検査",
+       "description": "読み取れないときは書かない。画面に「未計測」と表示される",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "round",
+         "at",
+         "took"
+        ],
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "x-name": "検査の名前"
+         },
+         "round": {
+          "type": "integer",
+          "minimum": 1,
+          "x-name": "何回目の変更か"
+         },
+         "at": {
+          "$ref": "#/$defs/ms",
+          "x-name": "開始の日時"
+         },
+         "took": {
+          "type": "integer",
+          "minimum": 1,
+          "x-name": "かかった秒数"
+         },
+         "why": {
+          "enum": [
+           "main",
+           "fix",
+           "again"
+          ],
+          "x-name": "やり直しの理由",
+          "description": "main：mainの取り込み、fix：修正、again：変更なし。1回目には書かない"
+         },
+         "cut": {
+          "type": "boolean",
+          "x-name": "途中で中止"
+         }
+        }
+       }
+      },
+      "local": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "n",
+        "took"
+       ],
+       "x-name": "手元の検査の繰り返し",
+       "properties": {
+        "n": {
+         "type": "integer",
+         "minimum": 0,
+         "x-name": "回数"
+        },
+        "took": {
+         "type": "integer",
+         "minimum": 0,
+         "x-name": "かかった秒数"
+        }
+       }
+      }
+     }
+    },
     "with": {
      "type": "array",
      "items": {
@@ -4985,6 +5064,7 @@
     "data": {
      "enum": [
       "使用量",
+      "検査の時間",
       "同じ指摘",
       "やり直し",
       "止まった作業"

@@ -138,6 +138,8 @@ func (s *State) Loads() (usual Amount, l []Load) {
 type Usual struct {
 	Amount
 	Works []Load `json:"works"`
+	// Time is how long their checks took.
+	Time Paces `json:"time"`
 }
 
 func times(n, usual float64) float64 {
