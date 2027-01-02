@@ -342,7 +342,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; with a plan also product, remarks"
+                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; with a plan also product, remarks, doing"
                     },
                     "path": {
                       "type": "string",
@@ -562,7 +562,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for a result with inside also product; for a plan also product, remarks; for a wish also remarks"
+                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for a result with inside also product; for a plan also product, remarks, doing; for a wish also remarks"
                     },
                     "path": {
                       "type": "string",
@@ -1097,7 +1097,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them. Leave it out where only words or looks change"
+                    "description": "with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them, and delivered what those accepted before were made for. Leave it out where only words or looks change"
                   },
                   "t": {
                     "type": "integer",
