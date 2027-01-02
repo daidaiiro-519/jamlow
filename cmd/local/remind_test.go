@@ -135,6 +135,17 @@ func TestASummarisedConversationReadsItsDocumentsAgain(t *testing.T) {
 	if at := strings.Index(s, "次のファイルも読む："); at < 0 || !strings.Contains(s[at:], "design.md") || strings.Contains(s[at:], "mix.md") {
 		t.Error("what did not fit is not named:", s[len(s)-600:])
 	}
+	// Many works, each with many principles, leave room for the documents of the first.
+	for n := range 30 {
+		write(fmt.Sprintf(`{"op":"set","path":"doing/Q-%02d","data":{"steps":["検証"],"step":0,"roles":["live"],"kinds":["newer"],"used":["%s"]}}`, n+10, strings.TrimSuffix(strings.Repeat(`守る条件は、データを変える所で守る","`, 20), `","`)))
+	}
+	s = told("compact", 0)
+	if n := len([]rune(s)); n >= 10000 || !strings.Contains(s, "ほかにも作業中のアイテムが25件") || !strings.Contains(s, "steps of live") {
+		t.Error(n, s)
+	}
+	for n := range 30 {
+		write(fmt.Sprintf(`{"op":"delete","path":"doing/Q-%02d"}`, n+10))
+	}
 	// A work that an earlier version began doesn't say whose documents it needs.
 	write(`{"op":"set","path":"doing/P-90","data":{"steps":["検証"],"step":0}}`)
 	if s := told("compact", 0); !strings.Contains(s, "list の going の files") {

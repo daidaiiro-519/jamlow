@@ -50,7 +50,13 @@ var App = os.Executable
 func Role(member string) string { return detail("members/" + member + ".md") }
 
 // Guide is the document of a kind of the common principles, in that skill.
-func Guide(kind string) string { return detail(guide.File(kind)) }
+// A kind that only a newer version knows has none.
+func Guide(kind string) string {
+	if file := guide.File(kind); file != "" {
+		return detail(file)
+	}
+	return ""
+}
 
 func detail(file string) string {
 	app, err := App()
@@ -226,7 +232,9 @@ func Page(project Project) (*mcp.Server, error) {
 				l.Going[k].Files = append(l.Going[k].Files, Role(m))
 			}
 			for _, id := range g.Kinds {
-				l.Going[k].Files = append(l.Going[k].Files, Guide(id))
+				if file := Guide(id); file != "" {
+					l.Going[k].Files = append(l.Going[k].Files, file)
+				}
 			}
 		}
 		l.Update = p.Newer(Version, Bundled())

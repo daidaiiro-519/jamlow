@@ -1,7 +1,7 @@
 // 新しいプロジェクトでの導入から、ゴールとアイテムの採用、実装、受け入れ、達成の判断までを、通して検査する。
 // 画面とPC用アプリは、プラグインに入れるファイルを使う。Claudeが書くデータは、skillの手順（setup.md と page.md）と同じ形式にする。
 //   node tests/whole.mjs [PC用アプリ]
-import {answer} from './answer.mjs'
+import answer from '../web/page/checks/answer.js'
 import {spawn} from 'node:child_process'
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {createServer} from 'node:http'

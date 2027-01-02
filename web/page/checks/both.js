@@ -8,7 +8,7 @@ const plan={ask:'両方で操作するアイテム',trouble:'x',art:9,accept:[{n
 D.plans['P-91']=plan;D.items['P-91']={title:plan.ask,kind:'product',trouble:'x',rank:'r',art:9,at:9,madeAt:9,seen:10,from:[]};
 const v={};for(const c of C)for(const id in D[c])v[c+'/'+id]=1;
 const files=()=>C.map(c=>{const f=path.join(T,c);fs.writeFileSync(f,Object.entries(D[c]).map(([id,data])=>JSON.stringify({id,data,version:v[c+'/'+id]})).join('\n'));return c+'='+f});
-const ask=(...a)=>JSON.parse(run(app,a,{env,maxBuffer:1e8}));
+const ask=(...a)=>require('./answer')(app,a,{env,maxBuffer:1e8});
 // The database: a document that exists is only written on the version that was read, and an update is merged into the objects it holds.
 const merge=(a,b)=>{const m={...a};for(const k in b)m[k]=[a?.[k],b[k]].every(x=>x&&typeof x==='object'&&!Array.isArray(x))?merge(a[k],b[k]):b[k];return m};
 const store=ws=>{for(const w of ws)if((v[w.path]??0)!==(w.ifVersion??0))return false;for(const w of ws){const[c,id]=w.path.split('/');if(w.op==='delete'){delete D[c][id];delete v[w.path];continue}D[c][id]=w.op==='set'?w.data:merge(D[c][id],w.data);v[w.path]=(v[w.path]??0)+1}return true};

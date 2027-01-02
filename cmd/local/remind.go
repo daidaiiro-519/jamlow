@@ -252,6 +252,9 @@ func works(session string) (string, map[string]going) {
 // named after it: Claude Code cuts what is longer than 10,000 characters.
 const fits = 9000
 
+// atOnce is how many works a summary tells of.
+const atOnce = 6
+
 // again is what a conversation that was just summarised has to read once more:
 // the documents of those who take the steps its works are at.
 func again(b []byte, now time.Time) string {
@@ -264,10 +267,15 @@ func again(b []byte, now time.Time) string {
 		return ""
 	}
 	_, all := works(e.Session)
-	at, roles, kinds, handed, adopted := []string{}, []string{}, []string{}, "", ""
+	at, roles, kinds, handed, adopted, more := []string{}, []string{}, []string{}, "", "", 0
 	for _, id := range slices.Sorted(maps.Keys(all)) {
 		w := all[id]
 		if w.Step < 0 || w.Step >= len(w.Steps) || now.UnixMilli()-w.Beat > day.Milliseconds() {
+			continue
+		}
+		// The names of many works must not take the place of what the first need.
+		if len(at) == atOnce {
+			more++
 			continue
 		}
 		at = append(at, id+"（"+w.Steps[w.Step]+"）")
@@ -275,7 +283,7 @@ func again(b []byte, now time.Time) string {
 			handed += id + " には、前の振り返りから「" + w.Given + "」を引き継いでいます。"
 		}
 		if len(w.Used) > 0 {
-			handed += id + " の採用した案で使った原則：" + strings.Join(w.Used, "、") + "。"
+			handed += id + " の採用した案で使った原則：" + strings.Join(w.Used[:min(len(w.Used), 12)], "、") + "。"
 		}
 		// What is built or verified is what the person adopted, no more and no less.
 		if slices.Contains(w.Roles, "flow") || slices.Contains(w.Roles, "live") {
@@ -291,6 +299,9 @@ func again(b []byte, now time.Time) string {
 		return ""
 	}
 	said := fmt.Sprintf("Jamlow：会話が要約されました。作業中の %s は、次の担当の文書に従い、今の段階の続きから進めてください。begin はやり直しません。", strings.Join(at, "、")) + handed
+	if more > 0 {
+		said += fmt.Sprintf("ほかにも作業中のアイテムが%d件あります。list の going で確かめてください。", more)
+	}
 	if len(roles) == 0 {
 		said += "担当の文書は、list の going の files にあります。"
 	}

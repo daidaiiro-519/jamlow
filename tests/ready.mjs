@@ -1,7 +1,7 @@
 // 動作の評価の前に、Claudeを使わずに、依頼が合格できる状態かを確かめる。正解の例を、評価と同じデータから、プラグインのアプリと評価用のデータベースに保存し、評価と同じ基準で判定する。
 // アプリが保存を拒否する値や、正解でも満たせない基準は、何回評価しても合格できない。評価を始める前に、ここで見つける。
 // 使い方は tests/behavior.mjs（--list と評価の前に自動で実行する。--ready で、正解の例がある依頼をすべて確かめる）。
-import {answer} from './answer.mjs'
+import answer from '../web/page/checks/answer.js'
 import {spawn} from 'node:child_process'
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'

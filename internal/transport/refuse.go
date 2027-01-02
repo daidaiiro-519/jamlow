@@ -37,7 +37,11 @@ func refused(r any) (*mcp.CallToolResult, error) {
 	return &mcp.CallToolResult{IsError: true, StructuredContent: json.RawMessage(b), Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}, nil
 }
 
-var lacking = regexp.MustCompile(`missing properties: \[([^\]]*)\]`)
+var (
+	placed  = regexp.MustCompile(`validating (/properties/[^ :]+)`)
+	typed   = regexp.MustCompile(`has type "(\w+)", want (?:one of )?"(?:null, )?(\w+)"`)
+	lacking = regexp.MustCompile(`missing properties: \[([^\]]*)\]`)
+)
 
 // hinted adds to every failure what to do next. The form of the arguments is
 // checked before a tool is asked, so that it can't be added there.
@@ -54,8 +58,15 @@ func hinted(next mcp.MethodHandler) mcp.MethodHandler {
 			return r, err
 		}
 		t := tools.Of(call.Params.Name)
+		if strings.HasPrefix(said.Text, "読み取って") {
+			t.Next = "示された種類を読み取り、files に加えて、もう一度 " + t.Name + " を実行してください。"
+		}
 		if m := lacking.FindStringSubmatch(said.Text); m != nil {
 			said.Text = "必要な値がありません：" + strings.NewReplacer(`"`, "", ", ", "、", ",", "、").Replace(m[1])
+		} else if m, at := typed.FindStringSubmatch(said.Text), placed.FindAllStringSubmatch(said.Text, -1); m != nil && len(at) > 0 {
+			where := strings.NewReplacer("/properties/", ".", "/items", "").Replace(at[len(at)-1][1])
+			said.Text = "値の形式が違います：" + strings.TrimPrefix(where, ".") + " は、" + m[1] + " ではなく " + m[2] + " です。"
+			t.Next = "値を直して、もう一度 " + t.Name + " を実行してください。"
 		}
 		said.Text += "\n次の操作：" + t.Next + "\n例：" + t.Example
 		return r, err

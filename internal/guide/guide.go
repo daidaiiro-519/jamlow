@@ -77,10 +77,13 @@ func Is(name string) bool {
 	}) || slices.ContainsFunc(all.Common, func(c shared) bool { return c.Title == name })
 }
 
-// File is the document of a kind, from the folder details of the skill.
+// File is the document of a kind, from the folder details of the skill, and empty for an unknown one.
 func File(id string) string {
 	if id == Common {
 		return "principles/common.md"
+	}
+	if !slices.ContainsFunc(all.Kinds, func(k kind) bool { return k.ID == id }) {
+		return ""
 	}
 	return "../references/principles/" + id + ".md"
 }
