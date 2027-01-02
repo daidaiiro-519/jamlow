@@ -1,5 +1,93 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
+import type {Text,Ms} from './format'
 
+/**
+ * mark、bar、same、turn のどれか1つで描く
+ */
+export type Drawn = {
+  /**
+   * 名前。何についての行か（例：貸出の件数）
+   */
+  name: string
+  /**
+   * 絵。Claude（claude）、人（person）、ファイル（file）、画面（screen）、データ（data）、時間（time）、会話や通知（talk）、検査（check）。時間と量の棒では書かなくてよい
+   */
+  art?: 'claude' | 'person' | 'file' | 'screen' | 'data' | 'time' | 'talk' | 'check'
+  /**
+   * 状態の印。できた（ok）、できない、止めた、不合格（no）、未検証か待ち（todo）、対象から外れて動いていない（off）
+   */
+  mark?: 'ok' | 'no' | 'todo' | 'off'
+  /**
+   * 状態。実際の結果の値（例：2件表示）。mark と一緒に書く
+   */
+  state?: string
+  /**
+   * 量の棒。測った数。ほかの行の棒と、同じ単位で比べる
+   */
+  bar?: Amount
+  /**
+   * 目標の線。bar に、目標の位置を線で示す
+   */
+  goal?: {
+    /**
+     * 数
+     */
+    n: number
+    /**
+     * 表示する数
+     */
+    text: string
+  }
+  /**
+   * 比べた2つの値。2つの物の実際の値。同じなら「＝」、違えば「≠」が付く。何と何を比べたかは sides に書く
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  same?: [string, string]
+  /**
+   * 操作の前と後の値。変わった数や状態の、前と後（例：47件、0件）
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  turn?: [string, string]
+} & Drawn1
+export type Drawn1 =
+  | {
+      /**
+       * 状態の印。できた（ok）、できない、止めた、不合格（no）、未検証か待ち（todo）、対象から外れて動いていない（off）
+       */
+      mark: 'ok' | 'no' | 'todo' | 'off'
+      /**
+       * 状態。実際の結果の値（例：2件表示）。mark と一緒に書く
+       */
+      state: string
+    }
+  | {
+      /**
+       * 量の棒。測った数。ほかの行の棒と、同じ単位で比べる
+       */
+      bar: Amount
+    }
+  | {
+      /**
+       * 比べた2つの値。2つの物の実際の値。同じなら「＝」、違えば「≠」が付く。何と何を比べたかは sides に書く
+       *
+       * @minItems 2
+       * @maxItems 2
+       */
+      same: [string, string]
+    }
+  | {
+      /**
+       * 操作の前と後の値。変わった数や状態の、前と後（例：47件、0件）
+       *
+       * @minItems 2
+       * @maxItems 2
+       */
+      turn: [string, string]
+    }
 export interface Change {
   /**
    * 変更前。今の画面の、変更する部分とその周りのHTML。画面が変わる変更だけで、now と一緒に書く
@@ -116,4 +204,61 @@ export interface Block {
    * 短い説明。数や状態（例：22件）
    */
   sub?: string
+}
+/**
+ * 画面のない結果を、実際の値から描く絵。文字だけの結果の代わりに使う
+ */
+export interface Draw {
+  /**
+   * 行った操作。絵の先頭に、押すボタンとして描く（例：同じ本をもう一度予約）
+   */
+  do?: string
+  /**
+   * 2つの列の見出し。same か turn の左と右の見出し（例：画面、データ）
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  sides?: [string, string]
+  /**
+   * 行
+   */
+  rows: Drawn[]
+}
+/**
+ * 絵だけを見た別の会話の答えと、書いてある内容との照合。書き方は check.md
+ */
+export interface Blind {
+  /**
+   * 見た絵。案の checked だけに書く。「変更点」か、案の名前。undone か none では書かない
+   */
+  of?: Text
+  /**
+   * 絵だけを見た答え。別の会話の答えを、そのまま短く書く
+   */
+  got?: string
+  /**
+   * 照合した日時
+   */
+  at?: Ms
+  /**
+   * 境界の検査が合格した日時。scripts/pictures.mjs が、直す所が0件のときに表示した値をそのまま書く
+   */
+  edge?: Ms
+  /**
+   * 違う点。答えが、書いてある内容と違うときだけ書く。絵を描き直して、もう一度照合する
+   */
+  bad?: string
+  /**
+   * 描き直した後の照合。描き直した絵の、2回目の照合のとき true。まだ違えば、画面に「絵は未確認」と表示される
+   */
+  again?: boolean
+  /**
+   * 照合できない理由。別の会話かブラウザを使えない環境だけに書く。画面に「絵の照合は未実施」と表示される
+   */
+  undone?: string
+  /**
+   * 照合しない理由。文言だけの変更だけに書く
+   */
+  none?: string
 }

@@ -96,7 +96,7 @@ func TestAMissingTotalIsLookedUpLater(t *testing.T) {
 	}
 }
 
-const done = `{"accept":0,"label":"操作","act":"開く","want":"s","got":"s","at":1798425600009,"by":"確認"}`
+const done = `{"accept":0,"label":"操作","act":"開く","want":"s","got":"s","at":1798425600009,"by":"確認","blind":{"none":"文言だけの変更"}}`
 
 func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	dir := logs(t)

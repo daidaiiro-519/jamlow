@@ -90,6 +90,27 @@ now: <div class="row" data-scope="検索の入力欄"><input class="jam-field" p
 "change":{"scenes":[{"name":"検索を待つ時間","was":{"bar":{"n":9,"text":"9秒","time":true}},"now":{"bar":{"n":2,"text":"約2秒","time":true,"guess":true}}}],"build":{"name":"検索の仕組み","was":[[{"name":"検索"}],[{"name":"本の一覧","sub":"全部を読む"}]],"now":[[{"name":"検索"}],[{"name":"索引","sub":"一致する本だけ"}]]}}
 ```
 
+### 検証結果の絵
+
+画面のない結果は、`runs/<ID>` の `view` の `draw` に、測った値を書く。`do` に行った操作、`rows` に結果を1件ずつ書き、1行を次のどれか1つで描く。`points` の `line` は、行の番号（0から）。
+
+| 結果 | 書き方 |
+|---|---|
+| できた、止めた、対象外 | `mark`（`ok`、`no`、`off`）と `state` |
+| 時間、件数 | `bar`。目標があれば `goal` |
+| 2つの物が同じか | `same` に両方の値、`sides` に比べた物の名前 |
+| 操作の前と後 | `turn` に前と後の値 |
+
+```json
+"view":{"alt":"同じ本の予約","draw":{"do":"同じ本をもう一度予約","rows":[{"name":"2回目の予約","art":"data","mark":"no","state":"保存されない"},{"name":"予約の件数","turn":["1件","1件"]}]}}
+```
+
+### 部品と背景の境界
+
+- 部品と背景のコントラスト比を3以上にする。白い面を薄い背景に置くときは、`2px solid var(--wire)` の枠を付ける。休みや対象外も、薄くせずに、線と印で表す。
+- 枠は1本にし、枠のすぐ内側に別の枠を置かない。意味のない飾りの帯を付けない。
+- `scripts/pictures.mjs` が、違反を直す所として表示する。
+
 ## 色と文字
 
 文字の大きさと、図の色は [tokens.md](tokens.md) の名前で書く。`button`、`button.main`（主な操作）、`.card`、`.hit`（注目する行）、`.jam-tabs`（切り替えのボタンの並び。表示中のボタンに `aria-pressed="true"`）、`.jam-field`（入力欄）は、画面の中では `--own-` の色と形で表示される。

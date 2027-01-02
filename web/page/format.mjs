@@ -25,7 +25,7 @@ for(const n of['Line','Me','Usage','Felt','Based','Given','Said','Next','Trial',
 // What a plan is for and how it is made, read only through the plan.
 for(const n of['Choice','Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
 // The pictures of a change without a screen.
-for(const n of['Change','Contrast','Side','Amount','Member','Build','Block'])home.set(n,'format-change')
+for(const n of['Change','Contrast','Side','Amount','Member','Build','Block','Blind','Draw','Drawn','Drawn1'])home.set(n,'format-change')
 // What an operation leaves.
 for(const n of['Events','Event','Related','Changed','Altered','Pending'])home.set(n,'format-goal')
 // How a work goes on, which the first file has no room for.

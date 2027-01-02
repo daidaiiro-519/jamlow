@@ -109,6 +109,11 @@ func (p *Page) store(all []Change, own map[string]bool, x rules.Event) (Result, 
 	}
 	writes = p.counted(p.ended(writes, then), then)
 	text := fmt.Sprintf(formed, len(all)) + repeated(all, then["remarks"]) + unproven(all, then) + p.unmeasured(writes, then)
+	for _, w := range all {
+		if c, id, _ := strings.Cut(w.Path, "/"); c == "plans" || c == "runs" {
+			text += untold(id, then)
+		}
+	}
 	if len(again) > 0 {
 		text += "\n内容が変わったため、保存の後に、重複と矛盾を、もう一度 compare で照合してください：" + strings.Join(again, "、")
 	}
@@ -301,6 +306,9 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 		}
 		if c == "answers" && field(then["answers"][id], "state") == "check" && field(p.data["answers"][id], "state") != "check" {
 			bad = append(bad, kept(id, then)...)
+			if p.data["product"] != nil {
+				bad = append(bad, p.undrawnRuns(id, then)...)
+			}
 			if why := unmeasured(object(then["plans"][id], "change"), object(object(then["runs"][id], "inside"), "diff")); why != "" {
 				bad = append(bad, fmt.Sprintf("runs/%s：%s", id, why))
 			}
@@ -318,6 +326,9 @@ func (p *Page) unkept(all []Write, then backup.Data) (string, error) {
 		}
 		if c == "runs" && field(then["answers"][id], "state") != "done" {
 			bad = append(bad, unmarked(w, array(p.data["runs"][id], "list"))...)
+			for _, why := range outdatedRuns(p.data["runs"][id], then["runs"][id]) {
+				bad = append(bad, w.Path+"："+why)
+			}
 		}
 		inside := object(w.Data.(backup.Doc), "inside")
 		if c != "runs" || inside == nil || field(then["answers"][id], "state") == "done" {
@@ -367,15 +378,16 @@ func unmarked(w Write, before []backup.Doc) (bad []string) {
 		if len(points) == 0 && !slices.ContainsFunc(before, func(o backup.Doc) bool { return sameRun(o, r) }) {
 			say("絵のどこで何を確認できたかを、points に書く")
 		}
-		panes := array(view, "panes")
+		panes, rows := array(view, "panes"), array(object(view, "draw"), "rows")
 		for _, k := range points {
 			line, in := k["line"].(float64)
 			pane, _ := k["pane"].(float64)
 			switch {
+			case in && int(line) < len(rows):
 			case in && (int(pane) >= len(panes) || int(line) >= len(array(panes[int(pane)], "lines"))):
 				say(fmt.Sprintf("印を付ける行（line）が、絵にない：%v", k["text"]))
 			case !in && field(view, "shot") == "":
-				say(fmt.Sprintf("文字の結果の印は、位置（at）ではなく行（line）で指定する：%v", k["text"]))
+				say(fmt.Sprintf("文字の結果と draw の印は、位置（at）ではなく行（line）で指定する：%v", k["text"]))
 			case field(k, "text") == field(r, "want"):
 				say("印の説明（text）に、期待する結果と同じ文を書かない。確認できた事実を書く")
 			}
