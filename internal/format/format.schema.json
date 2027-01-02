@@ -3720,6 +3720,16 @@
      "x-name": "続けるかを確認したアイテム",
      "description": "結果を使うアイテムの作業が止まり、人に1回確認したもの。work が書く"
     },
+    "past": {
+     "type": "array",
+     "maxItems": 50,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/$defs/ref"
+     },
+     "x-name": "案の元になるアイテム",
+     "description": "案の作成の段階で、同じ画面か機能のアイテムとして選んだ物。work が書く"
+    },
     "watched": {
      "type": "array",
      "maxItems": 200,
@@ -4911,7 +4921,7 @@
   "aim": {
    "type": "object",
    "additionalProperties": false,
-   "description": "say と scenes を書く。文言や見た目だけの変更と、原因が分かっている不具合の修正では、none だけを書く",
+   "description": "say と scenes を書く。文言や見た目だけの変更と、原因が分かっている不具合の修正では、none を書き、say と scenes は書かない",
    "properties": {
     "say": {
      "type": "string",
@@ -4935,11 +4945,17 @@
      "maxItems": 10,
      "uniqueItems": true,
      "items": {
-      "$ref": "#/$defs/ref",
+      "type": "string",
+      "pattern": "^(W-[0-9]{2,}|m[0-9]+)$",
       "description": "要望のID"
      },
      "x-name": "根拠の要望",
-     "description": "目的が分かる要望のID。今回の要望も含める。なければ書かない。画面の目的に「推測」と付く"
+     "description": "目的が分かる要望のID。今回の要望も含める。なければ書かない。画面の目的に「推測」と付く",
+     "examples": [
+      [
+       "W-02"
+      ]
+     ]
     },
     "scenes": {
      "type": "array",
@@ -5001,6 +5017,96 @@
        "不要なため"
       ]
      }
+    },
+    "before": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "$ref": "#/$defs/before"
+     },
+     "x-name": "前に届けた物",
+     "description": "work の past で選んだうち、受け入れ済みのアイテムの1件ずつ。今回の要望が、その目的に足りなかったからかを書く。足りない間は「採用」の段階に進めない。画面の目的の中に表示される",
+     "examples": [
+      [
+       {
+        "item": "P-01",
+        "lacks": "窓口では、履歴をすぐに説明できない",
+        "from": [
+         "W-02"
+        ]
+       }
+      ]
+     ]
+    },
+    "same": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 50,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^(W-[0-9]{2,}|m[0-9]+)$",
+      "description": "要望のID"
+     },
+     "x-name": "目的が同じ要望",
+     "description": "案の後に届き、目的の文に戻って確かめても、目的が変わらなかった要望のID。目的が変わった要望は、say を書き直して from に加える",
+     "examples": [
+      [
+       "W-03"
+      ]
+     ]
+    }
+   }
+  },
+  "before": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "item"
+   ],
+   "properties": {
+    "item": {
+     "$ref": "#/$defs/ref",
+     "x-name": "前に届けたアイテム",
+     "description": "受け入れ済みのアイテムのID",
+     "examples": [
+      "P-01"
+     ]
+    },
+    "lacks": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "x-name": "足りなかったこと",
+     "description": "その目的に対して、届けた物で足りなかったこと。今回の要望から分かることを1文で書く。なければ書かない。画面に「足りない所はない」と表示される",
+     "examples": [
+      "窓口では、履歴をすぐに説明できない"
+     ],
+     "not": {
+      "description": "何が足りなかったかが分からない",
+      "enum": [
+       "足りない所がある"
+      ]
+     }
+    },
+    "from": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^(W-[0-9]{2,}|m[0-9]+)$",
+      "description": "要望のID"
+     },
+     "x-name": "足りないと分かった要望",
+     "description": "lacks が分かった要望のID。lacks を書くときは必ず書く。受け入れから7日以内の要望は、届けた後の反応として、振り返りで話される",
+     "examples": [
+      [
+       "W-02"
+      ]
+     ]
     }
    }
   },

@@ -114,6 +114,8 @@ type Result struct {
 	Calls [][]FileWrite `json:"calls,omitempty" jsonschema:"send each list as the files of one db_write_files, one call at a time"`
 	// Asked is what the person wrote about the same screen or feature before.
 	Asked []Asked `json:"asked,omitempty" jsonschema:"what the person wrote before about the items in past, the newest first: find what the person wants to reach by it, and write that into aim of the plan. Where they differ, the newer one holds"`
+	// Delivered are those of past that the person accepted: the plan goes back to the aim of each.
+	Delivered []Delivered `json:"delivered,omitempty" jsonschema:"the items in past that the person accepted before: judge by the wishes whether the aim of each still lacks something, and write that into aim.before of the plan"`
 	// Patterns and Designs are what a plan and its making start from.
 	Patterns []Pattern `json:"patterns,omitempty" jsonschema:"the design patterns that this product keeps to: choose those that the change uses, before the plan is made, and make it in the same way"`
 	Designs  []Design  `json:"designs,omitempty" jsonschema:"the designs of the items that are not finished, the item itself among them: where one of them already holds what happens here, use its data and add none"`
@@ -366,6 +368,8 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	r, err := p.store(all, own, *c.Event)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
+		// past is refused at every step but the one that makes the plan.
+		r.Delivered = p.delivered(o.Past)
 		r.Watch = c.Watch
 		r.Passed, r.Uses, r.UsedBy = c.Passed, c.Uses, c.UsedBy
 		before := []string{}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"maps"
 	"slices"
 	"strings"
 
@@ -99,6 +100,16 @@ func (p *Page) Propose(in Proposal, t int64) (Result, error) {
 	}
 	if bad, err := wrong(writes); err != nil || bad != "" {
 		return Result{Refused: bad, Writes: []Write{}}, err
+	}
+	if in.Plan != nil {
+		if err := p.undone(); err != nil {
+			return Result{}, err
+		}
+		then := maps.Clone(p.data)
+		then["items"], then["plans"] = map[string]backup.Doc{id: item}, map[string]backup.Doc{id: writes[1].Data.(backup.Doc)}
+		if bad := p.aimed("plans", id, then); len(bad) > 0 {
+			return Result{Refused: id + " の案：" + strings.Join(bad, "\n"), Writes: []Write{}}, nil
+		}
 	}
 	text := "「" + in.Title + "」を " + id + " として追加します。"
 	if len(p.data["items"]) > 0 {

@@ -41,7 +41,7 @@ type Echoes struct {
 // acceptance, and which of the items looked back at now have nothing yet. What
 // was told before is not told again, nor as if nothing had come.
 func (s *State) echoes(d *Due, t int64) *Echoes {
-	since, x := t-heard, &Echoes{}
+	since, x, back := t-heard, &Echoes{}, s.reactions()
 	if s.Playback != nil {
 		since = s.Playback.At
 	}
@@ -62,7 +62,7 @@ func (s *State) echoes(d *Due, t int64) *Echoes {
 			return true
 		}
 		for _, w := range s.Wishes {
-			if w.Of == e.ID && w.Off == 0 && add(w.At, first(w.Said, w.Name)) {
+			if (w.Of == e.ID || slices.Contains(back[e.ID], w.ID)) && w.Off == 0 && add(w.At, first(w.Said, w.Name)) {
 				o.Wishes = append(o.Wishes, w.ID)
 			}
 		}
@@ -80,12 +80,47 @@ func (s *State) echoes(d *Due, t int64) *Echoes {
 	if n := len(x.List) - shownOf; n > 0 {
 		x.List, x.Rest = x.List[:shownOf], n
 	}
+	told := map[string]bool{}
+	for _, l := range back {
+		for _, w := range l {
+			told[w] = true
+		}
+	}
 	for _, w := range s.Wishes {
-		if s.find(w.Of) == nil && w.Off == 0 && w.At > max(d.from, since) {
+		if s.find(w.Of) == nil && !told[w.ID] && w.Off == 0 && w.At > max(d.from, since) {
 			x.Loose = append(x.Loose, w.ID)
 		}
 	}
 	return x
+}
+
+// reactions are, for each delivered item, the wishes that another item was made
+// from because its aim was not reached. Such a wish names the new item, so that
+// only the aim of its plan tells what it came back to.
+func (s *State) reactions() map[string][]string {
+	l := map[string][]string{}
+	for _, e := range s.Entries {
+		w := s.Words[e.ID]
+		if w == nil || w.Aim == nil || e.Merged != nil && e.Merged.Kind == "out" {
+			continue
+		}
+		for _, b := range w.Aim.Before {
+			if b.Lacks != "" {
+				l[b.Item] = append(l[b.Item], b.From...)
+			}
+		}
+	}
+	return l
+}
+
+// Delivered is when the person last accepted an item, 0 where they never did.
+func (s *State) Delivered(id string) int64 {
+	if e := s.find(id); e != nil {
+		if l := s.delivered(e); len(l) > 0 {
+			return slices.Max(l)
+		}
+	}
+	return 0
 }
 
 // delivered is each time the person accepted an item, also where it was taken

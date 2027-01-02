@@ -39,6 +39,8 @@ type Item struct {
 	watched []Watched
 	// held tells that a wish about it is not answered yet, alone that it was not compared with the others.
 	held, alone bool
+	// holds are the wishes that do, in the words of the person.
+	holds string
 }
 
 // Work is how far the work on an item, a wish or a goal's next draft is.
@@ -68,6 +70,8 @@ type Work struct {
 	Watched []Watched `json:"watched,omitempty"`
 	// Asked are the items whose work has stopped, and about which the person was asked.
 	Asked []string `json:"asked,omitempty"`
+	// Past are the items the plan starts from: what was delivered of them is gone back to in its aim.
+	Past []string `json:"past,omitempty"`
 }
 
 // guide keeps which common principles the step that begins rests on.
@@ -164,7 +168,8 @@ var stages = map[string]string{Planning: "案の作成", Choosing: "採用", Mak
 
 func (s *State) item(id string) *Item {
 	e := s.find(id)
-	i := &Item{ID: id, title: s.title(id), entry: e, words: s.Words[id], status: s.Sent[id], work: s.Doing[id], held: len(s.waiting(id)) > 0, past: s.History(id)}
+	i := &Item{ID: id, title: s.title(id), entry: e, words: s.Words[id], status: s.Sent[id], work: s.Doing[id], holds: s.Waiting(id), past: s.History(id)}
+	i.held = i.holds != ""
 	if i.words == nil {
 		i.runs = s.Runs[id].List
 		return i
@@ -501,7 +506,7 @@ func (i *Item) step(what, words string, t int64) Command {
 		return no("このアイテムは、「受け入れ」の段階ではありません。")
 	}
 	if what == "accept" && i.held {
-		return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れできます。")
+		return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れできます。まだ見直していない要望：" + i.holds + "。")
 	}
 	if (what == "redo" || what == "refuse" || what == "why") && say == "" {
 		return Command{Refused: "内容を入力してください。"}
@@ -642,7 +647,7 @@ type Operation struct {
 	// Playback is what the six make of the works before, once a day.
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
 	// Past are the items whose wishes the plan starts from.
-	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them. Leave it out where only words or looks change"`
+	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them, and delivered what those accepted before were made for. Leave it out where only words or looks change"`
 	// Kinds and Used are what the common principles say to the members who take a step.
 	Kinds func(members []string) []string `json:"-"`
 	Used  []string                        `json:"-"`
@@ -756,6 +761,9 @@ func (s *State) work(o Operation) Command {
 		if now != nil {
 			w.Lines, w.Felt, w.Given, w.Asked, w.Watched = now.Lines, now.Felt, now.Given, now.Asked, seen
 		}
+		if w.Past = o.Past; len(o.Past) == 0 && now != nil && !builds(steps) {
+			w.Past = now.Past
+		}
 		w.Got = got
 		w.Lines = w.Lines.and(talk)
 		// The same work under other steps: what it used is counted from its first day.
@@ -809,7 +817,7 @@ func (s *State) work(o Operation) Command {
 		case i.state() != "working" && i.state() != "stopped":
 			return no("「" + i.title + "」は「実装」の段階ではないため、受け入れを依頼できません。")
 		case i.held:
-			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れを依頼できます。")
+			return no("「" + i.title + "」は、要望の対応中です。対応後に受け入れを依頼できます。まだ見直していない要望：" + i.holds + "。")
 		}
 		if b := s.start(o.ID); b != nil && !b.Ready() {
 			return no(s.workable(o.ID, []string{"検証"}))
@@ -843,6 +851,9 @@ func (s *State) work(o Operation) Command {
 	case "next":
 		if w.Step++; w.Step >= len(w.Steps) {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")
+		}
+		if len(o.Past) > 0 {
+			w.Past = o.Past
 		}
 		w.Roles, handed = s.roles(o.ID, w, Work.Reads, true, slices.Contains(now.Roles, tune)), s.hand(o.ID, &w, s.Playback, false)
 		w.guide(o)

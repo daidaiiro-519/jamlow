@@ -24,7 +24,7 @@ for(const n of reach(['Goal','Structure','Survey','Mix','Scenes','Shown']))if(!m
 // Small parts of their own, which only keep the first file short.
 for(const n of['Line','Pass','Got','Me','Usage','Felt','Based','Given','Said','Next','Trial','Playback','View','View1','Improve','Proof'])home.set(n,'format-run')
 // What a plan is for and how it is made, read only through the plan.
-for(const n of['Choice','Aim','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
+for(const n of['Choice','Aim','Before','Moment','Design','Applied','Datum'])home.set(n,'format-goal')
 // The pictures of a change without a screen.
 for(const n of['Change','Contrast','Side','Amount','Member','Build','Block','Blind','Draw','Drawn','Drawn1','Ready','Looked','Use'])home.set(n,'format-change')
 // What an operation leaves.

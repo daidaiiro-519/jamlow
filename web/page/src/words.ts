@@ -13,5 +13,6 @@ export type Answer={name:string;say:string;said:string;out:string;works?:string;
 import type {Blind} from './format-change'
 import type {Accept} from './format'
 import type {Change} from './format-change'
+import type {Aim} from './format-goal'
 export type {Accept}
-export type Words={accept:Accept[];pick?:{name:string;why:string};rank?:string;ask:string;shows:string;art:number;trouble:string;answers:Answer[];change?:Change;table?:{head:string[];rows:string[][]};aim?:{say?:string;from?:string[]};checked?:{blind?:Blind[]}}
+export type Words={accept:Accept[];pick?:{name:string;why:string};rank?:string;ask:string;shows:string;art:number;trouble:string;answers:Answer[];change?:Change;table?:{head:string[];rows:string[][]};aim?:Aim;checked?:{blind?:Blind[]}}

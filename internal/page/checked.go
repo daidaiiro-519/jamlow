@@ -193,6 +193,9 @@ func (p *Page) settled(r Result) (Result, error) {
 		if s := next.unprincipled(id, p); s != "" {
 			l = append(l, s)
 		}
+		if s := p.unlooked(id, next.data); s != "" {
+			l = append(l, s)
+		}
 		if len(l) > 0 {
 			bad = append(bad, id+" は、確認が終わっていないため「"+choosing+"」に進めません。足りない確認：\n・"+strings.Join(l, "\n・"))
 		}

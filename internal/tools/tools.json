@@ -39,7 +39,7 @@
     {
       "name": "propose", "does": "アイテムを追加する", "reads": "data",
       "about": "Work out the writes for a new item, with or without its plan, when the person asked for it. Does not adopt.",
-      "when": [{"kinds": ["product", "remarks"], "if": "案も一緒に追加する", "on": "with a plan"}],
+      "when": [{"kinds": ["product", "remarks", "doing"], "if": "案も一緒に追加する", "on": "with a plan"}],
       "example": "jamlow propose --item item.json --files events=<パス> …（item.json は {\"title\":…,\"kind\":\"product\",\"trouble\":…,\"rank\":…}）",
       "next": "示された値を直し、もう一度 propose を実行してください。値の書き方：details/data/format.md。"
     },
@@ -61,7 +61,7 @@
     {
       "name": "store", "does": "自分で書いたデータを確かめる", "reads": "data",
       "about": "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). Refuses to change what the person decided, and names the press for it. Tells which value is missing or wrong, else returns the writes. Also pass every collection you write to. Never for what press, propose or compare returned. Nothing is stored yet.",
-      "when": [{"kinds": ["product"], "if": "検証結果", "on": "for a result with inside"}, {"kinds": ["product", "remarks"], "if": "案", "on": "for a plan"}, {"kinds": ["remarks"], "if": "要望", "on": "for a wish"}],
+      "when": [{"kinds": ["product"], "if": "検証結果", "on": "for a result with inside"}, {"kinds": ["product", "remarks", "doing"], "if": "案", "on": "for a plan"}, {"kinds": ["remarks"], "if": "要望", "on": "for a wish"}],
       "example": "jamlow store --docs docs.json --files events=<パス> …（docs.json は [{\"op\":\"set\",\"path\":\"wishes/W-01\",\"data\":{…}}]。op は set、merge、delete）",
       "next": "示された値を直し、もう一度 store を実行してください。値の書き方：details/data/format.md。"
     },
