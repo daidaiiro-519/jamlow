@@ -50,7 +50,10 @@ type Load struct {
 	Cause      string  `json:"cause,omitempty"`
 	CauseTimes float64 `json:"causeTimes,omitempty"`
 	// Also says that the checks are a cause beside another one.
-	Also   bool `json:"also,omitempty"`
+	Also bool `json:"also,omitempty"`
+	// Redone tells that its checks were run again and again, and used far more
+	// than usual, although the whole work may not stand out.
+	Redone bool `json:"-"`
 	doneAt int64
 }
 
@@ -130,6 +133,7 @@ func (s *State) Loads() (usual Amount, l []Load) {
 		} else if usual.Total > 0 && more >= share*(n.Total-usual.Total) && more > 0 {
 			n.Also = true
 		}
+		n.Redone = i < recent && n.Runs > 1 && times(n.Checks, usual.Checks) >= much
 	}
 	return usual, l
 }

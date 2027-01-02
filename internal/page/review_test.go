@@ -272,6 +272,39 @@ func TestAWorkThatUsedFarMoreThanUsualIsLookedAtOnce(t *testing.T) {
 	}
 }
 
+func TestChecksThatWereRunAgainInOneWorkAreLookedAtOnce(t *testing.T) {
+	works := func(checks, runs int, more string) map[string]string {
+		d := map[string]string{"product": reviewed(t0 + 100), "goals": ""}
+		for i := range 6 {
+			id, c, n := fmt.Sprintf("P-%d", 10+i), 3000000, 1
+			if i == 5 {
+				c, n = checks, runs
+			}
+			d["items"] += one(id, "機能", fmt.Sprintf(`,"usage":{"used":60000000,"talks":[{"id":"aaaaaaaaaaaa","plan":2,"build":8,"after":0,"checks":%d,"runs":%d}]}`, c, n))
+			d["plans"] += planned(id)
+			d["answers"] += adopted(id, "done", fmt.Sprintf(`,"doneAt":%d`, t0+int64(i)))
+		}
+		d["items"] += more
+		return d
+	}
+	r := read(t, works(8100000, 4, "")).Listed().Review
+	if r == nil || len(r.Heavy) != 1 {
+		t.Fatalf("%+v", r)
+	}
+	if h := r.Heavy[0]; h.Items[0] != "P-15" || h.Times != 2.7 || h.Cause != "checks" || h.Now.Runs != 4 || h.Usual.Checks != 3000000 || fmt.Sprint(h.Proof) != "{万トークン [{いつものGitHubでの検証 300} {この作業のGitHubでの検証 810}] }" {
+		t.Errorf("%+v", h)
+	}
+	for name, d := range map[string]map[string]string{
+		"it passed at once":    works(8100000, 1, ""),
+		"it used what it does": works(3000000, 4, ""),
+		"something came of it": works(8100000, 4, found("H-10", "改善", `,"of":"P-15"`)),
+	} {
+		if r := read(t, d).Listed().Review; r != nil {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+}
+
 func TestChecksRepeatedInThreeWorksAreLookedAt(t *testing.T) {
 	// Every work ran the check twice, or only once.
 	with := func(n, runs int, product string) *Review {

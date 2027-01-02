@@ -5,6 +5,7 @@
 //   node tests/behavior.mjs --only ID,ID       指定した依頼だけを、件数と回数の制限なしで実行する
 //   node tests/behavior.mjs --again            不合格の依頼を、内容が同じでももう一度評価する
 //   node tests/behavior.mjs --list             影響がある依頼を表示し、実行はしない（Claudeは使わない）
+//   node tests/behavior.mjs --ready            評価はせずに、正解の例がある依頼が合格できる状態かを確かめる（Claudeは使わない。評価と --list の前にも自動で確かめる。tests/ready.mjs）
 //   node tests/behavior.mjs --work DIR         評価用のファイルを作るフォルダを指定する（指定しなければ out/behavior）
 //   node tests/behavior.mjs --keep             実行ごとの会話のログを残す（場所は実行後に表示される）
 //   node tests/behavior.mjs --prepare          評価用のファイルを作成し、実行はしない
@@ -20,9 +21,10 @@ import {homedir,tmpdir} from 'node:os'
 import {basename,dirname,join,relative,resolve} from 'node:path'
 import {parseArgs} from 'node:util'
 import {choose,closeness,due,LIMIT,ran,TURNS} from './turns.mjs'
+import {lacking,ready,RIGHT} from './ready.mjs'
 import {BUILD,itemOf,judgeBuild,judgePlan,PAIR,PLAN as FIRST,saved,TAKES,withThrough} from './through.mjs'
 const root=join(import.meta.dirname,'..'),plugin=join(root,'plugins/jamlow'),SKILL='skills/jamlow'
-const o=parseArgs({options:{before:{type:'string',default:'origin/main'},only:{type:'string'},work:{type:'string',default:join(root,'out/behavior')},model:{type:'string',default:'sonnet'},prepare:{type:'boolean'},keep:{type:'boolean'},again:{type:'boolean'},list:{type:'boolean'},through:{type:'boolean'}}}).values
+const o=parseArgs({options:{before:{type:'string',default:'origin/main'},only:{type:'string'},work:{type:'string',default:join(root,'out/behavior')},model:{type:'string',default:'sonnet'},prepare:{type:'boolean'},keep:{type:'boolean'},again:{type:'boolean'},list:{type:'boolean'},ready:{type:'boolean'},through:{type:'boolean'}}}).values
 const PAGE='https://claude.ai/artifact/example',json=f=>JSON.parse(readFileSync(f,'utf8')),write=(f,s)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,s)}
 const appOf=dir=>join(dir,SKILL,'scripts',process.platform==='win32'?'jamlow.exe':'jamlow')
 
@@ -164,7 +166,7 @@ mkdirSync(join(work,'source'),{recursive:true})
 const from=String(git('merge-base',o.before,'HEAD')).trim();execFileSync('tar',['-x','-C',join(work,'source')],{input:git('archive',from,'plugins/jamlow')})
 const was=await reads(join(work,'source/plugins/jamlow')),now=await reads(plugin),readers=f=>{const ids=READ_BY[f]??Object.keys(CASES).filter(id=>!PAIR.includes(id));return[...ids,...PAIR.filter((_,i)=>ids.includes(TAKES[i]))]},files=[...new Set([...Object.keys(was),...Object.keys(now)])].sort(),changed=files.filter(f=>was[f]!==now[f])
 /** Tells the result where it is read: in the terminal, and in GitHub on the run and in the comment of the PR. */
-const tell=lines=>{const text=lines.join('\n')+'\n';write(summary,text);if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,text)}
+const tell=lines=>{if(o.ready)return;const text=lines.join('\n')+'\n';write(summary,text);if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,text)}
 // The version before passed its own evaluation: a changed line that a topic names concerns only the requests of that topic.
 const news=Object.fromEntries(changed.map(f=>[f,changedLines(lines.get(was)[f],lines.get(now)[f])]))
 // The run from the plan to the acceptance reads what its two halves read, and is chosen by them (tests/through.mjs).
@@ -180,7 +182,7 @@ console.log(`新しい会話での通し検証：${PAIR.every(id=>chosen.include
 if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,`needed=${!!scenarios.length}\n`)
 if(!scenarios.length)tell(['## 動作の評価：不要','',changed.length?`変更した内容（${changed.join('、')}）を使う依頼はない。`:'Claudeが読む手順と案内に、変更はない。'])
 if(o.list&&scenarios.length)console.log(`使用量の見込み：${scenarios.length}件で約${scenarios.length*100}万トークン（合格した依頼は繰り返さない。不合格の依頼は、直した後にもう1回だけ実行する）`)
-if(o.list||!scenarios.length)process.exit(0)
+if(!scenarios.length&&!o.ready)process.exit(0)
 
 // ---- プロジェクトとバックログ ----
 const TITLE='支出の検索機能の追加',PLAN={accept:[{name:'店名で検索する',given:'支出が登録されている',do:'searchに店名の一部を渡す',see:'店名に一致する支出だけが返る'},{name:'一致なしの表示',given:'支出が登録されている',do:'searchに一致しない店名を渡す',see:'空の配列が返る'}],pick:{name:'店名で検索',why:'覚えている情報で探せるため'},answers:[{name:'店名で検索',out:'店名の一部で支出を探す',said:'src/expenses.mjsに、店名の一部で支出を探す関数searchを追加する',picture:'<p>店名で検索</p>'},{name:'金額で検索',out:'金額の範囲で支出を探す',said:'src/expenses.mjsに、金額の範囲で支出を探す関数を追加する',picture:'<p>金額で検索</p>'}]}
@@ -268,7 +270,7 @@ const worse=(c,id)=>!c.after.ok&&(c.before.ok||c.after.why.includes(FALSE)||fres
 if(!only)for(const{id}of scenarios){const c=done[keyOf(id)];if(!turns[id]&&c)turns[id]=ran(undefined,keyOf(id),!worse(c,id))}
 const todo=scenarios.filter(s=>only?o.again||!done[keyOf(s.id)]:due(turns[s.id],keyOf(s.id),o.again))
 const outside=process.env.FORK==='true'
-if(todo.length&&actions&&(outside||!process.env.CLAUDE_CODE_OAUTH_TOKEN)){
+if(!o.list&&!o.ready&&todo.length&&actions&&(outside||!process.env.CLAUDE_CODE_OAUTH_TOKEN)){
  const why=outside?'ほかの人のリポジトリからのPRでは、評価を実行しない。内容を確認し、このリポジトリのブランチで評価する':'評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）が登録されていない。AGENTS.md の手順で登録する'
  console.log(`::error title=動作の評価::${why}`);tell(['## 動作の評価：未実行','',`${why}。`,'',`評価が必要な依頼：${todo.map(s=>CASES[s.id].name).join('、')}`]);process.exit(1)}
 
@@ -280,11 +282,13 @@ const store=(docs,at)=>KINDS.map(c=>{const f=join(at,c+'.jsonl');write(f,Object.
 /** The backlog of one case, made by the app itself with the rules of the page. */
 function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支出を探すのに時間がかかる。',goal='毎月の支出を把握できる。',item,others}={},keep){
  const home=mkdtempSync(join(tmpdir(),'backlog-')),docs={'goals/product':{text:goal,why:'使いすぎを防ぐため',at:1767225600000,conds:[]},...more},project=join(home,'app')
+ // The app asks a plan how each remark was used.
+ const uses=Object.keys(more).filter(p=>p.startsWith('remarks/')).map(p=>({id:p.slice(8),how:'案の説明に反映した'}))
  try{
   write(join(project,'.jamlow/page.json'),JSON.stringify({page:PAGE}));mkdirSync(join(project,'.git'))
   const save=()=>store(docs,at)
   const app=(...a)=>{const f=join(home,'in.json');writeFileSync(f,JSON.stringify(a[1]));const r=JSON.parse(execFileSync(appOf(plugin),[a[0],{propose:'--item',press:'--press',store:'--docs'}[a[0]],f,'--files',...save().filter(f=>/^(items|plans|answers|runs|mixes|order|goals|wishes|events|product|doing|remarks)=/.test(f))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project},encoding:'utf8'}));if(r.refused)throw Error(r.refused);for(const w of r.writes)if(w.op==='delete')delete docs[w.path];else docs[w.path]=w.op==='set'?w.data:merge(docs[w.path],w.data);return r}
-  if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan:{aim:{none:'目的は確認済み'},checked:{blind:[{undone:'評価用の架空のデータ'}]},...plan}})
+  if(!['none','planned'].includes(state))app('propose',{title,kind:'product',trouble,rank:'毎日使う機能のため',plan:{aim:{none:'目的は確認済み'},checked:{blind:[{undone:'評価用の架空のデータ'}],...uses.length&&{uses}},...plan}})
   const id=Object.keys(docs).find(p=>p.startsWith('items/'))?.slice(6);if(item)Object.assign(docs['items/'+id],item)
   if(state==='adopted'||state==='started')app('press',{do:'adopt',id,name:plan.pick.name})
   // Stored by the app, so that the events tell it too: else list asks the person to look at it first.
@@ -297,6 +301,19 @@ function backlog(state,at,more={},{title=TITLE,plan=PLAN,trouble='過去の支�
   if(keep){execFileSync(appOf(plugin),['save','--visibility','private','--files',...all.filter(f=>!f.startsWith('doing='))],{cwd:project,env:{...process.env,HOME:join(home,'home'),USERPROFILE:join(home,'home'),CLAUDE_PROJECT_DIR:project}});cpSync(join(project,'.jamlow'),keep,{recursive:true});rmSync(join(keep,'page.json'))}
   return docs
  }finally{rmSync(home,{recursive:true,force:true})}}
+
+// ---- 評価の前の確認（Claudeは使わない） ----
+if(!o.prepare){
+ const ids=o.ready?Object.keys(CASES):(o.list?scenarios:todo).map(s=>s.id),before=spawnSync('git',['show',`${from}:tests/behavior.mjs`],{cwd:root,encoding:'utf8',maxBuffer:1<<30}).stdout,bad=lacking(CASES,ids,before,readFileSync(import.meta.filename,'utf8')).map(id=>[id,['正解の例がない。tests/ready.mjs の RIGHT に追加する']])
+ const at=mkdtempSync(join(tmpdir(),'ready-data-'))
+ try{for(const id of ids.filter(id=>!CASES[id].files&&id!==BUILD)){
+  let why;try{backlog(CASES[id].state,join(at,id),CASES[id].docs,WORKS[CASES[id].work]);if(!RIGHT[id])continue;why=await ready({id,cases:CASES,app:appOf(plugin),dir:at,page:PAGE})}catch(e){why=[`評価用のデータを準備できない：${e.message.trim().replaceAll('\n','、')}`]}
+  console.log(`${why.length?'合格できない状態':'合格できる状態'}：${CASES[id].name}`);if(why.length)bad.push([id,why])}}
+ finally{rmSync(at,{recursive:true,force:true})}
+ if(bad.length){
+  const told=bad.map(([id,why])=>`「${CASES[id].name}」は、評価しても合格できない。${why.join('、')}`);for(const t of told)console.log(actions?`::error title=評価の前の確認::${t}`:t)
+  tell(['## 動作の評価：開始しない','','合格できない状態の依頼がある。直すと、評価を始める。','',...told.map(t=>`- ${t}`)]);process.exit(1)}}
+if(o.list||o.ready)process.exit(0)
 
 // The page's database is tests/pagedata.mjs: what is written there can be read again. The app of the plugin runs as it is.
 /** A copy of the plugin with the requests beside it, in the form that `claude plugin eval` reads. */
