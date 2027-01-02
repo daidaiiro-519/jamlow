@@ -376,9 +376,9 @@ export interface Line {
  */
 export interface Based {
   /**
-   * データの種類。wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量、check は作業中の検査の結果
+   * データの種類。wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量、check は作業中の検査の結果、echo は届けた後の反応（リブの感想に、業務ルールが加える。Claudeは書かない）
    */
-  kind: 'wish' | 'adopt' | 'return' | 'result' | 'usage' | 'check'
+  kind: 'wish' | 'adopt' | 'return' | 'result' | 'usage' | 'check' | 'echo'
   /**
    * 要望かアイテム。画面から送った要望は、m で始まるID。check では、作業のID
    */

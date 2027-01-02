@@ -16,7 +16,7 @@ type Conversation []Line
 // Line is one thing that one of the six says. One with data tells what happened
 // and begins a talk; those without answer it. A line of an older version has none.
 type Line struct {
-	Who  string `json:"who" jsonschema:"who says it: dig (要望の確認), jam (案の作成), mix (案の比較), flow (実装), live (検証) or tune (作り方)"`
+	Who  string `json:"who" jsonschema:"who says it: dig (要望の確認), jam (案の作成), mix (案の比較), flow (実装), live (検証) or tune (振り返り)"`
 	To   string `json:"to,omitempty" jsonschema:"to which of the six; left out where it is said to the person"`
 	Say  string `json:"say" jsonschema:"at most 30 letters, in the manner of who says it: the first line names what it is about and what became of it, so that one understands it alone; an answer says what was done"`
 	Look string `json:"look,omitempty" jsonschema:"sad for an answer where it is not known yet; a failure is sad by itself; joy only where all is done"`

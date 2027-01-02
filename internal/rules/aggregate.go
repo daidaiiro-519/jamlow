@@ -616,8 +616,10 @@ type Operation struct {
 	// Kinds and Used are what the common principles say to the members who take a step.
 	Kinds func(members []string) []string `json:"-"`
 	Used  []string                        `json:"-"`
-	T     int64                           `json:"t,omitempty" jsonschema:"leave out"`
-	Zone  int                             `json:"zone,omitempty" jsonschema:"leave out"`
+	// Looks tells that it is time to look at what the last works used.
+	Looks bool  `json:"-"`
+	T     int64 `json:"t,omitempty" jsonschema:"leave out"`
+	Zone  int   `json:"zone,omitempty" jsonschema:"leave out"`
 }
 
 // Work moves the work on. The status of the item and the work itself are
@@ -716,7 +718,9 @@ func (s *State) work(o Operation) Command {
 		if now != nil && now.Wait != nil && now.Wait.Begin && now.At >= now.Wait.At {
 			w.At = o.T
 		}
-		w.Roles = s.roles(o.ID, w, Work.Reads, true)
+		// Tune looks back once a day, and at what was used whenever that is due.
+		looks := o.Looks || o.Playback != nil || s.Due(o.T, o.Zone) != nil
+		w.Roles = s.roles(o.ID, w, Work.Reads, true, looks)
 		w.guide(o)
 		back := s.Playback
 		if o.Playback != nil {
@@ -740,7 +744,7 @@ func (s *State) work(o Operation) Command {
 			return no(bad)
 		}
 		c := done("の作業を開始します："+steps[0], append(all, row...)...)
-		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, true), handed
+		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, true, looks), handed
 		if d := s.Due(o.T, o.Zone); o.Playback == nil && d != nil {
 			c.Text += fmt.Sprintf("（%sに受け入れた%d件の振り返りが、まだです。list の playback と playback.md に従い、この begin に playback を付けて、もう一度実行してください）", d.Day, len(d.Items))
 		} else if o.Playback != nil && back.Next != nil {
@@ -792,7 +796,7 @@ func (s *State) work(o Operation) Command {
 		if w.Step++; w.Step >= len(w.Steps) {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")
 		}
-		w.Roles, handed = s.roles(o.ID, w, Work.Reads, true), s.hand(o.ID, &w, s.Playback, false)
+		w.Roles, handed = s.roles(o.ID, w, Work.Reads, true, slices.Contains(now.Roles, tune)), s.hand(o.ID, &w, s.Playback, false)
 		w.guide(o)
 	case "beat":
 	case "wait":
@@ -823,7 +827,7 @@ func (s *State) work(o Operation) Command {
 	}
 	c := done("の作業中："+w.Steps[w.Step], set(path, w))
 	if o.Do == "next" {
-		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, false), handed
+		c.Roles, c.Handed = s.roles(o.ID, w, Work.Arrives, false, false), handed
 	}
 	return hand(c)
 }

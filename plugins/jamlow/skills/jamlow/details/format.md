@@ -558,7 +558,7 @@ scripts/screen.mjs の --beside が、見た目の差が0件のときに表示�
 
 | 名前 | 内容 | 必須 | 形式 |
 |---|---|---|---|
-| `kind` | データの種類。wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量、check は作業中の検査の結果 | 必須 | `wish` / `adopt` / `return` / `result` / `usage` / `check` |
+| `kind` | データの種類。wish は要望、adopt は採用、return は差し戻し、result は検証結果、usage は使用量、check は作業中の検査の結果、echo は届けた後の反応（リブの感想に、業務ルールが加える。Claudeは書かない） | 必須 | `wish` / `adopt` / `return` / `result` / `usage` / `check` / `echo` |
 | `id` | 要望かアイテム。画面から送った要望は、m で始まるID。check では、作業のID | 必須 | 文字 |
 | `accept` | 条件の番号。result で、会話だけに書く。0から。bad と一緒に書くと、検証の失敗として数える |  | 整数 |
 | `label` | 表示する文。check では、何を検査してどうなったかを書く（60文字以内）。ほかは work が書く |  | 文字 |
