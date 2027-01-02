@@ -96,6 +96,11 @@ func TestRepeatsCountOnceThreeWorksHadThem(t *testing.T) {
 func TestACheckIsSlowBesideItsUsualTime(t *testing.T) {
 	work := func(runs ...Result) Time { return Time{}.Read([]Commit{{Runs: runs}}, 0) }
 	usual := work(ran("画面", 0, 10), ran("型", 0, 3), ran("評価", 0, 1))
+	// What never ended took at least this long, and somebody waited for it.
+	stopped := ran("画面", 0, 25)
+	stopped.Cut = true
+	early := ran("画面", 0, 5)
+	early.Cut = true
 	slow := func(last Time) string {
 		s := ""
 		for _, c := range checking(usual, usual, usual, usual, usual, last).Checking(0).Slow {
@@ -111,6 +116,8 @@ func TestACheckIsSlowBesideItsUsualTime(t *testing.T) {
 		{"twice as long", work(ran("画面", 0, 23), ran("型", 0, 3)), "画面23/10=2.3 "},
 		{"less than twice", work(ran("画面", 0, 19)), ""},
 		{"nobody waited for the shorter one", work(ran("画面", 0, 23), ran("型", 0, 14)), "画面23/10=2.3 "},
+		{"stopped after too long", work(stopped), "画面25/10=2.5 "},
+		{"stopped early", work(early), ""},
 		{"a small part of the whole", work(ran("評価", 0, 3)), ""},
 	} {
 		if got := slow(c.last); got != c.want {

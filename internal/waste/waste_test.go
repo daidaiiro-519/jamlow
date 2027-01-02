@@ -336,6 +336,8 @@ func TestChecksRepeatedWithoutAChangeTellTheirTime(t *testing.T) {
 	took("npm test", 4000)
 	took("sleep 4; gh run list", 4000)
 	took("sleep 4; gh run list", 4000) // only waited
+	took("gh pr checks --watch", 4000)
+	took("gh pr checks --watch", 4000) // the same
 	took("ls", 2000)
 	took("ls", 2000) // changes nothing, so it is no check
 	if _, again, _ := Of([]string{session}, began.UnixMilli()); again != (rules.Repeats{N: 1, Took: 3}) {

@@ -29,7 +29,8 @@ type Check struct {
 	At    int64  `json:"at"`
 	Took  int64  `json:"took"` // in seconds
 	Why   string `json:"why,omitempty"`
-	// Cut says that it was stopped before its end: it tells nothing about how long it takes.
+	// Cut says that it was stopped before its end: it would have taken at least
+	// this long. So it says nothing about what is usual, but it can be too slow.
 	Cut bool `json:"cut,omitempty"`
 }
 
@@ -215,6 +216,8 @@ func (p *Paces) usual() (usual map[string]int64, whole float64) {
 
 // slow finds the checks that made the work wait: the longest of a round, where
 // it took twice as long as usual and that is a part of the whole that counts.
+// One that was stopped after such a time counts too: somebody stopped it
+// because it did not end, and by then the time was spent.
 func (w *Pace) slow(usual map[string]int64, whole float64) {
 	longest := map[int64]Check{}
 	for _, c := range w.time.Checks {

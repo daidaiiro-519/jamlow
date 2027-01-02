@@ -258,7 +258,7 @@ func (o *operation) file(key []byte, path string) {
 var (
 	numbers = regexp.MustCompile(`[0-9]+`)
 	// waits are the commands that let time pass: how long they take is no work.
-	waits = regexp.MustCompile(`(^|[\s;&|(])(sleep|wait|watch|Start-Sleep)(\s|$)`)
+	waits = regexp.MustCompile(`(^|[\s;&|(])(sleep|(--)?wait|(--)?watch|Start-Sleep)(\s|$)`)
 	// onlyCat is a command that only writes out one file.
 	onlyCat = regexp.MustCompile(`^(?:cd\s+("[^"$]+"|'[^']+'|[^\s;|&<>$*?"']+)\s*&&\s*)?cat\s+("[^"$]+"|'[^']+'|[^\s;|&<>$*?"'-][^\s;|&<>$*?"']*)$`)
 	// quiet are the tools that change no files.
