@@ -17,7 +17,7 @@ func TestResultsTellHowTheyAreShown(t *testing.T) {
 		if err := json.Unmarshal([]byte(fmt.Sprintf(`{"list":[{"accept":0,"label":"操作","act":"開く","want":"%s","got":"%s","at":%d,"by":"テスト"%s}]}`, want, got, t0+60000, rest)), &data); err != nil {
 			t.Fatal(err)
 		}
-		r, err := p.Store([]Change{{"set", "runs/P-90", data}})
+		r, err := p.Store([]Change{{"set", "runs/P-90", data}}, t0)
 		if err != nil || r.Refused != "" {
 			t.Fatal(err, r.Refused)
 		}

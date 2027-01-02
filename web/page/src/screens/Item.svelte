@@ -65,7 +65,7 @@
  {/snippet}
  {#if !own}{@render plans()}{/if}
  <!-- What follows the change: the adopted plan, where the road goes next, and how it came here. -->
- {#if own||app.fixed&&app.v.next&&it.stage!=='check'||it.e?.from?.length||app.fixed&&app.v.logOf(app.open).length}
+ {#if own||app.fixed&&app.v.next&&it.stage!=='check'||it.e?.from?.length||app.fixed&&app.v.pastOf(app.open).length}
  <section class="after" class:only={!own}><svg class="hills" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24Q80 0 180 18T360 8V60H0Z" fill="var(--sand)"/><path d="M0 42Q90 24 190 36T360 28V60H0Z" fill="var(--hill)"/></svg>
  {#if own}<div class="plans adopted"><h2><small>採用した案</small>{it.a!.name}</h2>{#if app.ready&&app.st&&!['wait','making','void'].includes(it.stage)&&!app.writing}<button class="re" aria-haspopup="dialog" onclick={()=>app.altering=true}>変更</button>{/if}</div>
   {#if app.writing}<Why bind:text={app.why} label="採用理由" hint=""/>
@@ -74,7 +74,7 @@
  {@render plans()}{/if}
  {#if app.fixed&&app.v.next&&it.stage!=='check'}<button class="wide nextq" onclick={()=>go(app.v.next!.id)}><small>次に対応するアイテム</small><b>{app.words[app.v.next.id].ask}</b></button>{/if}
  <!-- Nothing here asks for an operation: one row that only shows. What can be changed stands beside the adopted plan. -->
- {#if it.e?.from?.length||app.fixed&&app.v.logOf(app.open).length}{@const n=app.fixed?app.v.logOf(app.open).map(p=>p.said):[]}<details class="flow"><summary><Steps/><span>これまでの流れ<small>{[it.e?.from?.length&&'要望',n.some(x=>x!=='受け入れ')&&'採用',it.stage==='done'&&n.includes('受け入れ')&&'受け入れ'].filter(Boolean).join('、')}</small></span></summary><ItemStory/></details>{/if}</section>{/if}
+ {#if it.e?.from?.length||app.fixed&&app.v.pastOf(app.open).length}{@const n=app.fixed?app.v.pastOf(app.open).map(p=>p.kind):[]}<details class="flow"><summary><Steps/><span>これまでの流れ<small>{[it.e?.from?.length&&'要望',n.includes('adopt')&&'採用',it.stage==='done'&&n.includes('accept')&&'受け入れ'].filter(Boolean).join('、')}</small></span></summary><ItemStory/></details>{/if}</section>{/if}
  {#if app.problem&&!app.walk&&!app.asking}<p class="problem" role="alert">{app.problem}</p>{/if}
  </div>
 

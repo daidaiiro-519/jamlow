@@ -4,7 +4,7 @@
 
 ## 読み書きの手順
 
-1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes` の一覧（`list` では `product`、`remarks`、`doing`、`press` では `doing`、`compare` では `doing`、`product`、`remarks`、`work` では `doing` と `product`（案の作成の段階では、`begin` でも `next` でも `remarks` も）、`propose` と、案を保存するときは `product` と `remarks`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
+1. 読む：操作のたびに、`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes`、`events` の一覧（`list` では `product`、`remarks`、`doing`、`press` では `doing`、`compare` では `doing`、`product`、`remarks`、`work` では `doing` と `product`（案の作成の段階では、`begin` でも `next` でも `remarks` も）、`propose` と、案を保存するときは `product` と `remarks`、検証結果を保存するときは `product` も）を最後のページまで保存し、保存した場所を `list` などの `files` に渡す。データがない種類は、`path` を空にする。複数のリポジトリがあるフォルダでは、`list` の `project` に、対象のリポジトリの絶対パスも書く。使えるツールで保存の方法が変わる。
    - `db_list`：`as_file` と `limit` 1000で呼び、できたファイルを渡す。
    - `ArtifactData`：`db_op` は `list`、`out_dir` は毎回新しい空のフォルダにして、できた種類ごとのフォルダを渡す。一覧に表示された版は、保存に使う。
    - ウィジェットがあるプロダクト（`product/widget` がある）では、どの操作でも、`product` と `doing` も保存して渡す。
@@ -18,7 +18,7 @@
 
 検証結果（`runs`）、要望、案、ゴールの次の案、原則の追加案を保存するときは、先に `store` に渡し、返された `writes` を上の3のとおりに保存する。値の名前と書き方は [format.md](format.md) にある。`refused` が返ったら、示された値を直してから、もう一度渡す。`words`、`common`、`look` のどれかが返ったら、[writing.md](writing.md) の「保存の前の確認」に従う。`press`、`propose`、`compare`、`work` が返した `writes` は、確認済みのため渡さない。
 
-人が判断した内容（ゴールの文、要望の原文、採用の記録、採用した案と条件、採用した原則、統合と取り下げなど）の変更は、`store` が拒否し、必要な `press` の操作を示す。人が頼んだときだけ、その操作を使う。頼まれていなければ、変更せずに人に確認する。`store` を使わずに、データベースに直接書かない。
+人が判断した内容（ゴールの文、要望の原文、採用の記録、採用した案と条件、採用した原則、統合と取り下げなど）の変更は、`store` が拒否し、必要な `press` の操作を示す。人が頼んだときだけ、その操作を使う。頼まれていなければ、変更せずに人に確認する。`store` を使わずに、データベースに直接書かない。操作の記録（`events`）は、返された `writes` に含まれる。自分で作らず、変更も削除もしない。
 
 - 採用した条件の変更か削除を頼まれたら、`press` の `step`（`reopen`）で採用待ちに戻し、条件を変えてから `compare` を行い、`press` の `adopt` で採用し直す。段階と、変えていない条件の結果は残る。条件の追加は、そのまま `store` で保存できる。
 - 取り下げを頼まれたら、`press` の `keep` に `id` と、理由の `text` を渡す。
@@ -28,7 +28,8 @@
 | 返された値 | 行うこと |
 |---|---|
 | `principles`、`propose`、`document` | [principles.md](principles.md) に従う |
-| `broken` | 矛盾する2つの採用か、数えられない古い結果がある。依頼された作業の前に、各行に書かれたことを行う |
+| `move` | 今までの履歴を、`events` に移していない。依頼された作業の前に、`store` に `docs` を付けずに `move` を渡し、返された `calls` を、1つずつ `db_write_files` の `files` に渡す。今までの記録は消さない。人に知らせず、確認もしない |
+| `broken` | 矛盾する2つの採用、数えられない古い結果、操作を使わずに変更したデータのどれかがある。依頼された作業の前に、各行に書かれたことを行う |
 | `save` | 依頼された作業の後に、[backup.md](backup.md) の「保存する」を行う。人に知らせず、確認もしない |
 | `playback`、`proven` | 依頼された作業の前に [playback.md](playback.md) を読み、6体の振り返りを、次の `begin` に付ける。`proven` は、依頼された作業の後に改善案にする |
 | `review` | 依頼された作業の後に、[usage.md](usage.md) に従って作業を振り返る |

@@ -21,6 +21,8 @@ type Press struct {
 	T     int64               `json:"t,omitempty"`
 	// Zone is where the person is, in minutes east of UTC.
 	Zone *int `json:"zone,omitempty"`
+	// Via is page where the person presses it there, chat where Claude runs it for them.
+	Via string `json:"via,omitempty"`
 }
 
 // Do runs one press. Whatever lets other work begin, above all an acceptance,
@@ -34,6 +36,10 @@ func (s *State) Do(p Press) Command {
 	// What resume lets begin is already what it asks for.
 	if c.Refused == "" && p.Do != "resume" {
 		c.Text += s.begins(c.Writes)
+	}
+	if c.Refused == "" {
+		x := p.event(s, c.Writes)
+		c.Event = &x
 	}
 	return c
 }
@@ -105,6 +111,8 @@ type Facts struct {
 	Proof map[string][]int `json:"proof"`
 	// Conditions tells where those of an item are written that took in others.
 	Conditions map[string][]Place `json:"conditions"`
+	// History tells what happened to each item, the oldest first.
+	History map[string][]Moment `json:"history"`
 }
 
 // Standing is the stage of an item, and its name for the person.
@@ -132,7 +140,7 @@ type Progress struct {
 }
 
 func (s *State) Facts() Facts {
-	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}, map[string]Start{}, map[string][]int{}, map[string][]Place{}}
+	f := Facts{map[string][]string{}, map[string][]Run{}, map[string]map[string][]string{}, map[string][]string{}, map[string]MixFacts{}, map[string]Progress{}, map[string][]string{}, map[string]Estimated{}, Usual{}, map[string]Standing{}, map[string]Start{}, map[string][]int{}, map[string][]Place{}, map[string][]Moment{}}
 	f.Usual.Amount, f.Usual.Works = s.Loads()
 	for _, w := range s.Wishes {
 		if w.Of != "" && f.Held[w.Of] == nil {
@@ -144,6 +152,9 @@ func (s *State) Facts() Facts {
 	for _, e := range s.Entries {
 		i := s.item(e.ID)
 		f.Items[e.ID] = Standing{i.Stage(), i.Status()}
+		if len(i.past) > 0 {
+			f.History[e.ID] = i.past
+		}
 		if b := s.start(e.ID); b != nil {
 			f.Starts[e.ID] = *b
 		}
@@ -219,6 +230,24 @@ func Call(in []byte) ([]byte, error) {
 		Work  *Operation `json:"work"`
 		Goal  Goal       `json:"goal"`
 		Run   *Run       `json:"run"`
+		// Keep asks for all writes of an operation of the page, with its event.
+		Keep *struct {
+			Event  Event          `json:"event"`
+			Text   string         `json:"text"`
+			Writes []Write        `json:"writes"`
+			Was    map[string]Doc `json:"was"`
+		} `json:"keep"`
+		// Touch asks what has to be read before.
+		Touch *struct {
+			Event  Event   `json:"event"`
+			Writes []Write `json:"writes"`
+		} `json:"touch"`
+		// Rest asks what is left of an operation that stopped halfway.
+		Rest *struct {
+			Of      string         `json:"of"`
+			Pending Pending        `json:"pending"`
+			Now     map[string]Doc `json:"now"`
+		} `json:"rest"`
 		Takes *struct {
 			Work
 			On string `json:"on"`
@@ -241,6 +270,16 @@ func Call(in []byte) ([]byte, error) {
 		return json.Marshal(Draft{q.Goal.Usable(), q.Goal.Sort(), names(q.Goal.Added()), names(q.Goal.Removed())})
 	case q.Run != nil:
 		return json.Marshal(q.Run.Matches())
+	case q.Keep != nil:
+		l, err := Kept(q.Keep.Event, q.Keep.Text, q.Keep.Writes, q.Keep.Was, true, nil)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(l)
+	case q.Touch != nil:
+		return json.Marshal(q.Touch.Event.Touched(q.Touch.Writes))
+	case q.Rest != nil:
+		return json.Marshal(Unfinished(q.Rest.Of, q.Rest.Pending, q.Rest.Now))
 	case q.Takes != nil:
 		return json.Marshal(q.Takes.Takers(q.Takes.On))
 	case q.Stands != nil:

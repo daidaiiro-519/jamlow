@@ -1,6 +1,9 @@
 // The stored data after a press, so that the screen follows it without waiting for the database. It decides nothing.
 import type {Stored,Write} from './rules'
 import type {Of} from './goal'
+/** A document after an update: as in the database, only what is written changes, at every depth. */
+export const laid=(d:any,w:any):any=>{if(!plain(w)||!plain(d))return w;const n={...d};for(const k in w)n[k]=laid(d[k],w[k]);return n}
+const plain=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v)
 export function after<S extends Stored>(s:S,writes:Write[]):S{
  const n={...s}
  for(const {op,path,data} of writes){const [c,id]=path.split('/'),mix=(o:any)=>op==='set'?data:{...o,...data}
@@ -11,6 +14,7 @@ export function after<S extends Stored>(s:S,writes:Write[]):S{
   else if(c==='wishes')n.wishes=n.wishes?.map(w=>w.id===id?mix(w):w)
   else if(c==='doing')n.doing=op==='delete'?Object.fromEntries(Object.entries(n.doing??{}).filter(([k])=>k!==id)):{...n.doing,[id]:mix(n.doing?.[id])}
   else if(c==='order')n.order=mix(n.order)
+  else if(c==='events')n.events={...n.events,[id]:laid(op==='set'?undefined:n.events?.[id],data)}
   else if(path==='product/update')n.update=mix(n.update)
   else if(path==='product/security')n.security=mix(n.security)
   else if(path==='product/principles')n.principles=mix(n.principles)

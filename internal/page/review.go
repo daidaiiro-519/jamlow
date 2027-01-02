@@ -177,13 +177,9 @@ func (p *Page) told(since int64) (d Data) {
 		if st == nil {
 			continue
 		}
-		for _, l := range st.Log {
-			if l.At > since && (l.Said == "差し戻し" || l.Said == "採用待ちに戻す") {
-				why := ""
-				if l.Reason != nil {
-					why = *l.Reason
-				}
-				d.Returned = append(d.Returned, Returned{e.ID, title, l.At, why})
+		for _, m := range p.rules.History(e.ID) {
+			if m.At > since && (m.Kind == rules.SentBack || m.Kind == rules.Reopened) {
+				d.Returned = append(d.Returned, Returned{e.ID, title, m.At, m.Reason})
 			}
 		}
 		if at, _ := number(p.data["answers"][e.ID], "doneAt"); st.State != "done" || at <= since {
@@ -260,15 +256,7 @@ func (p *Page) heavy() (l []Heavy) {
 			}
 		}
 		for _, id := range w.Items {
-			st := p.rules.Sent[id]
-			if st == nil {
-				continue
-			}
-			for _, x := range st.Log {
-				if x.Said == "差し戻し" {
-					h.Returned++
-				}
-			}
+			h.Returned += len(p.rules.Returns(id))
 		}
 		l = append(l, h)
 	}

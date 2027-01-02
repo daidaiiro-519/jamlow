@@ -25,7 +25,7 @@ import (
 
 // Needs are the collections every operation reads. With one missing a rule
 // would decide on less than the page does, so none may be left out.
-var Needs = []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes"}
+var Needs = []string{"items", "plans", "answers", "runs", "mixes", "order", "goals", "wishes", "events"}
 
 // Page is what was read of the page.
 type Page struct {
@@ -93,6 +93,8 @@ type Result struct {
 	Handed string `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
 	// Known is what the makers have learned, for the one who makes the plan.
 	Known []Known `json:"known,omitempty" jsonschema:"what was learned and what the person remarked three times or more: use each in the plan, and write how in checked.uses of the plan"`
+	// Calls are the writes of a move, which are too many for one call.
+	Calls [][]FileWrite `json:"calls,omitempty" jsonschema:"send each list as the files of one db_write_files, one call at a time"`
 	// Asked is what the person wrote about the same screen or feature before.
 	Asked []Asked `json:"asked,omitempty" jsonschema:"what the person wrote before about the items in past, the newest first: find what the person wants to reach by it, and write that into aim of the plan. Where they differ, the newer one holds"`
 	// Patterns and Designs are what a plan and its making start from.
@@ -111,7 +113,7 @@ type Document struct {
 // File is one saved page of a collection, one document a line, or a folder with
 // one file per document.
 type File struct {
-	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals or wishes; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"`
+	Collection string `json:"collection" jsonschema:"items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"`
 	Path       string `json:"path" jsonschema:"absolute path of the file that db_list saved with as_file, or of the folder that ArtifactData saved the collection to with out_dir; empty where the collection holds nothing"`
 }
 
@@ -248,12 +250,21 @@ func (p *Page) Press(press rules.Press, t int64) Result {
 	if press.T == 0 {
 		press.T = t
 	}
+	// Claude runs it because the person asked for it in the conversation.
+	press.Via = "chat"
 	c := p.rules.Do(press)
+	if c.Refused != "" {
+		return Result{Refused: c.Refused, Writes: []Write{}}
+	}
 	all := []Write{}
 	for _, w := range c.Writes {
 		all = append(all, Write{Op: w.Op, Path: w.Path, Data: w.Data})
 	}
-	return Result{Text: c.Text, Refused: c.Refused, Writes: p.writes(all...)}
+	writes, err := p.evented(*c.Event, all...)
+	if err != nil {
+		return Result{Refused: err.Error(), Writes: []Write{}}
+	}
+	return Result{Text: c.Text, Writes: writes}
 }
 
 // Work moves the work on an item, a wish or a goal's draft on. A result comes
@@ -314,7 +325,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	} else if len(o.Past) > 0 {
 		return Result{Refused: "past は、案の作成を始めるときだけ指定できます。", Writes: []Write{}}, nil
 	}
-	r, err := p.store(all, own)
+	r, err := p.store(all, own, *c.Event)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
 		if known != nil && o.Past == nil && len(p.data["items"]) > 1 {
@@ -335,7 +346,7 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 
 // Compared marks an item as compared with the unfinished ones before it.
 // Claude has read them first: do they overlap, or contradict each other?
-func (p *Page) Compared(id string, with []string) (Result, error) {
+func (p *Page) Compared(id string, with []string, t int64) (Result, error) {
 	e := p.data["items"][id]
 	if e == nil {
 		return Result{}, errors.New("アイテムがありません: " + id)
@@ -366,11 +377,20 @@ func (p *Page) Compared(id string, with []string) (Result, error) {
 	if len(kept) > 0 && len(left) == 0 {
 		all = append(all, Write{Op: "update", Path: "items/" + id, Data: kept})
 	}
+	x := rules.Event{At: t, Kind: "compare", By: rules.Claude, Of: id}
 	if len(left) == 0 {
-		return p.settled(Result{Text: "照合は済んでいます。" + open, Writes: p.writes(all...)})
+		writes, err := p.evented(x, all...)
+		if err != nil {
+			return Result{}, err
+		}
+		return p.settled(Result{Text: "照合は済んでいます。" + open, Writes: writes})
 	}
 	// An item is written once: what the end of the work changes goes with the marks.
 	kept["compared"] = marks
 	all = append([]Write{{Op: "update", Path: "items/" + id, Data: kept}}, all...)
-	return p.settled(Result{Text: "重複と矛盾の照合を保存します。" + open, Writes: p.writes(all...)})
+	writes, err := p.evented(x, all...)
+	if err != nil {
+		return Result{}, err
+	}
+	return p.settled(Result{Text: "重複と矛盾の照合を保存します。" + open, Writes: writes})
 }

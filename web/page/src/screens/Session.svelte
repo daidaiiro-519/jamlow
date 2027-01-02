@@ -13,7 +13,7 @@
  import Stage from '../Stage.svelte'
  import Made from '../Ticket.svelte'
  let who=$state<Member|''>(''),all=$state(false),self=$state(false),held=$state(''),at=$state('')
- const from=$derived({wishes:app.wishes,sent:app.sent,entries:app.entries,doing:app.doing})
+ const from=$derived({wishes:app.wishes,sent:app.sent,entries:app.entries,doing:app.doing,past:app.v.pastOf})
  const tickets=$derived(ticketsOf(app.works,from,app.clock)),round=$derived(roundOf(tickets))
  // What the person pressed stays; the others take turns, from the one that moved last.
  const chosen=$derived<Ticket|undefined>(tickets.find(t=>t.id===held)??round.find(t=>t.id===at)??firstOf(round)),events=$derived(chosen?eventsOf(chosen.id,from):BREAK),turns=$derived(chosen?.id!==held&&round.length>1)

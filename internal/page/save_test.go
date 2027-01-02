@@ -354,7 +354,7 @@ func TestOnePlanHasNoRecommendation(t *testing.T) {
 	one := p.data["plans"]["P-90"]
 	for _, k := range []string{"pick", "table"} {
 		v := map[string]any{"pick": map[string]any{"name": "一覧", "why": "w"}, "table": map[string]any{"head": []any{"一覧"}, "rows": []any{}}}[k]
-		r, err := p.Store([]Change{{Op: "merge", Path: "plans/P-90", Data: backup.Doc{k: v}}})
+		r, err := p.Store([]Change{{Op: "merge", Path: "plans/P-90", Data: backup.Doc{k: v}}}, now0)
 		if err != nil || !strings.Contains(r.Refused, "案が1つ") {
 			t.Errorf("%s: %+v %v", k, r, err)
 		}
@@ -463,6 +463,12 @@ func TestSaidIsFoundInAnyForm(t *testing.T) {
 	with = library()
 	with["answers"] = `{"id":"P-90","version":1,"data":{"answer":"a","at":1,"state":"redo","log":[{"at":1,"said":"差し戻し","reason":"棚の番号が小さくて、離れると読めないので大きくしてほしい"}]}}`
 	place(t, top, "docs/NOTE.md", "棚の番号が小さくて、離れると読めないので大きくしてほしい\n")
+	if s := save(t, all(t, with), top, in, 5); len(s.Found) != 1 {
+		t.Errorf("%+v", s)
+	}
+	// The reason is as private where an event holds it.
+	with["answers"] = `{"id":"P-90","version":1,"data":{"answer":"a","at":1,"state":"redo"}}`
+	with["events"] = `{"id":"P-90","version":1,"data":{"list":{"1-refuse":{"at":1,"kind":"refuse","by":"person","via":"page","of":"P-90","reason":"棚の番号が小さくて、離れると読めないので大きくしてほしい"}}}}`
 	if s := save(t, all(t, with), top, in, 5); len(s.Found) != 1 {
 		t.Errorf("%+v", s)
 	}

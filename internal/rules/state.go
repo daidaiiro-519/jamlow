@@ -41,6 +41,9 @@ type State struct {
 	Review *Review `json:"review"`
 	// Playback is the last time the six looked back.
 	Playback *Playback `json:"playback"`
+	// Events tell what happened, by what it happened to.
+	Events map[string]*Events `json:"events"`
+	beside map[string][]Moment
 }
 
 // Words are the plans and conditions of an item.
@@ -57,6 +60,7 @@ type Plan struct {
 	Said string `json:"said"`
 }
 
+// Past is the history as it was kept before there were events. Nothing adds to it.
 type Past struct {
 	At     int64   `json:"at"`
 	Said   string  `json:"said"`
@@ -217,6 +221,8 @@ type Command struct {
 	Roles []string `json:"roles,omitempty"`
 	// Handed is what to do otherwise in the stage that begins.
 	Handed string `json:"handed,omitempty"`
+	// Event is what the operation was. It is kept with the writes.
+	Event *Event `json:"event,omitempty"`
 }
 
 func no(why string) Command {

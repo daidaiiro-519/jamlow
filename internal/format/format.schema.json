@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Jamlowのデータ",
  "description": "アーティファクトのデータベースにあるコレクションと、1文書の形式。properties の名前が、コレクションの名前。版は x-version。",
- "x-version": 3,
+ "x-version": 4,
  "type": "object",
  "additionalProperties": false,
  "properties": {
@@ -469,6 +469,17 @@
     "$ref": "#/$defs/device"
    },
    "x-name": "端末の検査"
+  },
+  "events": {
+   "description": "操作ごとのイベント。アイテム、要望、ゴールごとに1つの文書（idは同じ）。どれにも当てはまらない操作は backlog-年-月。操作が自動で追加し、変更も削除もしない",
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[A-Za-z]+[A-Za-z0-9-]*$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/events"
+   },
+   "x-name": "イベント"
   }
  },
  "$defs": {
@@ -495,7 +506,8 @@
    "type": "array",
    "items": {
     "$ref": "#/$defs/past"
-   }
+   },
+   "description": "イベントを保存する前の履歴。追加しない。今の履歴は events"
   },
   "indexes": {
    "type": "array",
@@ -985,7 +997,8 @@
     },
     "log": {
      "$ref": "#/$defs/log",
-     "x-name": "履歴"
+     "x-name": "履歴",
+     "description": "イベントを保存する前の履歴。追加しない。今の履歴は events"
     },
     "zone": {
      "type": "integer",
@@ -5301,6 +5314,246 @@
     }
    },
    "description": "1日1回の、6体の振り返り。work の playback が書く。書き方は playback.md"
+  },
+  "events": {
+   "description": "1つの対象に起きたイベント",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "list"
+   ],
+   "properties": {
+    "list": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/event"
+     },
+     "description": "IDは「日時-種類」",
+     "x-name": "イベント"
+    },
+    "start": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "イベントの保存を始めたときの、文書ごとの内容の符号",
+     "x-name": "開始時の内容"
+    },
+    "pending": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/pending"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "画面で保存している途中の操作。最後まで保存すると、なくなる",
+     "x-name": "保存中の操作"
+    }
+   }
+  },
+  "event": {
+   "description": "1回の操作",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at",
+    "kind",
+    "by"
+   ],
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/ms",
+     "x-name": "日時"
+    },
+    "kind": {
+     "type": "string",
+     "minLength": 1,
+     "description": "操作の種類。判定には、表示の文ではなく、この値を使う",
+     "x-name": "種類"
+    },
+    "by": {
+     "enum": [
+      "person",
+      "claude"
+     ],
+     "x-name": "操作した人"
+    },
+    "via": {
+     "enum": [
+      "page",
+      "chat"
+     ],
+     "description": "page は画面の操作、chat は会話での依頼",
+     "x-name": "操作した場所"
+    },
+    "of": {
+     "type": "string",
+     "x-name": "対象"
+    },
+    "plan": {
+     "type": "string",
+     "x-name": "案"
+    },
+    "said": {
+     "type": "string",
+     "x-name": "内容"
+    },
+    "reason": {
+     "type": "string",
+     "x-name": "理由"
+    },
+    "step": {
+     "type": "string",
+     "x-name": "段階"
+    },
+    "failed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "x-name": "満たさなかった条件"
+    },
+    "also": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/related"
+     },
+     "description": "同じ操作で決まった、ほかのアイテム",
+     "x-name": "ほかのアイテム"
+    },
+    "changes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/changed"
+     },
+     "x-name": "変更した文書"
+    },
+    "mark": {
+     "type": "string",
+     "x-name": "イベントの符号"
+    }
+   }
+  },
+  "related": {
+   "description": "同じ操作で決まった、ほかのアイテム",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "kind"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "x-name": "アイテム"
+    },
+    "kind": {
+     "type": "string",
+     "x-name": "種類"
+    },
+    "plan": {
+     "type": "string",
+     "x-name": "案"
+    },
+    "said": {
+     "type": "string",
+     "x-name": "内容"
+    }
+   }
+  },
+  "changed": {
+   "description": "操作で変わった文書",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "x-name": "文書"
+    },
+    "from": {
+     "type": "string",
+     "x-name": "変更前の符号"
+    },
+    "to": {
+     "type": "string",
+     "x-name": "変更後の符号"
+    },
+    "fields": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/altered"
+     },
+     "x-name": "変わった値"
+    }
+   }
+  },
+  "altered": {
+   "description": "変わった値。絵は、変わったことだけを残す",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "x-name": "名前"
+    },
+    "was": {
+     "type": [
+      "string",
+      "number",
+      "boolean",
+      "null"
+     ],
+     "x-name": "変更前"
+    },
+    "now": {
+     "type": [
+      "string",
+      "number",
+      "boolean",
+      "null"
+     ],
+     "x-name": "変更後"
+    }
+   }
+  },
+  "pending": {
+   "description": "画面で保存している途中の操作",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "event",
+    "writes"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "x-name": "ID"
+    },
+    "text": {
+     "type": "string",
+     "x-name": "Claudeに送る文"
+    },
+    "event": {
+     "$ref": "#/$defs/event",
+     "x-name": "イベント"
+    },
+    "writes": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     },
+     "x-name": "残りの保存"
+    }
+   }
   }
  }
 }

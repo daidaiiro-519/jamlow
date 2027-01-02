@@ -82,7 +82,7 @@ func TestAMissingTotalIsLookedUpLater(t *testing.T) {
 		r, err := p.Store(append([]Change{
 			{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)},
 			{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}},
-		}, more...))
+		}, more...), now0)
 		if err != nil || r.Refused != "" {
 			t.Fatalf("%v %+v", err, r)
 		}
@@ -119,7 +119,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 		r, err := p.Store(append([]Change{
 			{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]`+inside+`}`)},
 			{Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}},
-		}, more...))
+		}, more...), now0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -130,7 +130,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	}
 	kept := `,"inside":{"parts":["page"],"how":[{"name":"a"}],"tech":[],"made":[{"name":"a","art":1}],"keeps":[{"name":"貸出の画面","note":"変更の前後の画像を比べ、差がない"}]}`
 	r := give(kept, Change{Op: "merge", Path: "items/P-90", Data: backup.Doc{"usage": map[string]any{"why": "条件の追加"}}})
-	if r.Refused != "" || len(r.Writes) != 4 || r.Writes[3].Op != "delete" || r.Writes[3].Path != "doing/P-90" {
+	if r.Refused != "" || len(stateOf(r.Writes)) != 4 || r.Writes[3].Op != "delete" || r.Writes[3].Path != "doing/P-90" {
 		t.Fatalf("%+v", r)
 	}
 	if u := r.Writes[2].Data.(backup.Doc)["usage"].(map[string]any); r.Writes[2].Path != "items/P-90" || u["used"] != int64(3001000) || u["why"] != "条件の追加" {
@@ -138,7 +138,7 @@ func TestAnItemIsHandedOverWithWhatItUsedAndWhatStayedAsItIs(t *testing.T) {
 	}
 	// Without a log nothing is guessed: the item says that nothing was measured.
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
-	if r = give(kept); r.Refused != "" || len(r.Writes) != 3 {
+	if r = give(kept); r.Refused != "" || len(stateOf(r.Writes)) != 3 {
 		t.Errorf("%+v", r)
 	}
 	// What Claude read elsewhere is kept as it is.
@@ -152,7 +152,7 @@ func TestAnImprovementIsCountedWhenItComesIntoUse(t *testing.T) {
 	dir := logs(t)
 	lay(t, filepath.Join(dir, "here.jsonl"), answered("b", t0+1, 3000000, 0))
 	d := map[string]string{"items": found("H-10", "分割", ""), "plans": planned("H-10"), "answers": adopted("H-10", "working", "")}
-	r, err := read(t, d).Store([]Change{{Op: "merge", Path: "items/H-10", Data: backup.Doc{"improve": map[string]any{"since": float64(t0 + 2)}}}})
+	r, err := read(t, d).Store([]Change{{Op: "merge", Path: "items/H-10", Data: backup.Doc{"improve": map[string]any{"since": float64(t0 + 2)}}}}, now0)
 	if err != nil || r.Refused != "" || object(r.Writes[0].Data.(backup.Doc), "usage")["used"] != int64(3001000) {
 		t.Fatalf("%v %+v", err, r)
 	}
@@ -163,8 +163,8 @@ func TestAnImprovementIsCountedWhenItComesIntoUse(t *testing.T) {
 	if u := p.List("H-10")[0].Usage; u == nil || u.SoFar != 3001000 {
 		t.Errorf("%+v", u)
 	}
-	r, err = p.Store([]Change{{Op: "set", Path: "runs/H-10", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/H-10", Data: backup.Doc{"state": "check", "step": 2.0}}})
-	if err != nil || r.Refused != "" || len(r.Writes) != 2 {
+	r, err = p.Store([]Change{{Op: "set", Path: "runs/H-10", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/H-10", Data: backup.Doc{"state": "check", "step": 2.0}}}, now0)
+	if err != nil || r.Refused != "" || len(stateOf(r.Writes)) != 2 {
 		t.Errorf("%v %+v", err, r)
 	}
 }
@@ -263,7 +263,7 @@ func said(t *testing.T, s string) (d backup.Doc) {
 
 func TestAMergeIntoDataTheListsDoNotHoldAsksForNewLists(t *testing.T) {
 	p := with(t, spentBy(5, "", ""), "")
-	r, err := p.Store([]Change{{"merge", "doing/P-90", backup.Doc{"step": 1.0, "beat": 2.0}}})
+	r, err := p.Store([]Change{{"merge", "doing/P-90", backup.Doc{"step": 1.0, "beat": 2.0}}}, now0)
 	if err != nil || !strings.Contains(r.Refused, "doing/P-90 は、渡された一覧にありません") {
 		t.Fatalf("%v %+v", err, r)
 	}
@@ -294,7 +294,7 @@ func TestAnItemIsHandedOverWithWhatWasReadForNothing(t *testing.T) {
 	}
 	given := func(d map[string]string) any {
 		t.Helper()
-		r, err := read(t, d).Store([]Change{{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}}})
+		r, err := read(t, d).Store([]Change{{Op: "set", Path: "runs/P-90", Data: said(t, `{"list":[`+done+`]}`)}, {Op: "merge", Path: "answers/P-90", Data: backup.Doc{"state": "check", "step": 2.0}}}, now0)
 		if err != nil || r.Refused != "" {
 			t.Fatalf("%v %+v", err, r)
 		}
