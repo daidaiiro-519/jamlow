@@ -3,8 +3,10 @@ package page
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -50,9 +52,39 @@ type tile struct {
 	Who    string       `json:"who"`
 	To     string       `json:"to,omitempty"`
 	Talk   []rules.Line `json:"talk,omitempty"`
-	// From Turns on it reads Then, if nobody does anything: the widget can't ask the rules.
+	// From Turns on it reads Then, if nothing new is published: the widget can't ask the rules.
 	Turns int64  `json:"turns,omitempty"`
 	Then  string `json:"then,omitempty"`
+	// due is when the rules say so. Turns is later.
+	due int64
+}
+
+// late is how long after the rules the widget says that a work has stopped.
+// Every word of a work moves that time, and publishing at every word would cost
+// the person usage. So it is published anew only once the time that the widget
+// has is too early, and never tells that a work has stopped which goes on.
+const late = int64(time.Hour / time.Millisecond)
+
+// key is how the widget's own document keeps what it shows of a work, and until when.
+func (t tile) key() string {
+	if t.Turns == 0 {
+		return t.ID + " " + t.Status
+	}
+	return fmt.Sprintf("%s %s %d", t.ID, t.Status, t.Turns)
+}
+
+// holds tells whether what the widget shows of the work is still so: in the same
+// words, for as long as the work goes on by itself, or as it will turn by itself.
+func (t tile) holds(key string) bool {
+	status, until := strings.TrimPrefix(key, t.ID+" "), int64(0)
+	if i := strings.LastIndex(status, " "); i >= 0 {
+		until, _ = strconv.ParseInt(status[i+1:], 10, 64)
+		status = status[:i]
+	}
+	if id, is := strings.CutSuffix(t.Status, rules.ActName(rules.Silent)); is && until > 0 {
+		return status == id+rules.ActName(rules.Playing) || status == id+rules.ActName(rules.Holding)
+	}
+	return status == t.Status && until >= t.due
 }
 
 // tiles are the works as the widget shows them: what waits for the person, and
@@ -64,9 +96,9 @@ func (p *Page) tiles(now int64) (you, play []tile) {
 			if w.Act != a.Act {
 				continue
 			}
-			t := tile{ID: w.ID, Title: w.Title, Status: w.Named(w.Act), Who: w.Who, Talk: p.rules.Talk(w.ID), Turns: w.Turns}
-			if t.Turns > 0 {
-				t.Then = w.Named(rules.Silent)
+			t := tile{ID: w.ID, Title: w.Title, Status: w.Named(w.Act), Who: w.Who, Talk: p.rules.Talk(w.ID)}
+			if w.Turns > 0 && w.Act != rules.Silent {
+				t.Turns, t.Then, t.due = w.Turns+late, w.Named(rules.Silent), w.Turns
 			}
 			switch {
 			case w.To == "goal":
@@ -100,18 +132,16 @@ func (p *Page) Widget(t int64) *Widget {
 		return nil
 	}
 	you, play := p.tiles(t)
-	now, was := []any{}, values(doc, "shown")
+	now, was, same := []any{}, values(doc, "shown"), []any{}
 	for _, m := range append(append([]tile{}, you...), play...) {
-		key := m.ID + " " + m.Status
-		// The widget tells by itself that the time of a work has run out.
-		if id, is := strings.CutSuffix(key, rules.ActName(rules.Silent)); is {
-			for _, w := range was {
-				if w == id+rules.ActName(rules.Playing) || w == id+rules.ActName(rules.Holding) {
-					key, _ = w.(string)
-				}
+		kept := m.key()
+		now = append(now, kept)
+		for _, w := range was {
+			if w, _ := w.(string); strings.HasPrefix(w, m.ID+" ") && m.holds(w) {
+				kept = w
 			}
 		}
-		now = append(now, key)
+		same = append(same, kept)
 	}
 	name, others := p.products()
 	names := []string{}
@@ -123,9 +153,9 @@ func (p *Page) Widget(t int64) *Widget {
 		for _, o := range others {
 			key += "｜" + o.Name + " " + bare(o.Page)
 		}
-		now = append(now, key)
+		now, same = append(now, key), append(same, key)
 	}
-	if alike(now, was) && doc["at"] != nil {
+	if alike(same, was) && doc["at"] != nil {
 		return nil
 	}
 	short := func(l []tile) []tile {

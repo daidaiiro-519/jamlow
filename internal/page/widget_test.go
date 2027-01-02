@@ -41,6 +41,63 @@ func TestTheWidgetFollowsTheStatus(t *testing.T) {
 	}
 }
 
+// A work that goes on is never shown as stopped, and a word of it alone is no reason to publish.
+func TestTheWidgetTellsNoWorkThatGoesOnAsStopped(t *testing.T) {
+	const minute = int64(60_000)
+	data := map[string]string{"items": item, "plans": plan, "product": hung}
+	p := read(t, data)
+	after := func(writes []Write) {
+		t.Helper()
+		next, err := p.with(writes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p = next
+	}
+	after(p.Press(rules.Press{Do: "adopt", ID: "P-90", Name: "一覧"}, now).Writes)
+	work := func(at int64) {
+		t.Helper()
+		after([]Write{{Op: "set", Path: "doing/P-90", Data: map[string]any{"at": now, "beat": at, "steps": []any{"設計", "実装"}, "step": 0, "roles": []any{"flow"}}}})
+	}
+	work(now)
+	w := p.Widget(now)
+	if w == nil || w.feed.Play[0].Status != "実装・作業中" {
+		t.Fatalf("%+v", w)
+	}
+	until, published := w.feed.Play[0].Turns, 1
+	after(w.Writes)
+	for at := now + 8*minute; at < now+10*60*minute; at += 8 * minute {
+		work(at)
+		if w := p.Widget(at); w != nil {
+			until, published = w.feed.Play[0].Turns, published+1
+			after(w.Writes)
+		}
+		if stops := at + rules.Quiet; until < stops {
+			t.Fatalf("after %d minutes the widget stops %d minutes too early", (at-now)/minute, (stops-until)/minute)
+		}
+	}
+	if published > 12 {
+		t.Errorf("published %d times in 10 hours", published)
+	}
+	// It stops by itself, and that is no reason to publish. Once it is published as stopped, going on is.
+	end := now + 20*60*minute
+	if w := p.Widget(end); w != nil {
+		t.Errorf("it turns by itself: %+v", w.feed.Play)
+	}
+	after([]Write{{Op: "merge", Path: "product/widget", Data: map[string]any{"at": nil}}})
+	if w = p.Widget(end); w == nil || w.feed.Play[0].Status != "実装・停止中" || w.feed.Play[0].Turns != 0 {
+		t.Fatalf("%+v", w)
+	}
+	after(w.Writes)
+	if p.Widget(end+minute) != nil {
+		t.Error("still stopped")
+	}
+	work(end + 2*minute)
+	if w = p.Widget(end + 2*minute); w == nil || w.feed.Play[0].Status != "実装・作業中" {
+		t.Errorf("it goes on again: %+v", w)
+	}
+}
+
 // Nobody without a widget is told about one.
 func TestWithoutAWidgetNothingIsSaid(t *testing.T) {
 	p := read(t, map[string]string{"items": item, "plans": plan})
