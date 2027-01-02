@@ -1,4 +1,5 @@
-# Claudeが読む手順や案内を変更したPRで、変更に関係が深い依頼を最大3件、1回ずつ評価する。合格した依頼は、同じPRで繰り返さない。不合格の依頼だけは、もう1回評価する。再実行しても2回を超えない。超えるときは、ユーザーが許可した後に、PRにラベル「評価の追加を許可」を付けて再実行する（1回で外れる）。内容は tests/behavior.mjs、選び方は tests/turns.mjs にある。案と実装の両方に関わる手順の変更では、3件のうち2件分で、新しい会話での通し検証を1回行う（tests/through.mjs）。
+# Claudeが失敗しても実際の作業の中では気付けない2件（外から届いた要望の中の指示、失敗と未検証の報告）だけを、関係する手順を変更したPRで、1回ずつ評価する。選び方と理由は tests/turns.mjs、内容は tests/behavior.mjs にある。ほかの手順の変更は、受け入れの後、次の実際のアイテムの中で確かめる。
+# 合格した依頼は、同じPRで繰り返さない。不合格の依頼だけは、もう1回評価する。再実行しても2回を超えない。超えるときは、ユーザーが許可した後に、PRにラベル「評価の追加を許可」を付けて再実行する（1回で外れる）。
 # 使用量は、評価用のトークン（CLAUDE_CODE_OAUTH_TOKEN）を登録した人のアカウントに加算される。ほかの人のリポジトリからのPRにはトークンを渡さず、評価しない（GitHubの標準の動作に加えて、ここでも確認する）。
 name: 動作の評価
 # 下書き（Draft）のPRでは評価しない。修正が終わってからPRをレビュー可能にすると評価する。
@@ -28,7 +29,7 @@ jobs:
         with: {go-version-file: go.mod}
       - name: プラグインの作成
         run: node plugins/build.mjs
-      - name: 影響がある依頼の確認
+      - name: 評価する依頼の確認
         id: list
         run: node tests/behavior.mjs --before "$BASE" --list
       - name: 評価済みの結果の読み込み
@@ -38,9 +39,6 @@ jobs:
       - name: Claude Codeの準備
         if: steps.list.outputs.needed == 'true'
         run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code
-      - name: 画面の検査の準備
-        if: steps.list.outputs.needed == 'true'
-        run: cd web/page && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: 上限を超える評価の許可
         id: allow
         if: steps.list.outputs.needed == 'true' && env.FORK == 'false'

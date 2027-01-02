@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Ref,Row,Ms,Indexes} from './format'
+import type {Text,Ref,Row,Ms,Indexes,Watched} from './format'
 import type {Line,Felt,Given,Got} from './format-run'
 
 /**
@@ -851,6 +851,10 @@ export interface Doing {
    * 続けるかを確認したアイテム。結果を使うアイテムの作業が止まり、人に1回確認したもの。work が書く
    */
   asked?: Ref[]
+  /**
+   * 確かめた結果。進め方の変更が、この作業で期待どおりに動いたか。work が書く
+   */
+  watched?: Watched[]
 }
 /**
  * 1つの対象に起きたイベント

@@ -34,6 +34,14 @@ function database(data,project){
  return{call:(name,args)=>new Promise((...to)=>{waits.set(++n,to);p.stdin.write(JSON.stringify({jsonrpc:'2.0',id:n,method:'tools/call',params:{name,arguments:args}})+'\n')}),end:()=>p.kill()}}
 const KINDS=['items','plans','answers','runs','mixes','order','goals','wishes','events','product','doing','remarks'],GIVEN={propose:'--item',store:'--docs',press:'--press',work:'--work'}
 
+/** What the answer gave where only other values can be stored, by the name that the format gives the field. */
+function refused(line,given){
+ const[,name]=line.match(/(?:^| の )([^ ：]+)：使用できる値は/)??[],schema=name&&JSON.parse(readFileSync(join(import.meta.dirname,'../internal/format/format.schema.json'),'utf8')),keys=new Map(),bad=new Set()
+ const fields=x=>{for(const[k,v]of Object.entries(x??{}))if(v&&typeof v==='object'){if(v['x-name']===name&&v.enum)keys.set(k,[...keys.get(k)??[],...v.enum]);fields(v)}}
+ const look=x=>{for(const[k,v]of Object.entries(x??{}))if(typeof v==='object')look(v);else if(keys.has(k)&&!keys.get(k).includes(v))bad.add(v)}
+ if(name){fields(schema);look(given)}
+ return[...bad].map(v=>`${name}「${v}」を保存できない（${line}）`).join('、')||line}
+
 /** Stores the right answer of a case from its data, and tells why it does not pass: nothing where it does. `dir` holds the data of the cases. */
 export async function ready({id,cases,app,dir,page,right=RIGHT[id]}){
  const c=cases[id],home=mkdtempSync(join(tmpdir(),'ready-')),project=join(home,'app'),saved=join(project,'.git/saved'),passed=[],runs=mkdtempSync(join(tmpdir(),'ready-runs-'))
@@ -44,7 +52,7 @@ export async function ready({id,cases,app,dir,page,right=RIGHT[id]}){
    const files=[];for(const k of KINDS)files.push(`${k}=${(await db.call('db_list',{slug:page,collection:k,as_file:true})).file}`)
    const f=join(home,'given.json');writeFileSync(f,JSON.stringify(given));if(command==='store')passed.push(JSON.stringify({docs:given}))
    let r;try{r=answer(app,[command,GIVEN[command],f,'--files',...files],{cwd:project,env:{...process.env,HOME:home,USERPROFILE:home,CLAUDE_PROJECT_DIR:project}})}catch(e){r={refused:String(e.stderr||e.stdout||e.message)}}
-   if(r.refused)return[`保存できない：${r.refused.trim().split('\n').filter(l=>l!=='保存を中止しました。').join('、')}`]
+   if(r.refused)return[`保存できない：${r.refused.trim().split('\n').filter(l=>l!=='保存を中止しました。').map(l=>refused(l,given)).join('、')}`]
    try{await db.call('db_write',{slug:page,ops:r.writes})}catch(e){return[`保存できない：${e.message}`]}}
   const kept=readFileSync(saved,'utf8')
   return looks(c).filter(([name,p])=>!(name.startsWith('stored')?passed.some(s=>new RegExp(p).test(s)):new RegExp(p).test(kept))).map(([name])=>`正解の例でも満たせない基準：${name}`)
