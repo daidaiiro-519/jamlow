@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Before,Row,Ms,Ref,Indexes,Watched} from './format'
+import type {Text,Ref,Row,Ms,Indexes,Watched} from './format'
 import type {Line,Felt,Given,Got} from './format-run'
 
 /**
@@ -131,6 +131,22 @@ export interface Moment {
    * 確かめた操作と結果。完成イメージをその場面で操作し、目的を満たすことを確かめてから書く
    */
   tried?: string
+}
+export interface Before {
+  /**
+   * 前に届けたアイテム。受け入れ済みのアイテムのID
+   */
+  item: Ref
+  /**
+   * その目的に対して、届けた物で足りなかったこと。今回の要望から分かることを1文で書く。なければ書かない。画面に「足りない所はない」と表示される
+   */
+  lacks?: string
+  /**
+   * 足りないと分かった要望。lacks が分かった要望のID。lacks を書くときは必ず書く。受け入れから7日以内の要望は、届けた後の反応として、振り返りで話される
+   *
+   * Items: 要望のID
+   */
+  from?: string[]
 }
 export interface Made {
   /**
