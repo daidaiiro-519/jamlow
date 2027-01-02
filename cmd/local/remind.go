@@ -47,17 +47,27 @@ type going struct {
 	Given string `json:"given,omitempty"`
 }
 
+// review is the document that tells when the work was last looked back at, and
+// the name under which a look back that is due is kept beside the works. It
+// waits, so nothing else here takes it for a work.
+const review = "product/review"
+
+// due finds in the answer of list, whichever way the event carries it, that the
+// work is to be looked back at.
+var due = regexp.MustCompile(`\\*"review\\*":\s*\{`)
+
 var session = regexp.MustCompile(`^[0-9A-Za-z_-]+$`)
 
 // remind notes which works this conversation writes to the page, as they pass
 // by, and tells once when one of them was not updated for some time.
 func remind(b []byte, now time.Time) string {
 	var e struct {
-		Event   string         `json:"hook_event_name"`
-		Session string         `json:"session_id"`
-		Agent   string         `json:"agent_id"`
-		Tool    string         `json:"tool_name"`
-		Input   map[string]any `json:"tool_input"`
+		Event   string          `json:"hook_event_name"`
+		Session string          `json:"session_id"`
+		Agent   string          `json:"agent_id"`
+		Tool    string          `json:"tool_name"`
+		Input   map[string]any  `json:"tool_input"`
+		Said    json.RawMessage `json:"tool_response"`
 	}
 	if json.Unmarshal(b, &e) != nil || e.Event != "PostToolUse" || !session.MatchString(e.Session) {
 		return ""
@@ -69,6 +79,13 @@ func remind(b []byte, now time.Time) string {
 	before := maps.Clone(all)
 	if strings.Contains(e.Tool, "db_write") || strings.HasSuffix(e.Tool, "ArtifactData") {
 		note(e.Input, all, now.UnixMilli())
+	}
+	if e.Agent == "" && strings.HasSuffix(e.Tool, "jamlow__list") {
+		if !due.Match(e.Said) {
+			delete(all, review)
+		} else if _, is := all[review]; !is {
+			all[review] = going{Beat: now.UnixMilli(), Waits: true}
+		}
 	}
 	late := []string{}
 	if e.Agent == "" {
@@ -161,10 +178,36 @@ func ends(b []byte, now time.Time) string {
 		w.Ended = true
 		return !was
 	})
-	if len(l) == 0 {
+	said := []string{}
+	if len(l) > 0 {
+		said = append(said, fmt.Sprintf("Jamlow：%s は、画面で作業中のままです。doing/<ID> を読み、次のどれかを work で保存してから、応答を終えてください。人の操作を待つ：wait に text。GitHubの検査やほかの作業を待つ：wait に text（待つ物の名前）と minutes（状況を確認するまでの分数、1〜60）。ほかのアイテムの完了を待つ：wait に text（完了後に行うこと）と、after（ID）か count（件数）。別の会話などで作業が続く：beat に minutes。minutes を付けたら、その時刻に自分を再開する予定を入れ、終わっていなければ minutes を付けて更新します。作業が終わっていれば finish か end。直せない失敗か未検証が残って進められないときは、保存した結果を変えずに、そのまま終えてください。doing/<ID> がなければ、更新は不要です。", strings.Join(l, "、")))
+	}
+	if back(e.Session, now) {
+		said = append(said, "Jamlow：list が返した review の振り返りが、まだです。依頼された作業がここで終わるなら（失敗か未検証が残って、進められないときも）、usage.md に従って振り返り、product/review の at を保存してから、応答を終えてください。")
+	}
+	if len(said) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("Jamlow：%s は、画面で作業中のままです。doing/<ID> を読み、次のどれかを work で保存してから、応答を終えてください。人の操作を待つ：wait に text。GitHubの検査やほかの作業を待つ：wait に text（待つ物の名前）と minutes（状況を確認するまでの分数、1〜60）。ほかのアイテムの完了を待つ：wait に text（完了後に行うこと）と、after（ID）か count（件数）。別の会話などで作業が続く：beat に minutes。minutes を付けたら、その時刻に自分を再開する予定を入れ、終わっていなければ minutes を付けて更新します。作業が終わっていれば finish か end。直せない失敗か未検証が残って進められないときは、保存した結果を変えずに、そのまま終えてください。doing/<ID> がなければ、更新は不要です。list が review を返していて、振り返りがまだなら、終える前に行います。この後に書く返信が最後の返信になるので、前の返信で伝えた結果と、追加した改善案の1文を、省かずに書きます。", strings.Join(l, "、"))
+	return strings.Join(said, "\n\n") + "\n\nこの後に書く返信が最後の返信になるので、前の返信で伝えた結果と、改善案を追加したときはその1文を、省かずに書きます。"
+}
+
+// back tells once that the work is to be looked back at: not while a work goes
+// on or waits for something, since the look back comes after it.
+func back(session string, now time.Time) bool {
+	path, all := works(session)
+	w, is := all[review]
+	if !is || w.Ended {
+		return false
+	}
+	for id, o := range all {
+		if id != review && (o.Waits || o.Until > now.UnixMilli()) {
+			return false
+		}
+	}
+	w.Ended = true
+	all[review] = w
+	keep(path, all, now)
+	return true
 }
 
 // once names the open works that were not asked about since their last write,
@@ -257,6 +300,10 @@ func note(v any, all map[string]going, now int64) {
 		id, is := strings.CutPrefix(text("path"), "doing/")
 		if !is && text("collection") == "doing" {
 			id = text("doc_id")
+		}
+		if text("path") == review || text("collection")+"/"+text("doc_id") == review {
+			delete(all, review)
+			return
 		}
 		op := text("op")
 		if op == "" {

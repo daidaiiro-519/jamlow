@@ -108,7 +108,7 @@ func TestACheckIsSlowBesideItsUsualTime(t *testing.T) {
 		s := ""
 		for _, c := range checking(usual, usual, usual, usual, usual, last).Checking(0).Slow {
 			s += fmt.Sprintf("%s%d/%d=%.1f ", c.Name, c.Took/60, c.Usual/60, c.Times)
-			if want := []Figure{{"いつもの" + c.Name, float64(c.Usual) / 60}, {"長くなった" + c.Name, float64(c.Took) / 60}}; !reflect.DeepEqual(c.Proof.Rows, want) {
+			if want := []Figure{{"いつもの時間", float64(c.Usual) / 60}, {"長くなった時間", float64(c.Took) / 60}}; !reflect.DeepEqual(c.Proof.Rows, want) {
 				t.Errorf("%+v", c.Proof)
 			}
 		}

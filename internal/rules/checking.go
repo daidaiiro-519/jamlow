@@ -126,7 +126,7 @@ type Pace struct {
 	Untold bool `json:"untold,omitempty"`
 	// Proof is what an improvement rests on, counted here so that its effect is
 	// later told by the same number.
-	Proof  *Proof `json:"proof,omitempty" jsonschema:"the proof of the improvement: put it in improve.proof as it is, and add rest"`
+	Proof  *Proof `json:"-"`
 	doneAt int64
 	time   *Time
 }
@@ -137,7 +137,7 @@ type Slow struct {
 	Took  int64   `json:"took"`
 	Usual int64   `json:"usual"`
 	Times float64 `json:"times"`
-	Proof *Proof  `json:"proof,omitempty" jsonschema:"the proof of the improvement: put it in improve.proof as it is, and add rest"`
+	Proof *Proof  `json:"-"`
 }
 
 // Paces are the last works together, and each of them, the newest first.
@@ -232,7 +232,7 @@ func (w *Pace) slow(usual map[string]int64, whole float64) {
 	}
 	for _, c := range longest {
 		if u := usual[c.Name]; u > 0 && float64(c.Took) >= much*float64(u) && float64(c.Took-u) >= share*whole {
-			w.Slow = append(w.Slow, Slow{c.Name, c.Took, u, times(float64(c.Took), float64(u)), &Proof{Unit: "分", Rows: []Figure{{"いつもの" + c.Name, inMinutes(u, 1)}, {"長くなった" + c.Name, inMinutes(c.Took, 1)}}}})
+			w.Slow = append(w.Slow, Slow{c.Name, c.Took, u, times(float64(c.Took), float64(u)), &Proof{Unit: "分", Rows: []Figure{{"いつもの時間", inMinutes(u, 1)}, {"長くなった時間", inMinutes(c.Took, 1)}}}})
 		}
 	}
 	slices.SortFunc(w.Slow, func(a, b Slow) int { return cmp.Or(cmp.Compare(b.Took, a.Took), cmp.Compare(a.Name, b.Name)) })
@@ -298,16 +298,18 @@ func together(l []Pace) (all Pace) {
 // reasons are the names of why a check ran once more, as the page tells them.
 var reasons = map[string]string{byMain: "mainの取り込み", byFix: "修正の後", byAgain: "同じコミットの再実行", byLocal: "変更のない検査の繰り返し"}
 
-// repeated is how long one work repeated checks by each reason, the longest last.
+// Repeated begins the name of a figure about checks that ran once more.
+const Repeated = "検査のやり直し："
+
+// repeated is how long one work repeated checks by the longest reason.
 func (w *Pace) repeated() *Proof {
-	p := Proof{Unit: "分"}
-	for _, s := range w.By {
-		if s.Why != "" {
-			p.Rows = append(p.Rows, Figure{"検査のやり直し：" + reasons[s.Why], inMinutes(s.Took, lasting)})
+	s := slices.MaxFunc(w.By, func(a, b Spell) int {
+		if (a.Why == "") != (b.Why == "") {
+			return cmp.Compare(a.Why, b.Why)
 		}
-	}
-	slices.Reverse(p.Rows)
-	return &p
+		return cmp.Compare(a.Took, b.Took)
+	})
+	return &Proof{Unit: "分", Rows: []Figure{{Repeated + reasons[s.Why], inMinutes(s.Took, lasting)}}}
 }
 
 // inMinutes is the mean of so many works, with one digit.
