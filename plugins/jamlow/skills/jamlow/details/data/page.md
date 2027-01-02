@@ -16,13 +16,28 @@
 4. 版の違いで保存が拒否されたときは、ほかの画面かスレッドで先に変更されている。上書きせずに読み直し、何が変わったかを人に伝える。`refused` が返ったときも保存しない。`missing`（足りない値）と `next`（次の操作）を見て、人の判断が要ることは人に聞き、要らないことは直して、もう一度実行する。
 
 <!-- jamlow:reads internal/tools/tools.json から作成。直接編集しない -->
+
+最初の操作で読む種類：`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes`、`events`と、下の種類。
+
+| 操作 | 毎回読む | 当てはまるときに読む |
+|---|---|---|
+| `list` | `events`、`product`、`remarks`、`doing` | — |
+| `press` | `events`、`doing` | mend、principle、playback：`product` |
+| `propose` | `events` | 案も一緒に追加する：`product`、`remarks` |
+| `compare` | `events`、`doing`、`product`、`remarks` | — |
+| `work` | `events`、`doing`、`product` | 案の作成の段階（begin と next）：`remarks` |
+| `store` | `events` | 検証結果：`product`／案：`product`、`remarks`／要望：`remarks` |
+| `import` | `events`、`imports` | — |
+
+`save` が読む種類は [backup.md](backup.md) にある。ほかの操作は、データを読まない。
+
 <!-- /jamlow:reads -->
 
 変わった種類は、`events` から調べる。このため `events` は毎回読む。画面の版が0.57.0より前のときと、前に読んだファイルがないときは、毎回すべてを読む。
 
 ## 自分で書いたデータの保存
 
-検証結果（`runs`）、要望、案、ゴールの次の案、原則の追加案を保存するときは、先に `store` に渡し、返された `writes` を上の3のとおりに保存する。値の名前と書き方は [format.md](format.md) にある。`refused` が返ったら、示された値を直してから、もう一度渡す。`words`、`common`、`look` のどれかが返ったら、[writing.md](../pictures/writing.md) の「保存の前の確認」に従う。`press`、`propose`、`compare`、`work` が返した `writes` は、確認済みのため渡さない。
+検証結果（`runs`）、要望、案、ゴールの次の案、原則の追加案を保存するときは、先に `store` に渡し、返された `writes` を上の3のとおりに保存する。値の名前と書き方は、案と条件は [plan.schema.json](../../schemas/data/plan.schema.json)、ほかは [format.md](format.md) にある。`refused` が返ったら、示された値を直してから、もう一度渡す。`words`、`common`、`look` のどれかが返ったら、[writing.md](../pictures/writing.md) の「保存の前の確認」に従う。`press`、`propose`、`compare`、`work` が返した `writes` は、確認済みのため渡さない。
 
 人が判断した内容（ゴールの文、要望の原文、採用の記録、採用した案と条件、採用した原則、統合と取り下げなど）の変更は、`store` が拒否し、必要な `press` の操作を示す。人が頼んだときだけ、その操作を使う。頼まれていなければ、変更せずに人に確認する。採用した条件の変更と、取り下げの手順は [page-cases.md](page-cases.md) にある。`store` を使わずに、データベースに直接書かない。操作の記録（`events`）は、返された `writes` に含まれる。自分で作らず、変更も削除もしない。
 
@@ -76,7 +91,7 @@
 | `wait` と `minutes` | GitHubの検査、ほかの作業のマージなど、人の操作ではない物を待つ。`text` に待つ物の名前（20文字以内、「待ち」は付けない）、`minutes` に状況を確認するまでの分数（1〜60）を書く。画面の「待機中」に、待つ物と予定の時刻が表示される |
 | `beat` | 待つ物がなくなって、作業に戻る。同じ段階が続くときも、10分以内ごとに更新する。別の会話での検証など、5分以上更新できない処理の前は、終わるまでの分数に余裕を足して `minutes` に書く（`begin` と `next` でもよい） |
 | `finish` | すべての受け入れ条件を検証した。結果を `result` に渡すと、結果の保存と、「受け入れ」の段階への変更が1回で済む |
-| `end` | 結果を保存しない作業（要望、ゴールの案）を終える。アイテムの案の作業は、`compare` で終わり、段階が「採用」になる |
+| `end` | 結果を保存しない作業（要望、ゴールの案）を終える。要望のIDで始めて `propose` でアイテムを追加したら、保存の後に、その要望のIDで実行する。アイテムの案の作業は、`compare` で終わり、段階が「採用」になる |
 
 - `id` は、アイテムと要望はそのID、次のゴール案と達成条件の追加案は `product` か `harness`。ゴールの段階は「要望の確認」「案の作成」「画面に追加」。
 - 同じ段階が続くときの更新は、`db_write` の `update` で、`doing/<ID>` の `beat` に今の時刻（ミリ秒）を書くだけでもよい（`wait` と `until` は消えない）。`doing/<ID>` がなければ、人の採用や差し戻しで作業が終わっているので、更新しない。10分を過ぎると、画面に「更新がありません」と表示される。

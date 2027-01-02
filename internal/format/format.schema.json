@@ -725,7 +725,13 @@
      "description": "アイテムの完了では決まらない条件と、人が開始を止めたとき。人がすることを1文で書く。「操作待ち」に、「開始する」と一緒に表示される",
      "examples": [
       "試す人が決まったら、「開始する」を押してください。"
-     ]
+     ],
+     "not": {
+      "description": "人が何をすれば始まるかが分からない",
+      "enum": [
+       "準備ができたら"
+      ]
+     }
     },
     "improve": {
      "$ref": "#/$defs/improve",
@@ -862,17 +868,38 @@
     "change": {
      "$ref": "#/$defs/change",
      "x-name": "変更前と変更後の絵",
-     "description": "アイテムにscopeがあるときに書く。画面の「変更点」に並べて表示され、変わる部分に名前の付いた枠が付く"
+     "description": "アイテムにscopeがあるときに書く。画面の「変更点」に並べて表示され、変わる部分に名前の付いた枠が付く",
+     "examples": [
+      {
+       "was": "<p data-scope=\"返却日を表示\">坊っちゃん</p>",
+       "now": "<p data-scope=\"返却日を表示\">坊っちゃん 1月9日まで</p>"
+      }
+     ]
     },
     "aim": {
      "$ref": "#/$defs/aim",
      "x-name": "目的と使う場面",
-     "description": "案を作り始める前に整理した、人がこの変更で実現したいこと。足りない間は「採用」の段階に進めない。目的は、案の上に表示される"
+     "description": "案を作り始める前に整理した、人がこの変更で実現したいこと。足りない間は「採用」の段階に進めない。目的は、案の上に表示される",
+     "examples": [
+      {
+       "say": "読みたい本を、借りられる日がすぐに分かる",
+       "scenes": [
+        {
+         "name": "借りている本が10冊あるとき"
+        }
+       ]
+      }
+     ]
     },
     "checked": {
      "$ref": "#/$defs/ready",
      "x-name": "見せる前の確認",
-     "description": "案を見せる前に確かめたこと。足りない間は「採用」の段階に進めない。画面には表示しない"
+     "description": "案を見せる前に確かめたこと。足りない間は「採用」の段階に進めない。画面には表示しない",
+     "examples": [
+      {
+       "none": "手順だけの変更で、画面は変わらない"
+      }
+     ]
     }
    },
    "x-output": "plan",
@@ -2298,7 +2325,16 @@
      "items": {
       "$ref": "#/$defs/applied"
      },
-     "x-name": "使うデザインパターン"
+     "x-name": "使うデザインパターン",
+     "examples": [
+      [
+       {
+        "name": "集約",
+        "how": "予約できるかを、本の集約で判定する"
+       }
+      ]
+     ],
+     "description": "この案で使うパターンと、使い方"
     },
     "data": {
      "type": "array",
@@ -2307,14 +2343,32 @@
      "items": {
       "$ref": "#/$defs/datum"
      },
-     "x-name": "読み書きするデータ"
+     "x-name": "読み書きするデータ",
+     "examples": [
+      [
+       {
+        "name": "books の loans",
+        "holds": "本を借りたときに書き、一覧と履歴で読む"
+       }
+      ]
+     ],
+     "description": "この案で読み書きするデータ。今あるデータを先に探す"
     },
     "none": {
      "type": "string",
      "minLength": 1,
      "maxLength": 40,
      "x-name": "設計しない理由",
-     "description": "データも処理も変えない案だけに書く（例：余白だけの変更）"
+     "description": "データも処理も変えない案だけに書く（例：余白だけの変更）",
+     "examples": [
+      "余白だけの変更のため"
+     ],
+     "not": {
+      "description": "データも処理も変えないことが分からない",
+      "enum": [
+       "不要なため"
+      ]
+     }
     }
    }
   },
@@ -2331,7 +2385,16 @@
      "minLength": 1,
      "maxLength": 30,
      "x-name": "デザインパターン",
-     "description": "届いた patterns の名前"
+     "description": "届いた patterns の名前",
+     "examples": [
+      "集約"
+     ],
+     "not": {
+      "description": "届いたパターンの名前ではない",
+      "enum": [
+       "良い設計"
+      ]
+     }
     },
     "how": {
      "type": "string",
@@ -2340,7 +2403,14 @@
      "x-name": "この案での使い方",
      "examples": [
       "予約できるかを、本の集約で判定する"
-     ]
+     ],
+     "not": {
+      "description": "何をどこで判定するかが分からない",
+      "enum": [
+       "適切に使う"
+      ]
+     },
+     "description": "何を、どこで判定するか、または処理するかを書く"
     }
    }
   },
@@ -2359,7 +2429,14 @@
      "x-name": "データの名前",
      "examples": [
       "books の loans"
-     ]
+     ],
+     "not": {
+      "description": "どこに保存する物かが分からない",
+      "enum": [
+       "データ"
+      ]
+     },
+     "description": "コレクションか表と、その中の値の名前を、コードのとおりに書く"
     },
     "holds": {
      "type": "string",
@@ -2369,14 +2446,29 @@
      "description": "何が起きたときに書き、どこで読むか",
      "examples": [
       "本を借りたときに書き、一覧と履歴で読む"
-     ]
+     ],
+     "not": {
+      "description": "何が起きたときに書き、どこで読むかが分からない",
+      "enum": [
+       "本の情報"
+      ]
+     }
     },
     "apart": {
      "type": "string",
      "minLength": 1,
      "maxLength": 60,
      "x-name": "分けて作る理由",
-     "description": "新しいデータを作るときに必ず書く。同じ出来事を表すデータがないことか、あっても分ける理由"
+     "description": "新しいデータを作るときに必ず書く。同じ出来事を表すデータがないことか、あっても分ける理由",
+     "examples": [
+      "貸出と違い、予約は本を受け取る前に取り消せるため"
+     ],
+     "not": {
+      "description": "同じ出来事のデータがないことが分からない",
+      "enum": [
+       "分かりやすいため"
+      ]
+     }
     }
    }
   },
@@ -2457,7 +2549,23 @@
     "design": {
      "$ref": "#/$defs/design",
      "x-name": "設計",
-     "description": "デザインパターンを保存しているプロダクトで書く。足りない間は「採用」の段階に進めない。画面には表示しない"
+     "description": "デザインパターンを保存しているプロダクトで書く。足りない間は「採用」の段階に進めない。画面には表示しない",
+     "examples": [
+      {
+       "patterns": [
+        {
+         "name": "集約",
+         "how": "予約できるかを、本の集約で判定する"
+        }
+       ],
+       "data": [
+        {
+         "name": "books の loans",
+         "holds": "本を借りたときに書き、一覧と履歴で読む"
+        }
+       ]
+      }
+     ]
     },
     "picture": {
      "type": "string",
@@ -4256,14 +4364,32 @@
      "minLength": 1,
      "maxLength": 24,
      "x-name": "番号のない原則",
-     "description": "共通の原則の名前を、そのまま書く。または、リポジトリの文書だけにある原則の名前を、意味を変えずに短く書く"
+     "description": "共通の原則の名前を、そのまま書く。または、リポジトリの文書だけにある原則の名前を、意味を変えずに短く書く",
+     "examples": [
+      "形式は、機械で毎回同じに確かめる"
+     ],
+     "not": {
+      "description": "どの原則かが、名前だけで分からない",
+      "enum": [
+       "原則1"
+      ]
+     }
     },
     "how": {
      "type": "string",
      "minLength": 1,
      "maxLength": 55,
      "x-name": "対応",
-     "description": "この変更での対応を、事実で書く。関係しない原則は「対象外：」と理由を書く"
+     "description": "この変更での対応を、事実で書く。関係しない原則は「対象外：」と理由を書く",
+     "examples": [
+      "日付の形式を、保存の前に検査で確かめる"
+     ],
+     "not": {
+      "description": "この変更で何をしたかが分からない",
+      "enum": [
+       "対応済み"
+      ]
+     }
     }
    }
   },
@@ -4649,7 +4775,7 @@
   "ready": {
    "type": "object",
    "additionalProperties": false,
-   "description": "looked か none のどちらか1つと、uses を書く。画面のないプロダクトでは looked も none も書かない",
+   "description": "looked か none のどちらか1つを書く。画面のないプロダクトでは、どちらも書かない。学びか指摘が届いたときは uses、原則を使ったときは principles、絵があるときは blind も書く。looked と blind の書き方は screen.md と blind.md にある",
    "properties": {
     "looked": {
      "$ref": "#/$defs/looked",
@@ -4660,7 +4786,16 @@
      "minLength": 1,
      "maxLength": 40,
      "x-name": "今の画面と比べない理由",
-     "description": "画面が変わらない案だけに書く（例：手順だけの変更で、画面は変わらない）"
+     "description": "画面が変わらない案だけに書く（例：手順だけの変更で、画面は変わらない）",
+     "examples": [
+      "手順だけの変更で、画面は変わらない"
+     ],
+     "not": {
+      "description": "画面が変わらないことが分からない",
+      "enum": [
+       "不要なため"
+      ]
+     }
     },
     "uses": {
      "type": "array",
@@ -4668,7 +4803,16 @@
      "items": {
       "$ref": "#/$defs/use"
      },
-     "x-name": "学びと指摘の使い方"
+     "x-name": "学びと指摘の使い方",
+     "examples": [
+      [
+       {
+        "id": "R-05",
+        "how": "検索欄を、画面を移動せずに使える所に置いた"
+       }
+      ]
+     ],
+     "description": "work の known に学びか指摘が届いたときだけ、届いた物を1件ずつ書く。届かなければ、値を入れない"
     },
     "blind": {
      "type": "array",
@@ -4687,7 +4831,15 @@
       "$ref": "#/$defs/kept"
      },
      "x-name": "使った原則",
-     "description": "案を決めるときに使った、共通の原則。name に原則の名前、how にその原則から決めたことを書く。文言や見た目だけの案では書かない"
+     "description": "案を決めるときに使った、共通の原則。name に原則の名前、how にその原則から決めたことを書く。文言や見た目だけの案では書かない",
+     "examples": [
+      [
+       {
+        "name": "形式は、機械で毎回同じに確かめる",
+        "how": "日付の形式を、保存の前に検査で確かめる"
+       }
+      ]
+     ]
     }
    }
   },
@@ -4704,7 +4856,13 @@
      "description": "変更の後に、人が得られること。作る物や操作の名前ではなく、要望の奥にある、見たいことやしたいことを書く",
      "examples": [
       "読みたい本を、借りられる日がすぐに分かる"
-     ]
+     ],
+     "not": {
+      "description": "作る物の名前で、人が得られることが分からない",
+      "enum": [
+       "検索機能を付ける"
+      ]
+     }
     },
     "from": {
      "type": "array",
@@ -4725,7 +4883,15 @@
      "items": {
       "$ref": "#/$defs/moment"
      },
-     "x-name": "使う場面"
+     "x-name": "使う場面",
+     "examples": [
+      [
+       {
+        "name": "借りている本が10冊あるとき"
+       }
+      ]
+     ],
+     "description": "人がこの目的で使う場面。案は、すべての場面で目的を満たす"
     },
     "not": {
      "type": "array",
@@ -4734,17 +4900,42 @@
      "items": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 40,
+      "description": "要らない物の名前",
+      "title": "要らない物",
+      "examples": [
+       "通知"
+      ],
+      "not": {
+       "description": "何が要らないかが分からない",
+       "enum": [
+        "余計な機能"
+       ]
+      }
      },
      "x-name": "要らない物",
-     "description": "目的に要らないと、過去の要望から分かる物。案に含めない"
+     "description": "目的に要らないと、過去の要望から分かる物。案に含めない",
+     "examples": [
+      [
+       "通知"
+      ]
+     ]
     },
     "none": {
      "type": "string",
      "minLength": 1,
      "maxLength": 40,
      "x-name": "整理しない理由",
-     "description": "使い方が変わらない変更だけに書く（例：文言だけの変更）"
+     "description": "使い方が変わらない変更だけに書く（例：文言だけの変更）",
+     "examples": [
+      "文言だけの変更のため"
+     ],
+     "not": {
+      "description": "整理しなくてよい理由が分からない",
+      "enum": [
+       "不要なため"
+      ]
+     }
     }
    }
   },
@@ -4763,14 +4954,29 @@
      "description": "いつ、どんな状態で使うか",
      "examples": [
       "借りている本が10冊あるとき"
-     ]
+     ],
+     "not": {
+      "description": "いつ、どんな状態かが分からない",
+      "enum": [
+       "いつも"
+      ]
+     }
     },
     "tried": {
      "type": "string",
      "minLength": 1,
      "maxLength": 60,
      "x-name": "確かめた操作と結果",
-     "description": "完成イメージをその場面で操作し、目的を満たすことを確かめてから書く"
+     "description": "完成イメージをその場面で操作し、目的を満たすことを確かめてから書く",
+     "examples": [
+      "10冊の一覧で、返却日の近い順に並ぶことを見た"
+     ],
+     "not": {
+      "description": "何を操作し、何が見えたかが分からない",
+      "enum": [
+       "確認した"
+      ]
+     }
     }
    }
   },
@@ -4831,14 +5037,27 @@
     "id": {
      "type": "string",
      "pattern": "^[NR]-[0-9]{2,}$",
-     "x-name": "学びか指摘のID"
+     "x-name": "学びか指摘のID",
+     "examples": [
+      "R-05"
+     ],
+     "description": "known に届いた番号を、そのまま書く"
     },
     "how": {
      "type": "string",
      "minLength": 1,
      "maxLength": 40,
      "x-name": "この案での使い方",
-     "description": "案のどこで、どう使ったか。当てはまらない指摘は、その理由"
+     "description": "案のどこで、どう使ったか。当てはまらない指摘は、その理由",
+     "examples": [
+      "検索欄を、画面を移動せずに使える所に置いた"
+     ],
+     "not": {
+      "description": "案のどこで使ったかが分からない",
+      "enum": [
+       "参考にした"
+      ]
+     }
     }
    }
   },
@@ -4851,14 +5070,32 @@
      "minLength": 1,
      "maxLength": 60000,
      "x-name": "変更前",
-     "description": "今の画面の、変更する部分とその周りのHTML。画面が変わる変更だけで、now と一緒に書く"
+     "description": "今の画面の、変更する部分とその周りのHTML。画面が変わる変更だけで、now と一緒に書く",
+     "examples": [
+      "<p data-scope=\"返却日を表示\">坊っちゃん</p>"
+     ],
+     "not": {
+      "description": "今の画面のHTMLではなく、説明の文だけを書いている",
+      "enum": [
+       "<p>今の画面</p>"
+      ]
+     }
     },
     "now": {
      "type": "string",
      "minLength": 1,
      "maxLength": 60000,
      "x-name": "変更後",
-     "description": "同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope=\"同じ文\" を付ける。wasの同じ部分にも付ける"
+     "description": "同じ場所の、変更後のHTML。scopeのchangeの1件ずつに、その部分を囲む要素を作り、data-scope=\"同じ文\" を付ける。wasの同じ部分にも付ける",
+     "examples": [
+      "<p data-scope=\"返却日を表示\">坊っちゃん 1月9日まで</p>"
+     ],
+     "not": {
+      "description": "変更後のHTMLではなく、説明の文だけを書いている",
+      "enum": [
+       "<p>返却日が付く</p>"
+      ]
+     }
     },
     "scenes": {
      "type": "array",

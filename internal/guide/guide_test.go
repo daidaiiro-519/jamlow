@@ -30,7 +30,7 @@ func TestText(t *testing.T) {
 			t.Error(id, err)
 		}
 		for _, s := range strings.Split(text, "場面の例（")[1:] {
-			if _, err := os.Stat(filepath.Join(skill, filepath.Dir(File(id)), s[:strings.Index(s, "）")])); err != nil {
+			if _, err := os.Stat(filepath.Join(skill, "../references/principles", s[:strings.Index(s, "）")])); err != nil {
 				t.Error(err)
 			}
 		}

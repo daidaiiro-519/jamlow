@@ -6,6 +6,7 @@ import {mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {rolldown} from 'rolldown'
 import {css as tokens} from './src/tokens.ts'
+import {harness} from './harness.mjs'
 const root=join(import.meta.dirname,'../..'),S=JSON.parse(readFileSync(join(root,'internal/format/format.schema.json'),'utf8')),D=S.$defs
 const NOTE='internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs'
 
@@ -69,7 +70,7 @@ const field=v=>{const{'x-name':name,'x-output':_,...n}=v,r=real(v),{ref,$ref:___
  const o={...all,...n};delete o.$ref;delete o.anyOf;if(name)o.title=name
  if(all.type==='array'&&all.items)o.items=(i=>i.$ref&&D[i.$ref.split('/').pop()].properties?fields(D[i.$ref.split('/').pop()]):field(i))(all.items);else if(all.properties)return{...fields(all),title:o.title,description:o.description,examples:o.examples}
  return o}
-const fields=n=>{const{'x-output':_,'x-name':__,anyOf,...rest}=n;if(rest.examples)rest.examples=rest.examples.map(e=>Object.fromEntries(Object.entries(e).filter(([k])=>n.properties[k].examples)));const properties=Object.fromEntries(Object.entries(n.properties).filter(([,v])=>v.examples).map(([k,v])=>[k,field(v)]));return{...rest,properties,required:n.required.filter(k=>properties[k])}}
+const fields=n=>{const{'x-output':_,'x-name':__,anyOf,...rest}=n;if(rest.examples)rest.examples=rest.examples.map(e=>Object.fromEntries(Object.entries(e).filter(([k])=>n.properties[k].examples)));const properties=Object.fromEntries(Object.entries(n.properties).filter(([,v])=>v.examples).map(([k,v])=>[k,field(v)]));return{...rest,properties,...n.required?{required:n.required.filter(k=>properties[k])}:{}}}
 const outputs=Object.values(D).filter(n=>n['x-output'])
 for(const n of outputs)writeFileSync(join(into,n['x-output']+'.schema.json'),JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',$id:`urn:jamlow:${n['x-output']}:v1`,$comment:NOTE,...fields(n)},null,1)+'\n')
 // The words, from the terms the page shows (src/terms.ts): for the app, which finds the ones not used, and for the skill.
@@ -88,20 +89,22 @@ writeFileSync(join(root,'docs/GLOSSARY.md'),`<!-- ${NOTE.replace('internal/forma
 // The principles every product has in common, so that Claude does not propose one of them for a product.
 const groups=['purpose','together','improve','focus'].map(f=>JSON.parse(readFileSync(join(root,`web/page/src/principles/${f}.json`),'utf8')))
 // What holds for every product beyond those 15 (internal/guide/guide.json): a document for each kind of principle, and one with the situations of each principle, so that only what fits is read.
-const G=JSON.parse(readFileSync(join(root,'internal/guide/guide.json'),'utf8')),FROM=NOTE.replace('internal/format/format.schema.json','internal/guide/guide.json'),guide=join(skill,'details/principles')
-// principles.md is written by hand and stays. What was made before is made again, so that none is left of a principle that is gone.
-mkdirSync(guide,{recursive:true});for(const f of readdirSync(guide))if(f!=='principles.md')rmSync(join(guide,f))
+const G=JSON.parse(readFileSync(join(root,'internal/guide/guide.json'),'utf8')),FROM=NOTE.replace('internal/format/format.schema.json','internal/guide/guide.json'),guide=join(skill,'references/principles')
+// What was made before is made again, so that none is left of a principle that is gone.
+rmSync(guide,{recursive:true,force:true});mkdirSync(guide,{recursive:true})
 const cases=(file,title,l,more)=>writeFileSync(join(guide,file),`<!-- ${FROM} -->\n# ${title}｜場面の例\n\n当てはまる場面だけを使う。どの場面にも当てはまらなければ、原則から判断する。\n\n${l.map(c=>`## ${c.name}（${c.stage}）\n\n- 確かめること：${c.ask}\n- 方法：${c.how}\n- 使わない場面：${c.skip}\n- よくある失敗：${c.fail}\n- 例：${c.example}`).join('\n\n')}${more?`\n\n## ${more.name}\n\n${more.text}`:''}\n`)
 const listed=l=>l.map(c=>c.name).join('／')
 for(const k of G.kinds){k.principles.forEach((p,n)=>cases(`${k.id}-${n+1}.md`,p.name,p.cases,p.more))
  writeFileSync(join(guide,k.id+'.md'),`<!-- ${FROM} -->\n# ${k.name}の原則\n\n${k.about}を決めるときの、どのプロダクトにも当てはまる原則。\n\n${k.principles.map((p,n)=>`## ${p.name}\n\n- 実現したいこと：${p.aim}\n- 大事にすること：${p.first}\n- してはいけないこと：${p.never}\n- 場面の例（[${k.id}-${n+1}.md](${k.id}-${n+1}.md)）：${listed(p.cases)}`).join('\n\n')}${k.choose?`\n\n## 設計の選び方\n\n${k.choose.text}\n\n| 確かめること | 当てはまるときの設計 |\n|---|---|\n${k.choose.rows.map(r=>`| ${r.ask} | ${r.design} |`).join('\n')}`:''}\n`)}
 const all=groups.flatMap(g=>g.list).sort((a,b)=>a.no-b.no);if(all.length!==G.common.length||all.some((p,n)=>p.no!==G.common[n].no||p.title!==G.common[n].title))throw Error('internal/guide/guide.json names other common principles than web/page/src/principles')
 for(const c of G.common)if(c.cases.length)cases(`common-${c.no}.md`,c.title,c.cases)
-writeFileSync(join(skill,'details/principles/common.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/principles と internal/guide/guide.json')} -->\n# 共通の原則\n\nどのプロダクトにも当てはまる原則。画面の「原則」の「共通」に表示する。\n\n${all.map((p,n)=>{const c=G.common[n];return`${p.no}. ${p.title}：${p.text.join('')}${c.cases.length?`場面の例（[common-${p.no}.md](common-${p.no}.md)）：${listed(c.cases)}`:''}`}).join('\n')}\n\n## 使い方\n\n- 段階に関係する種類の原則も使う。当てはまる場面があれば、その例だけを読む。\n- プロダクトの原則と食い違えば、プロダクトの原則を優先し、食い違う所を返信で伝える。ただし、個人の情報、鍵、権限の守りを弱めることになるときは、人に確認する。\n- 「単純に作る」と、守りや検証が食い違うときは、失敗したときの損が大きい所だけ、省かずに行う。\n\n## 種類ごとの原則\n\n${G.kinds.map(k=>`- [${k.name}](${k.id}.md)：${k.principles.map(p=>p.name).join('／')}`).join('\n')}\n`)
+writeFileSync(join(skill,'details/principles/common.md'),`<!-- ${NOTE.replace('internal/format/format.schema.json','web/page/src/principles と internal/guide/guide.json')} -->\n# 共通の原則\n\nどのプロダクトにも当てはまる原則。画面の「原則」の「共通」に表示する。\n\n${all.map((p,n)=>{const c=G.common[n];return`${p.no}. ${p.title}：${p.text.join('')}${c.cases.length?`場面の例（[common-${p.no}.md](../../references/principles/common-${p.no}.md)）：${listed(c.cases)}`:''}`}).join('\n')}\n\n## 使い方\n\n- 段階に関係する種類の原則も使う。当てはまる場面があれば、その例だけを読む。\n- プロダクトの原則と食い違えば、プロダクトの原則を優先し、食い違う所を返信で伝える。ただし、個人の情報、鍵、権限の守りを弱めることになるときは、人に確認する。\n- 「単純に作る」と、守りや検証が食い違うときは、失敗したときの損が大きい所だけ、省かずに行う。\n\n## 種類ごとの原則\n\n${G.kinds.map(k=>`- [${k.name}](../../references/principles/${k.id}.md)：${k.principles.map(p=>p.name).join('／')}`).join('\n')}\n`)
+// The commands, the table of what each operation reads, and the whole picture in the README.
+harness(root,G)
 // People read all of them in the README of the plugin.
 const readme=join(root,'plugins/jamlow/README.md'),readable=readFileSync(readme,'utf8'),open='<!-- jamlow:guide internal/guide/guide.json から作成。直接編集しない -->',shut='<!-- /jamlow:guide -->',start=readable.indexOf(open),stop=readable.indexOf(shut)
 if(start<0||stop<start)throw Error('plugins/jamlow/README.md has no place for the principles')
-writeFileSync(readme,readable.slice(0,start+open.length)+`\n\n| 種類 | 原則 | 場面の例 |\n|---|---|---|\n| [AIとの共創](skills/jamlow/details/principles/common.md) | ${all.map(p=>`${p.no}. ${p.title}`).join('<br>')} | ${G.common.flatMap(c=>c.cases).length}件 |\n${G.kinds.map(k=>`| [${k.name}](skills/jamlow/details/principles/${k.id}.md) | ${k.principles.map(p=>p.name).join('<br>')} | ${k.principles.flatMap(p=>p.cases).length}件 |`).join('\n')}\n\n`+readable.slice(stop))
+writeFileSync(readme,readable.slice(0,start+open.length)+`\n\n| 種類 | 原則 | 場面の例 |\n|---|---|---|\n| [AIとの共創](skills/jamlow/details/principles/common.md) | ${all.map(p=>`${p.no}. ${p.title}`).join('<br>')} | ${G.common.flatMap(c=>c.cases).length}件 |\n${G.kinds.map(k=>`| [${k.name}](skills/jamlow/references/principles/${k.id}.md) | ${k.principles.map(p=>p.name).join('<br>')} | ${k.principles.flatMap(p=>p.cases).length}件 |`).join('\n')}\n\n`+readable.slice(stop))
 console.log(`${types.split('\n').length} lines of types, ${parts.length} tables, ${outputs.length} schemas`)
 // What stands in front of every 完成イメージ: the tokens, the look and the parts (src/picture), in one file for the page and for Claude.
 const kit=await rolldown({input:join(root,'web/page/src/picture/main.ts')}),made=await kit.generate({format:'iife',minify:true});await kit.close()

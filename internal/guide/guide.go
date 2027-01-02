@@ -82,7 +82,7 @@ func File(id string) string {
 	if id == Common {
 		return "principles/common.md"
 	}
-	return "principles/" + id + ".md"
+	return "../references/principles/" + id + ".md"
 }
 
 // Text is what a stage gets of a kind: short, since the document holds the rest.
@@ -102,6 +102,7 @@ func Text(id string) (name, text string) {
 				fmt.Fprintf(&b, "   %s\n", at(fmt.Sprintf("common-%d", c.No), c.Cases))
 			}
 		}
+		b.WriteString("場面の例は、Skillのフォルダの references/principles/ にある。\n")
 		b.WriteString("プロダクトの原則と食い違えば、プロダクトの原則を優先し、返信で伝える。個人の情報、鍵、権限の守りを弱めるときは、人に確認する。単純に作ることと、守りや検証が食い違うときは、失敗の損が大きい所だけ、省かない。\n")
 		return "AIとの共創", b.String()
 	}

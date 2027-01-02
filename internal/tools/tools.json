@@ -130,5 +130,28 @@
     {"name": "flow", "who": "フロウ", "does": "採用した案を作る", "first": "採用した内容と、変えない範囲を読む", "gives": "動く物と、条件ごとの結果", "until": "検証まで続け、受け入れるかどうかを人に聞く", "hint": "採用したアイテム"},
     {"name": "live", "who": "リブ", "does": "動かして確かめる", "first": "利用者と同じ操作で、受け入れ条件を1つずつ試す", "gives": "条件ごとの、できた、できない", "until": "結果を返信する。作り直しはしない", "hint": "確かめたいアイテム"},
     {"name": "tune", "who": "チュン", "does": "作り方を直す", "first": "最近のやり直しと、無駄な使用量を調べる", "gives": "一番効く直し方の案", "until": "案を示し、採用するかどうかを人に聞く。プロダクトの機能は変えない", "hint": "気になる進め方"}
+  ],
+  "folders": [
+    {"path": "commands/", "holds": "6体のコマンド", "add": "コマンドの言葉と終わる所は `internal/tools/tools.json` を変更する"},
+    {"path": "hooks/", "holds": "会話の節目に自動で動く処理の登録", "add": "処理は `cmd/local/` に書く"},
+    {"path": "skills/jamlow/", "holds": "スキルの入口（`SKILL.md`）", "add": "判断の基準は `skill.json` を変更し、`SKILL.md` を作り直す"},
+    {"path": "skills/jamlow/details/members/", "holds": "6体の進め方と完了条件", "add": "段階の手順は、ここだけに書く"},
+    {"path": "skills/jamlow/details/principles/", "holds": "共通の原則の一覧と、プロダクトの原則の扱い", "add": "一覧は `web/page/src/principles/` を変更する"},
+    {"path": "skills/jamlow/details/pictures/", "holds": "文章、絵、画面の作り方と確かめ方", "add": "見せる物の書き方"},
+    {"path": "skills/jamlow/details/data/", "holds": "画面のデータの読み書き", "add": "値の形式は `internal/format/format.schema.json` を変更する"},
+    {"path": "skills/jamlow/details/setup/", "holds": "導入、脆弱性の検査、GitHubの要望", "add": "段階を始めない依頼の手順"},
+    {"path": "skills/jamlow/references/", "holds": "種類ごとの原則と、場面の例", "add": "`internal/guide/guide.json` を変更する"},
+    {"path": "skills/jamlow/schemas/", "holds": "Claudeが書くデータの形式", "add": "`internal/format/format.schema.json` を変更する"},
+    {"path": "skills/jamlow/assets/", "holds": "画面、完成イメージの土台、ウィジェット", "add": "画面は `web/page/` を変更する"},
+    {"path": "skills/jamlow/scripts/", "holds": "PC用アプリ（ツール、CLI、hook）と、絵と画面の検査", "add": "アプリは `cmd/local/` と `internal/` を変更する"},
+    {"path": "skills/jamlow/evals/", "holds": "動作の評価に使う依頼", "add": "依頼と判断の基準を1件ずつ"}
+  ],
+  "hooks": [
+    {"on": "PreToolUse", "when": "時間のかかる処理の前", "does": "次に続ける時刻か、待つ物の記録を求める"},
+    {"on": "PostToolUse", "when": "操作の後", "does": "使用量を記録し、スキルを始めたときに、前回のバックログと原則を入れる"},
+    {"on": "PostToolUseFailure", "when": "操作の失敗の後", "does": "失敗を記録する"},
+    {"on": "Stop", "when": "応答を終えるとき", "does": "残った記録と振り返りを求める"},
+    {"on": "PreCompact", "when": "会話の要約の前", "does": "要約の時刻を記録する"},
+    {"on": "SessionStart", "when": "会話の要約の後", "does": "担当の文書、採用した範囲と条件、使った原則を戻す"}
   ]
 }

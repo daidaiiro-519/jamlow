@@ -14,7 +14,7 @@
 
 ## 設計の選び方
 
-[design.md](../principles/design.md) の「設計の選び方」に従う。
+[design.md](../../references/principles/design.md) の「設計の選び方」に従う。
 
 ## 今のプロダクト
 

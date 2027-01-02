@@ -1,6 +1,6 @@
 # デザインシステム
 
-Jamlowの画面の基準。どのプロダクトでも使う考え方は、[デザインシステムの原則](../plugins/jamlow/skills/jamlow/details/principles/look.md)と[画面を作る場面の例](../plugins/jamlow/skills/jamlow/details/principles/common-14.md)にある。
+Jamlowの画面の基準。どのプロダクトでも使う考え方は、[デザインシステムの原則](../plugins/jamlow/skills/jamlow/references/principles/look.md)と[画面を作る場面の例](../plugins/jamlow/skills/jamlow/references/principles/common-14.md)にある。
 
 ## 色と文字の大きさ
 

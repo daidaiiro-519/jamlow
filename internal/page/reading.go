@@ -57,6 +57,9 @@ type remembered struct {
 type saved struct {
 	Path  string `json:"path"`
 	State string `json:"state"`
+	// Written says that an answer changed it: it is read again, and until then
+	// only helps to tell what else has changed.
+	Written bool `json:"written,omitempty"`
 }
 
 // stateOf tells a file or a folder from what it was: names, sizes and times.
@@ -127,6 +130,10 @@ func (r Reading) Read(files []File, also ...string) (*Page, error) {
 			}
 			for _, s := range m.Files[c] {
 				all = append(all, File{c, s.Path})
+			}
+			if m.Files[c][0].Written {
+				lost = append(lost, c)
+				continue
 			}
 			old = append(old, c)
 		}
@@ -238,13 +245,13 @@ func (r Reading) note(p *Page, files []File, was *remembered) {
 	}
 	for _, f := range files {
 		if slices.Contains(tools.Proven(), f.Collection) {
-			m.Files[f.Collection] = append(m.Files[f.Collection], saved{f.Path, stateOfFile(f.Path)})
+			m.Files[f.Collection] = append(m.Files[f.Collection], saved{Path: f.Path, State: stateOfFile(f.Path)})
 		}
 	}
 	r.keep(m)
 }
 
-// Returned forgets the collections that the writes of an answer change, and
+// Returned marks the collections that the writes of an answer change, and
 // names them: once stored, they are read again.
 func (r Reading) Returned(writes []Write) (l []string) {
 	for _, w := range writes {
@@ -255,7 +262,9 @@ func (r Reading) Returned(writes []Write) (l []string) {
 	slices.Sort(l)
 	if m := r.last(); m != nil && len(l) > 0 {
 		for _, c := range l {
-			delete(m.Files, c)
+			for n := range m.Files[c] {
+				m.Files[c][n].Written = true
+			}
 		}
 		r.keep(m)
 	}

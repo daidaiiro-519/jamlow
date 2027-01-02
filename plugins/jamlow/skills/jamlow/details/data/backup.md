@@ -10,7 +10,7 @@
 - 検証結果を保存した
 - `list` が `save` を返した
 
-1. [page.md](page.md) の「読み書きの手順」の1のとおりに読んだ一覧を、`save` に渡す。書き込みの後に、変わった種類だけを読み直す。
+1. [page.md](page.md) の「読み書きの手順」の1のとおりに読んだ種類を、`save` に渡す。書き込みの後に、変わった種類だけを読み直す。
    - いつも渡す：`items`、`plans`、`answers`、`runs`、`mixes`、`order`、`goals`、`wishes`、`events`
    - 前の保存の後に変えたときだけ渡す：`product`、`remarks`、`shots`、`screens`、`imports`。渡さない種類は、前の保存の内容が残る。`talk`（画面での会話）は、人が画面で会話したときに渡す
    - 最初の保存では、15種類すべてを渡す
