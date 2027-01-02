@@ -8,7 +8,7 @@
       "toolListing": [
         {
           "name": "compare",
-          "description": "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. It ends the work on the plan, so that the person can adopt it. Refuses a plan whose checks (checked) are not complete, and tells which are missing. Needs doing, product and remarks too.",
+          "description": "Mark an item as compared with unfinished ones, after you have read both and found neither duplicate nor contradiction. Leave with out where no other item is unfinished. It ends the work on the plan, so that the person can adopt it. Refuses a plan whose checks (checked) are not complete, and tells which are missing.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -22,7 +22,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always events, doing, product, remarks; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
                     },
                     "path": {
                       "type": "string",
@@ -47,13 +47,12 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "the ids you compared it with"
+                "description": "the ids you compared it with; left out where no other item is unfinished"
               }
             },
             "required": [
               "files",
-              "id",
-              "with"
+              "id"
             ],
             "additionalProperties": false
           },
@@ -92,7 +91,7 @@
         },
         {
           "name": "import",
-          "description": "Work out the writes that bring what the app had stored on this PC to the page, when the person asked for it. Also needs the collection imports. Changes nothing on this PC and can be repeated: then it tells how many rows are the same.",
+          "description": "Work out the writes that bring what the app had stored on this PC to the page, when the person asked for it. Changes nothing on this PC and can be repeated: then it tells how many rows are the same.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -106,7 +105,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always events, imports; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
                     },
                     "path": {
                       "type": "string",
@@ -134,7 +133,7 @@
         },
         {
           "name": "list",
-          "description": "Read the backlog in its order, with the status of every item. Pass product, remarks and doing too: principles then names what every work on this product keeps to, propose what the person said often enough to become one, update a newer page. faults names what is wrong with the form of the data: correct it with store. Name ids to read their conditions, plans and history too.",
+          "description": "Read the backlog in its order, with the status of every item. principles names what every work on this product keeps to, propose what the person said often enough to become one, update a newer page. faults names what is wrong with the form of the data: correct it with store. Name ids to read their conditions, plans and history too. Pass command where the person began with one of the six commands: the answer tells where it begins, or why it does not fit and which command does.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -148,7 +147,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always events, product, remarks, doing; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer"
                     },
                     "path": {
                       "type": "string",
@@ -174,6 +173,10 @@
               "project": {
                 "type": "string",
                 "description": "in a folder of several repositories: absolute path of the one meant"
+              },
+              "command": {
+                "type": "string",
+                "description": "where the person began with one of the six commands (/jam, or the same in words): dig, jam, mix, flow, live or tune; with the item they named in ids"
               }
             },
             "required": [
@@ -189,7 +192,7 @@
         },
         {
           "name": "press",
-          "description": "Work out what one operation of the person changes: adopt (id, name = plan, text = reason, olds = the clash of that plan, folds), step (id, what = accept, refuse, redo, undone, reopen or why, text = the person's words), takeBack (id = an item, withdraws the open wishes about it), triage (id = a wish from GitHub, what = add or decline), keep (id, withdraws the item: old = the adoption that stays, or text = the reason), restore (id), reorder (ids), mix (id, what = mix, apart or undo), adoptMix, correct, hurry, goOn (id, lets the work use more than estimated), resume (id), goal (id = product or harness, what = adopt, decline, done, lack or undo, text), guard, mend (name; needs product), principle (id, what = add or decline, the proposal of a principle, or end, one in use; needs product), playback (what = cancel: the change that the last look back hands over; needs product). Only after the person said so. Needs doing too: a decision ends the work that went on. Returns the writes; nothing is stored yet.",
+          "description": "Work out what one operation of the person changes. Only after the person said so. Returns the writes; nothing is stored yet. do is one of: adopt：案を採用する（id、name、text（省略可）、olds（省略可）、folds（省略可））; step：採用した後の判断（id、what = accept 受け入れる / redo 新しい案を頼む / refuse 差し戻す / reopen 採用前に戻す / undone 新しい案の依頼を取り消す / why 採用の理由を変える、refuse は text も、redo は text も、why は text も）; keep：アイテムを取り下げる（id、textかold）; restore：取り下げか統合を取り消す（id）; reorder：優先順位を変える（ids）; hurry：案の作成を優先する（id）; resume：待たずに作業を始めるか、再開する（id）; goOn：使用量の見込みを超えて続ける（id）; correct：アイテムの整理の修正を頼む（id、text）; takeBack：アイテムへの未対応の要望を取り消す（id）; triage：GitHubの要望を追加するか決める（id、what = add 追加する / decline 見送る）; mix：似たアイテムをまとめるか決める（id、what = apart 別々に検討する / mix まとめて検討する / undo 取り消す）; adoptMix：まとめて採用する（id、picks、each（省略可））; goal：ゴールの判断（id は product か harness）（id、what = adopt 採用する / decline 変更案を見送る / done 達成した / lack まだ達成していない / undo 判断を取り消す、lack は text も）; principle：原則の判断（id、what = add 追加する / all 追加案をすべて追加する / decline 追加しない / end 使うのをやめる）; renew：画面の更新を頼む; guard：脆弱性の検査を始める; mend：脆弱性の修正のマージを認める（name）; playback：次に変えることを取り消す（what = cancel 取り消す）; id = 対象のID; name = 案の名前; text = 人の言葉; old = 維持する採用のID; olds = 置き換える過去の採用のID（list の clash）; folds = 統合するアイテムのID（list の folds）",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -203,7 +206,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always events, doing; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for mend, principle and playback also product"
                     },
                     "path": {
                       "type": "string",
@@ -325,7 +328,7 @@
         },
         {
           "name": "propose",
-          "description": "Work out the writes for a new item, with or without its plan, when the person asked for it. A plan needs product and remarks too. Does not adopt.",
+          "description": "Work out the writes for a new item, with or without its plan, when the person asked for it. Does not adopt.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -339,7 +342,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; with a plan also product, remarks"
                     },
                     "path": {
                       "type": "string",
@@ -448,7 +451,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "the name of the collection"
                     },
                     "path": {
                       "type": "string",
@@ -482,7 +485,7 @@
         },
         {
           "name": "save",
-          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Needs items, plans, answers, runs, mixes, order, goals, wishes and events, and of product, remarks, shots, screens, talk and imports those that changed since the last save; the first save needs all. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
+          "description": "Write the page's data to the product's backup, and make the documents of the product (principles, structure) again from it, after an adoption, an acceptance, a result, or where list says so in save. Commit and push what it wrote. Refuses data that was cut off or belongs to another page.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -496,7 +499,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always items, plans, answers, runs, mixes, order, goals, wishes, events; those that changed since the last save; the first save needs all also product, remarks, shots, screens, talk, imports"
                     },
                     "path": {
                       "type": "string",
@@ -545,7 +548,7 @@
         },
         {
           "name": "store",
-          "description": "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). A result with inside needs product too, and a plan product and remarks. Refuses to change what the person decided, and names the press for it. Tells which value is missing or wrong, else returns the writes. Pass the file of every collection you write to, doing too. Never for what press, propose or compare returned. Nothing is stored yet.",
+          "description": "Check what you wrote yourself before it is stored: results (runs), wishes, plans, a goal's next draft, the proposal of a principle (product). Refuses to change what the person decided, and names the press for it. Tells which value is missing or wrong, else returns the writes. Also pass every collection you write to. Never for what press, propose or compare returned. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -559,7 +562,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always events; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; for a result with inside also product; for a plan also product, remarks; for a wish also remarks"
                     },
                     "path": {
                       "type": "string",
@@ -650,7 +653,7 @@
         },
         {
           "name": "work",
-          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them, and decide by the principles returned with them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too, and remarks at every step that Jam takes (案の作成): known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet.",
+          "description": "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them, and decide by the principles returned with them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -664,7 +667,7 @@
                   "properties": {
                     "collection": {
                       "type": "string",
-                      "description": "items, plans, answers, runs, mixes, order, goals, wishes or events; for import also imports; to store a wish or a plan also remarks; for compare also product, remarks and doing; for list also product, remarks and doing; to store a result also product; for save and restore all of these but doing, with shots, screens, talk and imports"
+                      "description": "always events, doing, product; of items, plans, answers, runs, mixes, order, goals, wishes those not read before or named by read in the last answer; at every step that Jam takes (案の作成) also remarks"
                     },
                     "path": {
                       "type": "string",
