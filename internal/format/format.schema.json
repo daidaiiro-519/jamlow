@@ -1538,7 +1538,7 @@
       "$ref": "#/$defs/kept"
      },
      "x-name": "原則の確認",
-     "description": "有効な原則ごとの対応。すべての原則を1件ずつ書く"
+     "description": "有効なプロダクトの原則と、案で使った共通の原則への対応。すべての原則を1件ずつ書く"
     },
     "screens": {
      "type": "array",
@@ -3538,6 +3538,28 @@
      "$ref": "#/$defs/given",
      "x-name": "引き継いだ内容",
      "description": "前の振り返りの「次に変えること」。work が書く"
+    },
+    "kinds": {
+     "type": "array",
+     "maxItems": 6,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12
+     },
+     "x-name": "今の段階の原則の種類",
+     "description": "段階の担当に関係する、共通の原則の種類。work が書く"
+    },
+    "used": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+     },
+     "x-name": "案で使った原則",
+     "description": "会話が要約された後に、思い出す原則の名前。work が書く"
     }
    }
   },
@@ -4233,8 +4255,8 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 24,
-     "x-name": "文書だけの原則",
-     "description": "リポジトリの文書だけにある原則の名前。長ければ、意味を変えずに短くする"
+     "x-name": "番号のない原則",
+     "description": "共通の原則の名前を、そのまま書く。または、リポジトリの文書だけにある原則の名前を、意味を変えずに短く書く"
     },
     "how": {
      "type": "string",
@@ -4656,6 +4678,16 @@
      },
      "x-name": "絵だけを見た照合",
      "description": "「変更点」と、すべての案の絵を1件ずつ。照合できないか、しないときは、理由の1件だけ"
+    },
+    "principles": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 12,
+     "items": {
+      "$ref": "#/$defs/kept"
+     },
+     "x-name": "使った原則",
+     "description": "案を決めるときに使った、共通の原則。name に原則の名前、how にその原則から決めたことを書く。文言や見た目だけの案では書かない"
     }
    }
   },

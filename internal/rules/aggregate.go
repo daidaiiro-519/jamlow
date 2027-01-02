@@ -41,9 +41,22 @@ type Work struct {
 	Lines Conversation `json:"lines,omitempty"`
 	// Roles are whose documents the step rests on, for a conversation that lost them.
 	Roles []string `json:"roles,omitempty"`
+	// Kinds are those of the common principles the step rests on. A step that was
+	// begun before there were any has none, and nothing is asked of it.
+	Kinds []string `json:"kinds,omitempty"`
+	// Used are the common principles that the adopted plan names.
+	Used []string `json:"used,omitempty"`
 	// Felt is what an older version kept beside the lines, Given the change the work got.
 	Felt  []Felt `json:"felt,omitempty"`
 	Given *Given `json:"given,omitempty"`
+}
+
+// guide keeps which common principles the step that begins rests on.
+func (w *Work) guide(o Operation) {
+	w.Kinds, w.Used = nil, nil
+	if o.Kinds != nil && len(w.Roles) > 0 {
+		w.Kinds, w.Used = o.Kinds(w.Roles), o.Used
+	}
 }
 
 // task is the name of the step a work is at.
@@ -545,8 +558,11 @@ type Operation struct {
 	Playback *Replay `json:"playback,omitempty" jsonschema:"with the first begin of the day, where list returns playback: what the six make of the works accepted before, as playback.md describes"`
 	// Past are the items whose wishes the plan starts from.
 	Past []string `json:"past,omitempty" jsonschema:"with the step that makes the plan (案の作成): ids of the items about the same screen or feature, unfinished and finished. asked in the answer then holds what the person wrote about them. Leave it out where only words or looks change"`
-	T    int64    `json:"t,omitempty" jsonschema:"leave out"`
-	Zone int      `json:"zone,omitempty" jsonschema:"leave out"`
+	// Kinds and Used are what the common principles say to the members who take a step.
+	Kinds func(members []string) []string `json:"-"`
+	Used  []string                        `json:"-"`
+	T     int64                           `json:"t,omitempty" jsonschema:"leave out"`
+	Zone  int                             `json:"zone,omitempty" jsonschema:"leave out"`
 }
 
 // Work moves the work on. The status of the item and the work itself are
@@ -608,6 +624,7 @@ func (s *State) work(o Operation) Command {
 			w.At = o.T
 		}
 		w.Roles = s.roles(o.ID, w, Work.Reads, true)
+		w.guide(o)
 		back := s.Playback
 		if o.Playback != nil {
 			if back, bad = s.replay(*o.Playback, o.T, o.Zone); bad != "" {
@@ -677,6 +694,7 @@ func (s *State) work(o Operation) Command {
 			return no("最後の段階です。結果を保存するときは finish、案や要望の作業を終えるときは end を実行してください。")
 		}
 		w.Roles, handed = s.roles(o.ID, w, Work.Reads, true), s.hand(o.ID, &w, s.Playback, false)
+		w.guide(o)
 	case "beat":
 	case "wait":
 		if w.Wait, bad = o.waits(until); bad != "" {

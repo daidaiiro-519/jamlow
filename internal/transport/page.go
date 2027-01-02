@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/daidaiiro-519/jamlow/internal/backup"
+	"github.com/daidaiiro-519/jamlow/internal/guide"
 	"github.com/daidaiiro-519/jamlow/internal/page"
 	"github.com/daidaiiro-519/jamlow/internal/rules"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -45,12 +46,17 @@ func Bundled() string {
 var App = os.Executable
 
 // Role is the document of one of the six, in the skill this app belongs to.
-func Role(member string) string {
+func Role(member string) string { return detail(member + ".md") }
+
+// Guide is the document of a kind of the common principles, in that skill.
+func Guide(kind string) string { return detail(guide.File(kind)) }
+
+func detail(file string) string {
 	app, err := App()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(filepath.Dir(app), "../details", member+".md")
+	return filepath.Join(filepath.Dir(app), "../details", file)
 }
 
 // awayInstructions is for a project whose page is not connected here, or gone.
@@ -187,6 +193,9 @@ func Page(project Project) (*mcp.Server, error) {
 			for _, m := range g.Roles {
 				l.Going[k].Files = append(l.Going[k].Files, Role(m))
 			}
+			for _, id := range g.Kinds {
+				l.Going[k].Files = append(l.Going[k].Files, Guide(id))
+			}
 		}
 		l.Update = p.Newer(Version, Bundled())
 		l.Harness = p.Drawn(page.Installed(filepath.Dir(Bundled())))
@@ -229,7 +238,7 @@ func Page(project Project) (*mcp.Server, error) {
 		out.Publish, err = page.Together(in.File, in.Live, filepath.Join(filepath.Dir(Bundled()), "..", "widget", "widget.js"), in.Stop)
 		return nil, out, err
 	})
-	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too, and remarks at every step that Jam takes (案の作成): known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, tool("work", "Move the work on an item, a wish or a goal's next draft on, before each step begins: the page shows who works on what, and the status of the item follows in the same write. begin, then next for every further step, wait while only the person can go on and beat after it, finish with the result (runs) once every condition is checked, or end where there is no result to accept. begin and next return in documents how the stage is done: follow them, and decide by the principles returned with them. Give talk with each: the six tell on the stage what has just happened. The first begin of a day takes playback where list asks for it, and handed in the answer is what the stage does otherwise. Needs doing and product too, and remarks at every step that Jam takes (案の作成): known in the answer is what the plan has to use. Refuses what does not fit the status. Nothing is stored yet."), func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		files
 		Work   rules.Operation `json:"work"`
 		Result map[string]any  `json:"result,omitempty" jsonschema:"for finish: the whole document runs/<id>; left out where it is stored already"`
@@ -252,6 +261,9 @@ func Page(project Project) (*mcp.Server, error) {
 			// Where the file cannot be read, its name alone tells what is missing.
 			b, _ := os.ReadFile(Role(m))
 			r.Documents = append(r.Documents, page.Document{Member: m, File: Role(m), Text: string(b)})
+		}
+		for k := range r.Principles {
+			r.Principles[k].File = detail(r.Principles[k].File)
 		}
 		return show(p)(r, err)
 	})

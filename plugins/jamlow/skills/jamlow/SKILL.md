@@ -92,7 +92,7 @@ MCPのツール（サーバー `jamlow`）を使う。使えないときは、�
 | 絵の色と文字の大きさを選ぶとき | [details/tokens.md](details/tokens.md) |
 | 画面か完成イメージを変更した後、人に見せる前 | [details/screen.md](details/screen.md) |
 | `list` が `principles`（プロダクトの原則）か `propose`（原則の追加案の対象）を返したとき | [details/principles.md](details/principles.md) |
-| 原則の追加案を考えるとき | [details/common.md](details/common.md) |
+| 段階を始めない相談（設計、画面、セキュリティ、検証の考え方）に答えるとき、`work` の `principles` が届かないとき、原則の追加案を考えるとき。種類ごとの原則と場面の例も、ここから開く | [details/common.md](details/common.md) |
 | `list` が `playback`（6体の振り返り）か `proven` を返したとき、`work` が `handed` を返したとき、段階の終わりの感想を書くとき | [details/playback.md](details/playback.md) |
 | `list` が `review`（作業のデータ）を返したとき、改善案を実装するとき | [details/usage.md](details/usage.md) |
 | プロダクトかハーネスの構成、使用中の技術を保存するとき | [details/structure.md](details/structure.md) |

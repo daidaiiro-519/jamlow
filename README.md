@@ -34,7 +34,8 @@ WindowsかLinux（x64）のClaude Codeと、クラウドのClaude Codeで動作�
 
 | 文書 | 内容 |
 |---|---|
-| [PRINCIPLES.md](docs/PRINCIPLES.md) | AIと共創する15の原則（[絵で見る](docs/images/principles.png)） |
+| [共通の原則](plugins/jamlow/README.md#共通の原則) | AIと共創する15の原則（[絵で見る](docs/images/principles.png)）と、設計や検証などの種類ごとの原則 |
+| [PRINCIPLES.md](docs/PRINCIPLES.md) | Jamlowだけの原則 |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | 構成と、データの流れ |
 | [DESIGN.md](docs/DESIGN.md) | 画面のデザインシステム |
 | [GLOSSARY.md](docs/GLOSSARY.md) | 用語集 |

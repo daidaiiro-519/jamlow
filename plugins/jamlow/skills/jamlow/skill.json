@@ -167,7 +167,7 @@
       "file": "details/principles.md"
     },
     {
-      "when": "原則の追加案を考えるとき",
+      "when": "段階を始めない相談（設計、画面、セキュリティ、検証の考え方）に答えるとき、`work` の `principles` が届かないとき、原則の追加案を考えるとき。種類ごとの原則と場面の例も、ここから開く",
       "file": "details/common.md"
     },
     {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/daidaiiro-519/jamlow/internal/guide"
 	"github.com/daidaiiro-519/jamlow/internal/transport"
 )
 
@@ -43,6 +44,9 @@ type going struct {
 	Steps []string `json:"steps,omitempty"`
 	Step  int      `json:"step,omitempty"`
 	Roles []string `json:"roles,omitempty"`
+	// Kinds are those of the common principles it rests on, Used those of its plan.
+	Kinds []string `json:"kinds,omitempty"`
+	Used  []string `json:"used,omitempty"`
 	// Given is what the last look back handed to it.
 	Given string `json:"given,omitempty"`
 }
@@ -254,7 +258,7 @@ func again(b []byte, now time.Time) string {
 		return ""
 	}
 	_, all := works(e.Session)
-	at, roles, handed := []string{}, []string{}, ""
+	at, roles, kinds, handed := []string{}, []string{}, []string{}, ""
 	for _, id := range slices.Sorted(maps.Keys(all)) {
 		w := all[id]
 		if w.Step < 0 || w.Step >= len(w.Steps) || now.UnixMilli()-w.Beat > day.Milliseconds() {
@@ -264,11 +268,10 @@ func again(b []byte, now time.Time) string {
 		if w.Given != "" {
 			handed += id + " には、前の振り返りから「" + w.Given + "」を引き継いでいます。"
 		}
-		for _, m := range w.Roles {
-			if !slices.Contains(roles, m) {
-				roles = append(roles, m)
-			}
+		if len(w.Used) > 0 {
+			handed += id + " の採用した案で使った原則：" + strings.Join(w.Used, "、") + "。"
 		}
+		roles, kinds = join(roles, w.Roles), join(kinds, w.Kinds)
 	}
 	if len(at) == 0 {
 		return ""
@@ -282,7 +285,22 @@ func again(b []byte, now time.Time) string {
 			said += "\n\n" + transport.Role(m) + "\n" + string(text)
 		}
 	}
+	for _, k := range kinds {
+		if name, text := guide.Text(k); text != "" {
+			said += "\n\n" + transport.Guide(k) + "\n" + name + "の原則（この段階の判断に使う。場面の例は、合う物だけを読む）\n" + text
+		}
+	}
 	return said
+}
+
+// join adds what is not there yet.
+func join(l, more []string) []string {
+	for _, x := range more {
+		if !slices.Contains(l, x) {
+			l = append(l, x)
+		}
+	}
+	return l
 }
 
 // day is how long after its last word a work still counts as the conversation's own.
@@ -332,8 +350,9 @@ func note(v any, all map[string]going, now int64) {
 			}
 			if op != "set" {
 				w.Steps, w.Step, w.Roles, w.Given = all[id].Steps, all[id].Step, all[id].Roles, all[id].Given
+				w.Kinds, w.Used = all[id].Kinds, all[id].Used
 			}
-			for k, to := range map[string]*[]string{"steps": &w.Steps, "roles": &w.Roles} {
+			for k, to := range map[string]*[]string{"steps": &w.Steps, "roles": &w.Roles, "kinds": &w.Kinds, "used": &w.Used} {
 				if v, is := data[k].([]any); is {
 					*to = nil
 					for _, x := range v {

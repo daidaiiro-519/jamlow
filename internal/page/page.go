@@ -90,6 +90,8 @@ type Result struct {
 	Documents []Document `json:"documents,omitempty" jsonschema:"how the stage that begins is done: follow it to its end, before the next stage begins. A link in it starts from the folder of its file"`
 	// Roles names these members. Their documents lie beside the app, which adds them.
 	Roles []string `json:"-"`
+	// Principles are the common ones that belong to the stage.
+	Principles []Common `json:"principles,omitempty" jsonschema:"the principles of this stage: decide by them. Read the document of a situation (場面の例) only where it fits. A plan names those it used in checked.principles, a result tells what was done by them in inside.principles"`
 	// Handed is the one thing to change that the last look back handed to this stage.
 	Handed string `json:"handed,omitempty" jsonschema:"the last look back hands this to the stage that begins: do it in this stage. At the next look back you tell whether it was done"`
 	// Known is what the makers have learned, for the one who makes the plan.
@@ -293,6 +295,10 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 		}
 		all = append(all, Change{Op: "set", Path: "runs/" + o.ID, Data: result})
 	}
+	o.Kinds = p.guided(o.ID)
+	if field(p.data["answers"][o.ID], "answer") != "" {
+		o.Used = followed(p.data["plans"][o.ID])
+	}
 	c := then.Work(o)
 	if c.Refused != "" {
 		return Result{Refused: c.Refused, Writes: []Write{}}, nil
@@ -329,6 +335,16 @@ func (p *Page) Work(o rules.Operation, result backup.Doc, t int64) (Result, erro
 	r, err := p.store(all, own, *c.Event)
 	if r.Refused == "" {
 		r.Roles, r.Handed, r.Known, r.Asked = c.Roles, c.Handed, known, asked
+		if len(c.Roles) > 0 {
+			before := []string{}
+			if d := p.rules.Doing[o.ID]; d != nil && o.Do == "next" {
+				before = d.Kinds
+			}
+			r.Principles = commons(o.Kinds(c.Roles), before)
+			if slices.Contains(c.Roles, "flow") || slices.Contains(c.Roles, "live") {
+				c.Text += recall(o.Used)
+			}
+		}
 		if known != nil && o.Past == nil && len(p.data["items"]) > 1 {
 			c.Text += "（同じ画面か機能のアイテムがあれば、この返事の writes を保存する前に、そのIDを past に付けて実行し直してください。過去の要望が asked で届きます。文言や見た目だけの変更では要りません）"
 		}

@@ -1,5 +1,6 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Ms} from './format'
+import type {Kept,Text,Ms,Row} from './format'
+import type {View} from './format-run'
 
 /**
  * mark、bar、same、turn のどれか1つで描く
@@ -206,6 +207,56 @@ export interface Block {
   sub?: string
 }
 /**
+ * looked か none のどちらか1つと、uses を書く。画面のないプロダクトでは looked も none も書かない
+ */
+export interface Ready {
+  /**
+   * 今の画面との比較
+   */
+  looked?: Looked
+  /**
+   * 今の画面と比べない理由。画面が変わらない案だけに書く（例：手順だけの変更で、画面は変わらない）
+   */
+  none?: string
+  /**
+   * 学びと指摘の使い方
+   */
+  uses?: Use[]
+  /**
+   * 絵だけを見た照合。「変更点」と、すべての案の絵を1件ずつ。照合できないか、しないときは、理由の1件だけ
+   */
+  blind?: Blind[]
+  /**
+   * 使った原則。案を決めるときに使った、共通の原則。name に原則の名前、how にその原則から決めたことを書く。文言や見た目だけの案では書かない
+   */
+  principles?: Kept[]
+}
+/**
+ * scripts/screen.mjs の --beside が、見た目の差が0件のときに表示した値をそのまま書く。絵を直したら、もう一度比べて書き直す
+ */
+export interface Looked {
+  /**
+   * 比べた完成イメージの画面
+   */
+  screens: Text[]
+  /**
+   * 比べた今の画面
+   */
+  with: Text[]
+  /**
+   * 比べた日時
+   */
+  at: Ms
+  /**
+   * 並べた画像
+   */
+  view: View
+  /**
+   * 依頼どおりに変えた部品。nameは部品、noteは理由
+   */
+  meant?: Row[]
+}
+/**
  * 画面のない結果を、実際の値から描く絵。文字だけの結果の代わりに使う
  */
 export interface Draw {
@@ -224,6 +275,16 @@ export interface Draw {
    * 行
    */
   rows: Drawn[]
+}
+export interface Use {
+  /**
+   * 学びか指摘のID
+   */
+  id: string
+  /**
+   * この案での使い方。案のどこで、どう使ったか。当てはまらない指摘は、その理由
+   */
+  how: string
 }
 /**
  * 絵だけを見た別の会話の答えと、書いてある内容との照合。書き方は blind.md

@@ -1,5 +1,5 @@
 // internal/format/format.schema.json から作成。直接変更しない。更新：node plugins/build.mjs
-import type {Text,Ms,Ref,Figure,Row} from './format'
+import type {Text,Ms,Ref,Figure} from './format'
 import type {Draw,Blind} from './format-change'
 
 /**
@@ -419,62 +419,6 @@ export interface Given {
    * 次に変えること
    */
   say: string
-}
-/**
- * looked か none のどちらか1つと、uses を書く。画面のないプロダクトでは looked も none も書かない
- */
-export interface Ready {
-  /**
-   * 今の画面との比較
-   */
-  looked?: Looked
-  /**
-   * 今の画面と比べない理由。画面が変わらない案だけに書く（例：手順だけの変更で、画面は変わらない）
-   */
-  none?: string
-  /**
-   * 学びと指摘の使い方
-   */
-  uses?: Use[]
-  /**
-   * 絵だけを見た照合。「変更点」と、すべての案の絵を1件ずつ。照合できないか、しないときは、理由の1件だけ
-   */
-  blind?: Blind[]
-}
-/**
- * scripts/screen.mjs の --beside が、見た目の差が0件のときに表示した値をそのまま書く。絵を直したら、もう一度比べて書き直す
- */
-export interface Looked {
-  /**
-   * 比べた完成イメージの画面
-   */
-  screens: Text[]
-  /**
-   * 比べた今の画面
-   */
-  with: Text[]
-  /**
-   * 比べた日時
-   */
-  at: Ms
-  /**
-   * 並べた画像
-   */
-  view: View
-  /**
-   * 依頼どおりに変えた部品。nameは部品、noteは理由
-   */
-  meant?: Row[]
-}
-export interface Use {
-  /**
-   * 学びか指摘のID
-   */
-  id: string
-  /**
-   * この案での使い方。案のどこで、どう使ったか。当てはまらない指摘は、その理由
-   */
-  how: string
 }
 export interface Remark {
   /**
